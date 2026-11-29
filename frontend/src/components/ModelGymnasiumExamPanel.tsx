@@ -1,0 +1,917 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Flag,
+  RotateCw,
+  SkipForward,
+  Sparkles,
+  Volume2,
+  XCircle,
+} from 'lucide-react';
+import mathBankRaw from '../data/model_gymnasium_math.json';
+import greekBankRaw from '../data/model_gymnasium_greek.json';
+import {
+  getInitialLocalState,
+  saveSharedState,
+  type SharedState,
+} from '../dbService';
+import {
+  getTodayStr,
+  getWeeklyNoteUnit,
+  normalizeGreekKey,
+  validateNewVocabEntry,
+} from '../lib/dailyMissionHelpers';
+import { speakTextbookWord } from '../lib/textbookService';
+
+export interface ModelGymQuestion {
+  id: string;
+  subject: 'math' | 'greek';
+  grade: number;
+  bookId: string;
+  pageRange: [number, number];
+  unitTitle: string;
+  topic: string;
+  tier: 'A' | 'B';
+  greekStem: string;
+  zhStem: string;
+  keyTerms: Array<{ el: string; zh: string }>;
+  options: string[];
+  answerIndex: number;
+  svgDiagram?: string;
+  explanation: {
+    zhBreakdown: string;
+    trapWarning: string;
+    stepByStep: string[];
+    wrongOptionsNote: string;
+    takeaway: string;
+  };
+}
+
+const MATH_BANK = mathBankRaw as ModelGymQuestion[];
+const GREEK_BANK = greekBankRaw as ModelGymQuestion[];
+const ROUND_SIZE = 5;
+
+interface ModelGymnasiumExamPanelProps {
+  onBack: () => void;
+  onAwardPoints: (delta: number, isCorrect: boolean, qId: string, subject: 'math' | 'greek') => void;
+  onReportQuestion: (qId: string, prompt: string, detail: string) => void;
+}
+
+/** 从云端 daily_missions 与 textbook_preferences 提取 Leon 当前数学与语文的真实最高页码 */
+function detectLeonSubjectProgress(state: SharedState): {
+  mathGrade: number;
+  mathMaxPage: number;
+  greekGrade: number;
+  greekMaxPage: number;
+  summaryText: string;
+} {
+  let g4MathMax = 0;
+  let g3MathMax = 0;
+  let g4GreekMax = 0;
+  let g3GreekMax = 0;
+
+  const missions = state.daily_missions || {};
+  for (const m of Object.values(missions)) {
+    const schoolItems = (m as any)?.schoolItems || [];
+    for (const it of schoolItems) {
+      const subj = String(it?.subject || '');
+      const bid = String(it?.bookId || '');
+      const tp = Number(it?.toPage || it?.fromPage || 0);
+      if (subj.includes('数学') || bid.includes('-math')) {
+        if (bid.startsWith('g3-')) g3MathMax = Math.max(g3MathMax, tp);
+        else g4MathMax = Math.max(g4MathMax, tp);
+      } else if (subj.includes('希腊语') || bid.includes('-glossa')) {
+        if (bid.startsWith('g3-')) g3GreekMax = Math.max(g3GreekMax, tp);
+        else g4GreekMax = Math.max(g4GreekMax, tp);
+      }
+    }
+    const pvRows = (m as any)?.previewLogs || [];
+    for (const pv of pvRows) {
+      const subj = String(pv?.subject || '');
+      const bid = String(pv?.bookId || '');
+      const tp = Number(pv?.toPage || pv?.fromPage || 0);
+      if (subj.includes('数学') || bid.includes('-math')) {
+        if (bid.startsWith('g3-')) g3MathMax = Math.max(g3MathMax, tp);
+        else g4MathMax = Math.max(g4MathMax, tp);
+      } else if (subj.includes('希腊语') || bid.includes('-glossa')) {
+        if (bid.startsWith('g3-')) g3GreekMax = Math.max(g3GreekMax, tp);
+        else g4GreekMax = Math.max(g4GreekMax, tp);
+      }
+    }
+  }
+
+  // Fallback defaults for Leon (currently Grade 4 student, Grade 3 completed/in review)
+  const mathGrade = g4MathMax > 0 ? 4 : g3MathMax > 0 ? 3 : 4;
+  const mathMaxPage = g4MathMax > 0 ? g4MathMax : g3MathMax > 0 ? g3MathMax : 60;
+  const greekGrade = g4GreekMax > 0 ? 4 : g3GreekMax > 0 ? 3 : 4;
+  const greekMaxPage = g4GreekMax > 0 ? g4GreekMax : g3GreekMax > 0 ? g3GreekMax : 65;
+
+  const summaryText = `已同步学情：数学 ${mathGrade} 年级（约 P.${mathMaxPage}）· 希腊语 ${greekGrade} 年级（约 P.${greekMaxPage}）`;
+  return { mathGrade, mathMaxPage, greekGrade, greekMaxPage, summaryText };
+}
+
+function selectAdaptiveRound(
+  bank: ModelGymQuestion[],
+  subject: 'math' | 'greek',
+  syncMode: 'progress' | 'all',
+  gradeFilter: 'all' | 3 | 4,
+  tierFilter: 'all' | 'A' | 'B',
+  progressInfo: ReturnType<typeof detectLeonSubjectProgress>,
+  doneIds: Set<string>,
+  wrongIds: Set<string>,
+  seedBump: number
+): ModelGymQuestion[] {
+  let pool = bank.slice();
+
+  if (gradeFilter !== 'all') {
+    pool = pool.filter((q) => q.grade === gradeFilter);
+  }
+  if (tierFilter !== 'all') {
+    pool = pool.filter((q) => q.tier === tierFilter);
+  }
+
+  if (syncMode === 'progress' && gradeFilter === 'all') {
+    const curGrade = subject === 'math' ? progressInfo.mathGrade : progressInfo.greekGrade;
+    const curPage = subject === 'math' ? progressInfo.mathMaxPage : progressInfo.greekMaxPage;
+    // Allow all prior grade questions + current grade up to currentPage + 20 buffer
+    const aligned = pool.filter(
+      (q) => q.grade < curGrade || (q.grade === curGrade && q.pageRange[0] <= curPage + 20)
+    );
+    if (aligned.length >= ROUND_SIZE) {
+      pool = aligned;
+    }
+  }
+
+  // Rank: 1) previously wrong (review first) -> 2) never done -> 3) already done
+  const score = (q: ModelGymQuestion, idx: number) => {
+    const jitter = ((idx * 37 + seedBump * 17) % 13) * 0.01;
+    if (wrongIds.has(q.id)) return 0 + jitter;
+    if (!doneIds.has(q.id)) return 1 + jitter;
+    return 2 + jitter;
+  };
+
+  const sorted = pool
+    .map((q, idx) => ({ q, s: score(q, idx) }))
+    .sort((a, b) => a.s - b.s)
+    .map((x) => x.q);
+
+  return sorted.slice(0, ROUND_SIZE);
+}
+
+export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = ({
+  onBack,
+  onAwardPoints,
+  onReportQuestion,
+}) => {
+  const [subject, setSubject] = useState<'math' | 'greek'>('math');
+  const [syncMode, setSyncMode] = useState<'progress' | 'all'>('progress');
+  const [gradeFilter, setGradeFilter] = useState<'all' | 3 | 4>('all');
+  const [tierFilter, setTierFilter] = useState<'all' | 'A' | 'B'>('all');
+  const [seedBump, setSeedBump] = useState(0);
+
+  const [qIdx, setQIdx] = useState(0);
+  const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
+  const [combo, setCombo] = useState(0);
+  const [roundCorrect, setRoundCorrect] = useState(0);
+  const [roundDone, setRoundDone] = useState(false);
+  const [showZhHint, setShowZhHint] = useState(false);
+  const [savedTerms, setSavedTerms] = useState<Record<string, boolean>>({});
+  const [reportedIds, setReportedIds] = useState<Record<string, boolean>>({});
+
+  const sharedState = useMemo(() => getInitialLocalState(), [seedBump, subject]);
+  const progressInfo = useMemo(() => detectLeonSubjectProgress(sharedState), [sharedState]);
+
+  const { doneIds, wrongIds } = useMemo(() => {
+    const done = new Set<string>();
+    const wrong = new Set<string>();
+    const log = (sharedState as any).answer_log || {};
+    for (const dayEntries of Object.values(log)) {
+      if (!Array.isArray(dayEntries)) continue;
+      for (const e of dayEntries as any[]) {
+        const qid = String(e?.q || '');
+        if (!qid.startsWith('mg_')) continue;
+        if (e?.ok) {
+          done.add(qid);
+          wrong.delete(qid);
+        } else if (!e?.s) {
+          wrong.add(qid);
+        }
+      }
+    }
+    return { doneIds: done, wrongIds: wrong };
+  }, [sharedState]);
+
+  const roundQuestions = useMemo(() => {
+    const bank = subject === 'math' ? MATH_BANK : GREEK_BANK;
+    return selectAdaptiveRound(
+      bank,
+      subject,
+      syncMode,
+      gradeFilter,
+      tierFilter,
+      progressInfo,
+      doneIds,
+      wrongIds,
+      seedBump
+    );
+  }, [subject, syncMode, gradeFilter, tierFilter, progressInfo, doneIds, wrongIds, seedBump]);
+
+  const curQ = roundQuestions[qIdx];
+
+  const resetRound = (nextSeed = seedBump + 1) => {
+    setSeedBump(nextSeed);
+    setQIdx(0);
+    setSelectedOpt(null);
+    setRoundCorrect(0);
+    setRoundDone(false);
+    setShowZhHint(false);
+  };
+
+  const handleSelectOption = (optIdx: number) => {
+    if (!curQ || selectedOpt !== null) return;
+    setSelectedOpt(optIdx);
+    const ok = optIdx === curQ.answerIndex;
+    if (ok) {
+      const nextCombo = combo + 1;
+      setCombo(nextCombo);
+      setRoundCorrect((c) => c + 1);
+      const pts = (curQ.tier === 'B' ? 15 : 10) + (nextCombo >= 3 ? 5 : 0);
+      onAwardPoints(pts, true, curQ.id, curQ.subject);
+    } else {
+      setCombo(0);
+      onAwardPoints(0, false, curQ.id, curQ.subject);
+    }
+  };
+
+  const handleNext = () => {
+    if (qIdx + 1 >= roundQuestions.length) {
+      setRoundDone(true);
+    } else {
+      setQIdx((i) => i + 1);
+      setSelectedOpt(null);
+      setShowZhHint(false);
+    }
+  };
+
+  const handleSkip = () => {
+    setCombo(0);
+    handleNext();
+  };
+
+  const handleSaveTermToVocab = (el: string, zh: string) => {
+    const cleanEl = el.split('/')[0].trim();
+    const cleanZh = zh.split('/')[0].trim();
+    const vRes = validateNewVocabEntry(cleanEl, cleanZh);
+    if (!vRes.ok) return;
+    const st = getInitialLocalState();
+    const list = Array.isArray(st.custom_vocab) ? [...st.custom_vocab] : [];
+    const norm = normalizeGreekKey(vRes.greek);
+    if (!list.some((w: any) => normalizeGreekKey(w?.word_greek || '') === norm)) {
+      list.push({
+        id: `mg_term_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        word_greek: vRes.greek,
+        word_chinese: vRes.chinese,
+        book_id: '今日生词笔记',
+        unit: getWeeklyNoteUnit(getTodayStr()),
+        date_added: getTodayStr(),
+        source: subject === 'math' ? '示范中学数学词' : '示范中学语文词',
+      });
+      saveSharedState({ custom_vocab: list });
+    }
+    setSavedTerms((prev) => ({ ...prev, [el]: true }));
+  };
+
+  const masteredMath = useMemo(
+    () => MATH_BANK.filter((q) => doneIds.has(q.id)).length,
+    [doneIds]
+  );
+  const masteredGreek = useMemo(
+    () => GREEK_BANK.filter((q) => doneIds.has(q.id)).length,
+    [doneIds]
+  );
+
+  return (
+    <div style={{ maxWidth: 860, margin: '0 auto', padding: '16px 14px 48px' }}>
+      {/* Header Bar */}
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 10,
+          marginBottom: 14,
+        }}
+      >
+        <button
+          type="button"
+          onClick={onBack}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '8px 14px',
+            borderRadius: 10,
+            border: '1.5px solid #cbd5e1',
+            background: '#fff',
+            color: '#334155',
+            fontWeight: 800,
+            fontSize: 13.5,
+            cursor: 'pointer',
+          }}
+        >
+          <ArrowLeft size={16} /> 返回练习大厅
+        </button>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {combo >= 2 && (
+            <span
+              style={{
+                padding: '5px 12px',
+                borderRadius: 999,
+                background: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)',
+                color: '#fff',
+                fontWeight: 900,
+                fontSize: 13,
+              }}
+            >
+              🔥 {combo} 连击 Combo!
+            </span>
+          )}
+          <span
+            style={{
+              padding: '5px 12px',
+              borderRadius: 999,
+              background: '#eff6ff',
+              color: '#1d4ed8',
+              fontWeight: 800,
+              fontSize: 12.5,
+              border: '1px solid #bfdbfe',
+            }}
+          >
+            🏛️ 示范中学双主科专项（240 题精编库）
+          </span>
+        </div>
+      </div>
+
+      {/* Subject Switcher + Progress Sync Bar */}
+      <div
+        style={{
+          background: '#fff',
+          borderRadius: 16,
+          padding: 16,
+          border: '1.5px solid #e2e8f0',
+          marginBottom: 16,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}
+      >
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <button
+            type="button"
+            onClick={() => {
+              setSubject('math');
+              resetRound(seedBump + 1);
+            }}
+            style={{
+              padding: '12px 14px',
+              borderRadius: 12,
+              border: subject === 'math' ? '2px solid #d97706' : '1.5px solid #e2e8f0',
+              background: subject === 'math' ? '#fffbeb' : '#f8fafc',
+              color: subject === 'math' ? '#92400e' : '#475569',
+              fontWeight: 900,
+              fontSize: 14.5,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <div>📐 数学思维专项（Μαθηματικά）</div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, marginTop: 3, opacity: 0.85 }}>
+              已掌握 {masteredMath} / {MATH_BANK.length} 题 · 三/四年级全单元 + SVG图示
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSubject('greek');
+              resetRound(seedBump + 1);
+            }}
+            style={{
+              padding: '12px 14px',
+              borderRadius: 12,
+              border: subject === 'greek' ? '2px solid #2563eb' : '1.5px solid #e2e8f0',
+              background: subject === 'greek' ? '#eff6ff' : '#f8fafc',
+              color: subject === 'greek' ? '#1e40af' : '#475569',
+              fontWeight: 900,
+              fontSize: 14.5,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <div>📘 现代希腊语专项（Νεοελληνική Γλώσσα）</div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, marginTop: 3, opacity: 0.85 }}>
+              已掌握 {masteredGreek} / {GREEK_BANK.length} 题 · 词族/变位/句法/修辞
+            </div>
+          </button>
+        </div>
+
+        {/* Sync & Filter Controls */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0f766e', background: '#f0fdfa', padding: '5px 10px', borderRadius: 8, border: '1px solid #99f6e4' }}>
+            🎯 {progressInfo.summaryText}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <button
+              type="button"
+              onClick={() => {
+                setSyncMode((m) => (m === 'progress' ? 'all' : 'progress'));
+                resetRound(seedBump + 1);
+              }}
+              style={{
+                padding: '5px 10px',
+                borderRadius: 8,
+                border: '1px solid #cbd5e1',
+                background: syncMode === 'progress' ? '#0f766e' : '#fff',
+                color: syncMode === 'progress' ? '#fff' : '#334155',
+                fontSize: 12,
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              {syncMode === 'progress' ? '✓ 跟随当前进度' : '自由全库练习'}
+            </button>
+            {(['all', 3, 4] as const).map((g) => (
+              <button
+                key={String(g)}
+                type="button"
+                onClick={() => {
+                  setGradeFilter(g);
+                  resetRound(seedBump + 1);
+                }}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: 8,
+                  border: '1px solid #cbd5e1',
+                  background: gradeFilter === g ? '#1e293b' : '#fff',
+                  color: gradeFilter === g ? '#fff' : '#334155',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {g === 'all' ? '全部年级' : `${g} 年级`}
+              </button>
+            ))}
+            {(['all', 'A', 'B'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => {
+                  setTierFilter(t);
+                  resetRound(seedBump + 1);
+                }}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: 8,
+                  border: '1px solid #cbd5e1',
+                  background: tierFilter === t ? '#7c3aed' : '#fff',
+                  color: tierFilter === t ? '#fff' : '#334155',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {t === 'all' ? 'Α+Β全档' : t === 'A' ? 'Α΄ 基础(2分)' : 'Β΄ 拔高(3分)'}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Round Complete Summary */}
+      {roundDone ? (
+        <div
+          style={{
+            background: '#fff',
+            borderRadius: 18,
+            padding: 28,
+            border: '2px solid #86efac',
+            textAlign: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 14,
+          }}
+        >
+          <Sparkles size={42} color="#16a34a" />
+          <h2 style={{ margin: 0, fontSize: 22, color: '#0f172a' }}>
+            🎉 本轮示范中学{subject === 'math' ? '数学思维' : '现代希腊语'}冲刺完成！
+          </h2>
+          <div style={{ fontSize: 16, fontWeight: 800, color: '#15803d' }}>
+            答对 {roundCorrect} / {roundQuestions.length} 题 · 错题已自动排入下次优先复练
+          </div>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <button
+              type="button"
+              onClick={() => resetRound(seedBump + 1)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '11px 20px',
+                borderRadius: 12,
+                border: 'none',
+                background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                color: '#fff',
+                fontWeight: 900,
+                fontSize: 14.5,
+                cursor: 'pointer',
+              }}
+            >
+              <RotateCw size={16} /> 再来 5 题新题冲连击！
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSubject(subject === 'math' ? 'greek' : 'math');
+                resetRound(seedBump + 1);
+              }}
+              style={{
+                padding: '11px 20px',
+                borderRadius: 12,
+                border: '1.5px solid #cbd5e1',
+                background: '#fff',
+                color: '#0f172a',
+                fontWeight: 800,
+                fontSize: 14.5,
+                cursor: 'pointer',
+              }}
+            >
+              切换到{subject === 'math' ? '📘 现代希腊语专项' : '📐 数学思维专项'}
+            </button>
+          </div>
+        </div>
+      ) : curQ ? (
+        <div
+          style={{
+            background: '#fff',
+            borderRadius: 18,
+            padding: 20,
+            border: '1.5px solid #e2e8f0',
+            boxShadow: '0 8px 24px rgba(15, 23, 42, 0.05)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 14,
+          }}
+        >
+          {/* Question Meta */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+              <span style={{ padding: '3px 9px', borderRadius: 999, background: '#0f172a', color: '#fff', fontSize: 12, fontWeight: 900 }}>
+                第 {qIdx + 1} / {roundQuestions.length} 题
+              </span>
+              <span
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: 999,
+                  background: curQ.tier === 'B' ? '#f3e8ff' : '#e0f2fe',
+                  color: curQ.tier === 'B' ? '#7e22ce' : '#0369a1',
+                  fontSize: 12,
+                  fontWeight: 800,
+                }}
+              >
+                {curQ.tier === 'B' ? 'Β΄ ΟΜΑΔΑ · 3分拔高' : 'Α΄ ΟΜΑΔΑ · 2分基础'}
+              </span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>
+                {curQ.grade}年级 · {curQ.topic}（P.{curQ.pageRange[0]}–{curQ.pageRange[1]}）
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button
+                type="button"
+                onClick={() => speakTextbookWord(curQ.greekStem, false)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  padding: '5px 10px',
+                  borderRadius: 8,
+                  border: '1px solid #cbd5e1',
+                  background: '#f8fafc',
+                  color: '#334155',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Volume2 size={14} /> 听读题干
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowZhHint((v) => !v)}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: 8,
+                  border: '1px solid #fcd34d',
+                  background: showZhHint ? '#fef3c7' : '#fffbeb',
+                  color: '#92400e',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                {showZhHint ? '隐藏题意辅助' : '💡 帮我看懂题干'}
+              </button>
+            </div>
+          </div>
+
+          {/* Greek Stem */}
+          <div
+            style={{
+              padding: '14px 16px',
+              borderRadius: 12,
+              background: '#f8fafc',
+              border: '1.5px solid #e2e8f0',
+              fontSize: 16.5,
+              lineHeight: 1.65,
+              color: '#0f172a',
+              fontWeight: 700,
+            }}
+          >
+            {curQ.greekStem}
+          </div>
+
+          {/* Optional Chinese Reading Support (Does NOT reveal answer!) */}
+          {showZhHint && (
+            <div
+              style={{
+                padding: '10px 14px',
+                borderRadius: 10,
+                background: '#fffbeb',
+                border: '1px solid #fde68a',
+                fontSize: 13.5,
+                color: '#78350f',
+                lineHeight: 1.6,
+              }}
+            >
+              <strong>🗣️ 中文题意辅助：</strong>
+              {curQ.zhStem}
+            </div>
+          )}
+
+          {/* Key Terms Chips (Tap to listen & save to daily vocab!) */}
+          {curQ.keyTerms && curQ.keyTerms.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              <span style={{ fontSize: 12, fontWeight: 800, color: '#64748b' }}>关键词：</span>
+              {curQ.keyTerms.map((kt, i) => (
+                <span
+                  key={i}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    padding: '4px 9px',
+                    borderRadius: 999,
+                    background: '#f1f5f9',
+                    border: '1px solid #cbd5e1',
+                    fontSize: 12,
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => speakTextbookWord(kt.el, false)}
+                    style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, display: 'inline-flex' }}
+                  >
+                    <Volume2 size={12} color="#2563eb" />
+                  </button>
+                  <strong style={{ color: '#0f172a' }}>{kt.el}</strong>
+                  <span style={{ color: '#475569' }}>{kt.zh}</span>
+                  {savedTerms[kt.el] ? (
+                    <span style={{ color: '#16a34a', fontWeight: 800, fontSize: 11 }}>✓</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleSaveTermToVocab(kt.el, kt.zh)}
+                      style={{
+                        border: 'none',
+                        borderRadius: 4,
+                        background: '#2563eb',
+                        color: '#fff',
+                        fontSize: 10.5,
+                        fontWeight: 800,
+                        padding: '1px 5px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      +入库
+                    </button>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Precise Vector SVG Diagram (Math Geometry / Tables / Number Line / Balance Scale) */}
+          {curQ.svgDiagram && (
+            <div
+              style={{
+                padding: 10,
+                borderRadius: 12,
+                background: '#ffffff',
+                border: '1px solid #e2e8f0',
+              }}
+              dangerouslySetInnerHTML={{ __html: curQ.svgDiagram }}
+            />
+          )}
+
+          {/* 4 Options */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
+            {curQ.options.map((opt, idx) => {
+              const letters = ['Α', 'Β', 'Γ', 'Δ'];
+              const isSelected = selectedOpt === idx;
+              const isCorrect = idx === curQ.answerIndex;
+              let bg = '#fff';
+              let border = '#cbd5e1';
+              let color = '#0f172a';
+              if (selectedOpt !== null) {
+                if (isCorrect) {
+                  bg = '#dcfce7';
+                  border = '#16a34a';
+                  color = '#14532d';
+                } else if (isSelected && !isCorrect) {
+                  bg = '#fee2e2';
+                  border = '#dc2626';
+                  color = '#7f1d1d';
+                }
+              }
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  disabled={selectedOpt !== null}
+                  onClick={() => handleSelectOption(idx)}
+                  style={{
+                    padding: '13px 14px',
+                    borderRadius: 12,
+                    border: `2px solid ${border}`,
+                    background: bg,
+                    color,
+                    fontWeight: 800,
+                    fontSize: 15,
+                    textAlign: 'left',
+                    cursor: selectedOpt !== null ? 'default' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    transition: 'all 0.14s ease',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: 999,
+                      background: selectedOpt !== null && isCorrect ? '#16a34a' : '#e2e8f0',
+                      color: selectedOpt !== null && isCorrect ? '#fff' : '#334155',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 13,
+                      fontWeight: 900,
+                      flexShrink: 0,
+                    }}
+                  >
+                    {letters[idx]}
+                  </span>
+                  <span>{opt}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Ultra-Detailed Multi-Layer Explanation Card (Shown Immediately After Answering!) */}
+          {selectedOpt !== null && (
+            <div
+              style={{
+                marginTop: 4,
+                padding: 16,
+                borderRadius: 14,
+                background: selectedOpt === curQ.answerIndex ? '#f0fdf4' : '#fef2f2',
+                border: `1.5px solid ${selectedOpt === curQ.answerIndex ? '#86efac' : '#fca5a5'}`,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15.5, fontWeight: 900, color: selectedOpt === curQ.answerIndex ? '#15803d' : '#b91c1c' }}>
+                {selectedOpt === curQ.answerIndex ? <CheckCircle2 size={20} /> : <XCircle size={20} />}
+                {selectedOpt === curQ.answerIndex
+                  ? `回答正确！+${curQ.tier === 'B' ? 15 : 10} 积分`
+                  : `答错了，没关系！正确答案是：${curQ.options[curQ.answerIndex]}`}
+              </div>
+
+              <div style={{ fontSize: 13.5, color: '#0f172a', lineHeight: 1.6 }}>
+                <strong>📖 题干完整中文拆解：</strong>
+                {curQ.explanation.zhBreakdown}
+              </div>
+
+              <div style={{ fontSize: 13, color: '#92400e', background: '#fffbeb', padding: '8px 11px', borderRadius: 8, lineHeight: 1.55 }}>
+                <strong>⚠️ 审题避坑点：</strong>
+                {curQ.explanation.trapWarning}
+              </div>
+
+              <div style={{ fontSize: 13.5, color: '#0f172a', background: '#fff', padding: '10px 12px', borderRadius: 10, border: '1px solid #e2e8f0' }}>
+                <strong style={{ color: '#1d4ed8' }}>🔍 完整分步精讲：</strong>
+                <ol style={{ margin: '6px 0 0 18px', padding: 0, lineHeight: 1.65 }}>
+                  {curQ.explanation.stepByStep.map((s, si) => (
+                    <li key={si}>{s}</li>
+                  ))}
+                </ol>
+              </div>
+
+              <div style={{ fontSize: 13, color: '#475569', lineHeight: 1.55 }}>
+                <strong>❌ 干扰项排错：</strong>
+                {curQ.explanation.wrongOptionsNote}
+              </div>
+
+              <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0f766e', background: '#f0fdfa', padding: '8px 11px', borderRadius: 8 }}>
+                <strong>💎 举一反三口诀：</strong>
+                {curQ.explanation.takeaway}
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  style={{
+                    padding: '10px 22px',
+                    borderRadius: 12,
+                    border: 'none',
+                    background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                    color: '#fff',
+                    fontWeight: 900,
+                    fontSize: 14.5,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {qIdx + 1 >= roundQuestions.length ? '查看本轮成绩 →' : '下一题 →'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Universal Non-Blocking Footer (Rule B: Report without revealing answer + Skip) */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px dashed #e2e8f0' }}>
+            <button
+              type="button"
+              disabled={reportedIds[curQ.id]}
+              onClick={() => {
+                setReportedIds((p) => ({ ...p, [curQ.id]: true }));
+                onReportQuestion(curQ.id, curQ.greekStem, `示范中学${curQ.subject === 'math' ? '数学' : '语文'}题报错`);
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '6px 11px',
+                borderRadius: 8,
+                border: '1px solid #fecaca',
+                background: reportedIds[curQ.id] ? '#f1f5f9' : '#fff',
+                color: reportedIds[curQ.id] ? '#64748b' : '#dc2626',
+                fontSize: 12.5,
+                fontWeight: 700,
+                cursor: reportedIds[curQ.id] ? 'default' : 'pointer',
+              }}
+            >
+              <Flag size={13} /> {reportedIds[curQ.id] ? '已提交家长复核' : '一键报错 / 纠错'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSkip}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '6px 12px',
+                borderRadius: 8,
+                border: '1px solid #cbd5e1',
+                background: '#f8fafc',
+                color: '#475569',
+                fontSize: 12.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <SkipForward size={13} /> 跳过此题
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+};

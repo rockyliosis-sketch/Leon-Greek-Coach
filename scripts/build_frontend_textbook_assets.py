@@ -13,16 +13,31 @@ import json
 import os
 import re
 import fitz  # PyMuPDF
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEXTBOOKS_MD_DIR = os.path.join(ROOT, "materials", "textbooks")
+MAIN_REPO_TEXTBOOKS_DIR = "/Users/johnsmacbook/Documents/Codex/Leon-Greek-Coach/materials/textbooks"
 RAW_TEXTBOOKS_DIR = os.path.join(ROOT, "raw_books", "raw_sources", "textbooks")
+MAIN_REPO_RAW_TEXTBOOKS_DIR = "/Users/johnsmacbook/Documents/Codex/Leon-Greek-Coach/raw_books/raw_sources/textbooks"
 COVERS_OUT_DIR = os.path.join(ROOT, "frontend", "public", "images", "textbook_covers")
+MATH_PAGES_OUT_DIR = os.path.join(ROOT, "frontend", "public", "images", "math_pages")
 PAGES_OUT_DIR = os.path.join(ROOT, "frontend", "public", "textbooks")
 CATALOG_OUT_PATH = os.path.join(ROOT, "frontend", "src", "data", "school_textbooks_catalog.json")
 
 os.makedirs(COVERS_OUT_DIR, exist_ok=True)
+os.makedirs(MATH_PAGES_OUT_DIR, exist_ok=True)
 os.makedirs(PAGES_OUT_DIR, exist_ok=True)
+
+
+def resolve_pdf(filename: str, primary_dir: str, fallback_dir: str) -> str:
+    p1 = os.path.join(primary_dir, filename)
+    if os.path.exists(p1):
+        return p1
+    p2 = os.path.join(fallback_dir, filename)
+    if os.path.exists(p2):
+        return p2
+    return p1
 
 
 def render_cover(pdf_path: str, out_jpg: str, target_width: int = 420):
@@ -33,6 +48,28 @@ def render_cover(pdf_path: str, out_jpg: str, target_width: int = 420):
     pix = page.get_pixmap(matrix=mat, alpha=False)
     pix.save(out_jpg, jpg_quality=84)
     doc.close()
+
+
+def render_math_page_images(pdf_path: str, book_id: str, offset: int = 1, target_width: int = 760):
+    """Render every printed book page of a math PDF into crisp WebP for diagram viewing & Gemini Vision."""
+    out_dir = os.path.join(MATH_PAGES_OUT_DIR, book_id)
+    os.makedirs(out_dir, exist_ok=True)
+    doc = fitz.open(pdf_path)
+    total_pages = len(doc)
+    rendered = 0
+    for pno in range(offset + 1, total_pages):
+        book_p = pno - offset
+        out_webp = os.path.join(out_dir, f"p{book_p}.webp")
+        if os.path.exists(out_webp) and os.path.getsize(out_webp) > 500:
+            continue
+        pg = doc[pno - 1]
+        scale = target_width / max(1.0, pg.rect.width)
+        pix = pg.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
+        img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
+        img.save(out_webp, format="WEBP", quality=58, method=4)
+        rendered += 1
+    doc.close()
+    return rendered
 
 
 def parse_dual_md_pages(md_path: str) -> dict:
@@ -311,6 +348,158 @@ BOOKS_DEF = [
         "shortTitle": "三年级语言 · 练习册 Β册",
         "zhTitle": "希腊小学三年级语言练习册（第2册 · Β΄ Τεύχος）",
         "origTitle": "Γλώσσα Γ΄ Δημοτικού · Τετράδιο Εργασιών (Β΄)",
+    },
+    # --- 四年级 数学 (Μαθηματικά Δ΄ · 1 课本 + 4 练习册) ---
+    {
+        "id": "g4-math",
+        "code": "10-0093-02",
+        "pdf": "10-0093-02_Mathimatika_D-Dimotikou_Vivlio-Mathiti.pdf",
+        "md": "10-0093-02_Mathimatika_D-Dimotikou_Vivlio-Mathiti.md",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": 4,
+        "isWorkbook": False,
+        "volume": "四年级课本",
+        "shortTitle": "四年级数学 · 课本",
+        "zhTitle": "希腊小学四年级数学课本（Μαθηματικά Δ΄）",
+        "origTitle": "Μαθηματικά Δ΄ Δημοτικού · Βιβλίο Μαθητή",
+        "offset": 1,
+        "renderPageImages": True,
+    },
+    {
+        "id": "g4-math-wb-a",
+        "code": "10-0094-02",
+        "pdf": "10-0094-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-A.pdf",
+        "md": "10-0094-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-A.md",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": 4,
+        "isWorkbook": True,
+        "volume": "练习册 Α册",
+        "shortTitle": "四年级数学 · 练习册 Α册",
+        "zhTitle": "希腊小学四年级数学练习册（第1册 · Α΄ Τεύχος）",
+        "origTitle": "Μαθηματικά Δ΄ Δημοτικού · Τετράδιο Εργασιών (Α΄)",
+        "offset": 1,
+        "renderPageImages": True,
+    },
+    {
+        "id": "g4-math-wb-b",
+        "code": "10-0095-02",
+        "pdf": "10-0095-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-B.pdf",
+        "md": "10-0095-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-B.md",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": 4,
+        "isWorkbook": True,
+        "volume": "练习册 Β册",
+        "shortTitle": "四年级数学 · 练习册 Β册",
+        "zhTitle": "希腊小学四年级数学练习册（第2册 · Β΄ Τεύχος）",
+        "origTitle": "Μαθηματικά Δ΄ Δημοτικού · Τετράδιο Εργασιών (Β΄)",
+        "offset": 3,
+        "renderPageImages": True,
+    },
+    {
+        "id": "g4-math-wb-g",
+        "code": "10-0096-02",
+        "pdf": "10-0096-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-G.pdf",
+        "md": "10-0096-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-G.md",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": 4,
+        "isWorkbook": True,
+        "volume": "练习册 Γ册",
+        "shortTitle": "四年级数学 · 练习册 Γ册",
+        "zhTitle": "希腊小学四年级数学练习册（第3册 · Γ΄ Τεύχος）",
+        "origTitle": "Μαθηματικά Δ΄ Δημοτικού · Τετράδιο Εργασιών (Γ΄)",
+        "offset": 1,
+        "renderPageImages": True,
+    },
+    {
+        "id": "g4-math-wb-d",
+        "code": "10-0097-02",
+        "pdf": "10-0097-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-D.pdf",
+        "md": "10-0097-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-D.md",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": 4,
+        "isWorkbook": True,
+        "volume": "练习册 Δ册",
+        "shortTitle": "四年级数学 · 练习册 Δ册",
+        "zhTitle": "希腊小学四年级数学练习册（第4册 · Δ΄ Τεύχος）",
+        "origTitle": "Μαθηματικά Δ΄ Δημοτικού · Τετράδιο Εργασιών (Δ΄)",
+        "offset": 1,
+        "renderPageImages": True,
+    },
+    # --- 三年级 数学 (Μαθηματικά Γ΄ · 1 课本 + 4 练习册) ---
+    {
+        "id": "g3-math",
+        "code": "10-0059-02",
+        "pdf": "10-0059-02_Mathimatika_G-Dimotikou_Vivlio-Mathiti.pdf",
+        "md": "10-0059-02_Mathimatika_G-Dimotikou_Vivlio-Mathiti.md",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": 3,
+        "isWorkbook": False,
+        "volume": "三年级课本",
+        "shortTitle": "三年级数学 · 课本",
+        "zhTitle": "希腊小学三年级数学课本（Μαθηματικά Γ΄）",
+        "origTitle": "Μαθηματικά Γ΄ Δημοτικού · Βιβλίο Μαθητή",
+        "offset": 1,
+        "renderPageImages": True,
+    },
+    {
+        "id": "g3-math-wb-a",
+        "code": "10-0060-02",
+        "pdf": "10-0060-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-A.pdf",
+        "md": "10-0060-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-A.md",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": 3,
+        "isWorkbook": True,
+        "volume": "三年级练习册 Α册",
+        "shortTitle": "三年级数学 · 练习册 Α册",
+        "zhTitle": "希腊小学三年级数学练习册（第1册 · Α΄ Τεύχος）",
+        "origTitle": "Μαθηματικά Γ΄ Δημοτικού · Τετράδιο Εργασιών (Α΄)",
+        "offset": 1,
+        "renderPageImages": True,
+    },
+    {
+        "id": "g3-math-wb-b",
+        "code": "10-0061-02",
+        "pdf": "10-0061-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-B.pdf",
+        "md": "10-0061-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-B.md",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": 3,
+        "isWorkbook": True,
+        "volume": "三年级练习册 Β册",
+        "shortTitle": "三年级数学 · 练习册 Β册",
+        "zhTitle": "希腊小学三年级数学练习册（第2册 · Β΄ Τεύχος）",
+        "origTitle": "Μαθηματικά Γ΄ Δημοτικού · Τετράδιο Εργασιών (Β΄)",
+        "offset": 1,
+        "renderPageImages": True,
+    },
+    {
+        "id": "g3-math-wb-g",
+        "code": "10-0062-02",
+        "pdf": "10-0062-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-G.pdf",
+        "md": "10-0062-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-G.md",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": 3,
+        "isWorkbook": True,
+        "volume": "三年级练习册 Γ册",
+        "shortTitle": "三年级数学 · 练习册 Γ册",
+        "zhTitle": "希腊小学三年级数学练习册（第3册 · Γ΄ Τεύχος）",
+        "origTitle": "Μαθηματικά Γ΄ Δημοτικού · Τετράδιο Εργασιών (Γ΄)",
+        "offset": 1,
+        "renderPageImages": True,
+    },
+    {
+        "id": "g3-math-wb-d",
+        "code": "10-0063-02",
+        "pdf": "10-0063-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-D.pdf",
+        "md": "10-0063-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-D.md",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": 3,
+        "isWorkbook": True,
+        "volume": "三年级练习册 Δ册",
+        "shortTitle": "三年级数学 · 练习册 Δ册",
+        "zhTitle": "希腊小学三年级数学练习册（第4册 · Δ΄ Τεύχος）",
+        "origTitle": "Μαθηματικά Γ΄ Δημοτικού · Τετράδιο Εργασιών (Δ΄)",
+        "offset": 1,
+        "renderPageImages": True,
     },
     # --- 历史 (Ιστορία Δ΄ & Γ΄) ---
     {
@@ -690,25 +879,33 @@ def main():
     catalog_books = []
     loaded_pages_cache = {}
 
-    # 1. Process 16 school books
+    # 1. Process all 26 school books (16 Glossa/Istoria/Agglika + 10 Mathimatika)
     for b in BOOKS_DEF:
-        pdf_path = os.path.join(TEXTBOOKS_MD_DIR, b["pdf"])
+        pdf_path = resolve_pdf(b["pdf"], TEXTBOOKS_MD_DIR, MAIN_REPO_TEXTBOOKS_DIR)
         md_path = os.path.join(TEXTBOOKS_MD_DIR, b["md"])
         cover_rel = f"/images/textbook_covers/{b['id']}.jpg"
         cover_out = os.path.join(COVERS_OUT_DIR, f"{b['id']}.jpg")
 
-        render_cover(pdf_path, cover_out)
+        if os.path.exists(pdf_path):
+            render_cover(pdf_path, cover_out)
         pages = parse_dual_md_pages(md_path)
         loaded_pages_cache[b["id"]] = pages
 
         p_nums = [int(k) for k in pages.keys()]
         min_p, max_p = min(p_nums), max(p_nums)
 
+        has_page_images = False
+        if b.get("renderPageImages") and os.path.exists(pdf_path):
+            rendered_cnt = render_math_page_images(pdf_path, b["id"], offset=int(b.get("offset", 1)))
+            has_page_images = True
+            if rendered_cnt:
+                print(f"  -> Rendered {rendered_cnt} WebP page images for {b['id']}")
+
         json_out = os.path.join(PAGES_OUT_DIR, f"{b['id']}.json")
         with open(json_out, "w", encoding="utf-8") as jf:
             json.dump({"id": b["id"], "shortTitle": b["shortTitle"], "pages": pages}, jf, ensure_ascii=False)
 
-        catalog_books.append({
+        entry = {
             "id": b["id"],
             "code": b["code"],
             "subject": b["subject"],
@@ -721,12 +918,17 @@ def main():
             "coverUrl": cover_rel,
             "minPage": min_p,
             "maxPage": max_p,
-        })
-        print(f"[School Book] {b['id']} -> cover ({os.path.getsize(cover_out)//1024}KB) + {len(pages)} pages")
+        }
+        if has_page_images:
+            entry["hasPageImages"] = True
+            entry["pageImageBaseUrl"] = f"/images/math_pages/{b['id']}"
+        catalog_books.append(entry)
+        cover_kb = os.path.getsize(cover_out) // 1024 if os.path.exists(cover_out) else 0
+        print(f"[School Book] {b['id']} -> cover ({cover_kb}KB) + {len(pages)} pages")
 
     # 2. Process Tutor Books (B & A2)
     for tb in TUTOR_BOOKS_DEF:
-        raw_pdf = os.path.join(RAW_TEXTBOOKS_DIR, tb["raw_pdf"])
+        raw_pdf = resolve_pdf(tb["raw_pdf"], RAW_TEXTBOOKS_DIR, MAIN_REPO_RAW_TEXTBOOKS_DIR)
         md_path = os.path.join(TEXTBOOKS_MD_DIR, tb["md"])
         if not os.path.exists(md_path):
             continue

@@ -39,6 +39,8 @@ import {
 } from '../../lib/reviewUnits';
 import { builtinPageDate, hasBuiltinCalendar, BOOK_WINDOW } from '../../lib/studyCalendar';
 import examQuestionsData from '../../data/exam_questions.json';
+import microReadingWarmupData from '../../data/micro_reading_warmup.json';
+import { ModelGymnasiumExamPanel } from '../../components/ModelGymnasiumExamPanel';
 import localAlternatives from '../../data/alternative_translations.json';
 import unitKnowledgeData from '../../data/unit_knowledge_drills.json';
 import bGrammarDrills from '../../data/b_grammar_drills.json';
@@ -2407,34 +2409,13 @@ export default function StudentApp() {
    *   2) 引入 14 天冷却期（EXAM_COOLDOWN_DAYS = 14）：任何一道静态真题 14 天内最多只允许出现 1 次；
    *      处于冷却期时直接返回空数组，把题位 100% 交还给当日艾宾浩斯复习单元！
    */
-  const getDailyExams = (_level: string, type: string, count: number = 1) => {
-    const examsList = (examQuestionsData || []).filter((q: any) => q.question_type === type);
-    if (examsList.length === 0) return [];
-
-    const EXAM_COOLDOWN_DAYS = 14;
-    const seedOfDate = (dStr: string) => {
-      const p = dStr.split('-');
-      return (parseInt(p[0], 10) || 2026) * 372 + (parseInt(p[1], 10) || 7) * 31 + (parseInt(p[2], 10) || 5);
-    };
-    let typeSalt = 0;
-    for (let i = 0; i < type.length; i++) typeSalt = (typeSalt * 31 + type.charCodeAt(i)) | 0;
-
-    const pickForDate = (dStr: string, avoidIds: Set<number>): any[] => {
-      const s = seedOfDate(dStr) + typeSalt;
-      // 只有当天命中触发槽位且不在冷却集里的真题才出，绝不硬凑
-      const eligible = examsList
-        .filter((q: any) => !avoidIds.has(q.id) && (dailyHash(q.id, s) % EXAM_COOLDOWN_DAYS === 0))
-        .sort((a: any, b: any) => dailyHash(a.id, s) - dailyHash(b.id, s));
-      return eligible.slice(0, count);
-    };
-
-    const usedRecently = new Set<number>();
-    for (let back = EXAM_COOLDOWN_DAYS - 1; back >= 1; back--) {
-      const pastDate = shiftDateStr(selectedDateStr, -back);
-      pickForDate(pastDate, usedRecently).forEach((q: any) => usedRecently.add(q.id));
-    }
-    return pickForDate(selectedDateStr, usedRecently);
+  // 2026-11-29 升级：下线旧 A1/A2 静态真题插播，原真题位全面升级为「示范中学双主科专项（240 题）」+ 翻译大类「2–3 句微阅读分析热身（80 题）」
+  const getDailyExams = (_level: string, _type: string, _count: number = 1) => {
+    void examQuestionsData;
+    return [];
   };
+
+  const [microReadSelectedOpt, setMicroReadSelectedOpt] = useState<number | null>(null);
 
   const [allVocab, setAllVocab] = useState<Word[]>([]);
   const [unitStudyDates, setUnitStudyDates] = useState<Record<string, string>>({});
@@ -3998,27 +3979,36 @@ export default function StudentApp() {
       };
     });
 
-    const level = activeExamLevel;
-    const exams = getDailyExams(level, 'translation_gr_zh', 1);
-    const examItems = exams.map((q: any) => {
-      const isExamSentence = (q.greek && q.greek.trim().includes(' ')) || (q.chinese && q.chinese.trim().length > 10);
-      return {
-        id: q.id,
-        isExam: true,
-        type: isExamSentence ? 'sentence' : 'exam',
-        greek: q.greek,
-        chinese: q.chinese,
-        wordGreek: '',
-        wordChinese: '',
-        word_greek: q.greek,
-        word_chinese: q.chinese,
-        pronunciation: '',
-        detailed_tip: q.detailed_tip
-      };
-    });
+    // 每日翻译大类固定混入 3 道「示范中学热身 · 2–3 句微阅读理解与分析题」（80 题轮换零重复）
+    const mrList = (microReadingWarmupData as any[]) || [];
+    const dateParts = selectedDateStr.split('-').map((x) => parseInt(x, 10) || 0);
+    const dayNumber = dateParts[0] * 372 + dateParts[1] * 31 + dateParts[2];
+    const mrPicked: any[] = [];
+    if (mrList.length > 0) {
+      const startIdx = (dayNumber * 3) % mrList.length;
+      for (let k = 0; k < Math.min(3, mrList.length); k++) {
+        const m = mrList[(startIdx + k) % mrList.length];
+        mrPicked.push({
+          id: m.id,
+          isExam: false,
+          isMicroReading: true,
+          type: 'micro_reading',
+          greek: m.passageGreek,
+          chinese: m.passageZh,
+          wordGreek: '',
+          wordChinese: '',
+          word_greek: m.passageGreek,
+          word_chinese: m.passageZh,
+          pronunciation: '',
+          detailed_tip: m.analysisZh,
+          microReading: m,
+        });
+      }
+    }
 
-    const combined = [...transItems, ...examItems];
-    return applyMakeup('translation_gr_zh', filterDuplicateTranslations(combined).slice(0, 20), (x: any) => String(x.id));
+    const baseTrans = filterDuplicateTranslations(transItems).slice(0, 17);
+    const combined = [...baseTrans, ...mrPicked];
+    return applyMakeup('translation_gr_zh', combined.slice(0, 20), (x: any) => String(x.id));
   }, [modulePartition, unlockedVocab, activeExamLevel, selectedDateStr, makeupSnapshot]);
 
   const translationZhGrPool = useMemo(() => {
@@ -6555,39 +6545,36 @@ export default function StudentApp() {
                 className="game-character-img"
               />
               <h3 className="game-title" style={{ marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                真题写作与口语挑战
+                示范中学双主科专项
                 <span style={{
                   fontSize: '9.5px',
                   fontWeight: 800,
-                  background: '#0071E3',
+                  background: '#d97706',
                   color: '#FFFFFF',
                   padding: '2px 6px',
                   borderRadius: '4px',
                   textTransform: 'uppercase'
-                }}>真题</span>
+                }}>Πρότυπα</span>
               </h3>
-              <div style={{ fontSize: '11px', color: '#0071E3', fontWeight: 700, marginBottom: '8px' }}>
-                ΣΥΓΓΡΑΦΗ & ΟΜΙΛΙΑ
+              <div style={{ fontSize: '11px', color: '#d97706', fontWeight: 700, marginBottom: '8px' }}>
+                ΜΑΘΗΜΑΤΙΚΑ & ΝΕΟΕΛΛΗΝΙΚΗ ΓΛΩΣΣΑ
               </div>
               <p className="game-description" style={{ marginBottom: '16px' }}>
-                官方 A1/A2 真题写作和口语表达任务，通过写范文、对照大纲、查漏补缺来全面突破。
+                对标 2021–2026 希腊示范中学真题，内置三/四年级数学思维（含图示）与现代希腊语专项，自动同步学习进度并配超细致精讲。
                 <span style={{ display: 'block', fontSize: '12px', color: '#86868B', marginTop: '4px' }}>
-                  Προκλήσεις γραπτού και προφορικού λόγου από τις επίσημες εξετάσεις.
+                  Προετοιμασία για Πρότυπα Γυμνάσια — Μαθηματικά & Γλώσσα.
                 </span>
               </p>
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
-                题量：6 大精选真题挑战
+                题库：数学 120 题 + 希腊语 120 题（每轮 5 题冲 Combo）
               </div>
               <button 
                 onClick={() => {
                   setActiveModule('writing_speaking');
-                  setCurrentChallengeIndex(0);
-                  setUserWritingInput('');
-                  setShowChallengeTip(false);
                 }} 
                 className="btn-premium btn-blue-filled"
               >
-                开始 <ChevronRight size={16} />
+                开始冲刺 <ChevronRight size={16} />
               </button>
             </div>
 
@@ -7693,8 +7680,178 @@ export default function StudentApp() {
           </div>
         )}
 
-        {/* 5. Greek to Chinese Translation Module */}
-        {activeModule === 'translation_gr_zh' && currentTransGrZh && (
+        {/* 5. Greek to Chinese Translation Module (with 3 daily Model Gymnasium Micro-Reading Warm-Up Qs!) */}
+        {activeModule === 'translation_gr_zh' && currentTransGrZh && (currentTransGrZh as any).isMicroReading && (currentTransGrZh as any).microReading && (() => {
+          const mr = (currentTransGrZh as any).microReading;
+          const letters = ['Α', 'Β', 'Γ', 'Δ'];
+          const answered = microReadSelectedOpt !== null;
+          const isOk = microReadSelectedOpt === mr.answerIndex;
+          return (
+            <div className="game-module animate-fade-in" style={{ maxWidth: '720px', width: '100%' }}>
+              <h2 className="module-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <span>希腊语翻译汉语</span>
+                  <span style={{ fontSize: 12, fontWeight: 800, background: '#fffbeb', color: '#b45309', border: '1px solid #fcd34d', padding: '3px 9px', borderRadius: 999 }}>
+                    🏛️ 示范中学微阅读热身
+                  </span>
+                </span>
+                <span style={{ fontSize: '15px', color: '#86868B', fontWeight: 600 }}>当前进度: {transGrZhIndex + 1} / {translationGrZhPool.length}</span>
+              </h2>
+              <div className="game-container-card" style={{ padding: '26px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                  <span style={{ fontSize: 12, fontWeight: 800, color: '#0369a1', background: '#e0f2fe', padding: '4px 10px', borderRadius: 999 }}>
+                    {mr.grade}年级 · {mr.topic} · 2–3 句理解与分析
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => speakGreek(mr.passageGreek)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 11px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#f8fafc', color: '#0f172a', fontWeight: 700, fontSize: 12.5, cursor: 'pointer' }}
+                  >
+                    <Volume2 size={15} color="#0071E3" /> 朗读短段
+                  </button>
+                </div>
+
+                <div style={{ padding: '15px 18px', borderRadius: 14, background: '#f8fafc', border: '1.5px solid #e2e8f0', fontSize: 17, lineHeight: 1.75, color: '#0f172a', fontWeight: 700 }}>
+                  {mr.passageGreek}
+                </div>
+
+                {Array.isArray(mr.keyTerms) && mr.keyTerms.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: '#64748b' }}>重点提示词：</span>
+                    {mr.keyTerms.map((kt: any, ki: number) => (
+                      <button
+                        key={ki}
+                        type="button"
+                        onClick={() => speakGreek(kt.el)}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 9px', borderRadius: 999, border: '1px solid #cbd5e1', background: '#fff', fontSize: 12, cursor: 'pointer' }}
+                      >
+                        <Volume2 size={11} color="#0071E3" />
+                        <strong>{kt.el}</strong>
+                        <span style={{ color: '#475569' }}>{kt.zh}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div style={{ fontSize: 15.5, fontWeight: 800, color: '#1e293b' }}>
+                  ❓ {mr.questionZh}
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {(mr.options || []).map((opt: string, oIdx: number) => {
+                    const isSel = microReadSelectedOpt === oIdx;
+                    const isRight = oIdx === mr.answerIndex;
+                    let bg = '#fff';
+                    let border = '#cbd5e1';
+                    let color = '#0f172a';
+                    if (answered) {
+                      if (isRight) {
+                        bg = '#dcfce7';
+                        border = '#16a34a';
+                        color = '#14532d';
+                      } else if (isSel && !isRight) {
+                        bg = '#fee2e2';
+                        border = '#dc2626';
+                        color = '#7f1d1d';
+                      }
+                    }
+                    return (
+                      <button
+                        key={oIdx}
+                        type="button"
+                        disabled={answered}
+                        onClick={() => {
+                          setMicroReadSelectedOpt(oIdx);
+                          if (oIdx === mr.answerIndex) {
+                            setTransGrZhScore((s) => s + 1);
+                            setScore((p: number) => {
+                              const np = p + 15;
+                              localStorage.setItem('leon_score', String(np));
+                              saveSharedState({ score: np });
+                              return np;
+                            });
+                          }
+                        }}
+                        style={{
+                          padding: '12px 14px',
+                          borderRadius: 12,
+                          border: `2px solid ${border}`,
+                          background: bg,
+                          color,
+                          fontWeight: 700,
+                          fontSize: 14.5,
+                          textAlign: 'left',
+                          cursor: answered ? 'default' : 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                        }}
+                      >
+                        <span style={{ width: 24, height: 24, borderRadius: 999, background: '#e2e8f0', color: '#334155', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 900, flexShrink: 0 }}>
+                          {letters[oIdx]}
+                        </span>
+                        <span>{opt}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {answered && (
+                  <div style={{ padding: 15, borderRadius: 12, background: isOk ? '#f0fdf4' : '#fef2f2', border: `1.5px solid ${isOk ? '#86efac' : '#fca5a5'}`, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <strong style={{ fontSize: 15, color: isOk ? '#15803d' : '#b91c1c' }}>
+                      {isOk ? '🎉 分析准确！+15 积分' : `❌ 答错了，正确答案是：${mr.options[mr.answerIndex]}`}
+                    </strong>
+                    <div style={{ fontSize: 13.5, color: '#0f172a', lineHeight: 1.6 }}>
+                      <strong>📖 整段中文翻译：</strong>{mr.passageZh}
+                    </div>
+                    <div style={{ fontSize: 13.5, color: '#1e3a8a', background: '#eff6ff', padding: '8px 10px', borderRadius: 8, lineHeight: 1.6 }}>
+                      <strong>🔍 逻辑与语篇分析：</strong>{mr.analysisZh}
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMicroReadSelectedOpt(null);
+                          handleNextTransGrZh({ skipped: false });
+                        }}
+                        className="btn-premium btn-blue-filled"
+                        style={{ width: 'auto', padding: '10px 22px', fontWeight: 800 }}
+                      >
+                        下一题 →
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px dashed #e2e8f0' }}>
+                  <button
+                    type="button"
+                    onClick={() => handleReportFeedback(mr.id, mr.passageGreek, mr.questionZh, '微阅读热身题报错')}
+                    disabled={isFeedbackSubmitted(mr.id)}
+                    className="btn-premium"
+                    style={{ width: 'auto', padding: '8px 14px', border: '1px solid #FF9500', background: 'rgba(255,149,0,0.08)', color: '#FF9500', fontWeight: 700, fontSize: 13 }}
+                  >
+                    🚩 {isFeedbackSubmitted(mr.id) ? '已上报' : '一键报错'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMicroReadSelectedOpt(null);
+                      handleSkipTransGrZh();
+                    }}
+                    className="btn-premium"
+                    style={{ width: 'auto', padding: '8px 14px', background: '#F5F5F7', border: '1px solid rgba(0,0,0,0.12)', color: '#515154', fontWeight: 700, fontSize: 13 }}
+                  >
+                    ⏭️ 跳过此题
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* 5b. Standard Greek to Chinese Translation Module */}
+        {activeModule === 'translation_gr_zh' && currentTransGrZh && !(currentTransGrZh as any).isMicroReading && (
           <div className="game-module animate-fade-in" style={{ maxWidth: '650px' }}>
             <h2 className="module-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <span>希腊语翻译汉语</span>
@@ -8121,412 +8278,42 @@ export default function StudentApp() {
           </div>
         )}
 
-        {/* 7. Writing & Speaking Challenge Module */}
+        {/* 7. Model Gymnasium Dual-Subject Exam Module (示范中学双主科专项：数学思维 120 题 + 现代希腊语 120 题) */}
         {activeModule === 'writing_speaking' && (
-          <div className="game-module animate-fade-in" style={{ maxWidth: '850px', width: '100%' }}>
-            <h2 className="module-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-              <span>真题写作与口语挑战</span>
-              <span style={{ fontSize: '15px', color: '#86868B', fontWeight: 600 }}>当前进度: 任务 {currentChallengeIndex + 1} / {WRITING_SPEAKING_CHALLENGES.length}</span>
-            </h2>
-            <div style={{ textAlign: 'right', fontSize: '11px', color: '#86868B', fontWeight: 700, textTransform: 'uppercase', marginBottom: '24px', marginRight: '4px' }}>
-              Πρόοδος: Θέμα {currentChallengeIndex + 1} / {WRITING_SPEAKING_CHALLENGES.length}
-            </div>
-
-            {/* Topic Select Tab */}
-            <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '12px', marginBottom: '20px' }}>
-              {WRITING_SPEAKING_CHALLENGES.map((ch, idx) => {
-                const isSelected = idx === currentChallengeIndex;
-                return (
-                  <button
-                    key={ch.id}
-                    onClick={() => {
-                      setCurrentChallengeIndex(idx);
-                      setUserWritingInput('');
-                      setShowChallengeTip(false);
-                    }}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: '12px',
-                      border: isSelected ? '2px solid #0071E3' : '1px solid rgba(0,0,0,0.1)',
-                      background: isSelected ? 'rgba(0,113,227,0.06)' : '#FFFFFF',
-                      color: isSelected ? '#0071E3' : '#48484B',
-                      fontWeight: 'bold',
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap',
-                      transition: 'all 0.2s'
-                    }}
-                  >
-                    [{ch.examLevel}] {ch.type === 'writing' ? '✍️ 写作' : '🗣️ 口语'}: {ch.titleCn}
-                  </button>
-                );
-              })}
-            </div>
-
-            {(() => {
-              const currentChallenge = WRITING_SPEAKING_CHALLENGES[currentChallengeIndex];
-              if (!currentChallenge) return null;
-              
-              const isWriting = currentChallenge.type === 'writing';
-              
-              return (
-                <div className="game-container-card" style={{ padding: '32px' }}>
-                  {/* Exam badge & Info */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{
-                        background: currentChallenge.examLevel === 'A2' ? 'rgba(255,149,0,0.1)' : 'rgba(52,199,89,0.1)',
-                        color: currentChallenge.examLevel === 'A2' ? '#FF9500' : '#34C759',
-                        padding: '4px 10px',
-                        borderRadius: '6px',
-                        fontSize: '12px',
-                        fontWeight: 'bold'
-                      }}>
-                        官方 {currentChallenge.examLevel} 级考卷
-                      </span>
-                      <span style={{
-                        background: isWriting ? 'rgba(0,113,227,0.1)' : 'rgba(175,82,222,0.1)',
-                        color: isWriting ? '#0071E3' : '#AF52DE',
-                        padding: '4px 10px',
-                        borderRadius: '6px',
-                        fontSize: '12px',
-                        fontWeight: 'bold'
-                      }}>
-                        {isWriting ? '✍️ 书面写作任务 / Γραπτός Λόγος' : '🗣️ 模拟口语表达 / Προφορικός Λόγος'}
-                      </span>
-                    </div>
-                    <span style={{ fontSize: '12px', color: '#86868B', fontWeight: 600 }}>{currentChallenge.wordCountInfo}</span>
-                  </div>
-
-                  {/* Challenge Prompt */}
-                  <div style={{
-                    background: '#F5F5F7',
-                    padding: '24px',
-                    borderRadius: '20px',
-                    textAlign: 'left',
-                    marginBottom: '28px',
-                    border: '1px solid rgba(0,0,0,0.03)'
-                  }}>
-                    <h4 style={{ margin: '0 0 10px 0', fontSize: '15px', color: '#1D1D1F', fontWeight: 800 }}>题目要求 / Θέμα:</h4>
-                    <p style={{ fontSize: '15px', color: '#1D1D1F', lineHeight: '1.6', margin: '0 0 12px 0', fontWeight: 550 }}>
-                      {currentChallenge.promptCn}
-                    </p>
-                    <div style={{ borderTop: '1px dashed rgba(0,0,0,0.1)', paddingTop: '12px', marginTop: '12px' }}>
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
-                        <p style={{ fontSize: '13.5px', color: '#48484B', fontStyle: 'italic', lineHeight: '1.6', margin: 0, fontFamily: 'Georgia, serif' }}>
-                          {currentChallenge.promptGr}
-                        </p>
-                        <button 
-                          onClick={() => speakGreek(currentChallenge.promptGr)}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#0071E3', padding: '2px', display: 'inline-flex', alignItems: 'center' }}
-                          title="播放题目读音"
-                        >
-                          <Volume2 size={16} />
-                        </button>
-                      </div>
-                    </div>
-                    {currentChallenge.sceneCards && currentChallenge.sceneCards.length > 0 && (
-                      <div style={{
-                        marginTop: '16px',
-                        paddingTop: '16px',
-                        borderTop: '1px solid rgba(0,0,0,0.08)',
-                        display: 'grid',
-                        gridTemplateColumns: currentChallenge.sceneCards.length > 1 ? 'repeat(auto-fit, minmax(220px, 1fr))' : '1fr',
-                        gap: '12px'
-                      }}>
-                        {currentChallenge.sceneCards.map((sc, idx) => (
-                          <div key={idx} style={{
-                            background: 'linear-gradient(135deg, #FFFFFF 0%, #F0F7FF 100%)',
-                            border: '1.5px solid rgba(0, 113, 227, 0.22)',
-                            borderRadius: '14px',
-                            padding: '14px 16px',
-                            boxShadow: '0 4px 12px rgba(0, 113, 227, 0.06)'
-                          }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-                              <span style={{ fontSize: '28px', lineHeight: 1 }}>{sc.icon}</span>
-                              <span style={{ fontSize: '14px', fontWeight: 800, color: '#0058B0' }}>{sc.title}</span>
-                            </div>
-                            <div style={{ fontSize: '13.5px', fontWeight: 650, color: '#1D1D1F', lineHeight: 1.5, marginBottom: '6px' }}>
-                              {sc.descGr}
-                            </div>
-                            <div style={{ fontSize: '12.5px', color: '#515154', lineHeight: 1.5 }}>
-                              {sc.descCn}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* User Input Area */}
-                  <div style={{ textAlign: 'left', marginBottom: '28px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                      <label style={{ fontSize: '14.5px', fontWeight: 700, color: '#1D1D1F' }}>
-                        {isWriting ? '在此输入你的希腊语作文回复 / Απαντήστε στα Ελληνικά：' : '在此拟定你的希腊语口语大纲与练习内容：'}
-                      </label>
-                      <span style={{
-                        fontSize: '12.5px',
-                        color: userWritingInput.trim().split(/\s+/).filter(Boolean).length >= 50 ? '#34C759' : '#86868B',
-                        fontWeight: 'bold',
-                        fontFamily: 'monospace'
-                      }}>
-                        希腊语单词数: {userWritingInput.trim().split(/\s+/).filter(Boolean).length} 词
-                      </span>
-                    </div>
-                    <textarea
-                      value={userWritingInput}
-                      onChange={(e) => setUserWritingInput(e.target.value)}
-                      placeholder={isWriting ? "例如：Αγαπητέ μου φίλε..." : "可在此整理口语表达大纲、核心句型或直接写出模拟回答，写完后推荐大声朗读，并与下方的官方高分范文对比..."}
-                      style={{
-                        width: '100%',
-                        height: '180px',
-                        borderRadius: '16px',
-                        border: '1px solid rgba(0,0,0,0.15)',
-                        padding: '16px',
-                        fontSize: '15px',
-                        lineHeight: '1.6',
-                        outline: 'none',
-                        transition: 'border-color 0.2s',
-                        fontFamily: 'inherit'
-                      }}
-                      onFocus={(e) => (e.currentTarget.style.borderColor = '#0071E3')}
-                      onBlur={(e) => (e.currentTarget.style.borderColor = 'rgba(0,0,0,0.15)')}
-                    />
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '28px', alignItems: 'center' }}>
-                    <button
-                      onClick={() => setShowChallengeTip(!showChallengeTip)}
-                      className="btn-premium"
-                      style={{
-                        width: 'auto',
-                        padding: '12px 20px',
-                        border: '1.5px solid #0071E3',
-                        background: showChallengeTip ? 'rgba(0,113,227,0.12)' : 'rgba(0,113,227,0.05)',
-                        color: '#0071E3',
-                        fontWeight: 700
-                      }}
-                    >
-                      {showChallengeTip ? '收起参考范文与大纲 / Απόκρυψη' : '💡 查看参考范文与大纲 / Συμβουλή'}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleReportFeedback(
-                        currentChallenge.id,
-                        currentChallenge.titleGr || currentChallenge.titleCn,
-                        currentChallenge.promptCn,
-                        userWritingInput.trim() || '(学生写作/口语题一键报错)'
-                      )}
-                      disabled={isFeedbackSubmitted(currentChallenge?.id)}
-                      className="btn-premium"
-                      style={{
-                        width: 'auto',
-                        padding: '12px 18px',
-                        border: '1px solid #FF9500',
-                        background: isFeedbackSubmitted(currentChallenge?.id) ? 'rgba(0,0,0,0.05)' : 'rgba(255,149,0,0.08)',
-                        color: isFeedbackSubmitted(currentChallenge?.id) ? '#86868B' : '#FF9500',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        fontWeight: 700
-                      }}
-                    >
-                      🚩 {isFeedbackSubmitted(currentChallenge?.id) ? '已上报' : '一键报错'}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleSkipChallenge}
-                      className="btn-premium"
-                      style={{
-                        width: 'auto',
-                        padding: '12px 18px',
-                        background: '#F5F5F7',
-                        border: '1px solid rgba(0,0,0,0.12)',
-                        color: '#515154',
-                        fontWeight: 700
-                      }}
-                      title="跳过当前真题写作/口语题，进入下一题"
-                    >
-                      ⏭️ 跳过此题
-                    </button>
-                    
-                    <button
-                      onClick={() => {
-                        const dateStr = getGreeceDateString();
-                        const currentCompleted = JSON.parse(localStorage.getItem('leon_completed_date_modules') || '{}');
-                        const completedForToday = currentCompleted[dateStr] || [];
-                        
-                        alert(`🎉 恭喜！你已完成这道希腊语真题口语与写作挑战！\n建议结合下方的“写作大纲要点”、“核心词汇”和“参考高分范文”进行复习提升。`);
-                        
-                        // Proceed to next challenge if exists, else return to dashboard
-                        if (currentChallengeIndex < WRITING_SPEAKING_CHALLENGES.length - 1) {
-                          setCurrentChallengeIndex(prev => prev + 1);
-                          setUserWritingInput('');
-                          setShowChallengeTip(false);
-                        } else {
-                          // Complete module
-                          if (!completedForToday.includes('writing_speaking')) {
-                            const updated = [...completedForToday, 'writing_speaking'];
-                            currentCompleted[dateStr] = updated;
-                            setCompletedModulesForDate(updated);
-                            saveSharedState({ completed_date_modules: currentCompleted });
-                          }
-                          setActiveModule('dashboard');
-                        }
-                      }}
-                      data-primary-action
-                      className="btn-premium btn-blue-filled"
-                      style={{
-                        width: 'auto',
-                        padding: '12px 32px',
-                        fontWeight: 700
-                      }}
-                    >
-                      确认完成该题 / Ολοκλήρωση →
-                    </button>
-                  </div>
-
-                  {/* Collapsible reference content */}
-                  {showChallengeTip && (
-                    <div style={{
-                      textAlign: 'left',
-                      border: '1.5px solid rgba(0,113,227,0.2)',
-                      background: 'rgba(0,113,227,0.02)',
-                      borderRadius: '24px',
-                      padding: '28px',
-                      animation: 'slideDown 0.3s ease-out forwards'
-                    }}>
-                      <style>{`
-                        @keyframes slideDown {
-                          from { opacity: 0; transform: translateY(-10px); }
-                          to { opacity: 1; transform: translateY(0); }
-                        }
-                      `}</style>
-                      
-                      <h3 style={{ margin: '0 0 16px 0', color: '#0071E3', fontSize: '17px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span>💡 官方评分标准与参考范文</span>
-                      </h3>
-
-                      {/* Checklist Outline */}
-                      <div style={{ marginBottom: '20px' }}>
-                        <h4 style={{ fontSize: '14px', color: '#1D1D1F', fontWeight: 750, margin: '0 0 8px 0' }}>
-                          📌 写作与表达大纲要点 (Leon 必须包含以下内容才能拿满分)：
-                        </h4>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '8px' }}>
-                          {currentChallenge.checklist.map((item, idx) => (
-                            <div key={idx} style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '8px',
-                              background: '#FFFFFF',
-                              padding: '8px 12px',
-                              borderRadius: '8px',
-                              border: '1px solid rgba(0,0,0,0.03)'
-                            }}>
-                              <div style={{
-                                width: '16px',
-                                height: '16px',
-                                borderRadius: '50%',
-                                background: 'rgba(52,199,89,0.1)',
-                                color: '#34C759',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontSize: '10px',
-                                fontWeight: 'bold'
-                              }}>✓</div>
-                              <span style={{ fontSize: '13px', color: '#48484B' }}>{item}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Key Vocabulary Checklist */}
-                      <div style={{ marginBottom: '24px' }}>
-                        <h4 style={{ fontSize: '14px', color: '#1D1D1F', fontWeight: 750, margin: '0 0 8px 0' }}>
-                          🔑 推荐使用核心词汇 (Leon 建议使用以下单词提分)：
-                        </h4>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                          {currentChallenge.vocab.map((vWord, idx) => {
-                            return (
-                              <div key={idx} style={{
-                                background: '#FFFFFF',
-                                border: '1px solid rgba(0,0,0,0.05)',
-                                padding: '6px 12px',
-                                borderRadius: '8px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px'
-                              }}>
-                                <span style={{ color: '#0071E3', fontWeight: 'bold', fontSize: '13px' }}>{vWord.split(' ')[0]}</span>
-                                <span style={{ color: '#86868B', fontSize: '11.5px' }}>{vWord.substring(vWord.indexOf(' '))}</span>
-                                <button 
-                                  onClick={() => speakGreek(vWord.split(' ')[0])}
-                                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#0071E3', padding: '2px', display: 'inline-flex', alignItems: 'center' }}
-                                  title="播放词汇读音"
-                                >
-                                  <Volume2 size={12} />
-                                </button>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Model Answer */}
-                      <div style={{
-                        background: '#FFFFFF',
-                        border: '1.5px solid rgba(0,113,227,0.1)',
-                        padding: '20px',
-                        borderRadius: '16px'
-                      }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                          <h4 style={{ fontSize: '14px', color: '#0071E3', fontWeight: 800, margin: 0 }}>
-                            🌟 官方高分参考范文 / Model Answer:
-                          </h4>
-                          <button
-                            onClick={() => speakGreek(currentChallenge.modelAnswer)}
-                            style={{
-                              background: 'rgba(0,113,227,0.08)',
-                              color: '#0071E3',
-                              border: 'none',
-                              borderRadius: '8px',
-                              padding: '6px 12px',
-                              fontSize: '12.5px',
-                              fontWeight: 'bold',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '6px'
-                            }}
-                          >
-                            <Volume2 size={14} /> 听力朗读播放 / Ακούστε
-                          </button>
-                        </div>
-                        <p style={{
-                          fontSize: '15px',
-                          color: '#1D1D1F',
-                          lineHeight: '1.7',
-                          margin: 0,
-                          whiteSpace: 'pre-wrap',
-                          fontFamily: 'Inter, sans-serif',
-                          fontWeight: 500
-                        }}>
-                          {currentChallenge.modelAnswer}
-                        </p>
-                      </div>
-                      
-                    </div>
-                  )}
-
-                </div>
-              );
-            })()}
-
-          </div>
+          <ModelGymnasiumExamPanel
+            onBack={() => setActiveModule('dashboard')}
+            onAwardPoints={(delta, isCorrect, qId, subj) => {
+              if (delta > 0) {
+                setScore((prev: number) => {
+                  const np = prev + delta;
+                  localStorage.setItem('leon_score', String(np));
+                  saveSharedState({ score: np });
+                  return np;
+                });
+              }
+              const dateStr = getGreeceDateString();
+              const prevLog = JSON.parse(localStorage.getItem('leon_answer_log') || '{}');
+              const dayArr = Array.isArray(prevLog[dateStr]) ? [...prevLog[dateStr]] : [];
+              dayArr.push({ t: Date.now(), m: `mg_${subj}`, q: qId, ok: isCorrect });
+              prevLog[dateStr] = dayArr;
+              localStorage.setItem('leon_answer_log', JSON.stringify(prevLog));
+              saveSharedState({ answer_log: prevLog });
+              if (isCorrect) {
+                const currentCompleted = JSON.parse(localStorage.getItem('leon_completed_date_modules') || '{}');
+                const completedForToday = currentCompleted[dateStr] || [];
+                if (!completedForToday.includes('writing_speaking')) {
+                  const updated = [...completedForToday, 'writing_speaking'];
+                  currentCompleted[dateStr] = updated;
+                  setCompletedModulesForDate(updated);
+                  localStorage.setItem('leon_completed_date_modules', JSON.stringify(currentCompleted));
+                  saveSharedState({ completed_date_modules: currentCompleted });
+                }
+              }
+            }}
+            onReportQuestion={(qId, prompt, detail) => {
+              handleReportFeedback(qId, prompt, '', detail);
+            }}
+          />
         )}
 
         {/* 8. Daily Glossary Vocabulary Review Question Screen (单词表每日复习填空) */}

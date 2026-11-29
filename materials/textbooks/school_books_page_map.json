@@ -288,6 +288,213 @@
       "blank_or_illustration_pdf_pages": [
         168
       ]
+    },
+    "10-0059-02": {
+      "code": "10-0059-02",
+      "zh_title": "希腊小学三年级数学课本",
+      "orig_title": "Μαθηματικά Γ΄ Δημοτικού · Βιβλίο Μαθητή",
+      "subject": "数学 (Μαθηματικά)",
+      "grade": "三年级 (Γ΄ Δημοτικού)",
+      "kind": "学生课本 (Βιβλίο Μαθητή)",
+      "pdf_file": "10-0059-02_Mathimatika_G-Dimotikou_Vivlio-Mathiti.pdf",
+      "md_file": "10-0059-02_Mathimatika_G-Dimotikou_Vivlio-Mathiti.md",
+      "total_pdf_pages": 154,
+      "book_page_min": 1,
+      "book_page_max": 152,
+      "pdf_minus_book_offset": 1,
+      "blank_or_illustration_pdf_pages": [
+        143,
+        144,
+        147,
+        148,
+        149,
+        151,
+        152
+      ]
+    },
+    "10-0060-02": {
+      "code": "10-0060-02",
+      "zh_title": "希腊小学三年级数学练习册（第1册 · Α΄ Τεύχος）",
+      "orig_title": "Μαθηματικά Γ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Α΄)",
+      "subject": "数学 (Μαθηματικά)",
+      "grade": "三年级 (Γ΄ Δημοτικού)",
+      "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Α΄)",
+      "pdf_file": "10-0060-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-A.pdf",
+      "md_file": "10-0060-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-A.md",
+      "total_pdf_pages": 42,
+      "book_page_min": 1,
+      "book_page_max": 40,
+      "pdf_minus_book_offset": 1,
+      "blank_or_illustration_pdf_pages": [
+        28,
+        37,
+        39,
+        40
+      ]
+    },
+    "10-0061-02": {
+      "code": "10-0061-02",
+      "zh_title": "希腊小学三年级数学练习册（第2册 · Β΄ Τεύχος）",
+      "orig_title": "Μαθηματικά Γ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Β΄)",
+      "subject": "数学 (Μαθηματικά)",
+      "grade": "三年级 (Γ΄ Δημοτικού)",
+      "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Β΄)",
+      "pdf_file": "10-0061-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-B.pdf",
+      "md_file": "10-0061-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-B.md",
+      "total_pdf_pages": 38,
+      "book_page_min": 1,
+      "book_page_max": 36,
+      "pdf_minus_book_offset": 1,
+      "blank_or_illustration_pdf_pages": [
+        35,
+        36
+      ]
+    },
+    "10-0062-02": {
+      "code": "10-0062-02",
+      "zh_title": "希腊小学三年级数学练习册（第3册 · Γ΄ Τεύχος）",
+      "orig_title": "Μαθηματικά Γ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Γ΄)",
+      "subject": "数学 (Μαθηματικά)",
+      "grade": "三年级 (Γ΄ Δημοτικού)",
+      "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Γ΄)",
+      "pdf_file": "10-0062-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-G.pdf",
+      "md_file": "10-0062-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-G.md",
+      "total_pdf_pages": 50,
+      "book_page_min": 1,
+      "book_page_max": 48,
+      "pdf_minus_book_offset": 1,
+      "blank_or_illustration_pdf_pages": [
+        47,
+        48
+      ]
+    },
+    "10-0063-02": {
+      "code": "10-0063-02",
+      "zh_title": "希腊小学三年级数学练习册（第4册 · Δ΄ Τεύχος）",
+      "orig_title": "Μαθηματικά Γ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Δ΄)",
+      "subject": "数学 (Μαθηματικά)",
+      "grade": "三年级 (Γ΄ Δημοτικού)",
+      "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Δ΄)",
+      "pdf_file": "10-0063-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-D.pdf",
+      "md_file": "10-0063-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-D.md",
+      "total_pdf_pages": 42,
+      "book_page_min": 1,
+      "book_page_max": 40,
+      "pdf_minus_book_offset": 1,
+      "blank_or_illustration_pdf_pages": [
+        39,
+        40
+      ]
+    },
+    "10-0093-02": {
+      "code": "10-0093-02",
+      "zh_title": "希腊小学四年级数学课本",
+      "orig_title": "Μαθηματικά Δ΄ Δημοτικού · Βιβλίο Μαθητή",
+      "subject": "数学 (Μαθηματικά)",
+      "grade": "四年级 (Δ΄ Δημοτικού)",
+      "kind": "学生课本 (Βιβλίο Μαθητή)",
+      "pdf_file": "10-0093-02_Mathimatika_D-Dimotikou_Vivlio-Mathiti.pdf",
+      "md_file": "10-0093-02_Mathimatika_D-Dimotikou_Vivlio-Mathiti.md",
+      "total_pdf_pages": 194,
+      "book_page_min": 1,
+      "book_page_max": 192,
+      "pdf_minus_book_offset": 1,
+      "blank_or_illustration_pdf_pages": [
+        149,
+        151,
+        153,
+        155,
+        157,
+        159,
+        161,
+        163,
+        165,
+        167,
+        168,
+        171,
+        172,
+        175,
+        176,
+        179,
+        180,
+        183,
+        184,
+        187,
+        188,
+        191,
+        192
+      ]
+    },
+    "10-0094-02": {
+      "code": "10-0094-02",
+      "zh_title": "希腊小学四年级数学练习册（第1册 · Α΄ Τεύχος）",
+      "orig_title": "Μαθηματικά Δ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Α΄)",
+      "subject": "数学 (Μαθηματικά)",
+      "grade": "四年级 (Δ΄ Δημοτικού)",
+      "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Α΄)",
+      "pdf_file": "10-0094-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-A.pdf",
+      "md_file": "10-0094-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-A.md",
+      "total_pdf_pages": 42,
+      "book_page_min": 1,
+      "book_page_max": 40,
+      "pdf_minus_book_offset": 1,
+      "blank_or_illustration_pdf_pages": [
+        39,
+        40
+      ]
+    },
+    "10-0095-02": {
+      "code": "10-0095-02",
+      "zh_title": "希腊小学四年级数学练习册（第2册 · Β΄ Τεύχος）",
+      "orig_title": "Μαθηματικά Δ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Β΄)",
+      "subject": "数学 (Μαθηματικά)",
+      "grade": "四年级 (Δ΄ Δημοτικού)",
+      "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Β΄)",
+      "pdf_file": "10-0095-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-B.pdf",
+      "md_file": "10-0095-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-B.md",
+      "total_pdf_pages": 42,
+      "book_page_min": 1,
+      "book_page_max": 38,
+      "pdf_minus_book_offset": 3,
+      "blank_or_illustration_pdf_pages": [
+        2,
+        3,
+        39,
+        40
+      ]
+    },
+    "10-0096-02": {
+      "code": "10-0096-02",
+      "zh_title": "希腊小学四年级数学练习册（第3册 · Γ΄ Τεύχος）",
+      "orig_title": "Μαθηματικά Δ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Γ΄)",
+      "subject": "数学 (Μαθηματικά)",
+      "grade": "四年级 (Δ΄ Δημοτικού)",
+      "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Γ΄)",
+      "pdf_file": "10-0096-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-G.pdf",
+      "md_file": "10-0096-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-G.md",
+      "total_pdf_pages": 42,
+      "book_page_min": 1,
+      "book_page_max": 40,
+      "pdf_minus_book_offset": 1,
+      "blank_or_illustration_pdf_pages": []
+    },
+    "10-0097-02": {
+      "code": "10-0097-02",
+      "zh_title": "希腊小学四年级数学练习册（第4册 · Δ΄ Τεύχος）",
+      "orig_title": "Μαθηματικά Δ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Δ΄)",
+      "subject": "数学 (Μαθηματικά)",
+      "grade": "四年级 (Δ΄ Δημοτικού)",
+      "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Δ΄)",
+      "pdf_file": "10-0097-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-D.pdf",
+      "md_file": "10-0097-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-D.md",
+      "total_pdf_pages": 50,
+      "book_page_min": 1,
+      "book_page_max": 48,
+      "pdf_minus_book_offset": 1,
+      "blank_or_illustration_pdf_pages": [
+        47,
+        48
+      ]
     }
   }
 }

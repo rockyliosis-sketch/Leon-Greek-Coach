@@ -28,15 +28,21 @@ import {
 } from '../lib/dailyMissionHelpers';
 import {
   callTextbookAssist,
+  fetchPageImageBase64,
   findLinkedHistoryStories,
   findPairedWorkbook,
   getBookById,
   getBooksForSubject,
   getDefaultBookIdForSubject,
+  getMathPageImageUrl,
+  isMathBook,
   loadBookPages,
   peekTextbookAssistCache,
   speakTextbookWord,
   type ExerciseExplainResult,
+  type MathMethodResult,
+  type MathUnderstandItem,
+  type MathUnderstandResult,
   type PreviewGuideResult,
   type ReviewCoachResult,
   type TextbookMeta,
@@ -346,6 +352,18 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
   const [loadingExplain, setLoadingExplain] = useState(false);
   const [explainErr, setExplainErr] = useState<string | null>(null);
 
+  // Math-specific two-stage Gemini state (Stage 1: Understand & Expressions; Stage 2: Per-problem Method Only — NO ANSWERS)
+  const [mathUnderstand, setMathUnderstand] = useState<MathUnderstandResult | null>(null);
+  const [mathUnderstandOpen, setMathUnderstandOpen] = useState(true);
+  const [loadingMathUnderstand, setLoadingMathUnderstand] = useState(false);
+  const [mathUnderstandErr, setMathUnderstandErr] = useState<string | null>(null);
+  const [mathMethodsById, setMathMethodsById] = useState<Record<string, MathMethodResult>>({});
+  const [loadingMathMethodId, setLoadingMathMethodId] = useState<string | null>(null);
+  const [mathMethodErrById, setMathMethodErrById] = useState<Record<string, string>>({});
+  const [showMathPageImages, setShowMathPageImages] = useState(false);
+  const [zoomedMathImgUrl, setZoomedMathImgUrl] = useState<string | null>(null);
+  const autoTriggeredKeysRef = useRef<Set<string>>(new Set());
+
   // Paired Workbook Drawer (when viewing a Student Textbook)
   const [showPairedWb, setShowPairedWb] = useState(false);
   const [wbPagesData, setWbPagesData] = useState<Record<string, string> | null>(null);
@@ -374,22 +392,28 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
     return wbCustomRange || [pairedWbInfo.wbFrom, Math.min(pairedWbInfo.wbFrom + 3, pairedWbInfo.wbTo)];
   }, [pairedWbInfo, wbCustomRange]);
 
+  const isMath = useMemo(() => isMathBook(activeBook), [activeBook]);
+
   // Cache keys for the current book & page range
   const previewCacheKey = activeBook ? `pv_guide:${activeBook.id}:${clampedRange[0]}-${clampedRange[1]}` : '';
   const reviewCacheKey = activeBook ? `rv_coach:${activeBook.id}:${clampedRange[0]}-${clampedRange[1]}` : '';
   const explainCacheKey = activeBook ? `ex_explain:${activeBook.id}:${clampedRange[0]}-${clampedRange[1]}` : '';
+  const mathUnderstandCacheKey = activeBook ? `math_und:${activeBook.id}:${clampedRange[0]}-${clampedRange[1]}` : '';
   const wbExplainCacheKey =
     pairedWbInfo && effectiveWbRange
       ? `ex_explain:${pairedWbInfo.wbBook.id}:${effectiveWbRange[0]}-${effectiveWbRange[1]}`
       : '';
 
-  // Auto-hydrate cached AI panels (0ms, 0 API calls across refresh & across devices!) and reset fold states on page change
+  // Auto-hydrate cached AI panels (0ms, 0 API calls across refresh & across devices!) and auto-open by default
   useEffect(() => {
     setSelectedWordInfo(null);
     setExpandedPages({});
     setPreviewErr(null);
     setReviewErr(null);
     setExplainErr(null);
+    setMathUnderstandErr(null);
+    setMathMethodErrById({});
+    setMathMethodsById({});
     setQuizSelected({});
     setWbCustomRange(null);
 
@@ -397,18 +421,24 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
     const cachedPv = previewCacheKey ? peekTextbookAssistCache<PreviewGuideResult>(previewCacheKey, cloud) : null;
     const cachedRv = reviewCacheKey ? peekTextbookAssistCache<ReviewCoachResult>(reviewCacheKey, cloud) : null;
     const cachedEx = explainCacheKey ? peekTextbookAssistCache<ExerciseExplainResult>(explainCacheKey, cloud) : null;
+    const cachedMath = mathUnderstandCacheKey
+      ? peekTextbookAssistCache<MathUnderstandResult>(mathUnderstandCacheKey, cloud)
+      : null;
 
     setPreviewGuide(cachedPv);
-    setPreviewOpen(false);
+    setPreviewOpen(Boolean(cachedPv));
     if (cachedPv && onPreviewKeyPointsReady && Array.isArray(cachedPv.keyPointsForCheck)) {
       onPreviewKeyPointsReady(cachedPv.keyPointsForCheck);
     }
 
     setReviewCoach(cachedRv);
-    setReviewOpen(false);
+    setReviewOpen(Boolean(cachedRv));
 
     setExerciseExplain(cachedEx);
-    setExplainOpen(false);
+    setExplainOpen(Boolean(cachedEx));
+
+    setMathUnderstand(cachedMath);
+    setMathUnderstandOpen(true);
   }, [activeBookId, clampedRange[0], clampedRange[1]]);
 
   // Also hydrate paired workbook explanation cache whenever wb range or cloud cache updates
@@ -656,6 +686,7 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
         bookTitle: activeBook.zhTitle,
         pageRange: `P.${pageNo}`,
         isEnglishBook,
+        isMathBook: isMath,
       });
       setSelectedWordInfo((prev) =>
         prev && prev.word === cleanWord
@@ -923,6 +954,138 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
       else setLoadingExplain(false);
     }
   };
+
+  const handleToggleOrLoadMathUnderstand = async (forceRefresh = false) => {
+    if (!activeBook) return;
+    if (!forceRefresh && mathUnderstand) {
+      setMathUnderstandOpen((v) => !v);
+      return;
+    }
+    if (!combinedPageText.trim() || loadingMathUnderstand) return;
+    setLoadingMathUnderstand(true);
+    setMathUnderstandErr(null);
+    setMathUnderstandOpen(true);
+    try {
+      const firstImgUrl = getMathPageImageUrl(activeBook, clampedRange[0]);
+      const pageImage = firstImgUrl ? await fetchPageImageBase64(firstImgUrl) : null;
+      const data = await callTextbookAssist<MathUnderstandResult>(
+        mathUnderstandCacheKey,
+        {
+          mode: 'math_understand',
+          bookTitle: activeBook.zhTitle,
+          pageRange: `书本第 ${clampedRange[0]}–${clampedRange[1]} 页`,
+          pageText: combinedPageText,
+          ...(pageImage ? { pageImage } : {}),
+        },
+        {
+          forceRefresh,
+          cloudCache: textbookPrefs?.aiAssistCache,
+          onSaveCloudCache: persistCloudAiCache,
+        }
+      );
+      setMathUnderstand(data);
+    } catch (e: any) {
+      setMathUnderstandErr(e?.message || '数学读题与语式分析生成失败，请重试');
+    } finally {
+      setLoadingMathUnderstand(false);
+    }
+  };
+
+  const handleLoadMathMethod = async (prob: MathUnderstandItem, forceRefresh = false) => {
+    if (!activeBook) return;
+    const pid = prob.id || prob.label;
+    const cacheKey = `math_method:${activeBook.id}:${clampedRange[0]}-${clampedRange[1]}:${pid}`;
+    if (!forceRefresh && mathMethodsById[pid]) {
+      return;
+    }
+    if (!forceRefresh) {
+      const hit = peekTextbookAssistCache<MathMethodResult>(cacheKey, textbookPrefs?.aiAssistCache);
+      if (hit) {
+        setMathMethodsById((prev) => ({ ...prev, [pid]: hit }));
+        return;
+      }
+    }
+    setLoadingMathMethodId(pid);
+    setMathMethodErrById((prev) => {
+      const next = { ...prev };
+      delete next[pid];
+      return next;
+    });
+    try {
+      const firstImgUrl = getMathPageImageUrl(activeBook, clampedRange[0]);
+      const pageImage = firstImgUrl ? await fetchPageImageBase64(firstImgUrl) : null;
+      const data = await callTextbookAssist<MathMethodResult>(
+        cacheKey,
+        {
+          mode: 'math_method',
+          bookTitle: activeBook.zhTitle,
+          pageRange: `书本第 ${clampedRange[0]}–${clampedRange[1]} 页`,
+          problemLabel: prob.label,
+          problemText: `${prob.greekPrompt}\n中文题意：${prob.plainZh}\n目标：${prob.goalToFind}`,
+          pageText: combinedPageText,
+          ...(pageImage ? { pageImage } : {}),
+        },
+        {
+          forceRefresh,
+          cloudCache: textbookPrefs?.aiAssistCache,
+          onSaveCloudCache: persistCloudAiCache,
+        }
+      );
+      setMathMethodsById((prev) => ({ ...prev, [pid]: data }));
+    } catch (e: any) {
+      setMathMethodErrById((prev) => ({
+        ...prev,
+        [pid]: e?.message || '解题方法生成失败，请重试',
+      }));
+    } finally {
+      setLoadingMathMethodId(null);
+    }
+  };
+
+  // Auto-load default Gemini AI analysis as soon as textbook pages load (no manual button click required!)
+  useEffect(() => {
+    if (!activeBook || !pagesData || !combinedPageText.trim()) return;
+    if (isMath) {
+      if (!mathUnderstand && !loadingMathUnderstand && mathUnderstandCacheKey) {
+        if (!autoTriggeredKeysRef.current.has(mathUnderstandCacheKey)) {
+          autoTriggeredKeysRef.current.add(mathUnderstandCacheKey);
+          void handleToggleOrLoadMathUnderstand(false);
+        }
+      }
+      return;
+    }
+    if (mode === 'preview' && !previewGuide && !loadingPreview && previewCacheKey) {
+      if (!autoTriggeredKeysRef.current.has(previewCacheKey)) {
+        autoTriggeredKeysRef.current.add(previewCacheKey);
+        void handleToggleOrLoadPreview(false);
+      }
+    } else if (mode === 'review' && !reviewCoach && !loadingReview && reviewCacheKey) {
+      if (!autoTriggeredKeysRef.current.has(reviewCacheKey)) {
+        autoTriggeredKeysRef.current.add(reviewCacheKey);
+        void handleToggleOrLoadReview(false);
+      }
+    } else if (
+      (mode === 'workbook' || activeBook.isWorkbook) &&
+      !exerciseExplain &&
+      !loadingExplain &&
+      explainCacheKey
+    ) {
+      if (!autoTriggeredKeysRef.current.has(explainCacheKey)) {
+        autoTriggeredKeysRef.current.add(explainCacheKey);
+        void handleToggleOrExplainExercises(activeBook, clampedRange, combinedPageText, false, false);
+      }
+    }
+  }, [
+    activeBook?.id,
+    mode,
+    isMath,
+    pagesData,
+    combinedPageText,
+    mathUnderstandCacheKey,
+    previewCacheKey,
+    reviewCacheKey,
+    explainCacheKey,
+  ]);
 
   // Clean inline Markdown (`**bold**`, `*italic*`, `[Unit X]`, `______`, `(verb)`) with ZERO raw `#` or `*` leaked!
   const renderInlineInteractiveText = (rawText: string, sentenceCtx: string, pageNo: number) => {
@@ -2127,7 +2290,67 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
 
         {/* Clean Gemini-Branded Toggle / Action Buttons */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {mode === 'preview' && (
+          {isMath && (
+            <>
+              <button
+                type="button"
+                onClick={() => handleToggleOrLoadMathUnderstand(false)}
+                disabled={loadingMathUnderstand || !pagesData}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 7,
+                  padding: '9px 15px',
+                  borderRadius: 12,
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
+                  color: '#fff',
+                  fontWeight: 800,
+                  fontSize: 13.5,
+                  cursor: loadingMathUnderstand ? 'wait' : 'pointer',
+                  boxShadow: '0 4px 12px rgba(217, 119, 6, 0.25)',
+                }}
+              >
+                {loadingMathUnderstand ? (
+                  <Loader2 size={15} className="qvr-spin" />
+                ) : (
+                  <GeminiBadge variant="onDark" label="Gemini 3.8" size="sm" />
+                )}
+                {loadingMathUnderstand
+                  ? '正在自动拆解本页数学题干…'
+                  : mathUnderstand
+                    ? mathUnderstandOpen
+                      ? '收起数学读题与语式分析 ▲'
+                      : '✓ 已有数学读题分析（展开 ▼）'
+                    : '📐 帮我看懂数学题 & 语式分析'}
+              </button>
+
+              {activeBook.hasPageImages && (
+                <button
+                  type="button"
+                  onClick={() => setShowMathPageImages((v) => !v)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '9px 13px',
+                    borderRadius: 12,
+                    border: '1.5px solid #fcd34d',
+                    background: showMathPageImages ? '#fef3c7' : '#fffbeb',
+                    color: '#92400e',
+                    fontWeight: 800,
+                    fontSize: 13,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <ZoomIn size={15} />
+                  {showMathPageImages ? '收起原书图示 ▲' : '📄 查看原书本页图示'}
+                </button>
+              )}
+            </>
+          )}
+
+          {!isMath && mode === 'preview' && (
             <button
               type="button"
               onClick={() => handleToggleOrLoadPreview(false)}
@@ -2162,7 +2385,7 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
             </button>
           )}
 
-          {mode === 'review' && (
+          {!isMath && mode === 'review' && (
             <button
               type="button"
               onClick={() => handleToggleOrLoadReview(false)}
@@ -2197,7 +2420,7 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
             </button>
           )}
 
-          {(mode === 'workbook' || activeBook.isWorkbook || activeBook.id.startsWith('tutor-')) && (
+          {!isMath && (mode === 'workbook' || activeBook.isWorkbook || activeBook.id.startsWith('tutor-')) && (
             <button
               type="button"
               onClick={() =>
@@ -2269,6 +2492,399 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
           >
             去听这课故事 →
           </Link>
+        </div>
+      )}
+
+      {/* MATH TWO-STAGE PANEL: Stage 1 (Understand & Expressions) + Stage 2 (Per-Problem Method Only, NO ANSWERS) */}
+      {isMath && showMathPageImages && activeBook.hasPageImages && (
+        <div
+          style={{
+            padding: 14,
+            borderRadius: 14,
+            background: '#fffbeb',
+            border: '1.5px solid #fcd34d',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <strong style={{ fontSize: 13.5, color: '#92400e' }}>
+              📄 原书本页图示（点击可放大查看几何图、表格与数轴）
+            </strong>
+            <button
+              type="button"
+              onClick={() => setShowMathPageImages(false)}
+              style={{ border: 'none', background: 'transparent', color: '#92400e', fontWeight: 800, cursor: 'pointer', fontSize: 12.5 }}
+            >
+              收起 ✕
+            </button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+            {Array.from({ length: clampedRange[1] - clampedRange[0] + 1 }, (_, i) => clampedRange[0] + i).map((pNo) => {
+              const url = getMathPageImageUrl(activeBook, pNo);
+              if (!url) return null;
+              return (
+                <div
+                  key={pNo}
+                  onClick={() => setZoomedMathImgUrl(url)}
+                  style={{
+                    borderRadius: 10,
+                    overflow: 'hidden',
+                    border: '1px solid #fde68a',
+                    background: '#fff',
+                    cursor: 'zoom-in',
+                  }}
+                >
+                  <div style={{ padding: '4px 8px', background: '#fef3c7', fontSize: 11.5, fontWeight: 800, color: '#92400e' }}>
+                    第 {pNo} 页原图（点开放大）
+                  </div>
+                  <img
+                    src={url}
+                    alt={`${activeBook.shortTitle} 第 ${pNo} 页`}
+                    loading="lazy"
+                    style={{ width: '100%', height: 'auto', display: 'block' }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {zoomedMathImgUrl && (
+        <div
+          onClick={() => setZoomedMathImgUrl(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            background: 'rgba(15, 23, 42, 0.82)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 18,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '94vw',
+              maxHeight: '92vh',
+              background: '#fff',
+              borderRadius: 14,
+              overflow: 'auto',
+              padding: 10,
+              position: 'relative',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setZoomedMathImgUrl(null)}
+              style={{
+                position: 'sticky',
+                top: 6,
+                float: 'right',
+                padding: '6px 12px',
+                borderRadius: 999,
+                border: 'none',
+                background: '#0f172a',
+                color: '#fff',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              关闭 ✕
+            </button>
+            <img src={zoomedMathImgUrl} alt="原书放大图示" style={{ width: '100%', maxWidth: 820, height: 'auto', display: 'block' }} />
+          </div>
+        </div>
+      )}
+
+      {isMath && mathUnderstandErr && (
+        <div style={{ padding: '10px 14px', borderRadius: 10, background: '#fef2f2', color: '#b91c1c', fontSize: 13, fontWeight: 700 }}>
+          {mathUnderstandErr}
+        </div>
+      )}
+
+      {isMath && loadingMathUnderstand && !mathUnderstand && (
+        <div
+          style={{
+            padding: 16,
+            borderRadius: 14,
+            background: '#fffbeb',
+            border: '1.5px solid #fcd34d',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            color: '#92400e',
+            fontWeight: 800,
+            fontSize: 13.5,
+          }}
+        >
+          <Loader2 size={18} className="qvr-spin" />
+          正在用 Gemini 3.8 自动拆解本页希腊语数学题干与语式（不剧透答案）…
+        </div>
+      )}
+
+      {isMath && mathUnderstand && mathUnderstandOpen && (
+        <div
+          style={{
+            padding: 16,
+            borderRadius: 14,
+            background: '#fffbeb',
+            border: '1.5px solid #fcd34d',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 14,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <strong style={{ fontSize: 15, color: '#92400e' }}>
+                📐 数学读题与语式分析（绝不给答案 · 读懂自己算）
+              </strong>
+              <span style={{ fontSize: 11, fontWeight: 800, padding: '2px 8px', borderRadius: 999, background: '#fef3c7', color: '#b45309', border: '1px solid #f59e0b' }}>
+                已自动加载并缓存
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleToggleOrLoadMathUnderstand(true)}
+              disabled={loadingMathUnderstand}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '5px 10px',
+                borderRadius: 8,
+                border: '1px solid #fcd34d',
+                background: '#fff',
+                color: '#92400e',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <RotateCw size={12} /> 重新分析
+            </button>
+          </div>
+
+          <div style={{ fontSize: 13.5, color: '#78350f', background: '#fef3c7', padding: '10px 12px', borderRadius: 10, lineHeight: 1.6, fontWeight: 700 }}>
+            🧭 本页主题：{mathUnderstand.pageOverviewZh}
+          </div>
+
+          {Array.isArray(mathUnderstand.keyMathVocab) && mathUnderstand.keyMathVocab.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 800, color: '#92400e' }}>
+                🔤 本页高频数学希腊语词（点喇叭听读，点「+ 入库」进入每日复习词库）：
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {mathUnderstand.keyMathVocab.map((kv, idx) => {
+                  const targetKey = normalizeGreekKey(kv.lemma || kv.word);
+                  const alreadyIn = (customVocab || []).some(
+                    (w: any) => normalizeGreekKey(w?.word_greek || '') === targetKey
+                  );
+                  return (
+                    <div
+                      key={idx}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '6px 10px',
+                        borderRadius: 10,
+                        background: '#fff',
+                        border: '1px solid #fde68a',
+                        fontSize: 12.5,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => speakTextbookWord(kv.word, false)}
+                        style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, display: 'inline-flex' }}
+                        title="朗读"
+                      >
+                        <Volume2 size={14} color="#d97706" />
+                      </button>
+                      <strong style={{ color: '#0f172a' }}>{kv.word}</strong>
+                      <span style={{ color: '#b45309', fontWeight: 700 }}>{kv.chinese}</span>
+                      <span style={{ color: '#64748b', fontSize: 11.5 }}>({kv.mathNote})</span>
+                      {alreadyIn ? (
+                        <span style={{ fontSize: 11, fontWeight: 800, color: '#059669' }}>✓ 已在库</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSaveWordToBankAndCircle(
+                              kv.word,
+                              kv.lemma || kv.word,
+                              kv.chinese,
+                              kv.mathNote,
+                              kv.word,
+                              clampedRange[0]
+                            )
+                          }
+                          style={{
+                            border: 'none',
+                            borderRadius: 6,
+                            padding: '2px 7px',
+                            background: '#d97706',
+                            color: '#fff',
+                            fontSize: 11,
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          + 入库
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {(mathUnderstand.problems || []).map((prob, pIdx) => {
+              const pid = prob.id || `q${pIdx + 1}`;
+              const methodData = mathMethodsById[pid];
+              const isLoadingMethod = loadingMathMethodId === pid;
+              const methodErr = mathMethodErrById[pid];
+              return (
+                <div
+                  key={pid}
+                  style={{
+                    padding: 14,
+                    borderRadius: 12,
+                    background: '#fff',
+                    border: '1.5px solid #fde68a',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                    <strong style={{ fontSize: 14, color: '#b45309' }}>📌 {prob.label}</strong>
+                    <button
+                      type="button"
+                      onClick={() => handleLoadMathMethod(prob, false)}
+                      disabled={isLoadingMethod}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '6px 12px',
+                        borderRadius: 999,
+                        border: 'none',
+                        background: methodData
+                          ? '#ecfdf5'
+                          : 'linear-gradient(135deg, #0284c7 0%, #2563eb 100%)',
+                        color: methodData ? '#047857' : '#fff',
+                        fontWeight: 800,
+                        fontSize: 12.5,
+                        cursor: isLoadingMethod ? 'wait' : 'pointer',
+                      }}
+                    >
+                      {isLoadingMethod ? <Loader2 size={13} className="qvr-spin" /> : null}
+                      {isLoadingMethod
+                        ? '正在生成思路方法…'
+                        : methodData
+                          ? '✓ 已展开思路方法（不含答案）'
+                          : '💡 这道题不会，求解题方法（不给答案）'}
+                    </button>
+                  </div>
+
+                  {prob.greekPrompt && (
+                    <div style={{ fontSize: 13, color: '#334155', background: '#f8fafc', padding: '7px 10px', borderRadius: 8, fontFamily: 'serif' }}>
+                      {prob.greekPrompt}
+                    </div>
+                  )}
+
+                  <div style={{ fontSize: 13.5, color: '#0f172a', lineHeight: 1.6 }}>
+                    <strong>🗣️ 题意白话：</strong>
+                    {prob.plainZh}
+                  </div>
+
+                  {Array.isArray(prob.mathExpressions) && prob.mathExpressions.length > 0 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, background: '#fff7ed', padding: '8px 10px', borderRadius: 8 }}>
+                      <div style={{ fontSize: 12, fontWeight: 800, color: '#c2410c' }}>🔍 希腊语数学语式拆解：</div>
+                      {prob.mathExpressions.map((ex, eIdx) => (
+                        <div key={eIdx} style={{ fontSize: 12.5, color: '#334155', lineHeight: 1.5 }}>
+                          • <strong style={{ color: '#9a3412' }}>{ex.greek}</strong> ＝ <strong>{ex.zhMeaning}</strong> — {ex.roleNote}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8 }}>
+                    <div style={{ fontSize: 12.5, color: '#334155', background: '#f0f9ff', padding: '8px 10px', borderRadius: 8 }}>
+                      <strong style={{ color: '#0369a1' }}>📋 已知条件：</strong>
+                      <ul style={{ margin: '4px 0 0 16px', padding: 0 }}>
+                        {(prob.knownConditions || []).map((c, ci) => (
+                          <li key={ci}>{c}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div style={{ fontSize: 12.5, color: '#334155', background: '#f0fdf4', padding: '8px 10px', borderRadius: 8 }}>
+                      <strong style={{ color: '#15803d' }}>🎯 要求什么：</strong>
+                      <div style={{ marginTop: 4 }}>{prob.goalToFind}</div>
+                      {prob.trapWarning && (
+                        <div style={{ marginTop: 6, color: '#b45309', fontWeight: 700 }}>
+                          ⚠️ 审题避坑：{prob.trapWarning}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {methodErr && (
+                    <div style={{ fontSize: 12.5, color: '#b91c1c', fontWeight: 700 }}>{methodErr}</div>
+                  )}
+
+                  {methodData && (
+                    <div
+                      style={{
+                        marginTop: 4,
+                        padding: 12,
+                        borderRadius: 10,
+                        background: '#eff6ff',
+                        border: '1.5px solid #93c5fd',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 7,
+                      }}
+                    >
+                      <div style={{ fontSize: 13, fontWeight: 900, color: '#1d4ed8' }}>
+                        🧭 解题方法与思路引导（绝不给答案，请自己动笔算出结果！）
+                      </div>
+                      <div style={{ fontSize: 13, color: '#1e3a8a', lineHeight: 1.55 }}>
+                        <strong>第一步怎么想：</strong>
+                        {methodData.thinkingEntry}
+                      </div>
+                      <ol style={{ margin: '0 0 0 18px', padding: 0, fontSize: 13, color: '#0f172a', lineHeight: 1.6 }}>
+                        {(methodData.methodSteps || []).map((st, si) => (
+                          <li key={si}>{st}</li>
+                        ))}
+                      </ol>
+                      <div style={{ fontSize: 12.5, color: '#0f766e', background: '#f0fdfa', padding: '7px 10px', borderRadius: 8 }}>
+                        <strong>📐 画图 / 公式技巧：</strong>
+                        {methodData.visualOrFormulaTip}
+                      </div>
+                      <div style={{ fontSize: 12.5, color: '#b45309', background: '#fffbeb', padding: '7px 10px', borderRadius: 8 }}>
+                        <strong>🚨 易错提醒：</strong>
+                        {methodData.commonMistake}
+                      </div>
+                      <div style={{ fontSize: 12.5, color: '#4338ca', background: '#eef2ff', padding: '7px 10px', borderRadius: 8, lineHeight: 1.55 }}>
+                        <strong>🧩 换个极简小数字举例：</strong>
+                        {methodData.miniAnalogy}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 

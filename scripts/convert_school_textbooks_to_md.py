@@ -180,6 +180,108 @@ BOOK_META = {
         "code": "10-0079-02",
         "is_english_book": True,
     },
+    # --- 三年级 数学 (Μαθηματικά Γ΄ Δημοτικού · 1 课本 + 4 练习册) ---
+    "10-0059-02_Mathimatika_G-Dimotikou_Vivlio-Mathiti.pdf": {
+        "zh_title": "希腊小学三年级数学课本",
+        "orig_title": "Μαθηματικά Γ΄ Δημοτικού · Βιβλίο Μαθητή",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": "三年级 (Γ΄ Δημοτικού)",
+        "kind": "学生课本 (Βιβλίο Μαθητή)",
+        "code": "10-0059-02",
+        "is_english_book": False,
+        "offset": 1,
+    },
+    "10-0060-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-A.pdf": {
+        "zh_title": "希腊小学三年级数学练习册（第1册 · Α΄ Τεύχος）",
+        "orig_title": "Μαθηματικά Γ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Α΄)",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": "三年级 (Γ΄ Δημοτικού)",
+        "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Α΄)",
+        "code": "10-0060-02",
+        "is_english_book": False,
+        "offset": 1,
+    },
+    "10-0061-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-B.pdf": {
+        "zh_title": "希腊小学三年级数学练习册（第2册 · Β΄ Τεύχος）",
+        "orig_title": "Μαθηματικά Γ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Β΄)",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": "三年级 (Γ΄ Δημοτικού)",
+        "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Β΄)",
+        "code": "10-0061-02",
+        "is_english_book": False,
+        "offset": 1,
+    },
+    "10-0062-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-G.pdf": {
+        "zh_title": "希腊小学三年级数学练习册（第3册 · Γ΄ Τεύχος）",
+        "orig_title": "Μαθηματικά Γ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Γ΄)",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": "三年级 (Γ΄ Δημοτικού)",
+        "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Γ΄)",
+        "code": "10-0062-02",
+        "is_english_book": False,
+        "offset": 1,
+    },
+    "10-0063-02_Mathimatika_G-Dimotikou_Tetradio-Ergasion_Teuchos-D.pdf": {
+        "zh_title": "希腊小学三年级数学练习册（第4册 · Δ΄ Τεύχος）",
+        "orig_title": "Μαθηματικά Γ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Δ΄)",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": "三年级 (Γ΄ Δημοτικού)",
+        "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Δ΄)",
+        "code": "10-0063-02",
+        "is_english_book": False,
+        "offset": 1,
+    },
+    # --- 四年级 数学 (Μαθηματικά Δ΄ Δημοτικού · 1 课本 + 4 练习册) ---
+    "10-0093-02_Mathimatika_D-Dimotikou_Vivlio-Mathiti.pdf": {
+        "zh_title": "希腊小学四年级数学课本",
+        "orig_title": "Μαθηματικά Δ΄ Δημοτικού · Βιβλίο Μαθητή",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": "四年级 (Δ΄ Δημοτικού)",
+        "kind": "学生课本 (Βιβλίο Μαθητή)",
+        "code": "10-0093-02",
+        "is_english_book": False,
+        "offset": 1,
+    },
+    "10-0094-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-A.pdf": {
+        "zh_title": "希腊小学四年级数学练习册（第1册 · Α΄ Τεύχος）",
+        "orig_title": "Μαθηματικά Δ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Α΄)",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": "四年级 (Δ΄ Δημοτικού)",
+        "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Α΄)",
+        "code": "10-0094-02",
+        "is_english_book": False,
+        "offset": 1,
+    },
+    "10-0095-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-B.pdf": {
+        "zh_title": "希腊小学四年级数学练习册（第2册 · Β΄ Τεύχος）",
+        "orig_title": "Μαθηματικά Δ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Β΄)",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": "四年级 (Δ΄ Δημοτικού)",
+        "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Β΄)",
+        "code": "10-0095-02",
+        "is_english_book": False,
+        "offset": 3,
+    },
+    "10-0096-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-G.pdf": {
+        "zh_title": "希腊小学四年级数学练习册（第3册 · Γ΄ Τεύχος）",
+        "orig_title": "Μαθηματικά Δ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Γ΄)",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": "四年级 (Δ΄ Δημοτικού)",
+        "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Γ΄)",
+        "code": "10-0096-02",
+        "is_english_book": False,
+        "offset": 1,
+    },
+    "10-0097-02_Mathimatika_D-Dimotikou_Tetradio-Ergasion_Teuchos-D.pdf": {
+        "zh_title": "希腊小学四年级数学练习册（第4册 · Δ΄ Τεύχος）",
+        "orig_title": "Μαθηματικά Δ΄ Δημοτικού · Τετράδιο Εργασιών (Τεύχος Δ΄)",
+        "subject": "数学 (Μαθηματικά)",
+        "grade": "四年级 (Δ΄ Δημοτικού)",
+        "kind": "练习册 (Τετράδιο Εργασιών · Τεύχος Δ΄)",
+        "code": "10-0097-02",
+        "is_english_book": False,
+        "offset": 1,
+    },
 }
 
 
@@ -1586,6 +1688,8 @@ def convert_pdf_to_md(pdf_path: str) -> dict:
 
     doc = fitz.open(pdf_path)
     total_pages = len(doc)
+    offset = int(meta.get("offset", 1))
+    max_book_page = total_pages - 1 - offset
     md_filename = os.path.splitext(bname)[0] + ".md"
     out_path = os.path.join(TEXTBOOKS_DIR, md_filename)
 
@@ -1595,8 +1699,8 @@ def convert_pdf_to_md(pdf_path: str) -> dict:
         f"- **原书书名**：{meta['orig_title']}",
         f"- **科目 / 年级**：{meta['subject']} · {meta['grade']}",
         f"- **册别类型**：{meta['kind']}（官方书号 `{meta['code']}`）",
-        f"- **原始档案**：`materials/textbooks/{bname}`（PDF 共 **{total_pages}** 页，纸质书正文 `1 ~ {total_pages - 2}` 页）",
-        f"- **页码 1:1 对齐规则（全书逐页校验无跳页）**：`纸质书印制页码 = PDF 页码 - 1`（`PDF 第 1 页` = 封面，`PDF 第 2 ~ {total_pages - 1} 页` = `书本第 1 ~ {total_pages - 2} 页`，`PDF 第 {total_pages} 页` = 封底）",
+        f"- **原始档案**：`materials/textbooks/{bname}`（PDF 共 **{total_pages}** 页，纸质书正文 `1 ~ {max_book_page}` 页）",
+        f"- **页码 1:1 对齐规则（全书逐页校验无跳页）**：`纸质书印制页码 = PDF 页码 - {offset}`（`PDF 第 1 页` = 封面，`PDF 第 {offset + 1} ~ {total_pages - 1} 页` = `书本第 1 ~ {max_book_page} 页`，`PDF 第 {total_pages} 页` = 封底）",
         "",
         "---",
         "",
@@ -1608,15 +1712,17 @@ def convert_pdf_to_md(pdf_path: str) -> dict:
 
     for pno in range(1, total_pages + 1):
         page = doc[pno - 1]
-        b_pno = (pno - 1) if (1 < pno < total_pages) else 0
+        b_pno = (pno - offset) if (offset < pno < total_pages) else 0
         page_lines = extract_page_markdown(page, meta["is_english_book"], book_pno=b_pno)
 
         if pno == 1:
             heading = "## PDF 第 1 页（封面 / Εξώφυλλο）"
         elif pno == total_pages:
             heading = f"## PDF 第 {pno} 页（封底 / Οπισθόφυλλο）"
+        elif pno <= offset:
+            heading = f"## PDF 第 {pno} 页（扉页空白）"
         else:
-            heading = f"## 书本第 {pno - 1} 页（PDF 第 {pno} 页）"
+            heading = f"## 书本第 {pno - offset} 页（PDF 第 {pno} 页）"
 
         lines_out.append(heading)
         lines_out.append("")
@@ -1641,6 +1747,8 @@ def convert_pdf_to_md(pdf_path: str) -> dict:
         "md": md_filename,
         "out_path": out_path,
         "pages": total_pages,
+        "offset": offset,
+        "max_book_page": max_book_page,
         "non_empty_pages": non_empty_pages,
         "empty_pages": empty_pages,
         "chars": total_chars,
@@ -1649,33 +1757,44 @@ def convert_pdf_to_md(pdf_path: str) -> dict:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Convert 16 Greek school textbook PDFs 1:1 to Markdown.")
+    parser = argparse.ArgumentParser(description="Convert Greek school textbook PDFs 1:1 to Markdown.")
     parser.add_argument("--test-page", nargs=2, metavar=("PDF_SUBSTR", "PAGE_NO"), help="Print single converted page to stdout")
+    parser.add_argument("--pdf-dir", default=TEXTBOOKS_DIR, help="Directory containing source PDFs")
+    parser.add_argument("--only", default="", help="Only convert PDFs whose filename contains this substring (e.g. Mathimatika)")
     args = parser.parse_args()
 
+    pdf_dir = args.pdf_dir
     if args.test_page:
         sub, pno_s = args.test_page
         pno = int(pno_s)
-        matches = [p for p in sorted(glob.glob(os.path.join(TEXTBOOKS_DIR, "*.pdf"))) if sub in os.path.basename(p)]
+        matches = [p for p in sorted(glob.glob(os.path.join(pdf_dir, "*.pdf"))) if sub in os.path.basename(p)]
         if not matches:
-            sys.exit(f"No PDF matching {sub}")
+            sys.exit(f"No PDF matching {sub} in {pdf_dir}")
         pdf_p = matches[0]
         bname = os.path.basename(pdf_p)
         meta = BOOK_META[bname]
+        offset = int(meta.get("offset", 1))
         doc = fitz.open(pdf_p)
-        b_pno = (pno - 1) if (1 < pno < len(doc)) else 0
+        b_pno = (pno - offset) if (offset < pno < len(doc)) else 0
         plines = extract_page_markdown(doc[pno - 1], meta["is_english_book"], book_pno=b_pno)
-        print(f"=== {bname} p.{pno} ===")
+        print(f"=== {bname} p.{pno} (book p.{b_pno}) ===")
         print("\n".join(plines))
         return
 
-    pdfs = sorted(glob.glob(os.path.join(TEXTBOOKS_DIR, "*.pdf")))
-    print(f"Found {len(pdfs)} PDF files in {TEXTBOOKS_DIR}")
+    pdfs = sorted(glob.glob(os.path.join(pdf_dir, "*.pdf")))
+    if args.only:
+        pdfs = [p for p in pdfs if args.only in os.path.basename(p)]
+    print(f"Found {len(pdfs)} PDF files in {pdf_dir}")
+    import json
+    map_out = os.path.join(TEXTBOOKS_DIR, "school_books_page_map.json")
+    if os.path.exists(map_out) and args.only:
+        page_map_index = json.load(open(map_out, encoding="utf-8"))
+    else:
+        page_map_index = {
+            "note": "希腊公立小学教材与练习册全书逐页核验结论：绝大多数满足 PDF页码 = 纸质书印制页码 + 1（10-0095-02 四年级数学练习册B册因封面后含2个空白扉页，偏移为 +3），详见各册 pdf_minus_book_offset。",
+            "books": {},
+        }
     results = []
-    page_map_index = {
-        "note": "希腊公立小学16册教材与练习册全书逐页核验结论：所有16册均严格满足 PDF页码 = 纸质书印制页码 + 1（即 PDF 第1页为封面，PDF 第2..N-1页对应书本第1..N-2页，PDF 第N页为封底，中途零跳页、零偏移变化）。",
-        "books": {},
-    }
     for p in pdfs:
         res = convert_pdf_to_md(p)
         results.append(res)
@@ -1691,16 +1810,14 @@ def main():
             "md_file": res["md"],
             "total_pdf_pages": res["pages"],
             "book_page_min": 1,
-            "book_page_max": res["pages"] - 2,
-            "pdf_minus_book_offset": 1,
+            "book_page_max": res["max_book_page"],
+            "pdf_minus_book_offset": res["offset"],
             "blank_or_illustration_pdf_pages": res["empty_pages"],
         }
         print(
-            f"[OK] {res['md']} | pages={res['pages']} (book 1..{res['pages']-2}, blank/img={len(res['empty_pages'])}) | chars={res['chars']:,}"
+            f"[OK] {res['md']} | pages={res['pages']} (book 1..{res['max_book_page']}, offset={res['offset']}, blank/img={len(res['empty_pages'])}) | chars={res['chars']:,}"
         )
 
-    import json
-    map_out = os.path.join(TEXTBOOKS_DIR, "school_books_page_map.json")
     with open(map_out, "w", encoding="utf-8") as jf:
         json.dump(page_map_index, jf, ensure_ascii=False, indent=2)
         jf.write("\n")

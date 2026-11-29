@@ -102,6 +102,88 @@ const SCHEMAS = {
     },
     required: ['items'],
   },
+  math_understand: {
+    type: 'OBJECT',
+    properties: {
+      pageOverviewZh: { type: 'STRING' },
+      keyMathVocab: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            word: { type: 'STRING' },
+            lemma: { type: 'STRING' },
+            chinese: { type: 'STRING' },
+            mathNote: { type: 'STRING' },
+          },
+          required: ['word', 'lemma', 'chinese', 'mathNote'],
+        },
+      },
+      problems: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            id: { type: 'STRING' },
+            label: { type: 'STRING' },
+            greekPrompt: { type: 'STRING' },
+            plainZh: { type: 'STRING' },
+            mathExpressions: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  greek: { type: 'STRING' },
+                  zhMeaning: { type: 'STRING' },
+                  roleNote: { type: 'STRING' },
+                },
+                required: ['greek', 'zhMeaning', 'roleNote'],
+              },
+            },
+            knownConditions: {
+              type: 'ARRAY',
+              items: { type: 'STRING' },
+            },
+            goalToFind: { type: 'STRING' },
+            trapWarning: { type: 'STRING' },
+          },
+          required: [
+            'id',
+            'label',
+            'greekPrompt',
+            'plainZh',
+            'mathExpressions',
+            'knownConditions',
+            'goalToFind',
+            'trapWarning',
+          ],
+        },
+      },
+    },
+    required: ['pageOverviewZh', 'keyMathVocab', 'problems'],
+  },
+  math_method: {
+    type: 'OBJECT',
+    properties: {
+      problemLabel: { type: 'STRING' },
+      thinkingEntry: { type: 'STRING' },
+      methodSteps: {
+        type: 'ARRAY',
+        items: { type: 'STRING' },
+      },
+      visualOrFormulaTip: { type: 'STRING' },
+      commonMistake: { type: 'STRING' },
+      miniAnalogy: { type: 'STRING' },
+    },
+    required: [
+      'problemLabel',
+      'thinkingEntry',
+      'methodSteps',
+      'visualOrFormulaTip',
+      'commonMistake',
+      'miniAnalogy',
+    ],
+  },
   holiday_block1_partA: {
     type: 'OBJECT',
     properties: {
@@ -383,13 +465,17 @@ function buildPrompt(mode, payload) {
   if (mode === 'word') {
     const word = String(payload?.word || '').trim().slice(0, 80);
     const sentence = String(payload?.sentence || '').trim().slice(0, 500);
+    const isMath = Boolean(payload?.isMathBook);
+    const mathExtra = isMath
+      ? '\n- 【数学教材专项规则】：当前为希腊小学数学课本/练习册！若该词具有数学专业含义，必须优先给出准确的数学中文释义（如 πράξη=运算、υπόλοιπο=余数、άθροισμα=和、διαφορά=差、γινόμενο=积、πηλίκο=商、ευθεία=直线、σχήμα=图形、εκτιμώ=估算、περίμετρος=周长、εμβαδόν=面积），并在 usageTip 说明它在数学题里常见什么问法。'
+      : '';
     const sys = `你是希腊公立小学四年级 11 岁华裔学生的现代希腊语课本词典老师。
 请结合课本原句解释学生点选的词，直接从希腊语（或英语课本中的英文/希腊文）译为自然准确的简体中文，绝不经英文生硬中转。
 规则（务必简洁严谨）：
 1. lemma：给出适合收入背词题库的标准词典原形（希腊语动词给第一人称单数现在时如 τρέχω；希腊语名词给单数主格如 θάλασσα，不带括号；形容词给阳性单数主格；固定副词/连词保持原形；若点选的是英文词则给英文原形）。
 2. chinese：在当前句子里最准确的简体中文词义，简洁 2–6 个汉字，严禁带希腊字母、英文字母或括号（该字段将直接作为刷题标准答案）。
 3. formNote：仅用 1 句大白话（45 字以内）说明课本里这个词是什么变形（如「课本里写的是 έτρεχαν，是动词 τρέχω 的过去持续时“他们当时在跑”」；若本身就是原形则简述词性）。
-4. usageTip：仅用 1 句话（60 字以内）讲清最常用的搭配并举 1 个极短双语例句。严禁添加任何加油打气口水话、网络热词或感叹词堆砌（如“加油、冲鸭、棒棒哒、欧耶、奥利给”等），讲完例句立即结束。`;
+4. usageTip：仅用 1 句话（60 字以内）讲清最常用的搭配并举 1 个极短双语例句。严禁添加任何加油打气口水话、网络热词或感叹词堆砌（如“加油、冲鸭、棒棒哒、欧耶、奥利给”等），讲完例句立即结束。${mathExtra}`;
     const user = `教材：${bookTitle}（${pageRange}）\n学生点选的词：${word}\n所在课本原句：${sentence}`;
     return { sys, user };
   }
@@ -416,6 +502,46 @@ function buildPrompt(mode, payload) {
    - 题目必须紧扣这几页的真实课文理解、本课语法词形变化或配套练习册里的真实考点；
    - 题干用清晰中文（镶嵌要考的希腊语/英语原词或句子），难度贴合小学三/四年级实战。`;
     const user = `教材：${bookTitle}（${pageRange}）\n【课本内容】：\n${pageText}\n${workbookText ? `\n【配套练习册内容】：\n${workbookText}` : ''}`;
+    return { sys, user };
+  }
+
+  if (mode === 'math_understand') {
+    const pageText = String(payload?.pageText || '').slice(0, 7500);
+    const sys = `你是希腊公立小学三/四年级 11 岁华裔学生 Leon 的数学读题与数学语式分析教练。
+【铁律红线】：当前属于日常课本/练习册读题辅导，**绝对严禁给出任何一道题的最终数字答案、填空结果或算完的得数**！你的唯一任务是帮他彻底看懂希腊语题干和数学语式表述，让他读懂后自己动笔算。
+请严格基于本页原文（及如有附带的本页原书图片）输出：
+1. pageOverviewZh：用 1–2 句简洁中文说明本页学的是什么数学主题（如“四位数估算与精确加法对比”“平行线与垂线识别”）。
+2. keyMathVocab：挑出本页最关键的 4–7 个希腊语数学高频词或指令词（word=书上原词，lemma=标准词典原形，chinese=2–6字纯中文数学释义不含括号外文，mathNote=一句极简说明它在数学题里的含义/用法）。
+3. problems：按本页真实题号（如「第 1 题」「第 2 题 α)」等，最多拆 6 道核心题）逐题分析：
+   - id：简短唯一标识如 "q1"、"q2"
+   - label：题目标题如「第 1 题」「练习 2」
+   - greekPrompt：摘录该题核心希腊语题干（简洁准确）
+   - plainZh：把这道题到底在问什么、要求做什么，翻译成小学生一眼看懂的大白话中文（绝不泄露答案！）
+   - mathExpressions：拆解该题里最关键的 2–4 个希腊语数学语式/指令词（greek=希腊语原表达如 «εκτιμώ το αποτέλεσμα» / «δεν είναι παράλληλες»，zhMeaning=精准中文意思，roleNote=说明它在审题时的作用，如“要求先估算不是精算”“注意否定词 δεν，找不是平行的”）
+   - knownConditions：用 1–3 条极简中文列出题干给出的已知条件（如有图请提醒结合原书图示看哪些信息）
+   - goalToFind：1 句话明确“这道题最后要你求出/写出/画出什么”
+   - trapWarning：1 句话提醒最容易看错的希腊语表述或单位/细节陷阱（不给答案！）`;
+    const user = `数学教材：${bookTitle}（${pageRange}）\n本页原文：\n${pageText}`;
+    return { sys, user };
+  }
+
+  if (mode === 'math_method') {
+    const problemLabel = String(payload?.problemLabel || '当前题目').slice(0, 80);
+    const problemText = String(payload?.problemText || '').slice(0, 2000);
+    const pageText = String(payload?.pageText || '').slice(0, 4500);
+    const sys = `你是希腊公立小学三/四年级 11 岁华裔学生 Leon 的数学思路引导老师。
+学生已经看懂了题干，但做这道题卡壳了，点开了「求解题方法」。
+【最高红线——严禁给答案】：
+- **绝对禁止给出本题的最终数字答案、算完的中间得数或直接替他填好空！**
+- 只能教他**思考方法、分步步骤和切入策略**，把真正的计算留给 Leon 自己完成！
+请严格输出：
+1. problemLabel：题目标签。
+2. thinkingEntry：用 1–2 句大白话告诉他「第一步应该从哪里想」（比如先看哪两个量有关系、先统一什么单位）。
+3. methodSteps：给出 2–4 步清晰的操作方法（每步写「第一步：把……和……相减，先算出……」「第二步：再把刚才算出的数除以……」——只说运算关系，绝不代算得出本题结果！）。
+4. visualOrFormulaTip：给出 1 个画图/列表/公式/口诀辅助技巧（如画线段图、列竖式对齐数位、周长=四条边相加）。
+5. commonMistake：提醒 1 个做这类题最容易出错的地方（如忘加余数、忘记单位换算、漏看“大约”）。
+6. miniAnalogy：用一组**完全不同的极简小数字**（绝不用原题数字！）举一个 2–3 行的迷你类比例子演示一遍方法，让孩子照着思路自己去做原题。`;
+    const user = `数学教材：${bookTitle}（${pageRange}）\n需要讲解方法的题目：${problemLabel}\n题目内容：${problemText}\n本页参考上下文：\n${pageText}`;
     return { sys, user };
   }
 
@@ -532,6 +658,8 @@ B. history（希腊历史专题问答）：
 
 function getMaxOutputTokensForMode(mode) {
   if (mode === 'word' || mode === 'grade_greek_answer') return 360;
+  if (mode === 'math_understand') return 3200;
+  if (mode === 'math_method') return 1400;
   if (mode === 'holiday_reading_history') return 6144;
   if (mode === 'holiday_block1_partB') return 5120;
   if (mode === 'holiday_block1_partA') return 4608;
@@ -548,12 +676,26 @@ async function callGemini(apiKey, model, mode, payload) {
     isLightweightMode && model.includes('flash-lite') ? 'minimal' : 'low';
   const maxOutputTokens = getMaxOutputTokensForMode(mode);
 
+  const userParts = [{ text: user }];
+  if (
+    (mode === 'math_understand' || mode === 'math_method') &&
+    payload?.pageImage?.data &&
+    payload?.pageImage?.mimeType
+  ) {
+    userParts.push({
+      inlineData: {
+        mimeType: String(payload.pageImage.mimeType),
+        data: String(payload.pageImage.data),
+      },
+    });
+  }
+
   const res = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: sys }] },
-      contents: [{ role: 'user', parts: [{ text: user }] }],
+      contents: [{ role: 'user', parts: userParts }],
       generationConfig: {
         temperature: isLightweightMode ? 0.1 : 0.25,
         maxOutputTokens,
@@ -638,12 +780,19 @@ export default async function handler(req, res) {
   }
 
   const isLightweightMode = mode === 'word' || mode === 'grade_greek_answer';
+  const isMathReasoningMode = mode === 'math_understand' || mode === 'math_method';
   const modelsToTry = Array.from(
     new Set(
       (isLightweightMode
         ? [
             process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
             'gemini-3.8-flash',
+            'gemini-3.6-flash',
+            'gemini-flash-latest',
+          ]
+        : isMathReasoningMode
+        ? [
+            process.env.GEMINI_MODEL || 'gemini-3.8-flash',
             'gemini-3.6-flash',
             'gemini-flash-latest',
           ]

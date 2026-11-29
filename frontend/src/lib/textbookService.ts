@@ -21,6 +21,8 @@ export interface TextbookMeta {
   coverUrl: string;
   minPage: number;
   maxPage: number;
+  hasPageImages?: boolean;
+  pageImageBaseUrl?: string;
 }
 
 export interface WorkbookLinkItem {
@@ -86,6 +88,72 @@ export interface ExerciseExplainResult {
     howToSolve: string;
     exampleHint: string;
   }>;
+}
+
+export interface MathUnderstandItem {
+  id: string;
+  label: string;
+  greekPrompt: string;
+  plainZh: string;
+  mathExpressions: Array<{
+    greek: string;
+    zhMeaning: string;
+    roleNote: string;
+  }>;
+  knownConditions: string[];
+  goalToFind: string;
+  trapWarning: string;
+}
+
+export interface MathUnderstandResult {
+  pageOverviewZh: string;
+  keyMathVocab: Array<{
+    word: string;
+    lemma: string;
+    chinese: string;
+    mathNote: string;
+  }>;
+  problems: MathUnderstandItem[];
+}
+
+export interface MathMethodResult {
+  problemLabel: string;
+  thinkingEntry: string;
+  methodSteps: string[];
+  visualOrFormulaTip: string;
+  commonMistake: string;
+  miniAnalogy: string;
+}
+
+export function isMathBook(book?: TextbookMeta | null): boolean {
+  if (!book) return false;
+  return book.subject.includes('数学') || book.id.includes('-math');
+}
+
+export function getMathPageImageUrl(book: TextbookMeta | null | undefined, pageNo: number): string | null {
+  if (!book?.hasPageImages || !book.pageImageBaseUrl) return null;
+  if (!Number.isFinite(pageNo) || pageNo < book.minPage || pageNo > book.maxPage) return null;
+  return `${book.pageImageBaseUrl}/p${pageNo}.webp`;
+}
+
+export async function fetchPageImageBase64(imageUrl: string): Promise<{ mimeType: string; data: string } | null> {
+  try {
+    const resp = await fetch(imageUrl);
+    if (!resp.ok) return null;
+    const blob = await resp.blob();
+    const mimeType = blob.type || 'image/webp';
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('read image failed'));
+      reader.readAsDataURL(blob);
+    });
+    const idx = dataUrl.indexOf(',');
+    if (idx < 0) return null;
+    return { mimeType, data: dataUrl.slice(idx + 1) };
+  } catch {
+    return null;
+  }
 }
 
 const ALL_BOOKS: TextbookMeta[] = (catalogData as any).books || [];

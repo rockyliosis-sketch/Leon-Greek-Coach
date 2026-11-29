@@ -287,11 +287,13 @@ interface MissionBlockDef {
 
 const SCHOOL_SUBJECTS = [
   '希腊语 (Γλώσσα)',
+  '数学 (Μαθηματικά)',
   '历史 (Ιστορία)',
   '环境学 (Μελέτη Περιβάλλοντος)',
-  '数学 (Μαθηματικά)',
   '英语/其他',
 ];
+
+const CORE_EXAM_SUBJECTS = new Set(['希腊语 (Γλώσσα)', '数学 (Μαθηματικά)']);
 
 const PREVIEW_ACTIONS = [
   '按Gemini导读抄了重点词',
@@ -390,7 +392,7 @@ function buildBlocksForMode(mode: DayMode, record: DailyMissionRecord): MissionB
             shortLabel: '选科目页码展开电子课本：点词标黄入库 + Gemini 重点小测',
             whyShort: '纸质书对照下方电子课本：不懂的词直接点选即听发音、看变形并入库，写作业再也不卡壳！',
             checklist: [
-              '点选今天上过的学校科目、分册与页码，点开下方【电子课本页码条】（数学/环境学直接翻纸质书）',
+              '点选今天上过的学校科目、分册与页码，点开下方【电子课本页码条】（希腊语、数学、历史、英语均已内置电子书，环境学翻纸质书）',
               '对照纸质书逐段过一遍：遇到不熟的词【直接点网页课文里的词】，听发音、在右侧悬浮小窗点【圈为重点并入库】，同时用铅笔把中文标在纸质书上并写今天日期',
               '点上方【✦ Gemini 提炼本页重点 + 3道随堂小测】（或用【🙈 遮住中文考自己】），检验今天重点是否真听懂',
               '把今天新接触的重点句子和刚圈出的生词【出声朗读 3 遍】',
@@ -550,7 +552,7 @@ function buildBlocksForMode(mode: DayMode, record: DailyMissionRecord): MissionB
             shortLabel: '预习明天至少 2 科：Gemini 抄书导读、通读、写大意核对要点',
             whyShort: '提前把重点生词标在纸质书上、搞懂课文讲什么，明天听课像开卷！（预习历史还可点上方按钮直接去听本课故事音频）',
             checklist: [
-              '选好明天要预习的【科目、分册和页码】（建议至少 2 科；数学/环境学直接翻纸质书预习）',
+              '选好明天要预习的【科目、分册和页码】（建议优先选「希腊语 + 数学」两大核心主科；环境学直接翻纸质书）',
               '语言/历史/英语：点【✦ Gemini 预习导读 & 抄书指南】，把推荐重点词和自己点选的不懂词【用铅笔标在纸质书上】（核心词也可顺手圈重点入库）',
               '展开电子书页对照纸质书【出声通读 1 遍】（历史课可顺手点听对应的历史故事音频！）',
               '合上书在下方写出【中文大意】，立即对照自动解锁的【课本 3 条真实要点】自查理解是否准确',
@@ -563,7 +565,7 @@ function buildBlocksForMode(mode: DayMode, record: DailyMissionRecord): MissionB
             shortLabel: '展开练习册页码，结合 Gemini 讲题读懂题干要求并标指令词',
             whyShort: '不要求提前做完，但必须把每道题的希腊语要求（划线/填空/改写）看懂标好，明天课堂动笔稳准快！',
             checklist: [
-              '选好明天对应练习册与页码（支持多本；数学/环境学直接翻纸质练习册）',
+              '选好明天对应练习册与页码（支持多本，数学 4 册练习册已全部内置；环境学直接翻纸质练习册）',
               '展开练习册页或点【✦ Gemini 翻译本页题干 & 讲讲怎么做】，把看不懂的指令词【用铅笔标在纸质练习册上】',
               '勾选下方预习发现项，把明天最想重点听老师讲的题记一句备注',
             ],
@@ -1840,6 +1842,7 @@ const DailyMissionHall: React.FC = () => {
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
                     {SCHOOL_SUBJECTS.map((subj) => {
                       const active = schoolItems.some((it) => it.subject === subj);
+                      const isCore = CORE_EXAM_SUBJECTS.has(subj);
                       return (
                         <button
                           key={subj}
@@ -1853,16 +1856,23 @@ const DailyMissionHall: React.FC = () => {
                           style={{
                             padding: '8px 14px',
                             borderRadius: 999,
-                            border: active ? '2px solid #0f766e' : '1px solid #cbd5e1',
-                            background: active ? '#ccfbf1' : '#fff',
-                            color: active ? '#0f766e' : '#334155',
+                            border: active ? '2px solid #0f766e' : isCore ? '1.5px solid #f59e0b' : '1px solid #cbd5e1',
+                            background: active ? '#ccfbf1' : isCore ? '#fffbeb' : '#fff',
+                            color: active ? '#0f766e' : isCore ? '#92400e' : '#334155',
                             fontWeight: 700,
                             fontSize: 14,
                             cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 5,
                           }}
                         >
-                          {active ? '✓ ' : '+ '}
-                          {subj}
+                          <span>{active ? '✓ ' : '+ '}{subj}</span>
+                          {isCore && (
+                            <span style={{ fontSize: 10.5, fontWeight: 900, padding: '1px 6px', borderRadius: 999, background: active ? '#0f766e' : '#f59e0b', color: '#fff' }}>
+                              核心主科
+                            </span>
+                          )}
                         </button>
                       );
                     })}
@@ -2575,7 +2585,7 @@ const DailyMissionHall: React.FC = () => {
                           style={{ padding: '8px 10px', borderRadius: 10, border: '1.5px solid #cbd5e1', fontSize: 14, fontWeight: 700, background: '#f8fafc' }}
                         >
                           {SCHOOL_SUBJECTS.map((s) => (
-                            <option key={s} value={s}>{s} 练习册</option>
+                            <option key={s} value={s}>{CORE_EXAM_SUBJECTS.has(s) ? `★ ${s}` : s} 练习册</option>
                           ))}
                         </select>
 
@@ -2743,7 +2753,7 @@ const DailyMissionHall: React.FC = () => {
                         >
                           <option value="">选择科目...</option>
                           {SCHOOL_SUBJECTS.map((s) => (
-                            <option key={s} value={s}>{s}</option>
+                            <option key={s} value={s}>{CORE_EXAM_SUBJECTS.has(s) ? `★ ${s}（核心主科）` : s}</option>
                           ))}
                         </select>
 
