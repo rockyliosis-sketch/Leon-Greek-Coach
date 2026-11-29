@@ -375,6 +375,18 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
   // Self-test mask toggle for circled / recorded words in Review mode
   const [maskChinese, setMaskChinese] = useState(false);
 
+  // Direct feedback toast & instant optimistic state for "+ 入库" buttons on Preview/Math word cards
+  const [quickAddToast, setQuickAddToast] = useState<{ text: string; tone: 'success' | 'info' | 'error' } | null>(null);
+  const [justAddedKeys, setJustAddedKeys] = useState<Record<string, boolean>>({});
+  const quickAddToastTimerRef = useRef<number | null>(null);
+  const showQuickAddToast = (text: string, tone: 'success' | 'info' | 'error' = 'success') => {
+    setQuickAddToast({ text, tone });
+    if (quickAddToastTimerRef.current) window.clearTimeout(quickAddToastTimerRef.current);
+    quickAddToastTimerRef.current = window.setTimeout(() => {
+      setQuickAddToast(null);
+    }, 4000);
+  };
+
   const clampedRange = useMemo<[number, number]>(() => {
     if (!activeBook) return [fromPage, toPage];
     const fp = Math.max(activeBook.minPage, Math.min(activeBook.maxPage, fromPage || 1));
@@ -760,15 +772,16 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
 
     const hasGreek = /[\u0370-\u03FF\u1F00-\u1FFF]/.test(cleanLemma);
     if (!hasGreek) {
-      setSelectedWordInfo((prev) =>
-        prev ? { ...prev, addedMsg: '✓ 已加入本页重点词卡（英文词不混入希腊语拼写题库）' } : null
-      );
+      const msg = '✓ 已加入本页重点词卡（英文词不混入希腊语拼写题库）';
+      setSelectedWordInfo((prev) => (prev ? { ...prev, addedMsg: msg } : null));
+      showQuickAddToast(msg, 'info');
       return;
     }
 
     const vRes = validateNewVocabEntry(cleanLemma, cleanZh);
     if (!vRes.ok) {
       setSelectedWordInfo((prev) => (prev ? { ...prev, addedMsg: vRes.error } : null));
+      showQuickAddToast(`⚠️ ${vRes.error}`, 'error');
       return;
     }
 
@@ -778,9 +791,10 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
     );
 
     if (alreadyInCustom) {
-      setSelectedWordInfo((prev) =>
-        prev ? { ...prev, addedMsg: `✓「${vRes.greek}」已在题库中，并已标为本页重点词！` } : null
-      );
+      const msg = `✓「${vRes.greek}」已在题库中，并已标为本页重点词！`;
+      setJustAddedKeys((prev) => ({ ...prev, [norm]: true }));
+      setSelectedWordInfo((prev) => (prev ? { ...prev, addedMsg: msg } : null));
+      showQuickAddToast(msg, 'info');
       return;
     }
 
@@ -812,14 +826,10 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
     };
     onSaveVocab(nextCustom, nextDates, 1);
 
-    setSelectedWordInfo((prev) =>
-      prev
-        ? {
-            ...prev,
-            addedMsg: `🎉 已存「${vRes.greek} = ${vRes.chinese}」入题库并标黄！`,
-          }
-        : null
-    );
+    const okMsg = `🎉 已存「${vRes.greek} = ${vRes.chinese}」入题库并标黄！`;
+    setJustAddedKeys((prev) => ({ ...prev, [norm]: true }));
+    setSelectedWordInfo((prev) => (prev ? { ...prev, addedMsg: okMsg } : null));
+    showQuickAddToast(okMsg, 'success');
   };
 
   // Toggle if already cached; fetch from Gemini only when not yet generated or forceRefresh=true
@@ -2681,10 +2691,12 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {mathUnderstand.keyMathVocab.map((kv, idx) => {
-                  const targetKey = normalizeGreekKey(kv.lemma || kv.word);
-                  const alreadyIn = (customVocab || []).some(
-                    (w: any) => normalizeGreekKey(w?.word_greek || '') === targetKey
-                  );
+                  const targetKey = normalizeGreekKey(stripLeadingArticleParens(kv.lemma || kv.word));
+                  const alreadyIn =
+                    Boolean(justAddedKeys[targetKey]) ||
+                    (customVocab || []).some(
+                      (w: any) => normalizeGreekKey(w?.word_greek || '') === targetKey
+                    );
                   return (
                     <div
                       key={idx}
@@ -2966,15 +2978,53 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
               <div style={{ fontSize: 13.5, fontWeight: 900, color: '#6b21a8', marginBottom: 6 }}>
                 ✏️ 建议拿铅笔直接圈在纸质书旁边的关键生词（点「+入库」同时收入背词库）：
               </div>
+              {quickAddToast && (
+                <div
+                  style={{
+                    marginBottom: 8,
+                    padding: '7px 12px',
+                    borderRadius: 10,
+                    fontSize: 12.5,
+                    fontWeight: 800,
+                    background:
+                      quickAddToast.tone === 'error'
+                        ? '#fef2f2'
+                        : quickAddToast.tone === 'info'
+                          ? '#eff6ff'
+                          : '#ecfdf5',
+                    color:
+                      quickAddToast.tone === 'error'
+                        ? '#b91c1c'
+                        : quickAddToast.tone === 'info'
+                          ? '#1d4ed8'
+                          : '#047857',
+                    border:
+                      quickAddToast.tone === 'error'
+                        ? '1px solid #fecaca'
+                        : quickAddToast.tone === 'info'
+                          ? '1px solid #bfdbfe'
+                          : '1px solid #a7f3d0',
+                  }}
+                >
+                  {quickAddToast.text}
+                </div>
+              )}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 8 }}>
-                {previewGuide.writeOnBookWords.map((w, idx) => (
+                {previewGuide.writeOnBookWords.map((w, idx) => {
+                  const targetKey = normalizeGreekKey(stripLeadingArticleParens(w.lemma || w.word));
+                  const alreadyIn =
+                    Boolean(justAddedKeys[targetKey]) ||
+                    (customVocab || []).some(
+                      (cw: any) => normalizeGreekKey(cw?.word_greek || '') === targetKey
+                    );
+                  return (
                   <div
                     key={idx}
                     style={{
-                      background: '#fff',
+                      background: alreadyIn ? '#f0fdf4' : '#fff',
                       padding: '9px 11px',
                       borderRadius: 10,
-                      border: '1px solid #e9d5ff',
+                      border: alreadyIn ? '1.5px solid #86efac' : '1px solid #e9d5ff',
                       display: 'flex',
                       flexDirection: 'column',
                       gap: 4,
@@ -3017,13 +3067,13 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
                           fontWeight: 800,
                           padding: '3px 8px',
                           borderRadius: 999,
-                          border: '1px solid #c4b5fd',
-                          background: '#f5f3ff',
-                          color: '#6d28d9',
+                          border: alreadyIn ? '1px solid #86efac' : '1px solid #c4b5fd',
+                          background: alreadyIn ? '#dcfce7' : '#f5f3ff',
+                          color: alreadyIn ? '#047857' : '#6d28d9',
                           cursor: 'pointer',
                         }}
                       >
-                        + 入库
+                        {alreadyIn ? '✓ 已入库' : '+ 入库'}
                       </button>
                     </div>
                     <div style={{ fontSize: 13.5, fontWeight: 800, color: '#7c3aed' }}>
@@ -3032,7 +3082,8 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
                     </div>
                     <div style={{ fontSize: 12, color: '#64748b' }}>{w.why}</div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

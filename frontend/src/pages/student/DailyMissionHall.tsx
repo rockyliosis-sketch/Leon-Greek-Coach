@@ -1342,11 +1342,13 @@ const DailyMissionHall: React.FC = () => {
     nextUnitDates: Record<string, string>,
     _addedCount: number
   ) => {
+    const latest = sharedStateRef.current;
     const nextState: SharedState = {
-      ...sharedState,
+      ...latest,
       custom_vocab: nextCustomVocab,
       unit_study_dates: nextUnitDates,
     };
+    sharedStateRef.current = nextState;
     setSharedState(nextState);
     saveSharedState({
       custom_vocab: nextCustomVocab,
