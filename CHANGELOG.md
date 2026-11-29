@@ -24,6 +24,9 @@
   - 板块一至板块三选书进入电子书后自动加载并缓存 Gemini 课本解析，不再需要孩子手动点击按钮。
 - **`/practice` 升级「🏛️ 示范中学双主科专项」（240 题）+ 翻译微阅读分析热身（80 题）**（`ModelGymnasiumExamPanel.tsx`、`StudentApp.tsx`）：
   - 下线旧 A1/A2 真题，原位上线由 Neon 精编并经 **Carbon 逐题严格审核修复 28 处隐患（最终 0 错误）** 的 320 题全量离线题库（数学思维 120 题含 15 幅精准 SVG + 现代希腊语 120 题 + 翻译 2–3 句微阅读理解分析 80 题），自动同步 Leon 云端课本页码进度、错题优先回炉、五层超细致精讲与 Combo 积分。
+- **区块一通关持久化修复 & 区块二每日报告刷题数据补全**（`dbService.ts`、`DailyMissionHall.tsx`、`DailyStudyReport.tsx`）：
+  - 在 `mutateMissionTimersAtomic` 写入 Firestore 前统一深层清洗 `undefined` 字段并修复 `oldNotesTimer` 写入条件，彻底根治区块一点「全部通关」后刷新回弹问题；
+  - 每日学习报告区块二「网站八大核心刷题」新增展示当日**总题数、答对/答错/跳过题数、总正确率（%）、答题净用时及各模块明细**（同步支持复制纯文本与 PNG/PDF 导出）。
 
 ## [2.34.0] - 2026-11-29
 
