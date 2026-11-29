@@ -185,18 +185,20 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
   const { doneIds, wrongIds } = useMemo(() => {
     const done = new Set<string>();
     const wrong = new Set<string>();
-    const log = (sharedState as any).answer_log || {};
-    for (const dayEntries of Object.values(log)) {
-      if (!Array.isArray(dayEntries)) continue;
-      for (const e of dayEntries as any[]) {
-        const qid = String(e?.q || '');
-        if (!qid.startsWith('mg_')) continue;
-        if (e?.ok) {
-          done.add(qid);
-          wrong.delete(qid);
-        } else if (!e?.s) {
-          wrong.add(qid);
-        }
+    const log = (sharedState as any).answer_log;
+    const entries: any[] = Array.isArray(log)
+      ? log
+      : log && typeof log === 'object'
+        ? Object.values(log).flat()
+        : [];
+    for (const e of entries) {
+      const qid = String(e?.q || '');
+      if (!qid.startsWith('mg_')) continue;
+      if (e?.ok) {
+        done.add(qid);
+        wrong.delete(qid);
+      } else if (!e?.s) {
+        wrong.add(qid);
       }
     }
     return { doneIds: done, wrongIds: wrong };

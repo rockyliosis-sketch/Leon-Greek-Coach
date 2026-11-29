@@ -1290,7 +1290,7 @@ const DailyMissionHall: React.FC = () => {
           : prev.oldNotesTimer;
         return {
           ...prev,
-          oldNotesTimer: nextOldNotes,
+          ...(nextOldNotes ? { oldNotesTimer: nextOldNotes } : {}),
           blocks: {
             ...(prev.blocks || {}),
             [activeBlock.id]: {
@@ -4527,6 +4527,7 @@ const DailyMissionHall: React.FC = () => {
           todayWebCompleted={todayWebCompleted}
           todayWords={todayWords}
           pageProgress={sharedState.page_progress || []}
+          answerLog={(sharedState as any).answer_log || []}
           score={sharedState.score || 0}
           streak={streak}
         />

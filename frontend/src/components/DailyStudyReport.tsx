@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { BookOpen, CheckCircle2, Clock, Copy, Download, Headphones, Printer, Sparkles } from 'lucide-react';
-import type { DailyMissionRecord } from '../dbService';
+import { getInitialLocalState, type DailyMissionRecord } from '../dbService';
 import { formatElapsedHuman, getLiveElapsedSec, resolveActiveDayMode } from '../lib/dailyMissionHelpers';
 import { getBookFrontier } from '../lib/pageProgress';
 import { exportDailyReportPdf, exportDailyReportPng } from '../lib/exportStudyReport';
@@ -12,11 +12,30 @@ interface DailyStudyReportProps {
   todayWebCompleted: string[];
   todayWords: any[];
   pageProgress: any[];
+  answerLog?: any[];
   score?: number;
   streak?: number;
   onDeleteWord?: (wordId: any) => void;
   title?: string;
 }
+
+const PRACTICE_MODULE_LABELS: Record<string, string> = {
+  tf: '判断对错',
+  truefalse: '判断对错',
+  spelling: '拼字大作战',
+  gr_zh: '希译中',
+  translation_gr_zh: '希译中',
+  zh_gr: '中译希',
+  translation_zh_gr: '中译希',
+  glossary: '单词表复习',
+  glossary_review: '单词表复习',
+  grammar: '语法特训',
+  grammar_drill: '语法特训',
+  quiz: '选择题',
+  matching: '连连看',
+  mg_math: '示范中学数学',
+  mg_greek: '示范中学语文',
+};
 
 const TUTOR_MODE_LABEL: Record<string, string> = {
   preview: '课前预习',
@@ -30,6 +49,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
   todayWebCompleted,
   todayWords,
   pageProgress,
+  answerLog,
   score = 0,
   streak = 0,
   onDeleteWord,
@@ -37,6 +57,52 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [exportingPng, setExportingPng] = useState(false);
+
+  const webDrillStats = useMemo(() => {
+    const rawLog = Array.isArray(answerLog)
+      ? answerLog
+      : Array.isArray((getInitialLocalState() as any).answer_log)
+        ? (getInitialLocalState() as any).answer_log
+        : [];
+    const todayEntries = rawLog.filter((e: any) => e && String(e.d || '') === todayStr);
+    let total = 0;
+    let correct = 0;
+    let wrong = 0;
+    let skipped = 0;
+    let totalMs = 0;
+    const byMod: Record<string, { label: string; total: number; correct: number }> = {};
+
+    for (const e of todayEntries) {
+      total += 1;
+      const isSkip = Boolean(e.s);
+      const isOk = Boolean(e.ok);
+      if (isSkip) skipped += 1;
+      else if (isOk) correct += 1;
+      else wrong += 1;
+
+      const ms = Number(e.ms) || 0;
+      if (ms > 0 && ms < 300000) totalMs += ms;
+
+      const mKey = String(e.m || 'other');
+      const label = PRACTICE_MODULE_LABELS[mKey] || mKey;
+      if (!byMod[label]) byMod[label] = { label, total: 0, correct: 0 };
+      byMod[label].total += 1;
+      if (isOk && !isSkip) byMod[label].correct += 1;
+    }
+
+    const graded = correct + wrong;
+    const accuracy = graded > 0 ? Math.round((correct / graded) * 1000) / 10 : 0;
+    const activeSec = Math.round(totalMs / 1000);
+    return {
+      total,
+      correct,
+      wrong,
+      skipped,
+      accuracy,
+      activeSec,
+      modules: Object.values(byMod),
+    };
+  }, [answerLog, todayStr]);
 
   const nowMs = Date.now();
   const blockEntries = Object.entries(mission.blocks || {});
@@ -103,8 +169,12 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
         `• 区块一（学校复习与作业）：科目 ${schoolLog.subjects?.join('、') || '未填'}｜页码 ${schoolLog.pages || '未填'}｜成果：${schoolLog.summary || '未填'}`
       );
     }
+    const webStatsTxt =
+      webDrillStats.total > 0
+        ? `（共做 ${webDrillStats.total} 题，对 ${webDrillStats.correct} 错 ${webDrillStats.wrong}${webDrillStats.skipped > 0 ? ` 跳过 ${webDrillStats.skipped}` : ''}，正确率 ${webDrillStats.accuracy}%，答题净用时 ${formatElapsedHuman(webDrillStats.activeSec)}）`
+        : '';
     lines.push(
-      `• 区块二（网站刷题 + 私教课）：网站已完成 ${todayWebCompleted.length}/8 模块` +
+      `• 区块二（网站刷题 + 私教课）：网站已完成 ${todayWebCompleted.length}/8 模块${webStatsTxt}` +
         (tutorLog && (tutorLog.pages || tutorLog.summary || tutorLog.questionMarks)
           ? `；私教课【${TUTOR_MODE_LABEL[tutorLog.mode] || '备课'}】页码 ${tutorLog.pages || '未填'}，标了 ${tutorLog.questionMarks || 0} 个问号，记录：${tutorLog.summary || '无'}`
           : '')
@@ -405,22 +475,86 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {/* Sub-card 1: Website Drills */}
-              <div style={{ background: '#fff', padding: '10px 12px', borderRadius: 12, border: '1px solid #dbeafe', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ fontSize: 13, fontWeight: 800, color: '#1e3a8a' }}>网站八大核心刷题</span>
-                <span
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 800,
-                    padding: '3px 10px',
-                    borderRadius: 999,
-                    background: todayWebCompleted.length >= 8 ? '#ecfdf5' : '#eff6ff',
-                    color: todayWebCompleted.length >= 8 ? '#047857' : '#1d4ed8',
-                    border: `1px solid ${todayWebCompleted.length >= 8 ? '#a7f3d0' : '#bfdbfe'}`,
-                  }}
-                >
-                  已完成 {todayWebCompleted.length} / 8 模块
-                </span>
+              {/* Sub-card 1: Website Drills with Detailed Stats */}
+              <div style={{ background: '#fff', padding: '10px 12px', borderRadius: 12, border: '1px solid #dbeafe', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: '#1e3a8a' }}>网站八大核心刷题</span>
+                  <span
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 800,
+                      padding: '3px 10px',
+                      borderRadius: 999,
+                      background: todayWebCompleted.length >= 8 ? '#ecfdf5' : '#eff6ff',
+                      color: todayWebCompleted.length >= 8 ? '#047857' : '#1d4ed8',
+                      border: `1px solid ${todayWebCompleted.length >= 8 ? '#a7f3d0' : '#bfdbfe'}`,
+                    }}
+                  >
+                    已完成 {todayWebCompleted.length} / 8 模块
+                  </span>
+                </div>
+
+                {webDrillStats.total > 0 ? (
+                  <>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: 6 }}>
+                      <div style={{ background: '#f8fafc', borderRadius: 9, padding: '6px 8px', border: '1px solid #e2e8f0' }}>
+                        <div style={{ fontSize: 10.5, color: '#64748b', fontWeight: 700 }}>今日做题</div>
+                        <div style={{ fontSize: 15, fontWeight: 900, color: '#0f172a' }}>{webDrillStats.total} 题</div>
+                      </div>
+                      <div style={{ background: '#f0fdf4', borderRadius: 9, padding: '6px 8px', border: '1px solid #bbf7d0' }}>
+                        <div style={{ fontSize: 10.5, color: '#15803d', fontWeight: 700 }}>答对 / 答错</div>
+                        <div style={{ fontSize: 14, fontWeight: 900, color: '#15803d' }}>
+                          {webDrillStats.correct} 对 · <span style={{ color: '#dc2626' }}>{webDrillStats.wrong} 错</span>
+                        </div>
+                      </div>
+                      <div style={{ background: webDrillStats.accuracy >= 80 ? '#ecfdf5' : '#fffbeb', borderRadius: 9, padding: '6px 8px', border: `1px solid ${webDrillStats.accuracy >= 80 ? '#a7f3d0' : '#fde68a'}` }}>
+                        <div style={{ fontSize: 10.5, color: webDrillStats.accuracy >= 80 ? '#047857' : '#b45309', fontWeight: 700 }}>正确率</div>
+                        <div style={{ fontSize: 15, fontWeight: 900, color: webDrillStats.accuracy >= 80 ? '#047857' : '#b45309' }}>
+                          {webDrillStats.accuracy}%
+                        </div>
+                      </div>
+                      <div style={{ background: '#eff6ff', borderRadius: 9, padding: '6px 8px', border: '1px solid #bfdbfe' }}>
+                        <div style={{ fontSize: 10.5, color: '#1d4ed8', fontWeight: 700 }}>答题净用时</div>
+                        <div style={{ fontSize: 14, fontWeight: 900, color: '#1d4ed8' }}>
+                          {formatElapsedHuman(webDrillStats.activeSec)}
+                        </div>
+                      </div>
+                    </div>
+
+                    {webDrillStats.modules.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                        {webDrillStats.modules.map((m) => {
+                          const pct = m.total > 0 ? Math.round((m.correct / m.total) * 100) : 0;
+                          return (
+                            <span
+                              key={m.label}
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: '2px 8px',
+                                borderRadius: 999,
+                                background: '#f8fafc',
+                                border: '1px solid #cbd5e1',
+                                color: '#334155',
+                              }}
+                            >
+                              {m.label} {m.correct}/{m.total} ({pct}%)
+                            </span>
+                          );
+                        })}
+                        {webDrillStats.skipped > 0 && (
+                          <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c' }}>
+                            跳过 {webDrillStats.skipped} 题
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div style={{ fontSize: 12, color: '#64748b' }}>
+                    今日暂无刷题明细日志（开始在 /practice 答题后自动统计题数、用时与正确率）
+                  </div>
+                )}
               </div>
 
               {/* Sub-card 2: Tutor Review */}

@@ -8292,12 +8292,19 @@ export default function StudentApp() {
                 });
               }
               const dateStr = getGreeceDateString();
-              const prevLog = JSON.parse(localStorage.getItem('leon_answer_log') || '{}');
-              const dayArr = Array.isArray(prevLog[dateStr]) ? [...prevLog[dateStr]] : [];
-              dayArr.push({ t: Date.now(), m: `mg_${subj}`, q: qId, ok: isCorrect });
-              prevLog[dateStr] = dayArr;
-              localStorage.setItem('leon_answer_log', JSON.stringify(prevLog));
-              saveSharedState({ answer_log: prevLog });
+              let prevArr: any[] = [];
+              try {
+                const raw = JSON.parse(localStorage.getItem('leon_answer_log') || '[]');
+                prevArr = Array.isArray(raw) ? raw : [];
+              } catch {
+                prevArr = [];
+              }
+              const nextArr = [
+                ...prevArr,
+                { d: dateStr, m: `mg_${subj}`, q: qId, ok: isCorrect, ms: 8000, v: APP_VERSION },
+              ].slice(-4000);
+              localStorage.setItem('leon_answer_log', JSON.stringify(nextArr));
+              saveSharedState({ answer_log: nextArr } as any);
               if (isCorrect) {
                 const currentCompleted = JSON.parse(localStorage.getItem('leon_completed_date_modules') || '{}');
                 const completedForToday = currentCompleted[dateStr] || [];

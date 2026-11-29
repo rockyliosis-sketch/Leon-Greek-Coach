@@ -664,7 +664,7 @@ export const mutateMissionTimersAtomic = async (
       const data = snap.data() as SharedState;
       const serverMissions = (data.daily_missions || {}) as Record<string, DailyMissionRecord>;
       const serverPrevRec = serverMissions[dateStr] || createFallback(dateStr);
-      const serverNextRec = mutator(serverPrevRec, Date.now());
+      const serverNextRec = JSON.parse(JSON.stringify(mutator(serverPrevRec, Date.now()))) as DailyMissionRecord;
       tx.update(docRef, {
         [`daily_missions.${dateStr}`]: serverNextRec,
       });
@@ -684,8 +684,9 @@ export const mutateMissionTimersAtomic = async (
   } catch (err) {
     console.warn("mutateMissionTimersAtomic transaction fallback:", err);
     try {
+      const cleanOptimistic = JSON.parse(JSON.stringify(optimisticRec)) as DailyMissionRecord;
       await updateDoc(docRef, {
-        [`daily_missions.${dateStr}`]: optimisticRec,
+        [`daily_missions.${dateStr}`]: cleanOptimistic,
       });
     } catch (fallbackErr) {
       console.error("mutateMissionTimersAtomic fallback updateDoc failed:", fallbackErr);
