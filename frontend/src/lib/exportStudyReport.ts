@@ -1,5 +1,5 @@
 import type { DailyMissionRecord } from '../dbService';
-import { formatElapsedHuman, getLiveElapsedSec, getWeekdayLabel } from './dailyMissionHelpers';
+import { formatElapsedHuman, getLiveElapsedSec, getWeekdayLabel, resolveActiveDayMode } from './dailyMissionHelpers';
 import { getBookFrontier } from './pageProgress';
 import { getScoutLevelInfo } from './levelSystem';
 import glossaryV2Data from '../data/glossary_v2.json';
@@ -123,6 +123,9 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
         : []
   ).filter((wb) => (wb.actions && wb.actions.length > 0) || wb.note);
   const histLog = mission.historyLog;
+  const holidayB1 = mission.blockLogs?.holidayBlock1;
+  const holidayB3 = mission.blockLogs?.holidayBlock3;
+  const isHoliday = resolveActiveDayMode(todayStr, mission) === 'holiday';
 
   // Load images in parallel (gracefully optional)
   const [posterBg, avatarImg, rankImg, bannerImg] = await Promise.all([
@@ -155,7 +158,12 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
 
   // Block 1
   const b1Lines: string[] = [];
-  if (schoolItems.length > 0) {
+  if (isHoliday || (holidayB1?.totalDone || 0) > 0) {
+    b1Lines.push(
+      `• 假日六大非选择题型：已完成 ${holidayB1?.totalDone || 0} / 60 题（答对 ${holidayB1?.totalCorrect || 0} 题）`
+    );
+    if (holidayB1?.focusSummary) b1Lines.push(`  聚焦重点：${holidayB1.focusSummary}`);
+  } else if (schoolItems.length > 0) {
     for (const it of schoolItems) {
       const pageStr = `P.${it.fromPage}${it.toPage > it.fromPage ? `-${it.toPage}` : ''}`;
       const qStr = it.questionMarks ? ` · 标了 ${it.questionMarks} 个问号` : '';
@@ -170,7 +178,10 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     b1Lines.push('• 暂无记录');
   }
   sections.push({
-    title: `区块一 · 学校复习与作业（用时 ${formatElapsedHuman(b1Elapsed)}）`,
+    title:
+      isHoliday || (holidayB1?.totalDone || 0) > 0
+        ? `区块一 · 假日新词与新语法强化营（用时 ${formatElapsedHuman(b1Elapsed)}）`
+        : `区块一 · 学校复习与作业（用时 ${formatElapsedHuman(b1Elapsed)}）`,
     accent: '#0f766e',
     bg: '#f0fdfa',
     border: '#99f6e4',
@@ -211,6 +222,22 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
 
   // Block 3
   const b3Lines: string[] = [];
+  if (mission.blockLogs?.g3Challenge?.quizPassed) {
+    b3Lines.push(
+      `• 三年级跳单元闯关：已通关 ${mission.blockLogs.g3Challenge.unitTitle} · ${mission.blockLogs.g3Challenge.lessonTitle}`
+    );
+  }
+  if (holidayB3) {
+    b3Lines.push(
+      `• 希腊语阅读理解（希腊语问答）：已做 ${holidayB3.readingDone || 0}/5 题（答对 ${holidayB3.readingCorrect || 0}）`
+    );
+    b3Lines.push(
+      `• 希腊历史专题（希腊语问答）：已做 ${holidayB3.historyDone || 0}/5 题（答对 ${holidayB3.historyCorrect || 0}）`
+    );
+    b3Lines.push(
+      `• 下周新课预习探路题：已做 ${holidayB3.previewDone || 0}/6 题（答对 ${holidayB3.previewCorrect || 0}）`
+    );
+  }
   if (oldNotesReview) {
     b3Lines.push(
       `• 规律复习旧笔记：${oldNotesReview.subject} P.${oldNotesReview.fromPage}${oldNotesReview.toPage > oldNotesReview.fromPage ? `-${oldNotesReview.toPage}` : ''}`
@@ -539,6 +566,9 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
         : []
   ).filter((wb) => (wb.actions && wb.actions.length > 0) || wb.note);
   const histLog = mission.historyLog;
+  const holidayB1 = mission.blockLogs?.holidayBlock1;
+  const holidayB3 = mission.blockLogs?.holidayBlock3;
+  const isHoliday = resolveActiveDayMode(todayStr, mission) === 'holiday';
 
   const esc = (s: string) =>
     String(s || '')
@@ -597,16 +627,18 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     </div>
 
     <div class="sec s1">
-      <h3>区块一 · 学校复习与作业（用时 ${esc(formatElapsedHuman(b1Elapsed))}）</h3>
+      <h3>${isHoliday || (holidayB1?.totalDone || 0) > 0 ? '区块一 · 假日新词与新语法强化营' : '区块一 · 学校复习与作业'}（用时 ${esc(formatElapsedHuman(b1Elapsed))}）</h3>
       ${
-        schoolItems.length > 0
-          ? schoolItems
-              .map(
-                (it) =>
-                  `<p><strong>${esc(it.subject)}</strong>（P.${it.fromPage}${it.toPage > it.fromPage ? `-${it.toPage}` : ''}${it.questionMarks ? ` · 问号 ${it.questionMarks} 个` : ''}）${it.hwActions?.length ? ` — ${esc(it.hwActions.join(' / '))}` : ''}${it.note ? `<br/>备注：${esc(it.note)}` : ''}</p>`
-              )
-              .join('')
-          : `<p>暂无记录</p>`
+        isHoliday || (holidayB1?.totalDone || 0) > 0
+          ? `<p><strong>六大非选择题型复习：</strong>已完成 ${holidayB1?.totalDone || 0} / 60 题（答对 ${holidayB1?.totalCorrect || 0} 题）${holidayB1?.focusSummary ? `<br/>聚焦重点：${esc(holidayB1.focusSummary)}` : ''}</p>`
+          : schoolItems.length > 0
+            ? schoolItems
+                .map(
+                  (it) =>
+                    `<p><strong>${esc(it.subject)}</strong>（P.${it.fromPage}${it.toPage > it.fromPage ? `-${it.toPage}` : ''}${it.questionMarks ? ` · 问号 ${it.questionMarks} 个` : ''}）${it.hwActions?.length ? ` — ${esc(it.hwActions.join(' / '))}` : ''}${it.note ? `<br/>备注：${esc(it.note)}` : ''}</p>`
+                )
+                .join('')
+            : `<p>暂无记录</p>`
       }
     </div>
 
@@ -621,7 +653,12 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     </div>
 
     <div class="sec s3">
-      <h3>区块三 · 下节课多科预习 &amp; 练习册扫雷（用时 ${esc(formatElapsedHuman(b3Elapsed))}）</h3>
+      <h3>${isHoliday || holidayB3 ? '区块三 · 三年级闯关 + 希腊语阅读与历史精讲 + 轻预习' : '区块三 · 下节课多科预习 &amp; 练习册扫雷'}（用时 ${esc(formatElapsedHuman(b3Elapsed))}）</h3>
+      ${
+        holidayB3
+          ? `<p><strong>希腊语阅读理解：</strong>已做 ${holidayB3.readingDone || 0}/5 题（答对 ${holidayB3.readingCorrect || 0}）｜<strong>希腊历史问答：</strong>已做 ${holidayB3.historyDone || 0}/5 题（答对 ${holidayB3.historyCorrect || 0}）｜<strong>下周预习题：</strong>已做 ${holidayB3.previewDone || 0}/6 题（答对 ${holidayB3.previewCorrect || 0}）</p>`
+          : ''
+      }
       ${
         previews.length > 0
           ? previews
@@ -630,7 +667,9 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
                   `<p><strong>科目 ${i + 1}：${esc(p.subject || '未选')}</strong> ${esc(p.pages || '')} · 新学 ${p.newWordsCount || 0} 词${p.actions?.length ? `（${esc(p.actions.join(' / '))}）` : ''}${p.summary ? `<br/>中文大意：${esc(p.summary)}` : ''}</p>`
               )
               .join('')
-          : '<p>暂无预习记录</p>'
+          : holidayB3
+            ? ''
+            : '<p>暂无预习记录</p>'
       }
       ${workbookChecks
         .map(

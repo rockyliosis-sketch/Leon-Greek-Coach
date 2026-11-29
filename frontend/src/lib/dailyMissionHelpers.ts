@@ -3,7 +3,7 @@ import { todayStr as greeceTodayStr } from './pageProgress';
 import vocabV2Data from '../data/vocabulary_v2.json';
 import glossaryV2Data from '../data/glossary_v2.json';
 
-export type DayMode = 'weekday' | 'saturday' | 'sunday';
+export type DayMode = 'weekday' | 'holiday';
 
 export function getTodayStr(): string {
   return greeceTodayStr();
@@ -13,9 +13,15 @@ export function getDayMode(dateStr: string): DayMode {
   const [y, m, d] = dateStr.split('-').map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
   const dow = dt.getDay();
-  if (dow === 6) return 'saturday';
-  if (dow === 0) return 'sunday';
+  if (dow === 6 || dow === 0) return 'holiday';
   return 'weekday';
+}
+
+export function resolveActiveDayMode(dateStr: string, mission?: DailyMissionRecord | null): DayMode {
+  if (mission?.dayModeOverride === 'holiday' || mission?.dayModeOverride === 'weekday') {
+    return mission.dayModeOverride;
+  }
+  return getDayMode(dateStr);
 }
 
 export function getWeekdayLabel(dateStr: string): string {

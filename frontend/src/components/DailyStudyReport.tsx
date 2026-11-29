@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { BookOpen, CheckCircle2, Clock, Copy, Download, Headphones, Printer, Sparkles } from 'lucide-react';
 import type { DailyMissionRecord } from '../dbService';
-import { formatElapsedHuman, getLiveElapsedSec } from '../lib/dailyMissionHelpers';
+import { formatElapsedHuman, getLiveElapsedSec, resolveActiveDayMode } from '../lib/dailyMissionHelpers';
 import { getBookFrontier } from '../lib/pageProgress';
 import { exportDailyReportPdf, exportDailyReportPng } from '../lib/exportStudyReport';
 import glossaryV2Data from '../data/glossary_v2.json';
@@ -72,6 +72,9 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
   const tutorLog = mission.blockLogs?.tutor;
   const oldNotesReview = mission.blockLogs?.oldNotesReview;
   const g3Challenge = mission.blockLogs?.g3Challenge;
+  const holidayB1 = mission.blockLogs?.holidayBlock1;
+  const holidayB3 = mission.blockLogs?.holidayBlock3;
+  const isHoliday = resolveActiveDayMode(todayStr, mission) === 'holiday';
   const workbookChecks =
     mission.blockLogs?.workbookChecks && mission.blockLogs.workbookChecks.length > 0
       ? mission.blockLogs.workbookChecks
@@ -91,7 +94,11 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
       `• 希腊历史故事：${histLog?.listened ? `已听 ${histLog.episodesCount || 1} 集${histLog.episodeNote ? `（${histLog.episodeNote}）` : ''}` : '暂未打卡'}`,
       `• 语音入库新词：${todayWords.length} 个`,
     ];
-    if (schoolLog && (schoolLog.subjects?.length || schoolLog.pages || schoolLog.summary)) {
+    if (isHoliday || (holidayB1?.totalDone || 0) > 0) {
+      lines.push(
+        `• 区块一（假日新词与新语法六大题型强化营）：已完成 ${holidayB1?.totalDone || 0}/60 题（答对 ${holidayB1?.totalCorrect || 0} 题${holidayB1?.focusSummary ? ` · ${holidayB1.focusSummary}` : ''}）`
+      );
+    } else if (schoolLog && (schoolLog.subjects?.length || schoolLog.pages || schoolLog.summary)) {
       lines.push(
         `• 区块一（学校复习与作业）：科目 ${schoolLog.subjects?.join('、') || '未填'}｜页码 ${schoolLog.pages || '未填'}｜成果：${schoolLog.summary || '未填'}`
       );
@@ -105,6 +112,11 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
     if (g3Challenge?.quizPassed) {
       lines.push(
         `• 三年级语言强制闯关：已通关 ${g3Challenge.unitTitle} · ${g3Challenge.lessonTitle}（课本 ${g3Challenge.tbPages} + 练习册 ${g3Challenge.wbPages}）`
+      );
+    }
+    if (isHoliday || holidayB3) {
+      lines.push(
+        `• 区块三（假日阅读理解 & 历史精讲 + 轻预习）：希腊语阅读 ${holidayB3?.readingDone || 0}/5（对 ${holidayB3?.readingCorrect || 0}）｜希腊历史问答 ${holidayB3?.historyDone || 0}/5（对 ${holidayB3?.historyCorrect || 0}）｜下周预习题 ${holidayB3?.previewDone || 0}/6（对 ${holidayB3?.previewCorrect || 0}）`
       );
     }
     if (previews.length > 0) {
@@ -303,13 +315,33 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
               <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0f766e', display: 'flex', alignItems: 'center', gap: 6 }}>
                 <img src="/images/ui/icon_block_school.png" alt="" style={{ width: 18, height: 18, objectFit: 'contain' }} />
-                区块一 · 学校复习与作业
+                {isHoliday || (holidayB1?.totalDone || 0) > 0
+                  ? '区块一 · 假日新词与新语法强化营'
+                  : '区块一 · 学校复习与作业'}
               </div>
               <span style={{ fontSize: 11.5, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: '#ccfbf1', color: '#0f766e' }}>
                 用时 {formatElapsedHuman(b1Elapsed)}
               </span>
             </div>
-            {schoolItems.length > 0 ? (
+            {isHoliday || (holidayB1?.totalDone || 0) > 0 ? (
+              <div style={{ fontSize: 12.5, color: '#1e293b', background: '#fff', padding: '12px 14px', borderRadius: 12, border: '1px solid #ccfbf1', lineHeight: 1.65 }}>
+                <div style={{ fontWeight: 800, color: '#0f766e', fontSize: 13.5 }}>
+                  六大非选择题型（连连看/拼字/判断/希译中/中译希/语法写句）：已做 {holidayB1?.totalDone || 0} / 60 题
+                </div>
+                <div style={{ marginTop: 4 }}>
+                  <strong>答对题数：</strong>{holidayB1?.totalCorrect || 0} 题
+                  {holidayB1?.totalSkipped ? `（跳过 ${holidayB1.totalSkipped} 题）` : ''}
+                  {holidayB1?.completedStages?.length
+                    ? ` · 已满关 ${holidayB1.completedStages.length}/6 项`
+                    : ''}
+                </div>
+                {holidayB1?.focusSummary && (
+                  <div style={{ marginTop: 5, color: '#475569', fontSize: 12 }}>
+                    <strong>聚焦重点：</strong>{holidayB1.focusSummary}
+                  </div>
+                )}
+              </div>
+            ) : schoolItems.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {schoolItems.map((it) => (
                   <div key={it.subject} style={{ fontSize: 12.5, color: '#1e293b', background: '#fff', padding: '10px 12px', borderRadius: 12, border: '1px solid #ccfbf1', boxShadow: '0 1px 3px rgba(15, 118, 110, 0.05)' }}>
@@ -473,15 +505,21 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
             <div style={{ fontSize: 13.5, fontWeight: 800, color: '#6d28d9', display: 'flex', alignItems: 'center', gap: 6 }}>
               <img src="/images/ui/icon_block_preview.png" alt="" style={{ width: 18, height: 18, objectFit: 'contain' }} />
-              区块三 · 下节课多科预习 &amp; 练习册扫雷
+              {isHoliday || holidayB3
+                ? '区块三 · 三年级闯关 + 希腊语阅读与历史精讲 + 下周轻预习'
+                : '区块三 · 下节课多科预习 & 练习册扫雷'}
             </div>
             <span style={{ fontSize: 11.5, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: '#ede9fe', color: '#6d28d9' }}>
               用时 {formatElapsedHuman(b3Elapsed)}
             </span>
           </div>
 
-          {previews.length === 0 && workbookChecks.length === 0 && !oldNotesReview && !g3Challenge ? (
-            <div style={{ fontSize: 13, color: '#64748b' }}>待 Leon 完成今日三年级语言闯关与下节课预习</div>
+          {previews.length === 0 && workbookChecks.length === 0 && !oldNotesReview && !g3Challenge && !holidayB3 ? (
+            <div style={{ fontSize: 13, color: '#64748b' }}>
+              {isHoliday
+                ? '待 Leon 完成今日三年级闯关、希腊语阅读与历史问答及下周新课预习题'
+                : '待 Leon 完成今日三年级语言闯关与下节课预习'}
+            </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {/* Mandatory Grade 3 Glossa Unit-Jump Challenge Banner */}
@@ -497,6 +535,40 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                     <span style={{ fontSize: 11.5, fontWeight: 800, padding: '2px 8px', borderRadius: 999, background: '#10b981', color: '#fff' }}>
                       ✓ 3题全对通关
                     </span>
+                  </div>
+                </div>
+              )}
+
+              {holidayB3 && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
+                  <div style={{ background: '#fff', padding: '10px 12px', borderRadius: 12, border: '1px solid #ddd6fe', fontSize: 12.5, color: '#1e293b' }}>
+                    <div style={{ fontWeight: 800, color: '#5b21b6', fontSize: 13 }}>
+                      📘 希腊语阅读理解（希腊语问答）
+                    </div>
+                    <div style={{ marginTop: 4 }}>
+                      {holidayB3.readingTitleZh || holidayB3.readingTitleEl || '定制短文'} · 已做{' '}
+                      <strong>{holidayB3.readingDone || 0}/5</strong> 题（答对 {holidayB3.readingCorrect || 0}）
+                    </div>
+                  </div>
+                  <div style={{ background: '#fff', padding: '10px 12px', borderRadius: 12, border: '1px solid #99f6e4', fontSize: 12.5, color: '#1e293b' }}>
+                    <div style={{ fontWeight: 800, color: '#0f766e', fontSize: 13 }}>
+                      🏛️ 希腊历史专题（希腊语问答）
+                    </div>
+                    <div style={{ marginTop: 4 }}>
+                      {holidayB3.historyTopicZh || holidayB3.historyTopicEl || '历史专题'} · 已做{' '}
+                      <strong>{holidayB3.historyDone || 0}/5</strong> 题（答对 {holidayB3.historyCorrect || 0}）
+                    </div>
+                  </div>
+                  <div style={{ background: '#fff', padding: '10px 12px', borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12.5, color: '#1e293b' }}>
+                    <div style={{ fontWeight: 800, color: '#4338ca', fontSize: 13 }}>
+                      🧭 下周新课预习探路题
+                    </div>
+                    <div style={{ marginTop: 4 }}>
+                      {holidayB3.previewSubject
+                        ? `${holidayB3.previewSubject.split(' ')[0]} P.${holidayB3.previewFromPage || ''}-${holidayB3.previewToPage || ''}`
+                        : '自动顺延新课'}{' '}
+                      · 已做 <strong>{holidayB3.previewDone || 0}/6</strong> 题（答对 {holidayB3.previewCorrect || 0}）
+                    </div>
                   </div>
                 </div>
               )}

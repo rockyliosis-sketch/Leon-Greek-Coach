@@ -1,11 +1,16 @@
 /**
  * Vercel Serverless Function: POST /api/textbook-assist
  *
- * 为 Leon Greek Coach 三大攻坚区块 & 三年级语言强制闯关提供基于原书真页的 Gemini 智能辅导：
- *   - mode = "word"             : 结合课本原句点词精讲（返回标准词典原形 lemma + 精准中文 + 词形与用法讲解）
- *   - mode = "preview_guide"    : 预习启发指南（30秒导读 + 建议抄在纸质书上的关键词 + 启发思考点 + 大意核对要点）
- *   - mode = "review_coach"     : 复习重点提炼 + 3 道紧扣本页课文/练习册的随堂小测题（含逐题详解）
- *   - mode = "explain_exercise" : 练习册/课本题目逐题翻译题干与解题思路讲解（严禁直接给全题现成答案）
+ * 为 Leon Greek Coach 三大攻坚区块、三年级语言强制闯关与「假日模式」提供基于原书真页与周学情的 Gemini 智能辅导：
+ *   - mode = "word"                    : 结合课本原句点词精讲（返回标准词典原形 lemma + 精准中文 + 词形与用法讲解）
+ *   - mode = "preview_guide"           : 平日预习启发指南（30秒导读 + 建议抄在纸质书上的关键词 + 启发思考点 + 大意核对要点）
+ *   - mode = "review_coach"            : 复习重点提炼 + 3 道紧扣本页课文/练习册的随堂小测题（含逐题详解）
+ *   - mode = "explain_exercise"        : 练习册/课本题目逐题翻译题干与解题思路讲解（严禁直接给全题现成答案）
+ *   - mode = "holiday_block1_partA"    : 假日板块一（上卷）：基于近期新词与新课本生成「判断对错 10 题 + 希译中 10 题」（含逐题详解）
+ *   - mode = "holiday_block1_partB"    : 假日板块一（下卷）：基于近期新词与新语法生成「中译希 10 题 + 语法变形与写句 10 题」（含逐题详解）
+ *   - mode = "holiday_reading_history" : 假日板块三核心：简易希腊语阅读理解（5题）+ 希腊历史专题（5题），全希腊语出题、希腊语作答、逐题深度讲解
+ *   - mode = "holiday_preview_drills"  : 假日板块三下周新课预习：导读 + 重点新词 + 6 道非选择题网页预习探路题（含逐题讲解）
+ *   - mode = "grade_greek_answer"      : 网页开放式希腊语造句/阅读与历史希腊语简答题智能宽容批改与语法点拨
  */
 
 const SCHEMAS = {
@@ -97,6 +102,242 @@ const SCHEMAS = {
     },
     required: ['items'],
   },
+  holiday_block1_partA: {
+    type: 'OBJECT',
+    properties: {
+      focusSummary: { type: 'STRING' },
+      trueFalse: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            greek: { type: 'STRING' },
+            statementZh: { type: 'STRING' },
+            isTrue: { type: 'BOOLEAN' },
+            hint: { type: 'STRING' },
+            explanation: { type: 'STRING' },
+          },
+          required: ['greek', 'statementZh', 'isTrue', 'hint', 'explanation'],
+        },
+      },
+      grToZh: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            greek: { type: 'STRING' },
+            expectedZh: { type: 'STRING' },
+            acceptZh: { type: 'ARRAY', items: { type: 'STRING' } },
+            isSentence: { type: 'BOOLEAN' },
+            hint: { type: 'STRING' },
+            explanation: { type: 'STRING' },
+          },
+          required: ['greek', 'expectedZh', 'acceptZh', 'isSentence', 'hint', 'explanation'],
+        },
+      },
+    },
+    required: ['focusSummary', 'trueFalse', 'grToZh'],
+  },
+  holiday_block1_partB: {
+    type: 'OBJECT',
+    properties: {
+      zhToGr: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            chinese: { type: 'STRING' },
+            expectedEl: { type: 'STRING' },
+            acceptEl: { type: 'ARRAY', items: { type: 'STRING' } },
+            isSentence: { type: 'BOOLEAN' },
+            hint: { type: 'STRING' },
+            explanation: { type: 'STRING' },
+          },
+          required: ['chinese', 'expectedEl', 'acceptEl', 'isSentence', 'hint', 'explanation'],
+        },
+      },
+      grammarSentence: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            subType: { type: 'STRING', enum: ['cloze', 'write_sentence'] },
+            promptZh: { type: 'STRING' },
+            promptEl: { type: 'STRING' },
+            targetWord: { type: 'STRING' },
+            expectedEl: { type: 'STRING' },
+            acceptEl: { type: 'ARRAY', items: { type: 'STRING' } },
+            hint: { type: 'STRING' },
+            explanation: { type: 'STRING' },
+          },
+          required: [
+            'subType',
+            'promptZh',
+            'promptEl',
+            'targetWord',
+            'expectedEl',
+            'acceptEl',
+            'hint',
+            'explanation',
+          ],
+        },
+      },
+    },
+    required: ['zhToGr', 'grammarSentence'],
+  },
+  holiday_reading_history: {
+    type: 'OBJECT',
+    properties: {
+      reading: {
+        type: 'OBJECT',
+        properties: {
+          titleEl: { type: 'STRING' },
+          titleZh: { type: 'STRING' },
+          passageEl: { type: 'STRING' },
+          passageZh: { type: 'STRING' },
+          featuredWords: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                word: { type: 'STRING' },
+                chinese: { type: 'STRING' },
+              },
+              required: ['word', 'chinese'],
+            },
+          },
+          questions: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                questionEl: { type: 'STRING' },
+                questionZh: { type: 'STRING' },
+                expectedEl: { type: 'STRING' },
+                acceptEl: { type: 'ARRAY', items: { type: 'STRING' } },
+                hintEl: { type: 'STRING' },
+                evidenceEl: { type: 'STRING' },
+                explanation: { type: 'STRING' },
+              },
+              required: [
+                'questionEl',
+                'questionZh',
+                'expectedEl',
+                'acceptEl',
+                'hintEl',
+                'evidenceEl',
+                'explanation',
+              ],
+            },
+          },
+        },
+        required: ['titleEl', 'titleZh', 'passageEl', 'passageZh', 'featuredWords', 'questions'],
+      },
+      history: {
+        type: 'OBJECT',
+        properties: {
+          topicTitleEl: { type: 'STRING' },
+          topicTitleZh: { type: 'STRING' },
+          excerptEl: { type: 'STRING' },
+          excerptZh: { type: 'STRING' },
+          keyTerms: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                el: { type: 'STRING' },
+                zh: { type: 'STRING' },
+              },
+              required: ['el', 'zh'],
+            },
+          },
+          questions: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                questionEl: { type: 'STRING' },
+                questionZh: { type: 'STRING' },
+                expectedEl: { type: 'STRING' },
+                acceptEl: { type: 'ARRAY', items: { type: 'STRING' } },
+                hintEl: { type: 'STRING' },
+                evidenceEl: { type: 'STRING' },
+                explanation: { type: 'STRING' },
+              },
+              required: [
+                'questionEl',
+                'questionZh',
+                'expectedEl',
+                'acceptEl',
+                'hintEl',
+                'evidenceEl',
+                'explanation',
+              ],
+            },
+          },
+        },
+        required: ['topicTitleEl', 'topicTitleZh', 'excerptEl', 'excerptZh', 'keyTerms', 'questions'],
+      },
+    },
+    required: ['reading', 'history'],
+  },
+  holiday_preview_drills: {
+    type: 'OBJECT',
+    properties: {
+      storyHook: { type: 'STRING' },
+      keyNewWords: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            word: { type: 'STRING' },
+            lemma: { type: 'STRING' },
+            chinese: { type: 'STRING' },
+            note: { type: 'STRING' },
+          },
+          required: ['word', 'lemma', 'chinese', 'note'],
+        },
+      },
+      questions: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            qType: { type: 'STRING', enum: ['find_word', 'gr_to_zh', 'zh_to_gr', 'true_false', 'greek_qa'] },
+            prompt: { type: 'STRING' },
+            subPrompt: { type: 'STRING' },
+            expected: { type: 'STRING' },
+            accept: { type: 'ARRAY', items: { type: 'STRING' } },
+            isTrue: { type: 'BOOLEAN' },
+            answerLang: { type: 'STRING', enum: ['el', 'zh', 'bool'] },
+            hint: { type: 'STRING' },
+            explanation: { type: 'STRING' },
+          },
+          required: [
+            'qType',
+            'prompt',
+            'subPrompt',
+            'expected',
+            'accept',
+            'isTrue',
+            'answerLang',
+            'hint',
+            'explanation',
+          ],
+        },
+      },
+    },
+    required: ['storyHook', 'keyNewWords', 'questions'],
+  },
+  grade_greek_answer: {
+    type: 'OBJECT',
+    properties: {
+      isAcceptable: { type: 'BOOLEAN' },
+      feedbackZh: { type: 'STRING' },
+      polishedEl: { type: 'STRING' },
+    },
+    required: ['isAcceptable', 'feedbackZh', 'polishedEl'],
+  },
 };
 
 function sanitizeCleanChinese(raw) {
@@ -178,6 +419,104 @@ function buildPrompt(mode, payload) {
     return { sys, user };
   }
 
+  if (mode === 'holiday_block1_partA') {
+    const vocabList = String(payload?.vocabList || '').slice(0, 5000);
+    const textbookContext = String(payload?.textbookContext || '').slice(0, 3500);
+    const avoidItems = String(payload?.avoidItems || '').slice(0, 1200);
+    const sys = `你是希腊公立小学四年级 11 岁华裔学生 Leon 的假日词汇与语法特训出题老师。
+假日没有学校书面作业，请重点围绕学生【近期工作日新录入的希腊语生词】与【近期新学课本知识点】生成精准的网页复习题（严禁出四选一选择题！）。
+输出要求：
+1. focusSummary：用 1–2 句中文概括本套假日复习聚焦了哪些近期新词主题与语法重点。
+2. trueFalse（严格输出 10 道判断对错题，正误大约各占一半）：
+   - 前 6 道考查近期新词在短语或短句中的中文释义是否准确（错误项请用词形相近或课本常见易混义做干扰，不要一眼假）；
+   - 后 4 道考查近期课本新语法变位/变格句子是否正确，或句子中文翻译是否准确；
+   - greek 填希腊语词/短句，statementZh 填待判断的中文陈述（如「这句话的意思是“……”」或「句中动词变位完全正确：意思是“……”」），isTrue 填布尔值，hint 填简短提示（不直接写对或错），explanation 用清晰中文讲透为什么对或错、正确词义/变位是什么。
+3. grToZh（严格输出 10 道希腊语翻译汉语题）：
+   - 前 5 道为近期重点新词或双词搭配，后 5 道为自然嵌入近期新词与课本语法的简短希腊语句子（5–10 个希腊语词，贴合四年级水平）；
+   - expectedZh 为最标准简洁的中文答案（单词题不带括号），acceptZh 给出 2–3 个合理的中文近义说法，hint 给词根/语境提示，explanation 做完题后展示词义与句法拆解。
+4. 若提供了「避重清单」，请避开其中刚在昨天假日考过的原句。`;
+    const user = `【近期新增生词与错词池】：\n${vocabList}\n\n【近期学校与私教课本摘录】：\n${textbookContext || '以生词池为主'}\n${avoidItems ? `\n【近期已考避重清单】：\n${avoidItems}` : ''}`;
+    return { sys, user };
+  }
+
+  if (mode === 'holiday_block1_partB') {
+    const vocabList = String(payload?.vocabList || '').slice(0, 5000);
+    const textbookContext = String(payload?.textbookContext || '').slice(0, 3500);
+    const avoidItems = String(payload?.avoidItems || '').slice(0, 1200);
+    const sys = `你是希腊公立小学四年级 11 岁华裔学生 Leon 的假日词汇与语法特训出题老师。
+请重点围绕学生【近期工作日新录入的希腊语生词】与【近期新学课本语法点】生成下半卷网页互动题（严禁出选择题！全部由学生在网页打字输入完成）。
+输出要求：
+1. zhToGr（严格输出 10 道汉语翻译希腊语题）：
+   - 前 6 道为近期核心新词（给准确中文，考拼写希腊语原形），后 4 道为包含近期新词的简短中文句子（译为 3–7 个词的地道现代希腊语短句）；
+   - expectedEl 为标准希腊语答案，acceptEl 列出 2–3 种可接受的希腊语同义/双形式写法（如同时包含 -άω/-ώ 或省略主语代词的写法），hint 给出首字母或核心词干提示（不直接泄露整词整句），explanation 用中文详解用词与词尾变化。
+2. grammarSentence（严格输出 10 道新词语法变形与网页写句题）：
+   - 前 7 道 subType = "cloze"（新词语法变位/变格填空）：promptEl 给出带 "______ (原形词)" 的希腊语句子，promptZh 给出该句中文意思，targetWord 填原形词，expectedEl **只填横线处应填的正确变形希腊语词**（acceptEl 可附完整句或双形式备选），考查过去时/将来时/现在时人称变位或名词主宾属格变化；
+   - 后 3 道 subType = "write_sentence"（网页造句练习）：promptZh 给出明确有趣的中文句意与造句要求（指定必须用上某个近期新词 targetWord），promptEl 给出句首支架或需要用到的核心词原形提示（如 "Χρησιμοποίησε τη λέξη: ..."），expectedEl 给出 1 句标准希腊语示范句，acceptEl 给 2 种其他自然说法；
+   - 每题 explanation 必须把变格/变位规律和造句结构讲得一清二楚。`;
+    const user = `【近期新增生词与错词池】：\n${vocabList}\n\n【近期学校与私教课本摘录】：\n${textbookContext || '以生词池与小学四年级/B本核心语法为主'}\n${avoidItems ? `\n【近期已考避重清单】：\n${avoidItems}` : ''}`;
+    return { sys, user };
+  }
+
+  if (mode === 'holiday_reading_history') {
+    const vocabList = String(payload?.vocabList || '').slice(0, 3500);
+    const historyTitle = String(payload?.historyTitle || '古希腊历史').slice(0, 120);
+    const historyText = String(payload?.historyText || '').slice(0, 4500);
+    const historyTerms = String(payload?.historyTerms || '').slice(0, 2000);
+    const languageText = String(payload?.languageText || '').slice(0, 2500);
+    const sys = `你是希腊公立小学四年级 11 岁华裔学生 Leon 的「希腊语阅读理解与历史教练」。
+本模块硬性教学要求：
+1. 【希腊语出题，希腊语答题，零选择题！】：阅读理解（5 题）与历史专题（5 题）的所有题目题干（questionEl）必须全部使用自然、清晰的现代希腊语提问，要求学生在网页输入框用希腊语词组或完整希腊语句子作答！
+2. 【做完每道题必须有详尽的中文题目讲解（explanation）！】：这是家长最看重的核心环节！每题的 explanation 必须用小学生易懂的中文分三步讲透：
+   ① 题干希腊语是什么意思、抓住哪个疑问词/关键词（如 Πού/Γιατί/Ποιος/Τι）；
+   ② 原文/史实里的线索在哪一句；
+   ③ 为什么标准希腊语答案（expectedEl）里的动词要这样变位、名词要这样变格（如 στο + 宾格、της + 属格、过去时词尾等）。
+具体结构要求：
+A. reading（简易希腊语阅读理解）：
+   - 结合学生【近期新录入生词】编写一篇 85–120 词、生动有趣的希腊语生活/校园/探险小短文（passageEl），难度贴合希腊小学四年级，featuredWords 标出短文中自然用上的 5–7 个近期新词；
+   - 出严格 5 道希腊语问答题（questions）：涵盖人物地点细节、原因分析、在文中找对应希腊语词等；
+   - expectedEl 给出最自然的希腊语答句，acceptEl 务必同时包含「完整希腊语句子」和「简短核心希腊语短语答案」（例如同时收录 "Πήγαν στο μουσείο." 和 "Στο μουσείο"），让孩子用短句或词组答对核心意思都不被冤枉！
+   - questionZh 提供题干中文意思（前端在孩子卡壳点提示或答完题后才展示），hintEl 给希腊语答句开头支架（如 "Πήγαν στο ..."），evidenceEl 摘录短文中的原句依据。
+B. history（希腊历史专题问答）：
+   - 严格基于提供的【希腊历史课本原文 / 历史故事单元内容】与历史词汇，编写一段 65–95 词、条理清晰的小学四年级难度现代希腊语历史短文（excerptEl），避免晦涩古文，并提炼 4–5 个核心历史术语（keyTerms，供学生答题参考拼写）；
+   - 出严格 5 道全希腊语历史题（questions）：前 2 道可用希腊语描述某个历史人物/制度/事件让学生用希腊语答出名称或关键概念，后 3 道用希腊语提问原因或历史事实让学生用简短希腊语句子或短语回答；
+   - 同样配齐 expectedEl、宽容的 acceptEl（含简答与完整句）、hintEl、evidenceEl，以及结合历史背景与希腊语语法的超详细中文 explanation！`;
+    const user = `【近期新增生词（请自然融入阅读短文）】：\n${vocabList}\n\n【近期语言课本话题参考】：\n${languageText || '希腊校园与日常生活'}\n\n【本次历史专题：${historyTitle}】：\n${historyText}\n\n【本课历史核心词汇】：\n${historyTerms}`;
+    return { sys, user };
+  }
+
+  if (mode === 'holiday_preview_drills') {
+    const pageText = String(payload?.pageText || '').slice(0, 6500);
+    const sys = `你是希腊公立小学四年级学生 Leon 的「假日下周新课轻预习教练」。
+请基于下周即将学习的课本原文（${bookTitle} ${pageRange}），帮孩子做轻松预习并在网页完成 6 道非选择题形式的预习探路题（做完每题都有清晰中文讲解）：
+1. storyHook：用 2–3 句中文生动介绍这几页新课讲什么，勾起好奇心。
+2. keyNewWords：挑出新课中最关键的 6 个生词（word=课文原词，lemma=词典原形，chinese=简洁纯中文词义不含括号，note=一句词形或记忆小贴士）。
+3. questions：严格输出 6 道网页互动预习题（严禁出四选一选择题！）：
+   - 第 1–2 题 qType="find_word"（answerLang="el", isTrue=true）：给出一句把新词挖空为 "______" 的课文原句（prompt）和中文句意提示（subPrompt），让孩子看着上方电子课本找出原词填进去；
+   - 第 3 题 qType="gr_to_zh"（answerLang="zh", isTrue=true）：给出新课里 1 个核心短语或短句（prompt），让孩子结合导读写出中文意思；
+   - 第 4 题 qType="zh_to_gr"（answerLang="el", isTrue=true）：给出刚在 keyNewWords 见过的 1 个重点新词中文意思（prompt），让孩子在网页试着拼出希腊语（subPrompt 可给词首字母提示）；
+   - 第 5 题 qType="true_false"（answerLang="bool"）：关于新课大意的一道对错判断题（prompt 填希腊语原句或标题线索，subPrompt 填中文判断陈述，isTrue 填 true 或 false，expected 填 "true" 或 "false"）；
+   - 第 6 题 qType="greek_qa"（answerLang="el", isTrue=true）：用简单希腊语提 1 个一眼能从新课文开头或标题找到答案的预习小问题（prompt 填希腊语问题，subPrompt 填中文辅助提示），expected 与 accept 同时包含完整句与简答词组；
+   - 每题必须填写详尽清晰的中文 explanation（做完题立即展示，讲透词义、原文位置与语法点）！`;
+    const user = `下周预习教材：${bookTitle}（${pageRange}）\n新课原文：\n${pageText}`;
+    return { sys, user };
+  }
+
+  if (mode === 'grade_greek_answer') {
+    const contextText = String(payload?.contextText || '').slice(0, 2000);
+    const questionEl = String(payload?.questionEl || '').slice(0, 400);
+    const questionZh = String(payload?.questionZh || '').slice(0, 300);
+    const expectedEl = String(payload?.expectedEl || '').slice(0, 400);
+    const studentAnswer = String(payload?.studentAnswer || '').slice(0, 400);
+    const sys = `你是希腊公立小学四年级 11 岁华裔学生的温和希腊语批改老师。
+学生在网页上用希腊语回答了一道阅读理解题、历史问答题或造句题。请判断他的希腊语作答是否可以算通过（isAcceptable）：
+1. 【高宽容度原则】：只要学生用希腊语表达出了正确的核心意思/史实（哪怕用词组简答而非完整长句、漏标重音符号、有 1 处轻微拼写笔误或冠词小瑕疵），一律判 isAcceptable = true！
+2. 只有当回答意思错误/答非所问、漏掉最核心关键词、全是无意义乱敲字母，或没有用希腊语作答时，才判 isAcceptable = false。
+3. feedbackZh：用 1–2 句亲切简练的中文（75 字以内，严禁感叹词连复刷屏）直接点评他写的这句希腊语——算对时夸他哪里写得好并顺手提示重音/词尾小细节；算错时温和指出缺了哪个意思或哪个词形不对（不要直接替他重抄整句标准答案，给一点启发）。
+4. polishedEl：基于学生自己的表达习惯，给出最自然正确的希腊语写法（1 句）。`;
+    const user = `背景文本/造句要求：${contextText}\n题目（希腊语）：${questionEl}\n题目参考中文：${questionZh}\n参考答案：${expectedEl}\n学生提交的希腊语回答：${studentAnswer}`;
+    return { sys, user };
+  }
+
   // explain_exercise
   const exerciseText = String(payload?.exerciseText || '').slice(0, 7500);
   const sys = `你是希腊小学 11 岁华裔学生 Leon 的练习册讲题老师。
@@ -191,13 +530,23 @@ function buildPrompt(mode, payload) {
   return { sys, user };
 }
 
+function getMaxOutputTokensForMode(mode) {
+  if (mode === 'word' || mode === 'grade_greek_answer') return 360;
+  if (mode === 'holiday_reading_history') return 6144;
+  if (mode === 'holiday_block1_partB') return 5120;
+  if (mode === 'holiday_block1_partA') return 4608;
+  if (mode === 'holiday_preview_drills') return 4096;
+  return 2048;
+}
+
 async function callGemini(apiKey, model, mode, payload) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const { sys, user } = buildPrompt(mode, payload);
-  // 分级思考：纯点词查义在 Flash-Lite 用 minimal 省 Token 防胡言乱语；整页预习/重点提炼/出题/讲题保持 low 保证深度质量
+  const isLightweightMode = mode === 'word' || mode === 'grade_greek_answer';
+  // 分级思考：纯点词查义与单句快判在 Flash-Lite 用 minimal 省 Token 防胡言乱语；整页预习/重点提炼/假日出题/阅读历史精讲保持 low 保证深度质量
   const thinkingLevel =
-    mode === 'word' && model.includes('flash-lite') ? 'minimal' : 'low';
-  const maxOutputTokens = mode === 'word' ? 320 : 2048;
+    isLightweightMode && model.includes('flash-lite') ? 'minimal' : 'low';
+  const maxOutputTokens = getMaxOutputTokensForMode(mode);
 
   const res = await fetch(endpoint, {
     method: 'POST',
@@ -206,7 +555,7 @@ async function callGemini(apiKey, model, mode, payload) {
       systemInstruction: { parts: [{ text: sys }] },
       contents: [{ role: 'user', parts: [{ text: user }] }],
       generationConfig: {
-        temperature: mode === 'word' ? 0.1 : 0.2,
+        temperature: isLightweightMode ? 0.1 : 0.25,
         maxOutputTokens,
         responseMimeType: 'application/json',
         responseSchema: SCHEMAS[mode],
@@ -238,6 +587,12 @@ async function callGemini(apiKey, model, mode, payload) {
       String(parsed?.formNote || '').length > 140)
   ) {
     throw new Error(`Gemini ${model} output repetition degeneration detected`);
+  }
+  if (
+    mode === 'grade_greek_answer' &&
+    (hasDegeneration(parsed?.feedbackZh) || String(parsed?.feedbackZh || '').length > 220)
+  ) {
+    throw new Error(`Gemini ${model} grade feedback degeneration detected`);
   }
   const meta = data?.usageMetadata || {};
   const promptTokens = Number(meta.promptTokenCount) || 0;
@@ -282,9 +637,10 @@ export default async function handler(req, res) {
     return sendJson(res, 400, { error: `不支持的辅导模式: ${mode}` });
   }
 
+  const isLightweightMode = mode === 'word' || mode === 'grade_greek_answer';
   const modelsToTry = Array.from(
     new Set(
-      (mode === 'word'
+      (isLightweightMode
         ? [
             process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
             'gemini-3.8-flash',
@@ -310,6 +666,12 @@ export default async function handler(req, res) {
       }
       if (mode === 'preview_guide' && Array.isArray(result?.writeOnBookWords)) {
         result.writeOnBookWords = result.writeOnBookWords.map((w) => ({
+          ...w,
+          chinese: sanitizeCleanChinese(w.chinese) || w.chinese,
+        }));
+      }
+      if (mode === 'holiday_preview_drills' && Array.isArray(result?.keyNewWords)) {
+        result.keyNewWords = result.keyNewWords.map((w) => ({
           ...w,
           chinese: sanitizeCleanChinese(w.chinese) || w.chinese,
         }));

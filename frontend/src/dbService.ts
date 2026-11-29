@@ -71,6 +71,46 @@ export interface G3ChallengeDailyLog {
   wordsAdded: number;
 }
 
+export interface HolidayItemAnswerRecord {
+  ok: boolean;
+  skipped?: boolean;
+  userText?: string;
+  aiFeedback?: string;
+  polishedEl?: string;
+}
+
+export interface HolidayBlock1Log {
+  focusSummary?: string;
+  sourceWordsCount?: number;
+  completedStages?: string[];
+  answeredMap?: Record<string, HolidayItemAnswerRecord>;
+  totalDone?: number;
+  totalCorrect?: number;
+  totalSkipped?: number;
+}
+
+export interface HolidayBlock3Log {
+  readingTitleEl?: string;
+  readingTitleZh?: string;
+  historyTopicEl?: string;
+  historyTopicZh?: string;
+  historyBookId?: string;
+  historyFromPage?: number;
+  historyToPage?: number;
+  readingHistoryAnswered?: Record<string, HolidayItemAnswerRecord>;
+  readingDone?: number;
+  readingCorrect?: number;
+  historyDone?: number;
+  historyCorrect?: number;
+  previewSubject?: string;
+  previewBookId?: string;
+  previewFromPage?: number;
+  previewToPage?: number;
+  previewAnswered?: Record<string, HolidayItemAnswerRecord>;
+  previewDone?: number;
+  previewCorrect?: number;
+}
+
 export interface DailyBlockLogs {
   school?: {
     subjects: string[];
@@ -113,10 +153,14 @@ export interface DailyBlockLogs {
     actions: string[];
     note: string;
   };
+  holidayBlock1?: HolidayBlock1Log;
+  holidayBlock3?: HolidayBlock3Log;
 }
 
 export interface DailyMissionRecord {
   date: string;
+  /** 用户手动切换「平日 / 假日」并跨设备同步；未设置时周六日默认 holiday，周一至周五默认 weekday */
+  dayModeOverride?: 'weekday' | 'holiday';
   hasTutorClass: boolean;
   lightPreviewMode: boolean;
   vocabChecks: {

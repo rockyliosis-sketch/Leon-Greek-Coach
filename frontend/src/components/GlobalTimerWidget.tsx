@@ -25,6 +25,7 @@ import {
   freezeAllRunningTimers,
   getLiveElapsedSec,
   getTodayStr,
+  resolveActiveDayMode,
 } from '../lib/dailyMissionHelpers';
 import {
   hasOtherMediaPlaying,
@@ -122,12 +123,20 @@ export const GlobalTimerWidget: React.FC = () => {
     const paused: ActiveTimerKind[] = [];
 
     // 1. Blocks
+    const isHoliday = resolveActiveDayMode(todayStr, todayMission) === 'holiday';
+    const blockLabelMap: Record<string, string> = isHoliday
+      ? {
+          block_school: '区块一 · 假日新词强化营',
+          block_web: '区块二 · 网站刷题与私教课',
+          block_preview: '区块三 · 阅读历史与轻预习',
+        }
+      : BLOCK_LABELS;
     for (const [id, st] of Object.entries(todayMission.blocks || {})) {
       if (!st) continue;
       const item: ActiveTimerKind = {
         kind: 'block',
         id,
-        label: BLOCK_LABELS[id] || '学习区块',
+        label: blockLabelMap[id] || '学习区块',
         elapsedSec: st.elapsedSec || 0,
         runningSinceMs: st.runningSinceMs,
       };
