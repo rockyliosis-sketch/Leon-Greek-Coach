@@ -1,10 +1,11 @@
 # GitHub 发布记录备份
 
 > 自动生成，请勿手改。来源：https://github.com/rockyliosis-sketch/Leon-Greek-Coach/releases
-> 生成时间：2026-11-29 12:53（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
+> 生成时间：2026-11-29 15:21（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
 
 | 版本 | 标记日期 | 标题 |
 | --- | --- | --- |
+| v2.35.1 | 2026-11-29 | v2.35.1 · 清单勾选云端跨设备持久化与回看上一步锁定已完成状态 |
 | v2.35.0 | 2026-11-29 | v2.35.0 · 三/四年级数学 10 册入库 + 数学两段式无答案辅导与自动加载 + 示范中学双主科 320 题专项 |
 | v2.34.0 | 2026-11-29 | v2.34.0 · 平日/假日双模式、假日新词六大题型强化营与全希腊语阅读历史精讲 |
 | v2.33.0 | 2026-11-28 | v2.33.0 · 手动计时与跨设备事务同步、iPad 锁屏计时通知条、10 册课本粘连纠偏与 v3 缓存自愈 |
@@ -48,6 +49,42 @@
 | v2.0.0 | 2026-08-24 | v2.0.0 — 多维知识库（39 单元）+ 第 9 大模块「单元语法与情景特训」+ 家长端教学重点透视 |
 | v1.1.0 | 2026-08-24 | v1.1.0 — 艾宾浩斯遗忘曲线全链路调度 + 全库 1864 词深度清洗 + 全模块一键报错 |
 | v1.0.0 | 2026-07-24 | v1.0.0 — 初始版本上线：6 大题型 + 学生端 + 家长端 + 云端同步 |
+
+---
+
+## v2.35.1 · 清单勾选云端跨设备持久化与回看上一步锁定已完成状态
+
+- 版本：`v2.35.1` · 发布：2026-11-29
+
+## Leon Greek Coach `v2.35.1` 版本更新说明（2026-11-29）
+
+- **线上地址**：https://leon-greek-coach.vercel.app/
+- **版本标签**：`v2.35.1`
+- **发布日期**：2026-11-29
+
+---
+
+### 一、根治各板块已划过清单被重置 & 回看上一步倒退已完成状态
+
+#### 痛点背景
+各板块的清单完成后再点开查看，或者回头点击「上一步」查看已做过的清单时，经常出现已经划掉的清单全部清空、已完成板块状态被打回「进行中」的问题。经排查有两个根因：
+1. 清单勾选状态 `checkedItems` 此前仅保存在 React 临时内存 `useState({})` 中，既未写入 `localStorage`，也未同步 Firestore 云端；跳去 `/practice` 或 `/history` 返回、刷新页面、iPad 后台回收或换设备查看时即全部归零。
+2. 点击「上一步」或顶部步骤条会直接覆写 `block.currentStep`，且 `handleAdvanceStep` 推进时无条件将 `status` 写回 `'in_progress'`，导致已通关板块回看前面步骤后再点「下一步」会被打回未完成。
+
+#### 核心修复
+1. **清单勾选跨设备云端持久化**（`frontend/src/dbService.ts`、`frontend/src/pages/student/DailyMissionHall.tsx`）
+   - 在 `DailyMissionRecord` 新增 `checkedItems?: Record<string, boolean>` 字段；
+   - 所有步骤操作清单、私教复习必做清单、课前预习必做清单的勾选均通过 `mutateMissionTimersAtomic` 原子写入 `daily_missions.<today>.checkedItems`（同步落盘 `localStorage` 与 Firestore 云端）；
+   - 刷新页面、跳页返回、iPad 锁屏重载及 MacBook ↔ iPad 跨设备查看均永久保留已划掉的清单，仅在主动确认「重置本区块」或跨希腊零点新一天时清空。
+2. **回看「上一步」彻底解耦 + 锁定已通关状态**（`frontend/src/pages/student/DailyMissionHall.tsx`）
+   - 引入独立的本地浏览指针 `viewingStepByBlock`，点击「上一步」或顶部任意步骤条仅切换当前查看的步骤，绝不倒退 `currentStep` 与绿色已完成步骤条；
+   - 已通关（`status === 'done'`）的板块再点开翻看上一步、点「查看下一步 →」或「✓ 本区块已通关 · 返回首页」时，永远锁定保持已完成状态，绝不打回「进行中」或覆写完成时间。
+
+---
+
+### 二、构建与验证
+- `npm --prefix frontend run build`（TypeScript + Vite 生产打包）零报错通过，已部署至 Vercel 生产环境。
+
 
 ---
 
