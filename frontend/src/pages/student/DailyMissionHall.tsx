@@ -603,7 +603,8 @@ const DailyMissionHall: React.FC = () => {
   });
   const [earlyFinishMsg, setEarlyFinishMsg] = useState<string | null>(null);
   const [g3GateWarn, setG3GateWarn] = useState<string | null>(null);
-  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
+  // 仅记录当前正在「浏览」的步骤索引，与云端已达进度 currentStep 解耦：回看上一步绝不倒退进度或重置已完成状态
+  const [viewingStepByBlock, setViewingStepByBlock] = useState<Record<string, number>>({});
 
   const setActiveWizardBlock = (blockId: string | null) => {
     setActiveBlockId(blockId);
@@ -648,6 +649,7 @@ const DailyMissionHall: React.FC = () => {
         } catch {}
         setTodayStr(currentGreekDate);
         setActiveBlockId(null);
+        setViewingStepByBlock({});
         setEarlyFinishMsg(null);
         setShowQuickRecorder(false);
         setActiveFlashcardSlot(null);
@@ -1053,6 +1055,13 @@ const DailyMissionHall: React.FC = () => {
     setNowMs(Date.now());
     setActiveWizardBlock(block.id);
     setEarlyFinishMsg(null);
+    // 清除上次的临时回看指针，默认定位到该区块当前已达步骤（已完成区块则停在最后一步，随时可点上一步回看且绝不重置）
+    setViewingStepByBlock((prev) => {
+      if (!(block.id in prev)) return prev;
+      const next = { ...prev };
+      delete next[block.id];
+      return next;
+    });
     // 所有计时必须由用户手动点击「开始计时 / 暂停」，进入区块不再自动开启计时，也不擅自改动其他计时器状态
   };
 
@@ -1155,13 +1164,31 @@ const DailyMissionHall: React.FC = () => {
     if (activeBlockId === blockId) {
       setEarlyFinishMsg(null);
     }
+    setViewingStepByBlock((prev) => {
+      if (!(blockId in prev)) return prev;
+      const next = { ...prev };
+      delete next[blockId];
+      return next;
+    });
     if (todayMission.blocks?.[blockId]?.runningSinceMs) stopLockScreenTimerBar(true);
     void mutateMissionTimersAtomic(todayStr, createDefaultMissionRecord, (prev) => {
       const nextBlocks = { ...(prev.blocks || {}) };
       delete nextBlocks[blockId];
+      // 仅在用户主动确认重置本区块时，清理本区块的清单勾选记录，保留其他区块已划过的清单
+      let nextChecked = prev.checkedItems;
+      if (prev.checkedItems) {
+        const cleaned: Record<string, boolean> = {};
+        for (const [k, v] of Object.entries(prev.checkedItems)) {
+          if (k.startsWith(`${blockId}_`)) continue;
+          if (blockId === 'block_web' && (k.startsWith('tutor_rev_') || k.startsWith('tutor_pre_'))) continue;
+          cleaned[k] = v;
+        }
+        nextChecked = cleaned;
+      }
       return {
         ...prev,
         blocks: nextBlocks,
+        ...(nextChecked !== prev.checkedItems ? { checkedItems: nextChecked } : {}),
         ...(blockId === 'block_preview' ? { oldNotesTimer: { elapsedSec: 0, runningSinceMs: null } } : {}),
       };
     });
@@ -1213,10 +1240,12 @@ const DailyMissionHall: React.FC = () => {
     };
     const liveElapsed = getLiveElapsedSec(curState.elapsedSec, curState.runningSinceMs, now);
     const curExtraMin = curState.extraMinutes || 0;
-    const curStepDef = activeBlock.steps[Math.min(curState.currentStep || 0, activeBlock.steps.length - 1)];
+    const reachedStep = Math.min(curState.currentStep || 0, activeBlock.steps.length - 1);
+    const currentViewStep = Math.min(viewingStepByBlock[activeBlock.id] ?? reachedStep, activeBlock.steps.length - 1);
+    const curStepDef = activeBlock.steps[currentViewStep];
 
     // Mandatory Gate for Block 3 Step 1: Grade 3 Glossa Unit-Jump Challenge!
-    if (curStepDef?.kind === 'five_min_scan') {
+    if (curStepDef?.kind === 'five_min_scan' && curState.status !== 'done') {
       const g3Summary = computeG3ChallengeSummary(sharedState.g3_glossa_progress, todayStr);
       const passedToday = Boolean(sharedState.g3_glossa_progress?.dailyCompletedLesson?.[todayStr]);
       if (!passedToday && !g3Summary.allFinished) {
@@ -1226,9 +1255,20 @@ const DailyMissionHall: React.FC = () => {
     }
     setG3GateWarn(null);
 
-    const nextStep = curState.currentStep + 1;
+    const nextStep = currentViewStep + 1;
 
     if (nextStep >= activeBlock.steps.length) {
+      // 如果本区块早已通关，只是点开回看清单，直接返回首页，绝不覆写已完成状态与完成时间
+      if (curState.status === 'done') {
+        setViewingStepByBlock((prev) => {
+          const next = { ...prev };
+          delete next[activeBlock.id];
+          return next;
+        });
+        setActiveWizardBlock(null);
+        return;
+      }
+
       const carrySec = blockCarryOverMap[activeBlock.id] || 0;
       const targetSec = (activeBlock.minutes + curExtraMin) * 60 + carrySec;
       const deficitSec = Math.max(0, targetSec - liveElapsed);
@@ -1259,7 +1299,7 @@ const DailyMissionHall: React.FC = () => {
               currentStep: activeBlock.steps.length - 1,
               elapsedSec: latestElapsed,
               runningSinceMs: null,
-              completedAt: new Date().toISOString(),
+              completedAt: latestBlock.completedAt || new Date().toISOString(),
             },
           },
         };
@@ -1275,20 +1315,25 @@ const DailyMissionHall: React.FC = () => {
         );
       }
     } else {
-      updateTodayMission((prev) => {
-        const latestBlock = prev.blocks?.[activeBlock.id] || curState;
-        return {
-          ...prev,
-          blocks: {
-            ...(prev.blocks || {}),
-            [activeBlock.id]: {
-              ...latestBlock,
-              status: 'in_progress',
-              currentStep: nextStep,
+      // 推进当前浏览步骤；若本区块已完成或仍在回看已做过的步骤，绝不倒退 status 与 currentStep
+      setViewingStepByBlock((prev) => ({ ...prev, [activeBlock.id]: nextStep }));
+      if (curState.status !== 'done' && nextStep > (curState.currentStep || 0)) {
+        void mutateMissionTimersAtomic(todayStr, createDefaultMissionRecord, (prev) => {
+          const latestBlock = prev.blocks?.[activeBlock.id] || curState;
+          const lockedDone = latestBlock.status === 'done';
+          return {
+            ...prev,
+            blocks: {
+              ...(prev.blocks || {}),
+              [activeBlock.id]: {
+                ...latestBlock,
+                status: lockedDone ? 'done' : 'in_progress',
+                currentStep: Math.max(latestBlock.currentStep || 0, nextStep),
+              },
             },
-          },
-        };
-      });
+          };
+        });
+      }
     }
   };
 
@@ -1392,10 +1437,15 @@ const DailyMissionHall: React.FC = () => {
       extraMinutes: 0,
     };
     const isBlockRunning = Boolean(blockState.runningSinceMs);
+    const isBlockDone = blockState.status === 'done';
     const liveElapsedSec = getLiveElapsedSec(blockState.elapsedSec, blockState.runningSinceMs, nowMs);
     const blockExtraMinutes = blockState.extraMinutes || 0;
-    const stepIndex = Math.min(blockState.currentStep || 0, activeBlock.steps.length - 1);
+    const reachedStep = isBlockDone
+      ? activeBlock.steps.length - 1
+      : Math.min(blockState.currentStep || 0, activeBlock.steps.length - 1);
+    const stepIndex = Math.min(viewingStepByBlock[activeBlock.id] ?? reachedStep, activeBlock.steps.length - 1);
     const stepDef = activeBlock.steps[stepIndex];
+    const checkedItems = todayMission.checkedItems || {};
     const carrySec = blockCarryOverMap[activeBlock.id] || 0;
     const totalTargetSec = (activeBlock.minutes + blockExtraMinutes) * 60 + carrySec;
     const remainingSec = Math.max(0, totalTargetSec - liveElapsedSec);
@@ -1489,7 +1539,16 @@ const DailyMissionHall: React.FC = () => {
     };
 
     const toggleChecklistKey = (key: string) => {
-      setCheckedItems((prev) => ({ ...prev, [key]: !prev[key] }));
+      void mutateMissionTimersAtomic(todayStr, createDefaultMissionRecord, (prev) => {
+        const prevChecked = prev.checkedItems || {};
+        return {
+          ...prev,
+          checkedItems: {
+            ...prevChecked,
+            [key]: !prevChecked[key],
+          },
+        };
+      });
     };
 
     return (
@@ -1643,41 +1702,33 @@ const DailyMissionHall: React.FC = () => {
 
           {/* Step progress bar */}
           <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
-            {activeBlock.steps.map((st, idx) => (
-              <button
-                key={st.title}
-                type="button"
-                onClick={() =>
-                  updateTodayMission((prev) => {
-                    const latest = prev.blocks?.[activeBlock.id] || blockState;
-                    return {
-                      ...prev,
-                      blocks: {
-                        ...(prev.blocks || {}),
-                        [activeBlock.id]: {
-                          ...latest,
-                          currentStep: idx,
-                        },
-                      },
-                    };
-                  })
-                }
-                style={{
-                  flex: 1,
-                  height: 8,
-                  borderRadius: 999,
-                  border: 'none',
-                  cursor: 'pointer',
-                  background:
-                    idx < stepIndex
+            {activeBlock.steps.map((st, idx) => {
+              const isStepCompleted = isBlockDone || idx < reachedStep;
+              const isViewing = idx === stepIndex;
+              return (
+                <button
+                  key={st.title}
+                  type="button"
+                  onClick={() => {
+                    setEarlyFinishMsg(null);
+                    setViewingStepByBlock((prev) => ({ ...prev, [activeBlock.id]: idx }));
+                  }}
+                  style={{
+                    flex: 1,
+                    height: isViewing ? 10 : 8,
+                    borderRadius: 999,
+                    border: isViewing && isStepCompleted ? `2px solid ${activeBlock.accent}` : 'none',
+                    cursor: 'pointer',
+                    background: isStepCompleted
                       ? '#10b981'
-                      : idx === stepIndex
+                      : isViewing || idx === reachedStep
                         ? activeBlock.accent
                         : '#e2e8f0',
-                }}
-                title={st.title}
-              />
-            ))}
+                  }}
+                  title={st.title}
+                />
+              );
+            })}
           </div>
 
           {earlyFinishMsg ? (
@@ -2928,19 +2979,10 @@ const DailyMissionHall: React.FC = () => {
                   <button
                     type="button"
                     onClick={() =>
-                      updateTodayMission((prev) => {
-                        const latest = prev.blocks?.[activeBlock.id] || blockState;
-                        return {
-                          ...prev,
-                          blocks: {
-                            ...(prev.blocks || {}),
-                            [activeBlock.id]: {
-                              ...latest,
-                              currentStep: stepIndex - 1,
-                            },
-                          },
-                        };
-                      })
+                      setViewingStepByBlock((prev) => ({
+                        ...prev,
+                        [activeBlock.id]: Math.max(0, stepIndex - 1),
+                      }))
                     }
                     style={{
                       padding: '13px 18px',
@@ -2966,7 +3008,7 @@ const DailyMissionHall: React.FC = () => {
                     padding: '15px 28px',
                     borderRadius: 16,
                     border: 'none',
-                    background: activeBlock.accent,
+                    background: isBlockDone && stepIndex === activeBlock.steps.length - 1 ? '#10b981' : activeBlock.accent,
                     color: '#fff',
                     fontWeight: 800,
                     fontSize: 18,
@@ -2974,7 +3016,11 @@ const DailyMissionHall: React.FC = () => {
                     boxShadow: `0 8px 20px ${activeBlock.accent}40`,
                   }}
                 >
-                  {stepDef.buttonText}
+                  {isBlockDone && stepIndex === activeBlock.steps.length - 1
+                    ? '✓ 本区块已通关 · 返回首页'
+                    : isBlockDone
+                      ? '查看下一步 →'
+                      : stepDef.buttonText}
                 </button>
               </div>
             </div>

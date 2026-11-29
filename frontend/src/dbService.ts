@@ -181,6 +181,8 @@ export interface DailyMissionRecord {
     episodeIds?: string[];
   };
   blockLogs?: DailyBlockLogs;
+  /** 当日各板块操作清单的勾选状态（跨设备云端持久化，避免刷新/切页/回看时重置） */
+  checkedItems?: Record<string, boolean>;
   blocks: Record<string, DailyMissionBlockState>;
   parentApproval?: {
     checkedBook: boolean;
