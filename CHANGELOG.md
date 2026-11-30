@@ -4,6 +4,16 @@
 
 ---
 
+## [2.35.2] - 2026-11-30
+
+> 完整专题档案见：`docs/v2.35.2_版本更新说明_2026-11-30.md`
+
+- **`/practice` 全部 9 大模块做题进度实时断点持久化**（`dbService.ts`、`StudentApp.tsx`、`ModelGymnasiumExamPanel.tsx`）：
+  - 新增 `practice_progress`（本地同步秒写 `localStorage` + Firestore 局部点路径同步 + 单调防回退合并，自动仅保留近 3 天），8 大核心模块逐题/连连看逐对实时落盘 `doneIds`、`index`、`score`、`walked`、`matchedIds`，示范中学双主科专项实时保存本轮固定 5 题、题号、已选选项与连击；刷新网页自动还原原模块原题号，误退或换设备后卡片显示蓝色 `已做 X` 徽章并一键无缝续做。
+- **每日 Practice 统一 9/9 模块全通关才发放积分（含示范中学双主科专项）**（`dailyMissionHelpers.ts`、`StudentApp.tsx`、`ModelGymnasiumExamPanel.tsx`、`DailyMissionHall.tsx`、`DailyStudyReport.tsx`、`exportStudyReport.ts`、`LevelRulesModal.tsx`）：
+  - 将示范中学双主科专项纳入每日 9 大核心模块，取消单题直接加分与 1 题即打卡，须走完完整一轮 5 题方算该模块通关，全部 9 项完成后发放每日刷题 `+4 XP` 奖励；全站进度显示与学习日报同步更新为 `/ 9`。
+- **预习导读生词卡「+ 入库」即时状态与提示修复**（`InteractiveTextbookViewer.tsx`、`DailyMissionHall.tsx`）：点击后即时变为绿色「✓ 已入库」并弹出提示条，消除连续快点闭包覆盖。
+
 ## [2.35.1] - 2026-11-29
 
 > 完整专题档案见：`docs/v2.35.1_版本更新说明_2026-11-29.md`
