@@ -1,4 +1,4 @@
-import { doc, onSnapshot, setDoc, getDoc, updateDoc, runTransaction } from "firebase/firestore";
+import { doc, onSnapshot, setDoc, getDoc, updateDoc, runTransaction, deleteField } from "firebase/firestore";
 import { db } from "./firebase";
 
 export interface DailyMissionBlockState {
@@ -236,6 +236,40 @@ export interface TextbookPreferencesState {
   geminiUsageByDate?: Record<string, GeminiDailyUsage>;
 }
 
+export interface PracticeModuleProgress {
+  /** 本轮已做过或跳过的题目 ID（连连看为 r0, r1...），刷新/退出后据此精准跳过已做题 */
+  doneIds: string[];
+  /** 当前停留的题号索引（快速定位参考） */
+  index: number;
+  /** 本模块累计得分 */
+  score: number;
+  /** 已真实走过的步数（供完成打卡闸门校验） */
+  walked: number;
+  /** 连连看专属：当前组内已配对成功的词 ID */
+  matchedIds?: number[];
+  /** 最后更新时间（毫秒时间戳） */
+  updatedAt: number;
+}
+
+export interface ModelGymSessionProgress {
+  subject: 'math' | 'greek';
+  syncMode: 'progress' | 'all';
+  gradeFilter: 'all' | 3 | 4;
+  tierFilter: 'all' | 'A' | 'B';
+  seedBump: number;
+  roundQuestionIds: string[];
+  qIdx: number;
+  selectedOpt: number | null;
+  combo: number;
+  roundCorrect: number;
+  roundDone: boolean;
+  updatedAt: number;
+}
+
+export interface DailyPracticeProgressMap {
+  [moduleId: string]: PracticeModuleProgress | ModelGymSessionProgress;
+}
+
 export interface SharedState {
   unit_study_dates: Record<string, string>;
   /** 按课本页码的课堂进度：每次课记一笔「上到第几页」 */
@@ -294,6 +328,8 @@ export interface SharedState {
   g3_glossa_progress?: G3GlossaProgressState;
   /** 课本册别记忆与页内圈词笔记 */
   textbook_preferences?: TextbookPreferencesState;
+  /** /practice 各模块当日做题实时断点进度（按 YYYY-MM-DD -> moduleId 索引，本地同步落盘 + 云端同步） */
+  practice_progress?: Record<string, DailyPracticeProgressMap>;
 }
 
 export const getInitialLocalState = (): SharedState => {
@@ -313,6 +349,12 @@ export const getInitialLocalState = (): SharedState => {
   let g3_glossa_progress: G3GlossaProgressState = { completedLessonIds: [], completedUnitIds: {}, dailyCompletedLesson: {} } as any;
   g3_glossa_progress = { completedLessonIds: [], completedUnitIds: [], dailyCompletedLesson: {} };
   let textbook_preferences: TextbookPreferencesState = {};
+  let practice_progress: Record<string, DailyPracticeProgressMap> = {};
+
+  try {
+    const pp2 = localStorage.getItem("leon_practice_progress");
+    if (pp2) practice_progress = JSON.parse(pp2);
+  } catch (e) {}
 
   try {
     const g3p = localStorage.getItem("leon_g3_glossa_progress");
@@ -405,6 +447,7 @@ export const getInitialLocalState = (): SharedState => {
     vocab_srs,
     g3_glossa_progress,
     textbook_preferences,
+    practice_progress,
   };
 };
 
@@ -468,6 +511,10 @@ export const subscribeToSharedState = (
           if (data.textbook_preferences) {
             localStorage.setItem("leon_textbook_preferences", JSON.stringify(data.textbook_preferences));
           }
+          if (data.practice_progress) {
+            const mergedPP = mergePracticeProgressMaps(getLocalPracticeProgress(), data.practice_progress);
+            localStorage.setItem("leon_practice_progress", JSON.stringify(mergedPP));
+          }
         } catch (e) {}
         
         const next: SharedState = {
@@ -486,6 +533,7 @@ export const subscribeToSharedState = (
           vocab_srs: data.vocab_srs || {},
           g3_glossa_progress: data.g3_glossa_progress || { completedLessonIds: [], completedUnitIds: [], dailyCompletedLesson: {} },
           textbook_preferences: data.textbook_preferences || {},
+          practice_progress: mergePracticeProgressMaps(getLocalPracticeProgress(), data.practice_progress || {}),
         };
 
         // 内容一模一样就不往上推(见上面 lastSignature 的说明)
@@ -570,6 +618,9 @@ const persistUpdatesToLocalStorage = (updates: Partial<SharedState>) => {
     }
     if (updates.textbook_preferences) {
       localStorage.setItem("leon_textbook_preferences", JSON.stringify(updates.textbook_preferences));
+    }
+    if (updates.practice_progress) {
+      localStorage.setItem("leon_practice_progress", JSON.stringify(updates.practice_progress));
     }
   } catch (e) {}
 };
@@ -693,4 +744,167 @@ export const mutateMissionTimersAtomic = async (
     }
     return optimisticRec;
   }
+};
+
+/** 记录最近刚清空的模块进度，防止 Firestore 延迟回声把刚清掉的进度复活 */
+const recentlyClearedPracticeKeys = new Map<string, number>();
+
+export const getLocalPracticeProgress = (): Record<string, DailyPracticeProgressMap> => {
+  try {
+    const raw = localStorage.getItem("leon_practice_progress");
+    if (raw) return JSON.parse(raw) || {};
+  } catch (e) {}
+  return {};
+};
+
+const pruneOldPracticeDates = (
+  all: Record<string, DailyPracticeProgressMap>
+): Record<string, DailyPracticeProgressMap> => {
+  const dates = Object.keys(all).sort();
+  if (dates.length <= 3) return all;
+  const keep = new Set(dates.slice(-3));
+  const next: Record<string, DailyPracticeProgressMap> = {};
+  for (const d of dates) {
+    if (keep.has(d)) next[d] = all[d];
+  }
+  return next;
+};
+
+const mergeSingleModuleProgress = (
+  localEntry: PracticeModuleProgress | ModelGymSessionProgress | undefined,
+  remoteEntry: PracticeModuleProgress | ModelGymSessionProgress | undefined
+): PracticeModuleProgress | ModelGymSessionProgress | undefined => {
+  if (!localEntry) return remoteEntry;
+  if (!remoteEntry) return localEntry;
+  // ModelGymSessionProgress: 以更新时间戳较新者为准
+  if ('roundQuestionIds' in localEntry || 'roundQuestionIds' in remoteEntry) {
+    return (localEntry.updatedAt || 0) >= (remoteEntry.updatedAt || 0) ? localEntry : remoteEntry;
+  }
+  const l = localEntry as PracticeModuleProgress;
+  const r = remoteEntry as PracticeModuleProgress;
+  const mergedDone = Array.from(new Set([...(r.doneIds || []), ...(l.doneIds || [])]));
+  const newer = (l.updatedAt || 0) >= (r.updatedAt || 0) ? l : r;
+  const sameIndex = (l.index || 0) === (r.index || 0);
+  const mergedMatched =
+    sameIndex && (Array.isArray(l.matchedIds) || Array.isArray(r.matchedIds))
+      ? Array.from(new Set([...(r.matchedIds || []), ...(l.matchedIds || [])]))
+      : newer.matchedIds;
+  return {
+    doneIds: mergedDone,
+    index: Math.max(l.index || 0, r.index || 0),
+    score: Math.max(l.score || 0, r.score || 0),
+    walked: Math.max(l.walked || 0, r.walked || 0),
+    ...(mergedMatched !== undefined ? { matchedIds: mergedMatched } : {}),
+    updatedAt: Math.max(l.updatedAt || 0, r.updatedAt || 0),
+  };
+};
+
+export const mergePracticeProgressMaps = (
+  localAll: Record<string, DailyPracticeProgressMap>,
+  remoteAll: Record<string, DailyPracticeProgressMap>
+): Record<string, DailyPracticeProgressMap> => {
+  const dates = new Set([...Object.keys(localAll || {}), ...Object.keys(remoteAll || {})]);
+  const out: Record<string, DailyPracticeProgressMap> = {};
+  for (const d of dates) {
+    const lDay = localAll?.[d] || {};
+    const rDay = remoteAll?.[d] || {};
+    const mods = new Set([...Object.keys(lDay), ...Object.keys(rDay)]);
+    const dayMerged: DailyPracticeProgressMap = {};
+    for (const m of mods) {
+      const clearKey = `${d}:${m}`;
+      const clearedAt = recentlyClearedPracticeKeys.get(clearKey);
+      const rEntry = rDay[m];
+      const lEntry = lDay[m];
+      if (clearedAt && !lEntry && (!rEntry || (rEntry.updatedAt || 0) <= clearedAt)) {
+        continue;
+      }
+      const merged = mergeSingleModuleProgress(lEntry, rEntry);
+      if (merged) dayMerged[m] = merged;
+    }
+    if (Object.keys(dayMerged).length > 0) {
+      out[d] = dayMerged;
+    }
+  }
+  return pruneOldPracticeDates(out);
+};
+
+/**
+ * 实时持久化单个刷题模块的断点进度：
+ * 1) 同步立即写入 localStorage（防刷新/误退/断网丢失）；
+ * 2) 局部点路径异步更新 Firestore `practice_progress.<date>.<moduleId>`，绝不覆盖其他模块或跨设备数据。
+ */
+export const savePracticeModuleProgress = (
+  dateStr: string,
+  moduleId: string,
+  progress: PracticeModuleProgress | ModelGymSessionProgress
+) => {
+  recentlyClearedPracticeKeys.delete(`${dateStr}:${moduleId}`);
+  const clean = JSON.parse(JSON.stringify(progress)) as PracticeModuleProgress | ModelGymSessionProgress;
+  const all = getLocalPracticeProgress();
+  const nextAll = pruneOldPracticeDates({
+    ...all,
+    [dateStr]: {
+      ...(all[dateStr] || {}),
+      [moduleId]: clean,
+    },
+  });
+  try {
+    localStorage.setItem("leon_practice_progress", JSON.stringify(nextAll));
+  } catch (e) {}
+
+  const docRef = doc(db, "leon_greek_coach", "shared_state");
+  updateDoc(docRef, {
+    [`practice_progress.${dateStr}.${moduleId}`]: clean,
+  }).catch((err) => {
+    console.warn("savePracticeModuleProgress updateDoc failed:", err);
+  });
+};
+
+/**
+ * 清除单个刷题模块的断点进度（完成本轮或重置今日打卡时调用）。
+ */
+export const clearPracticeModuleProgress = (dateStr: string, moduleId: string) => {
+  recentlyClearedPracticeKeys.set(`${dateStr}:${moduleId}`, Date.now());
+  const all = getLocalPracticeProgress();
+  if (all[dateStr] && all[dateStr][moduleId]) {
+    const nextDay = { ...all[dateStr] };
+    delete nextDay[moduleId];
+    const nextAll = { ...all };
+    if (Object.keys(nextDay).length === 0) delete nextAll[dateStr];
+    else nextAll[dateStr] = nextDay;
+    try {
+      localStorage.setItem("leon_practice_progress", JSON.stringify(nextAll));
+    } catch (e) {}
+  }
+
+  const docRef = doc(db, "leon_greek_coach", "shared_state");
+  updateDoc(docRef, {
+    [`practice_progress.${dateStr}.${moduleId}`]: deleteField(),
+  }).catch((err) => {
+    console.warn("clearPracticeModuleProgress updateDoc failed:", err);
+  });
+};
+
+/**
+ * 清除指定日期的全部刷题模块断点进度（用于「重置今日打卡」）。
+ */
+export const clearAllPracticeProgressForDate = (dateStr: string) => {
+  const all = getLocalPracticeProgress();
+  const mods = Object.keys(all[dateStr] || {});
+  const now = Date.now();
+  mods.forEach((m) => recentlyClearedPracticeKeys.set(`${dateStr}:${m}`, now));
+  if (all[dateStr]) {
+    const nextAll = { ...all };
+    delete nextAll[dateStr];
+    try {
+      localStorage.setItem("leon_practice_progress", JSON.stringify(nextAll));
+    } catch (e) {}
+  }
+
+  const docRef = doc(db, "leon_greek_coach", "shared_state");
+  updateDoc(docRef, {
+    [`practice_progress.${dateStr}`]: deleteField(),
+  }).catch((err) => {
+    console.warn("clearAllPracticeProgressForDate updateDoc failed:", err);
+  });
 };

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -12,8 +12,12 @@ import {
 import mathBankRaw from '../data/model_gymnasium_math.json';
 import greekBankRaw from '../data/model_gymnasium_greek.json';
 import {
+  clearPracticeModuleProgress,
   getInitialLocalState,
+  getLocalPracticeProgress,
+  savePracticeModuleProgress,
   saveSharedState,
+  type ModelGymSessionProgress,
   type SharedState,
 } from '../dbService';
 import {
@@ -164,16 +168,33 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
   onAwardPoints,
   onReportQuestion,
 }) => {
-  const [subject, setSubject] = useState<'math' | 'greek'>('math');
-  const [syncMode, setSyncMode] = useState<'progress' | 'all'>('progress');
-  const [gradeFilter, setGradeFilter] = useState<'all' | 3 | 4>('all');
-  const [tierFilter, setTierFilter] = useState<'all' | 'A' | 'B'>('all');
-  const [seedBump, setSeedBump] = useState(0);
+  const initialSaved = useMemo<ModelGymSessionProgress | null>(() => {
+    const entry = getLocalPracticeProgress()[getTodayStr()]?.model_gymnasium;
+    if (
+      entry &&
+      'roundQuestionIds' in entry &&
+      Array.isArray(entry.roundQuestionIds) &&
+      entry.roundQuestionIds.length > 0 &&
+      !entry.roundDone
+    ) {
+      return entry as ModelGymSessionProgress;
+    }
+    return null;
+  }, []);
 
-  const [qIdx, setQIdx] = useState(0);
-  const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
-  const [combo, setCombo] = useState(0);
-  const [roundCorrect, setRoundCorrect] = useState(0);
+  const [subject, setSubject] = useState<'math' | 'greek'>(() => initialSaved?.subject || 'math');
+  const [syncMode, setSyncMode] = useState<'progress' | 'all'>(() => initialSaved?.syncMode || 'progress');
+  const [gradeFilter, setGradeFilter] = useState<'all' | 3 | 4>(() => initialSaved?.gradeFilter ?? 'all');
+  const [tierFilter, setTierFilter] = useState<'all' | 'A' | 'B'>(() => initialSaved?.tierFilter ?? 'all');
+  const [seedBump, setSeedBump] = useState(() => initialSaved?.seedBump ?? 0);
+  const [pinnedQuestionIds, setPinnedQuestionIds] = useState<string[] | null>(() =>
+    initialSaved ? initialSaved.roundQuestionIds : null
+  );
+
+  const [qIdx, setQIdx] = useState(() => initialSaved?.qIdx ?? 0);
+  const [selectedOpt, setSelectedOpt] = useState<number | null>(() => initialSaved?.selectedOpt ?? null);
+  const [combo, setCombo] = useState(() => initialSaved?.combo ?? 0);
+  const [roundCorrect, setRoundCorrect] = useState(() => initialSaved?.roundCorrect ?? 0);
   const [roundDone, setRoundDone] = useState(false);
   const [showZhHint, setShowZhHint] = useState(false);
   const [savedTerms, setSavedTerms] = useState<Record<string, boolean>>({});
@@ -206,6 +227,11 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
 
   const roundQuestions = useMemo(() => {
     const bank = subject === 'math' ? MATH_BANK : GREEK_BANK;
+    if (pinnedQuestionIds && pinnedQuestionIds.length > 0) {
+      const byId = new Map(bank.map((q) => [q.id, q]));
+      const restored = pinnedQuestionIds.map((id) => byId.get(id)).filter(Boolean) as ModelGymQuestion[];
+      if (restored.length > 0) return restored;
+    }
     return selectAdaptiveRound(
       bank,
       subject,
@@ -217,17 +243,43 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
       wrongIds,
       seedBump
     );
-  }, [subject, syncMode, gradeFilter, tierFilter, progressInfo, doneIds, wrongIds, seedBump]);
+  }, [subject, syncMode, gradeFilter, tierFilter, progressInfo, doneIds, wrongIds, seedBump, pinnedQuestionIds]);
 
   const curQ = roundQuestions[qIdx];
 
+  useEffect(() => {
+    const today = getTodayStr();
+    if (roundDone) {
+      clearPracticeModuleProgress(today, 'model_gymnasium');
+      return;
+    }
+    if (roundQuestions.length > 0 && (qIdx > 0 || selectedOpt !== null)) {
+      savePracticeModuleProgress(today, 'model_gymnasium', {
+        subject,
+        syncMode,
+        gradeFilter,
+        tierFilter,
+        seedBump,
+        roundQuestionIds: roundQuestions.map((q) => q.id),
+        qIdx,
+        selectedOpt,
+        combo,
+        roundCorrect,
+        roundDone,
+        updatedAt: Date.now(),
+      });
+    }
+  }, [subject, syncMode, gradeFilter, tierFilter, seedBump, roundQuestions, qIdx, selectedOpt, combo, roundCorrect, roundDone]);
+
   const resetRound = (nextSeed = seedBump + 1) => {
+    setPinnedQuestionIds(null);
     setSeedBump(nextSeed);
     setQIdx(0);
     setSelectedOpt(null);
     setRoundCorrect(0);
     setRoundDone(false);
     setShowZhHint(false);
+    clearPracticeModuleProgress(getTodayStr(), 'model_gymnasium');
   };
 
   const handleSelectOption = (optIdx: number) => {

@@ -45,7 +45,18 @@ import localAlternatives from '../../data/alternative_translations.json';
 import unitKnowledgeData from '../../data/unit_knowledge_drills.json';
 import bGrammarDrills from '../../data/b_grammar_drills.json';
 import a1UnitMap from '../../data/a1_unit_map.json';
-import { subscribeToSharedState, saveSharedState, type DbConnectionStatus } from '../../dbService';
+import {
+  subscribeToSharedState,
+  saveSharedState,
+  getLocalPracticeProgress,
+  savePracticeModuleProgress,
+  clearPracticeModuleProgress,
+  clearAllPracticeProgressForDate,
+  type DbConnectionStatus,
+  type PracticeModuleProgress,
+  type DailyPracticeProgressMap,
+  type ModelGymSessionProgress,
+} from '../../dbService';
 import { APP_VERSION, LONG_AWAY_MS, reloadToBuild, watchForNewVersion } from '../../lib/autoUpdate';
 import { getScoutLevelInfo } from '../../lib/levelSystem';
 import { LevelRulesModal } from '../../components/LevelRulesModal';
@@ -2746,6 +2757,87 @@ export default function StudentApp() {
 
   const skippedCount = (mod: string) => (skippedForDate[mod] || []).length;
 
+  const [practiceProgressForDate, setPracticeProgressForDate] = useState<DailyPracticeProgressMap>(() => {
+    const today = getGreeceDateString();
+    return getLocalPracticeProgress()[today] || {};
+  });
+  const practiceProgressRef = React.useRef<DailyPracticeProgressMap>(practiceProgressForDate);
+
+  const getModuleProgress = (mod: string): PracticeModuleProgress | undefined => {
+    const entry = practiceProgressRef.current[mod];
+    if (!entry || !('doneIds' in entry)) return undefined;
+    return entry as PracticeModuleProgress;
+  };
+
+  /**
+   * 实时持久化当前模块的断点进度（本地同步落盘 + 云端异步局部更新）。
+   * 补做模式下由 skipped_date_modules 逐题销账追踪，不覆盖首轮进度。
+   */
+  const recordPracticeProgress = (
+    mod: string,
+    opts: {
+      doneId?: string | number | null;
+      index?: number;
+      score?: number;
+      walked?: number;
+      matchedIds?: number[];
+      skipIfMakeup?: boolean;
+    }
+  ) => {
+    if (opts.skipIfMakeup !== false && isMakeup(mod)) return;
+    const dateStr = getGreeceDateString();
+    const prev = getModuleProgress(mod) || {
+      doneIds: [],
+      index: 0,
+      score: 0,
+      walked: 0,
+      updatedAt: 0,
+    };
+    const nextDone = [...(prev.doneIds || [])];
+    if (opts.doneId !== null && opts.doneId !== undefined && opts.doneId !== '') {
+      const key = String(opts.doneId);
+      if (!nextDone.includes(key)) nextDone.push(key);
+    }
+    const walkedFromRef = moduleStepsRef.current.mod === mod ? moduleStepsRef.current.steps : 0;
+    const nextEntry: PracticeModuleProgress = {
+      doneIds: nextDone,
+      index: opts.index !== undefined ? opts.index : prev.index,
+      score: opts.score !== undefined ? opts.score : prev.score,
+      walked: Math.max(prev.walked || 0, opts.walked ?? walkedFromRef, nextDone.length),
+      ...(opts.matchedIds !== undefined
+        ? { matchedIds: opts.matchedIds }
+        : prev.matchedIds !== undefined
+          ? { matchedIds: prev.matchedIds }
+          : {}),
+      updatedAt: Date.now(),
+    };
+    practiceProgressRef.current = { ...practiceProgressRef.current, [mod]: nextEntry };
+    setPracticeProgressForDate(practiceProgressRef.current);
+    savePracticeModuleProgress(dateStr, mod, nextEntry);
+  };
+
+  const clearModuleProgress = (mod: string) => {
+    const dateStr = getGreeceDateString();
+    const next = { ...practiceProgressRef.current };
+    delete next[mod];
+    practiceProgressRef.current = next;
+    setPracticeProgressForDate(next);
+    clearPracticeModuleProgress(dateStr, mod);
+  };
+
+  /** 依据已持久化 doneIds 定位第一道尚未完成的题目索引 */
+  const findResumeIndex = <T,>(
+    pool: T[],
+    idOf: (x: T) => string,
+    saved: PracticeModuleProgress | undefined
+  ): number => {
+    if (!saved || !Array.isArray(saved.doneIds) || saved.doneIds.length === 0) return 0;
+    const doneSet = new Set(saved.doneIds.map(String));
+    const idx = pool.findIndex(item => !doneSet.has(idOf(item)));
+    if (idx >= 0) return idx;
+    return Math.max(0, pool.length - 1);
+  };
+
   /**
    * 一道题翻篇了。
    * 正常做完 -> 销账(哪怕答错, 只要他做了就算数);
@@ -2905,6 +2997,9 @@ export default function StudentApp() {
         const currentSkipped = state.skipped_date_modules || {};
         skippedRef.current = currentSkipped[dateStr] || {};
         setSkippedForDate(currentSkipped[dateStr] || {});
+        const currentPP = (state.practice_progress || {})[dateStr] || {};
+        practiceProgressRef.current = currentPP;
+        setPracticeProgressForDate(currentPP);
       },
       (status) => {
         setDbStatus(status);
@@ -3496,14 +3591,15 @@ export default function StudentApp() {
 
 
   // Matching game setups and helpers
-  const setupMatchingRound = (pool: Word[], round: number) => {
+  const setupMatchingRound = (pool: Word[], round: number, initialMatchedIds: number[] = []) => {
     const startIdx = round * 5;
     const roundWords = pool.slice(startIdx, startIdx + 5);
-    setMatchingGreek([...roundWords].sort(() => Math.random() - 0.5));
-    setMatchingChinese([...roundWords].sort(() => Math.random() - 0.5));
-    // 每重新发一次牌, 就把「已配对」清空 —— 配对记录只属于当前这一组。
-    // 从前是整个模块一路累加, 万一新一组里出现同一个 id, 牌一上来就是灰的、点都点不动。
-    setMatchedIds([]);
+    const baseSeed = textSeed(`${selectedDateStr}:matching:${round}:${roundWords.map(w => w.id).join(',')}`);
+    setMatchingGreek(seededShuffle([...roundWords], baseSeed + 17));
+    setMatchingChinese(seededShuffle([...roundWords], baseSeed + 97));
+    // 每重新发一次牌, 就把「已配对」重置为本组已持久化的进度（新一组为空数组）。
+    const validIds = new Set(roundWords.map(w => w.id));
+    setMatchedIds(initialMatchedIds.filter(id => validIds.has(id)));
     setSelectedGreekId(null);
     setSelectedChineseId(null);
     setMatchErrors({});
@@ -3525,6 +3621,7 @@ export default function StudentApp() {
     noteQuestionDone('matching', `r${realRound}`, opt?.skipped);
     if (matchingRound + 1 < matchingTotalRounds) {
       const next = matchingRound + 1;
+      recordPracticeProgress('matching', { doneId: `r${realRound}`, index: next, matchedIds: [] });
       setMatchingRound(next);
       setupMatchingRound(matchingPool, next);
     } else {
@@ -3610,6 +3707,13 @@ export default function StudentApp() {
       bumpModuleStep('matching');
       const newMatched = [...matchedIds, gId];
       setMatchedIds(newMatched);
+      const realRound = matchingRoundMap ? (matchingRoundMap[matchingRound] ?? matchingRound) : matchingRound;
+      const roundComplete = matchingGreek.length > 0 && matchingGreek.every(w => newMatched.includes(w.id));
+      recordPracticeProgress('matching', {
+        doneId: roundComplete ? `r${realRound}` : undefined,
+        index: roundComplete ? matchingRound + 1 : matchingRound,
+        matchedIds: roundComplete ? [] : newMatched,
+      });
       setSelectedGreekId(null);
       setSelectedChineseId(null);
       
@@ -3925,6 +4029,11 @@ export default function StudentApp() {
       const newNorm = newInput.map(normSpellChar).join('');
       if (matchingTargets.some(t => t.length === newInput.length && t.split('').map(normSpellChar).join('') === newNorm)) {
         setSpellingCompleted(true);
+        noteQuestionDone('spelling', currentSpellingWord?.id, false);
+        recordPracticeProgress('spelling', {
+          doneId: currentSpellingWord?.id,
+          index: spellingIndex + 1,
+        });
         logAnswer('spelling', currentSpellingWord?.word_greek || '', spellingMistakes === 0, showTip || showAnswer, {
           a: newInput.join('')
         });
@@ -4276,6 +4385,10 @@ export default function StudentApp() {
     noteQuestionDone('spelling', currentSpellingWord?.id, opt?.skipped);
     bumpModuleStep('spelling');
     if (spellingIndex < spellingPool.length - 1) {
+      recordPracticeProgress('spelling', {
+        doneId: currentSpellingWord?.id,
+        index: spellingIndex + 1,
+      });
       setSpellingIndex(prev => prev + 1);
     } else {
       handleGameComplete(40, spellingPool.length);
@@ -4446,7 +4559,14 @@ export default function StudentApp() {
     if (!selectedOption) return;
     setAnswerChecked(true);
     const points = quizMistakes === 0 ? 5 : (quizMistakes === 1 ? 3 : 1);
-    setQuizScore(prev => prev + points);
+    const nextScore = quizScore + points;
+    setQuizScore(nextScore);
+    noteQuestionDone('quiz', currentQuizWord?.id, false);
+    recordPracticeProgress('quiz', {
+      doneId: currentQuizWord?.id,
+      index: quizIndex + 1,
+      score: nextScore,
+    });
     logAnswer((currentQuizWord as any)?.isGrammar ? 'grammar_drill'
         : (currentQuizWord?.isCloze ? 'cloze' : 'quiz'),
       currentQuizWord?.word_greek || '', quizMistakes === 0, showTip || showAnswer);
@@ -4456,6 +4576,11 @@ export default function StudentApp() {
     noteQuestionDone('quiz', currentQuizWord?.id, opt?.skipped);
     bumpModuleStep('quiz');
     if (quizIndex < quizPool.length - 1) {
+      recordPracticeProgress('quiz', {
+        doneId: currentQuizWord?.id,
+        index: quizIndex + 1,
+        score: quizScore,
+      });
       setQuizIndex(prev => prev + 1);
       setSelectedOption(null);
       setAnswerChecked(false);
@@ -4568,17 +4693,29 @@ export default function StudentApp() {
     const correct = choice === tfQuestionData.isCorrect;
     setTfIsCorrect(correct);
     logAnswer('tf', currentTfWord?.word_greek || '', correct, showTip || showAnswer);
+    const nextScore = correct ? tfScore + 5 : tfScore;
     if (correct) {
-      setTfScore(prev => prev + 5);
+      setTfScore(nextScore);
     } else {
       setShowTip(true);
     }
+    noteQuestionDone('truefalse', currentTfWord?.id, false);
+    recordPracticeProgress('truefalse', {
+      doneId: currentTfWord?.id,
+      index: tfIndex + 1,
+      score: nextScore,
+    });
   };
 
   const nextTf = (opt?: { skipped?: boolean }) => {
     noteQuestionDone('truefalse', currentTfWord?.id, opt?.skipped);
     bumpModuleStep('truefalse');
     if (tfIndex < tfPool.length - 1) {
+      recordPracticeProgress('truefalse', {
+        doneId: currentTfWord?.id,
+        index: tfIndex + 1,
+        score: tfScore,
+      });
       setTfIndex(prev => prev + 1);
       setUserTfChoice(null);
       setTfChecked(false);
@@ -4659,8 +4796,15 @@ export default function StudentApp() {
       setAttemptNote(null);
       setTransGrZhChecked(true);
       setIsCorrectTransGrZh(true);
-      setTransGrZhScore(prev => prev + 5);
+      const nextScore = transGrZhScore + 5;
+      setTransGrZhScore(nextScore);
       setTransGrZhWrongAttempt(false);
+      noteQuestionDone('translation_gr_zh', currentTransGrZh?.id, false);
+      recordPracticeProgress('translation_gr_zh', {
+        doneId: currentTransGrZh?.id,
+        index: transGrZhIndex + 1,
+        score: nextScore,
+      });
     } else {
       if (!registerWrongAttempt(userTransGrZhInput, 'toChinese', currentTransGrZh.greek,
                                 !isSentenceItem(currentTransGrZh), transGrZhMistakes)) return;
@@ -4677,6 +4821,11 @@ export default function StudentApp() {
     noteQuestionDone('translation_gr_zh', currentTransGrZh?.id, opt?.skipped);
     bumpModuleStep('translation_gr_zh');
     if (transGrZhIndex < translationGrZhPool.length - 1) {
+      recordPracticeProgress('translation_gr_zh', {
+        doneId: currentTransGrZh?.id,
+        index: transGrZhIndex + 1,
+        score: transGrZhScore,
+      });
       setTransGrZhIndex(prev => prev + 1);
       setUserTransGrZhInput('');
       setTransGrZhChecked(false);
@@ -4869,8 +5018,15 @@ export default function StudentApp() {
       setAttemptNote(null);
       setTransZhGrChecked(true);
       setIsCorrectTransZhGrInput(true);
-      setTransZhGrScore(prev => prev + 5);
+      const nextScore = transZhGrScore + 5;
+      setTransZhGrScore(nextScore);
       setTransZhGrWrongAttempt(false);
+      noteQuestionDone('translation_zh_gr', currentTransZhGr?.id, false);
+      recordPracticeProgress('translation_zh_gr', {
+        doneId: currentTransZhGr?.id,
+        index: transZhGrIndex + 1,
+        score: nextScore,
+      });
     } else {
       if (!registerWrongAttempt(userTransZhGrInput, 'toGreek', currentTransZhGr.greek,
                                 !isGrammarItem && !isSentenceItem(currentTransZhGr), transZhGrMistakes,
@@ -4892,6 +5048,11 @@ export default function StudentApp() {
     noteQuestionDone('translation_zh_gr', currentTransZhGr?.id, opt?.skipped);
     bumpModuleStep('translation_zh_gr');
     if (transZhGrIndex < translationZhGrPool.length - 1) {
+      recordPracticeProgress('translation_zh_gr', {
+        doneId: currentTransZhGr?.id,
+        index: transZhGrIndex + 1,
+        score: transZhGrScore,
+      });
       setTransZhGrIndex(prev => prev + 1);
       setUserTransZhGrInput('');
       setTransZhGrChecked(false);
@@ -4996,8 +5157,15 @@ export default function StudentApp() {
       setGlossaryChecked(true);
       setIsCorrectGlossaryInput(true);
       setIsGlossaryRevealed(false);
-      setGlossaryScore(prev => prev + 5);
+      const nextScore = glossaryScore + 5;
+      setGlossaryScore(nextScore);
       setGlossaryWrongAttempt(false);
+      noteQuestionDone('glossary_review', currentGlossaryWord?.id, false);
+      recordPracticeProgress('glossary_review', {
+        doneId: currentGlossaryWord?.id,
+        index: glossaryIndex + 1,
+        score: nextScore,
+      });
     } else {
       if (!registerWrongAttempt(userGlossaryInput, 'toGreek', currentGlossaryWord.word_greek || '',
                                 true, glossaryMistakes, currentGlossaryWord.word_chinese)) return;
@@ -5015,6 +5183,12 @@ export default function StudentApp() {
     setGlossaryChecked(true);
     setIsCorrectGlossaryInput(false);
     setGlossaryWrongAttempt(false);
+    noteQuestionDone('glossary_review', currentGlossaryWord?.id, false);
+    recordPracticeProgress('glossary_review', {
+      doneId: currentGlossaryWord?.id,
+      index: glossaryIndex + 1,
+      score: glossaryScore,
+    });
   };
 
   const handleSkipGlossary = () => {
@@ -5041,6 +5215,11 @@ export default function StudentApp() {
     noteQuestionDone('glossary_review', currentGlossaryWord?.id, opt?.skipped);
     bumpModuleStep('glossary_review');
     if (glossaryIndex < glossaryReviewPool.length - 1) {
+      recordPracticeProgress('glossary_review', {
+        doneId: currentGlossaryWord?.id,
+        index: glossaryIndex + 1,
+        score: glossaryScore,
+      });
       setGlossaryIndex(prev => prev + 1);
       setUserGlossaryInput('');
       setGlossaryChecked(false);
@@ -5085,6 +5264,11 @@ export default function StudentApp() {
     bumpModuleStep('grammar_drill');
     noteQuestionDone('grammar_drill', currentGrammarDrill?.id, true);
     if (grammarDrillIndex + 1 < grammarDrillPool.length) {
+      recordPracticeProgress('grammar_drill', {
+        doneId: currentGrammarDrill?.id,
+        index: grammarDrillIndex + 1,
+        score: grammarDrillScore,
+      });
       setGrammarDrillIndex(prev => prev + 1);
       setSelectedGrammarOption(null);
       setUserGrammarInput('');
@@ -5109,18 +5293,33 @@ export default function StudentApp() {
 
   // Switch Module handler
   const startModule = (module: 'matching' | 'spelling' | 'quiz' | 'truefalse' | 'translation_gr_zh' | 'translation_zh_gr' | 'glossary_review' | 'grammar_drill') => {
-    /* 今天在这个模块里欠着题 -> 进补做模式: 这一趟**只发欠的那几道**,
-     * 学生一进来看到的就是刚才跳过的那题, 不用自己翻。做完账清空, 绿勾立刻到手。 */
+    const saved = getModuleProgress(module);
+    const hasSavedProgress = !!saved && (
+      (Array.isArray(saved.doneIds) && saved.doneIds.length > 0) ||
+      (Array.isArray(saved.matchedIds) && saved.matchedIds.length > 0)
+    );
+
+    /* 若首轮尚未走完（存在断点进度），优先按断点继续首轮，不提前切入补做模式；
+     * 只有首轮已走完且账上仍欠着跳过题时，才进入补做模式只发欠的那几道。 */
     const owedIds = skippedRef.current[module] || [];
-    setMakeupSnapshot(owedIds.length > 0 ? { mod: module, ids: [...owedIds] } : null);
+    const enterMakeup = !hasSavedProgress && owedIds.length > 0;
+    setMakeupSnapshot(enterMakeup ? { mod: module, ids: [...owedIds] } : null);
 
     setActiveModule(module);
     setShowTip(false);
+
+    // 恢复已走步数，保证断点续做收尾时不会被打卡闸门误拒
+    if (hasSavedProgress && saved) {
+      const restoredSteps = module === 'matching'
+        ? Math.max(saved.walked || 0, (saved.doneIds?.length || 0) * 5 + (saved.matchedIds?.length || 0))
+        : Math.max(saved.walked || 0, saved.doneIds?.length || 0);
+      moduleStepsRef.current = { mod: module, steps: restoredSteps };
+    } else {
+      moduleStepsRef.current = { mod: module, steps: 0 };
+    }
     
-    // Reset specific states
+    // Reset / Restore specific states
     if (module === 'matching') {
-      setMatchingRound(0);
-      setMatchedIds([]);
       setSelectedGreekId(null);
       setSelectedChineseId(null);
       setMatchErrors({});
@@ -5148,82 +5347,162 @@ export default function StudentApp() {
       let combined = [...examItems, ...matchingItems];
       combined = filterDuplicateTranslations(combined).slice(0, 40);
 
-      const owedRounds = owedIds
-        .map(k => parseInt(String(k).replace(/^r/, ''), 10))
-        .filter(n => !isNaN(n) && n >= 0)
-        .sort((a, b) => a - b);
+      const owedRounds = enterMakeup
+        ? owedIds
+            .map(k => parseInt(String(k).replace(/^r/, ''), 10))
+            .filter(n => !isNaN(n) && n >= 0)
+            .sort((a, b) => a - b)
+        : [];
       if (owedRounds.length > 0) {
         const sub = owedRounds.flatMap(r => combined.slice(r * 5, r * 5 + 5));
         if (sub.length > 0) {
+          setMatchingRound(0);
           setMatchingRoundMap(owedRounds);
           setMatchingPool(sub);
           setupMatchingRound(sub, 0);
         } else {
+          setMatchingRound(0);
           setMatchingRoundMap(null);
           setMatchingPool(combined);
           setupMatchingRound(combined, 0);
         }
       } else {
+        const totalRounds = Math.max(1, Math.ceil(combined.length / 5));
+        let resumeRound = 0;
+        let resumeMatched: number[] = [];
+        if (hasSavedProgress && saved) {
+          const doneSet = new Set((saved.doneIds || []).map(String));
+          let firstUnfinished = -1;
+          for (let r = 0; r < totalRounds; r++) {
+            if (!doneSet.has(`r${r}`)) {
+              firstUnfinished = r;
+              break;
+            }
+          }
+          resumeRound = firstUnfinished >= 0 ? firstUnfinished : Math.max(0, totalRounds - 1);
+          if (saved.index === resumeRound && Array.isArray(saved.matchedIds)) {
+            resumeMatched = saved.matchedIds;
+          }
+        }
+        setMatchingRound(resumeRound);
         setMatchingRoundMap(null);
         setMatchingPool(combined);
-        setupMatchingRound(combined, 0);
+        setupMatchingRound(combined, resumeRound, resumeMatched);
       }
     }
     else if (module === 'spelling') {
-      setSpellingIndex(0);
+      const resumeIdx = hasSavedProgress ? findResumeIndex(spellingPool, (x: any) => String(x.id), saved) : 0;
+      setSpellingIndex(resumeIdx);
       setSpellInput([]);
       setSpellingCompleted(false);
       setSpellingMistakes(0);
       setSpellingWrongFlash(false);
     }
     else if (module === 'quiz') {
-      setQuizIndex(0);
-      setQuizScore(0);
+      const resumeIdx = hasSavedProgress ? findResumeIndex(quizPool, (x: any) => String(x.id), saved) : 0;
+      setQuizIndex(resumeIdx);
+      setQuizScore(hasSavedProgress ? (saved?.score || 0) : 0);
       setSelectedOption(null);
       setAnswerChecked(false);
       setQuizMistakes(0);
       setWrongOptionsSelected([]);
     }
     else if (module === 'truefalse') {
-      setTfIndex(0);
-      setTfScore(0);
+      const resumeIdx = hasSavedProgress ? findResumeIndex(tfPool, (x: any) => String(x.id), saved) : 0;
+      setTfIndex(resumeIdx);
+      setTfScore(hasSavedProgress ? (saved?.score || 0) : 0);
       setUserTfChoice(null);
       setTfChecked(false);
     }
     else if (module === 'translation_gr_zh') {
-      setTransGrZhIndex(0);
+      const resumeIdx = hasSavedProgress ? findResumeIndex(translationGrZhPool, (x: any) => String(x.id), saved) : 0;
+      setTransGrZhIndex(resumeIdx);
       setUserTransGrZhInput('');
       setTransGrZhChecked(false);
-      setTransGrZhScore(0);
+      setMicroReadSelectedOpt(null);
+      setTransGrZhScore(hasSavedProgress ? (saved?.score || 0) : 0);
       setTransGrZhMistakes(0);
       setTransGrZhWrongAttempt(false);
     }
     else if (module === 'translation_zh_gr') {
-      setTransZhGrIndex(0);
-      setUserTransGrZhInput('');
+      const resumeIdx = hasSavedProgress ? findResumeIndex(translationZhGrPool, (x: any) => String(x.id), saved) : 0;
+      setTransZhGrIndex(resumeIdx);
+      setUserTransZhGrInput('');
       setTransZhGrChecked(false);
-      setTransZhGrScore(0);
+      setTransZhGrScore(hasSavedProgress ? (saved?.score || 0) : 0);
       setTransZhGrMistakes(0);
     }
     else if (module === 'glossary_review') {
-      setGlossaryIndex(0);
+      const resumeIdx = hasSavedProgress ? findResumeIndex(glossaryReviewPool, (x: any) => String(x.id), saved) : 0;
+      setGlossaryIndex(resumeIdx);
       setUserGlossaryInput('');
       setGlossaryChecked(false);
-      setGlossaryScore(0);
+      setIsCorrectGlossaryInput(false);
+      setIsGlossaryRevealed(false);
+      setGlossaryScore(hasSavedProgress ? (saved?.score || 0) : 0);
       setGlossaryMistakes(0);
       setGlossaryWrongAttempt(false);
       setShowGlossaryTip(false);
     }
     else if (module === 'grammar_drill') {
-      setGrammarDrillIndex(0);
+      const resumeIdx = hasSavedProgress ? findResumeIndex(grammarDrillPool, (x: any) => String(x.id), saved) : 0;
+      setGrammarDrillIndex(resumeIdx);
       setSelectedGrammarOption(null);
       setUserGrammarInput('');
       setIsGrammarChecked(false);
       setIsGrammarCorrect(false);
       setShowGrammarTip(false);
-      setGrammarDrillScore(0);
+      setGrammarDrillScore(hasSavedProgress ? (saved?.score || 0) : 0);
     }
   };
+
+  // 记录当前打开的模块到 sessionStorage：刷新网页时自动恢复回原模块原题号；点击返回首页时清除
+  const didAutoRestoreModuleRef = React.useRef(false);
+  useEffect(() => {
+    try {
+      if (activeModule === 'dashboard') {
+        sessionStorage.removeItem('leon_practice_active_module');
+        const latestPP = getLocalPracticeProgress()[getGreeceDateString()] || {};
+        practiceProgressRef.current = latestPP;
+        setPracticeProgressForDate(latestPP);
+      } else {
+        sessionStorage.setItem('leon_practice_active_module', JSON.stringify({
+          date: getGreeceDateString(),
+          module: activeModule,
+        }));
+      }
+    } catch (e) {}
+  }, [activeModule]);
+
+  useEffect(() => {
+    if (didAutoRestoreModuleRef.current) return;
+    if (allVocab.length === 0) return;
+    didAutoRestoreModuleRef.current = true;
+    try {
+      const raw = sessionStorage.getItem('leon_practice_active_module');
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed?.date !== getGreeceDateString()) {
+        sessionStorage.removeItem('leon_practice_active_module');
+        return;
+      }
+      const mod = parsed?.module;
+      if (mod === 'writing_speaking') {
+        setActiveModule('writing_speaking');
+      } else if (
+        mod === 'matching' ||
+        mod === 'spelling' ||
+        mod === 'quiz' ||
+        mod === 'truefalse' ||
+        mod === 'translation_gr_zh' ||
+        mod === 'translation_zh_gr' ||
+        mod === 'glossary_review' ||
+        mod === 'grammar_drill'
+      ) {
+        startModule(mod);
+      }
+    } catch (e) {}
+  }, [allVocab.length]);
 
   /**
    * 打卡闸门。
@@ -5263,6 +5542,9 @@ export default function StudentApp() {
     setSkippedForDate({});
     setMakeupSnapshot(null);
     setCompletedModulesForDate([]);
+    practiceProgressRef.current = {};
+    setPracticeProgressForDate({});
+    clearAllPracticeProgressForDate(dateStr);
     moduleStepsRef.current = { mod: '', steps: 0 };
     saveSharedState({ completed_date_modules: completed, daily_rewards_awarded: rewards, skipped_date_modules: skipped });
   };
@@ -5274,7 +5556,14 @@ export default function StudentApp() {
    */
   const handleGameComplete = (earnedPoints: number, poolSize?: number) => {
     const dateStr = getGreeceDateString();
-    const walked = moduleStepsRef.current.mod === activeModule ? moduleStepsRef.current.steps : 0;
+    const savedProg = getModuleProgress(activeModule);
+    const savedWalked = savedProg
+      ? Math.max(savedProg.walked || 0, activeModule === 'matching' ? (savedProg.doneIds?.length || 0) * 5 : (savedProg.doneIds?.length || 0))
+      : 0;
+    const walked = Math.max(
+      moduleStepsRef.current.mod === activeModule ? moduleStepsRef.current.steps : 0,
+      savedWalked
+    );
     const need = poolSize === undefined ? 1 : Math.min(poolSize, 5);
     if (poolSize === 0 || walked < need) {
       alert('这个模块今天没有题可做（或者还没真正做起来），先不给你算打卡，等有题了再来。');
@@ -5283,6 +5572,8 @@ export default function StudentApp() {
       return;
     }
     moduleStepsRef.current = { mod: '', steps: 0 };
+    // 本轮已走完，清空该模块的断点进度（如有跳过的题，由 skipped_date_modules 接管补做）
+    clearModuleProgress(activeModule);
 
     /* 跳过的题不算做完。
      * 走完一轮但账上还欠着几道 -> 这个模块今天不给绿勾, 首页改挂红点 + 还欠几道。
@@ -5403,7 +5694,12 @@ export default function StudentApp() {
    */
   const renderModuleBadge = (mod: string) => {
     const owed = skippedCount(mod);
-    if (owed > 0) {
+    const prog = practiceProgressForDate[mod] as PracticeModuleProgress | undefined;
+    const doneCount = prog && 'doneIds' in prog ? (prog.doneIds?.length || 0) : 0;
+    const matchedPartial = mod === 'matching' && prog && 'matchedIds' in prog ? (prog.matchedIds?.length || 0) : 0;
+    const hasInProgress = doneCount > 0 || matchedPartial > 0;
+
+    if (owed > 0 && !hasInProgress) {
       return (
         <div style={{
           position: 'absolute',
@@ -5423,6 +5719,32 @@ export default function StudentApp() {
           zIndex: 3
         }} title={`还有 ${owed} 道跳过了没做。点「开始」会直接把这几道端出来，做完才变绿对勾。`}>
           {owed}
+        </div>
+      );
+    }
+    if (hasInProgress) {
+      const label = mod === 'matching'
+        ? (doneCount > 0 ? `${doneCount}组` : `${matchedPartial}/5`)
+        : `${doneCount}`;
+      return (
+        <div style={{
+          position: 'absolute',
+          top: '16px',
+          right: '16px',
+          background: '#0071E3',
+          color: '#FFFFFF',
+          borderRadius: '999px',
+          padding: '2px 8px',
+          height: '24px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: '0 2px 8px rgba(0,113,227,0.32)',
+          fontWeight: 800,
+          fontSize: '11px',
+          zIndex: 3
+        }} title="已自动保存做题断点，点「继续做题」无缝续做">
+          已做 {label}
         </div>
       );
     }
@@ -5448,6 +5770,23 @@ export default function StudentApp() {
         ✓
       </div>
     );
+  };
+
+  const getModuleActionText = (mod: string, defaultLabel = '开始') => {
+    const prog = practiceProgressForDate[mod] as PracticeModuleProgress | undefined;
+    if (prog && 'doneIds' in prog) {
+      const done = prog.doneIds?.length || 0;
+      const partial = mod === 'matching' ? (prog.matchedIds?.length || 0) : 0;
+      if (done > 0 || partial > 0) {
+        if (mod === 'matching') {
+          return done > 0 ? `继续做题 (已完成 ${done} 组)` : `继续做题 (第 1 组 ${partial}/5)`;
+        }
+        return `继续做题 (已做 ${done} 题)`;
+      }
+    }
+    const owed = skippedCount(mod);
+    if (owed > 0) return `补做跳过的 ${owed} 题`;
+    return defaultLabel;
   };
 
   // --- Views ---
@@ -6367,7 +6706,7 @@ export default function StudentApp() {
                 onClick={() => startModule('matching')} 
                 className="btn-premium btn-blue-filled"
               >
-                开始 <ChevronRight size={16} />
+                {getModuleActionText('matching')} <ChevronRight size={16} />
               </button>
             </div>
 
@@ -6396,7 +6735,7 @@ export default function StudentApp() {
                 onClick={() => startModule('spelling')} 
                 className="btn-premium btn-blue-filled"
               >
-                开始 <ChevronRight size={16} />
+                {getModuleActionText('spelling')} <ChevronRight size={16} />
               </button>
             </div>
 
@@ -6425,7 +6764,7 @@ export default function StudentApp() {
                 onClick={() => startModule('quiz')} 
                 className="btn-premium btn-blue-filled"
               >
-                开始 <ChevronRight size={16} />
+                {getModuleActionText('quiz')} <ChevronRight size={16} />
               </button>
             </div>
 
@@ -6454,7 +6793,7 @@ export default function StudentApp() {
                 onClick={() => startModule('truefalse')} 
                 className="btn-premium btn-blue-filled"
               >
-                开始 <ChevronRight size={16} />
+                {getModuleActionText('truefalse')} <ChevronRight size={16} />
               </button>
             </div>
 
@@ -6483,7 +6822,7 @@ export default function StudentApp() {
                 onClick={() => startModule('translation_gr_zh')} 
                 className="btn-premium btn-blue-filled"
               >
-                开始 <ChevronRight size={16} />
+                {getModuleActionText('translation_gr_zh')} <ChevronRight size={16} />
               </button>
             </div>
 
@@ -6512,7 +6851,7 @@ export default function StudentApp() {
                 onClick={() => startModule('translation_zh_gr')} 
                 className="btn-premium btn-blue-filled"
               >
-                开始 <ChevronRight size={16} />
+                {getModuleActionText('translation_zh_gr')} <ChevronRight size={16} />
               </button>
             </div>
 
@@ -6574,7 +6913,16 @@ export default function StudentApp() {
                 }} 
                 className="btn-premium btn-blue-filled"
               >
-                开始冲刺 <ChevronRight size={16} />
+                {(() => {
+                  const mg = practiceProgressForDate['model_gymnasium'] as ModelGymSessionProgress | undefined;
+                  if (mg && Array.isArray(mg.roundQuestionIds) && mg.roundQuestionIds.length > 0 && !mg.roundDone) {
+                    const doneInRound = mg.qIdx + (mg.selectedOpt !== null ? 1 : 0);
+                    if (doneInRound > 0) {
+                      return `继续冲刺 (本轮 ${doneInRound}/${mg.roundQuestionIds.length})`;
+                    }
+                  }
+                  return '开始冲刺';
+                })()} <ChevronRight size={16} />
               </button>
             </div>
 
@@ -6615,7 +6963,7 @@ export default function StudentApp() {
                 className="btn-premium btn-blue-filled"
                 style={{ background: 'linear-gradient(135deg, #9333EA 0%, #7E22CE 100%)', borderColor: '#7E22CE' }}
               >
-                开始复习 <ChevronRight size={16} />
+                {getModuleActionText('glossary_review', '开始复习')} <ChevronRight size={16} />
               </button>
             </div>
 
@@ -6656,7 +7004,7 @@ export default function StudentApp() {
                 className="btn-premium btn-blue-filled"
                 style={{ background: 'linear-gradient(135deg, #0071E3 0%, #00C7BE 100%)', borderColor: '#0071E3' }}
               >
-                开始特训 <ChevronRight size={16} />
+                {getModuleActionText('grammar_drill', '开始特训')} <ChevronRight size={16} />
               </button>
             </div>
           </div>
@@ -7762,8 +8110,9 @@ export default function StudentApp() {
                         disabled={answered}
                         onClick={() => {
                           setMicroReadSelectedOpt(oIdx);
+                          const nextScore = oIdx === mr.answerIndex ? transGrZhScore + 1 : transGrZhScore;
                           if (oIdx === mr.answerIndex) {
-                            setTransGrZhScore((s) => s + 1);
+                            setTransGrZhScore(nextScore);
                             setScore((p: number) => {
                               const np = p + 15;
                               localStorage.setItem('leon_score', String(np));
@@ -7771,6 +8120,12 @@ export default function StudentApp() {
                               return np;
                             });
                           }
+                          noteQuestionDone('translation_gr_zh', currentTransGrZh?.id, false);
+                          recordPracticeProgress('translation_gr_zh', {
+                            doneId: currentTransGrZh?.id,
+                            index: transGrZhIndex + 1,
+                            score: nextScore,
+                          });
                         }}
                         style={{
                           padding: '12px 14px',
@@ -9046,11 +9401,18 @@ export default function StudentApp() {
 
                         setIsGrammarChecked(true);
                         setIsGrammarCorrect(correct);
+                        const nextScore = correct ? grammarDrillScore + 1 : grammarDrillScore;
                         if (correct) {
-                          setGrammarDrillScore(prev => prev + 1);
+                          setGrammarDrillScore(nextScore);
                         } else {
                           setShowGrammarTip(true);
                         }
+                        noteQuestionDone('grammar_drill', currentGrammarDrill?.id, false);
+                        recordPracticeProgress('grammar_drill', {
+                          doneId: currentGrammarDrill?.id,
+                          index: grammarDrillIndex + 1,
+                          score: nextScore,
+                        });
                       }}
                       data-primary-action
                       className="btn-premium btn-blue-filled"
@@ -9079,6 +9441,11 @@ export default function StudentApp() {
                       bumpModuleStep('grammar_drill');
                       noteQuestionDone('grammar_drill', currentGrammarDrill?.id, false);
                       if (grammarDrillIndex + 1 < grammarDrillPool.length) {
+                        recordPracticeProgress('grammar_drill', {
+                          doneId: currentGrammarDrill?.id,
+                          index: grammarDrillIndex + 1,
+                          score: grammarDrillScore,
+                        });
                         setGrammarDrillIndex(prev => prev + 1);
                         setSelectedGrammarOption(null);
                         setUserGrammarInput('');
