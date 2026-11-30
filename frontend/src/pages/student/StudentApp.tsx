@@ -5590,31 +5590,38 @@ export default function StudentApp() {
       return;
     }
 
+    finalizeModuleCompletion(activeModule);
+  };
+
+  const CORE_NINE_MODULES = [
+    'matching',           // 1. 单词连连看
+    'spelling',           // 2. 拼字大作战
+    'truefalse',          // 3. 判断对错
+    'quiz',               // 4. 智能选择题
+    'translation_gr_zh',  // 5. 希腊语翻译汉语
+    'translation_zh_gr',  // 6. 汉语翻译希腊语
+    'writing_speaking',   // 7. 示范中学双主科专项
+    'glossary_review',    // 8. 单词表每日复习
+    'grammar_drill',      // 9. 单元语法与情景特训
+  ];
+
+  const finalizeModuleCompletion = (modName: string, opts?: { stayInModule?: boolean }) => {
+    const dateStr = getGreeceDateString();
     const currentCompleted = JSON.parse(localStorage.getItem('leon_completed_date_modules') || '{}');
     const completedForToday = currentCompleted[dateStr] || [];
     
     let updated = completedForToday;
     const updates: any = {};
 
-    if (!completedForToday.includes(activeModule)) {
-      updated = [...completedForToday, activeModule];
+    if (!completedForToday.includes(modName)) {
+      updated = [...completedForToday, modName];
       currentCompleted[dateStr] = updated;
       updates.completed_date_modules = currentCompleted;
       setCompletedModulesForDate(updated);
     }
 
-    // Check if all 8 core modules are completed today
-    const coreModules = [
-      'matching',           // 1. 单词连连看
-      'spelling',           // 2. 拼字大作战
-      'truefalse',          // 3. 判断对错
-      'quiz',               // 4. 智能选择题
-      'translation_gr_zh',  // 5. 希腊语翻译汉语
-      'translation_zh_gr',  // 6. 汉语翻译希腊语
-      'glossary_review',    // 7. 单词表每日复习
-      'grammar_drill'       // 8. 单元语法与情景特训
-    ];
-    const allCoreDone = coreModules.every(mod => updated.includes(mod));
+    // Check if all 9 core modules (including 示范中学双主科专项) are completed today
+    const allCoreDone = CORE_NINE_MODULES.every(mod => updated.includes(mod));
     
     let pointsEarnedText = "";
     if (allCoreDone) {
@@ -5668,12 +5675,12 @@ export default function StudentApp() {
         updates.score = nextScore;
         updates.daily_rewards_awarded = rewards;
         setScore(nextScore);
-        pointsEarnedText = `\n🌟 太棒了！今天你已完成了全部八大核心刷题模块，自动获得 +4 XP！${comboText}\n当前总积分: ${nextScore} XP`;
+        pointsEarnedText = `\n🌟 太棒了！今天你已完成了全部九大核心刷题模块（含示范中学双主科专项），自动获得 +4 XP！${comboText}\n当前总积分: ${nextScore} XP`;
       } else {
-        pointsEarnedText = `\n🌟 太棒了！今天八大核心刷题模块全部通关（今日刷题 +4 XP 已到账）！\n当前总积分: ${score} XP`;
+        pointsEarnedText = `\n🌟 太棒了！今天九大核心刷题模块全部通关（今日刷题 +4 XP 已到账）！\n当前总积分: ${score} XP`;
       }
     } else {
-      pointsEarnedText = `\n今日已完成核心刷题模块: ${updated.filter((m: string) => coreModules.includes(m)).length} / 8\n全部八项完成后自动得 +4 XP（今日满分 20 XP）！\n当前总积分: ${score} XP`;
+      pointsEarnedText = `\n今日已完成核心刷题模块: ${updated.filter((m: string) => CORE_NINE_MODULES.includes(m)).length} / 9\n全部九项完成后自动得 +4 XP（今日满分 20 XP）！\n当前总积分: ${score} XP`;
     }
 
     if (Object.keys(updates).length > 0) {
@@ -5681,8 +5688,12 @@ export default function StudentApp() {
     }
 
     setMakeupSnapshot(null);
-    alert(`🎉 恭喜完成本模块练习！${pointsEarnedText}`);
-    setActiveModule('dashboard');
+    if (!opts?.stayInModule) {
+      alert(`🎉 恭喜完成本模块练习！${pointsEarnedText}`);
+      setActiveModule('dashboard');
+    } else if (allCoreDone) {
+      alert(`🎉 恭喜完成示范中学双主科专项！${pointsEarnedText}`);
+    }
   };
 
   /**
@@ -6609,11 +6620,11 @@ export default function StudentApp() {
                 </div>
               </div>
 
-              {/* Daily 8 Core Tasks Completion Progress Badge */}
+              {/* Daily 9 Core Tasks Completion Progress Badge */}
               {(() => {
-                const coreKeys = ['matching', 'spelling', 'truefalse', 'quiz', 'translation_gr_zh', 'translation_zh_gr', 'glossary_review', 'grammar_drill'];
+                const coreKeys = CORE_NINE_MODULES;
                 const doneCount = coreKeys.filter(k => completedModulesForDate.includes(k)).length;
-                const isAllDone = doneCount === 8;
+                const isAllDone = doneCount === 9;
                 return (
                   <div style={{
                     background: isAllDone ? 'rgba(52, 199, 89, 0.08)' : 'rgba(0, 113, 227, 0.06)',
@@ -6627,16 +6638,16 @@ export default function StudentApp() {
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <span style={{ fontSize: '13px', fontWeight: 750, color: isAllDone ? '#34C759' : '#0071E3' }}>
-                          今日八大核心特训: {doneCount} / 8
+                          今日九大核心特训: {doneCount} / 9
                         </span>
                         {isAllDone && <span style={{ fontSize: '13px' }}>🎉</span>}
                       </div>
                       <span style={{ fontSize: '11px', color: '#86868B', marginTop: '1px' }}>
-                        {isAllDone ? '已达成今日刷题 +4 XP 奖励！' : '做完八项即可获得今日 +4 XP 奖励'}
+                        {isAllDone ? '已达成今日刷题 +4 XP 奖励！' : '做完九项（含示范中学双主科专项）即可获得今日 +4 XP 奖励'}
                       </span>
                       {/* 跳过的题不算做完 —— 这条规矩要写在孩子看得见的地方, 否则红圈冒出来他不知道为什么 */}
                       <span style={{ fontSize: '10.5px', color: '#FF9500', marginTop: '1px', fontWeight: 650 }}>
-                        🔴 红圈 = 有题跳过没做，补完才变绿勾（真题模块除外）
+                        🔴 红圈 = 有题跳过没做，补完才变绿勾
                       </span>
                       {/* 打卡按希腊日历日清零。孩子在希腊、家长可能在中国或美国登录,
                           三边看到的必须是同一个「今天」—— 索性直接写出来, 不让人猜。 */}
@@ -6667,7 +6678,7 @@ export default function StudentApp() {
                       overflow: 'hidden'
                     }}>
                       <div style={{
-                        width: `${(doneCount / 8) * 100}%`,
+                        width: `${(doneCount / 9) * 100}%`,
                         height: '100%',
                         background: isAllDone ? '#34C759' : 'linear-gradient(90deg, #0071E3, #34C759)',
                         borderRadius: '3px',
@@ -8637,15 +8648,7 @@ export default function StudentApp() {
         {activeModule === 'writing_speaking' && (
           <ModelGymnasiumExamPanel
             onBack={() => setActiveModule('dashboard')}
-            onAwardPoints={(delta, isCorrect, qId, subj) => {
-              if (delta > 0) {
-                setScore((prev: number) => {
-                  const np = prev + delta;
-                  localStorage.setItem('leon_score', String(np));
-                  saveSharedState({ score: np });
-                  return np;
-                });
-              }
+            onAwardPoints={(_delta, isCorrect, qId, subj) => {
               const dateStr = getGreeceDateString();
               let prevArr: any[] = [];
               try {
@@ -8660,17 +8663,9 @@ export default function StudentApp() {
               ].slice(-4000);
               localStorage.setItem('leon_answer_log', JSON.stringify(nextArr));
               saveSharedState({ answer_log: nextArr } as any);
-              if (isCorrect) {
-                const currentCompleted = JSON.parse(localStorage.getItem('leon_completed_date_modules') || '{}');
-                const completedForToday = currentCompleted[dateStr] || [];
-                if (!completedForToday.includes('writing_speaking')) {
-                  const updated = [...completedForToday, 'writing_speaking'];
-                  currentCompleted[dateStr] = updated;
-                  setCompletedModulesForDate(updated);
-                  localStorage.setItem('leon_completed_date_modules', JSON.stringify(currentCompleted));
-                  saveSharedState({ completed_date_modules: currentCompleted });
-                }
-              }
+            }}
+            onRoundComplete={() => {
+              finalizeModuleCompletion('writing_speaking', { stayInModule: true });
             }}
             onReportQuestion={(qId, prompt, detail) => {
               handleReportFeedback(qId, prompt, '', detail);
@@ -9719,7 +9714,7 @@ export default function StudentApp() {
                   <div>
                     <h4 style={{ fontSize: '14px', fontWeight: 700, color: '#1D1D1F', margin: '0 0 6px 0' }}>今日积分奖励规则（每日满分 20 XP）</h4>
                     <p style={{ fontSize: '13px', color: '#48484B', lineHeight: 1.6, margin: 0 }}>
-                      1. 每日网站刷题（完成全部八大必做特训模块）：<strong>+4 XP</strong><br />
+                      1. 每日网站刷题（完成全部九大必做特训模块，含示范中学双主科专项）：<strong>+4 XP</strong><br />
                       2. 希腊历史故事（听 1 集及以上）：<strong>+1 XP</strong><br />
                       3. 完成 3 次背单词打卡：<strong>+4 XP</strong>；3 次累计满 30 分钟再加 <strong>+1 XP</strong><br />
                       4. 三大攻坚区块全部完成且满 40 分钟/区块（共 120 分钟）：<strong>+10 XP</strong>

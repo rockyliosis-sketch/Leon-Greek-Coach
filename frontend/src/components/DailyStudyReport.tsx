@@ -174,7 +174,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
         ? `（共做 ${webDrillStats.total} 题，对 ${webDrillStats.correct} 错 ${webDrillStats.wrong}${webDrillStats.skipped > 0 ? ` 跳过 ${webDrillStats.skipped}` : ''}，正确率 ${webDrillStats.accuracy}%，答题净用时 ${formatElapsedHuman(webDrillStats.activeSec)}）`
         : '';
     lines.push(
-      `• 区块二（网站刷题 + 私教课）：网站已完成 ${todayWebCompleted.length}/8 模块${webStatsTxt}` +
+      `• 区块二（网站刷题 + 私教课）：网站已完成 ${todayWebCompleted.length}/9 模块${webStatsTxt}` +
         (tutorLog && (tutorLog.pages || tutorLog.summary || tutorLog.questionMarks)
           ? `；私教课【${TUTOR_MODE_LABEL[tutorLog.mode] || '备课'}】页码 ${tutorLog.pages || '未填'}，标了 ${tutorLog.questionMarks || 0} 个问号，记录：${tutorLog.summary || '无'}`
           : '')
@@ -371,7 +371,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
             {todayWords.length} 个
           </div>
           <div style={{ fontSize: 11, color: '#0369a1', marginTop: 2 }}>
-            网站刷题：{todayWebCompleted.length}/8 模块
+            网站刷题：{todayWebCompleted.length}/9 模块
           </div>
         </div>
       </div>
@@ -478,19 +478,19 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
               {/* Sub-card 1: Website Drills with Detailed Stats */}
               <div style={{ background: '#fff', padding: '10px 12px', borderRadius: 12, border: '1px solid #dbeafe', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: '#1e3a8a' }}>网站八大核心刷题</span>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: '#1e3a8a' }}>网站九大核心刷题</span>
                   <span
                     style={{
                       fontSize: 12,
                       fontWeight: 800,
                       padding: '3px 10px',
                       borderRadius: 999,
-                      background: todayWebCompleted.length >= 8 ? '#ecfdf5' : '#eff6ff',
-                      color: todayWebCompleted.length >= 8 ? '#047857' : '#1d4ed8',
-                      border: `1px solid ${todayWebCompleted.length >= 8 ? '#a7f3d0' : '#bfdbfe'}`,
+                      background: todayWebCompleted.length >= 9 ? '#ecfdf5' : '#eff6ff',
+                      color: todayWebCompleted.length >= 9 ? '#047857' : '#1d4ed8',
+                      border: `1px solid ${todayWebCompleted.length >= 9 ? '#a7f3d0' : '#bfdbfe'}`,
                     }}
                   >
-                    已完成 {todayWebCompleted.length} / 8 模块
+                    已完成 {todayWebCompleted.length} / 9 模块
                   </span>
                 </div>
 

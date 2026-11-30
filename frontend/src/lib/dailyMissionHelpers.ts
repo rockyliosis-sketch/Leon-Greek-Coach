@@ -335,6 +335,7 @@ export const CORE_DRILL_MODULES = [
   'quiz',
   'translation_gr_zh',
   'translation_zh_gr',
+  'writing_speaking',
   'glossary_review',
   'grammar_drill',
 ] as const;
@@ -413,7 +414,7 @@ export function getFullScoreComboInfo(
 
 /**
  * 统一核算每日 20 分积分规则 + 连续满分 Combo 倍率（每项每天限领 1 次，绝不重复加分）：
- * 1. 每日网站刷题（8 大核心模块全部完成）：+4 XP
+ * 1. 每日网站刷题（9 大核心模块全部完成，含示范中学双主科专项）：+4 XP
  * 2. 希腊历史故事（听 1 集及以上）：+1 XP
  * 3. 完成 3 次背单词打卡：+4 XP
  * 4. 3 次背单词累计满 30 分钟（1800 秒）：+1 XP
@@ -480,7 +481,7 @@ export function evaluateDailyXpRewards(params: {
   const blocksEligible = allBlocksDone && totalBlockSec >= targetBlockTotalSec;
 
   const specs: Array<{ key: string; label: string; points: number; eligible: boolean }> = [
-    { key: drillsKey, label: '每日网站刷题（8 大核心模块全通关）', points: 4, eligible: drillsEligible },
+    { key: drillsKey, label: '每日网站刷题（9 大核心模块全通关）', points: 4, eligible: drillsEligible },
     { key: historyKey, label: '希腊历史故事（听 1 集及以上）', points: 1, eligible: historyEligible },
     { key: vocab3xKey, label: '完成 3 次背单词打卡', points: 4, eligible: vocab3xEligible },
     { key: vocab30mKey, label: '3 次背单词累计满 30 分钟加奖', points: 1, eligible: vocab30mEligible },

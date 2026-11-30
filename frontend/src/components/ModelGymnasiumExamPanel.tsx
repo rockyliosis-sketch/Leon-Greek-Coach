@@ -59,6 +59,7 @@ const ROUND_SIZE = 5;
 interface ModelGymnasiumExamPanelProps {
   onBack: () => void;
   onAwardPoints: (delta: number, isCorrect: boolean, qId: string, subject: 'math' | 'greek') => void;
+  onRoundComplete?: (roundCorrect: number, totalQuestions: number) => void;
   onReportQuestion: (qId: string, prompt: string, detail: string) => void;
 }
 
@@ -166,6 +167,7 @@ function selectAdaptiveRound(
 export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = ({
   onBack,
   onAwardPoints,
+  onRoundComplete,
   onReportQuestion,
 }) => {
   const initialSaved = useMemo<ModelGymSessionProgress | null>(() => {
@@ -301,6 +303,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
   const handleNext = () => {
     if (qIdx + 1 >= roundQuestions.length) {
       setRoundDone(true);
+      onRoundComplete?.(roundCorrect, roundQuestions.length);
     } else {
       setQIdx((i) => i + 1);
       setSelectedOpt(null);

@@ -189,7 +189,7 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   });
 
   // Block 2
-  const b2Lines: string[] = [`• 网站日常刷题：已完成 ${todayWebCompleted.length} / 8 个模块`];
+  const b2Lines: string[] = [`• 网站日常刷题：已完成 ${todayWebCompleted.length} / 9 个模块`];
   if (tutorLog) {
     const tPage = tutorLog.fromPage
       ? `P.${tutorLog.fromPage}${tutorLog.toPage && tutorLog.toPage > tutorLog.fromPage ? `-${tutorLog.toPage}` : ''}`
@@ -412,7 +412,7 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     { label: '三大区块总用时', val: formatElapsedHuman(totalBlockSec), sub: '3×40分主学习', bg: '#f8fafc', border: '#cbd5e1', color: '#0f172a' },
     { label: `纸质背单词 (${vocabDoneCount}/3次)`, val: formatElapsedHuman(totalVocabSec), sub: `A2 第 ${a2Idx || 0} 词${a2Word ? ` ${a2Word.word_greek}` : ''}`, bg: '#fffbeb', border: '#fde68a', color: '#92400e' },
     { label: '希腊历史故事', val: histLog?.listened ? `${histLog.episodesCount || 1} 集` : '0 集', sub: '词汇已自动入训练池', bg: '#edf5f0', border: '#a7d3c0', color: '#13312c' },
-    { label: '自录生词 & 刷题', val: `${todayWords.length} 词`, sub: `网站刷题 ${todayWebCompleted.length}/8 模块`, bg: '#f0f9ff', border: '#bae6fd', color: '#0c4a6e' },
+    { label: '自录生词 & 刷题', val: `${todayWords.length} 词`, sub: `网站刷题 ${todayWebCompleted.length}/9 模块`, bg: '#f0f9ff', border: '#bae6fd', color: '#0c4a6e' },
   ];
   const kpiGap = 16;
   const kpiW = (INNER_W - kpiGap * 3) / 4;
@@ -623,7 +623,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
       <div class="kpi"><div class="lbl">三大区块总用时</div><div class="val">${esc(formatElapsedHuman(totalBlockSec))}</div></div>
       <div class="kpi"><div class="lbl">背单词 (${vocabDoneCount}/3次)</div><div class="val">${esc(formatElapsedHuman(totalVocabSec))} · A2 #${a2Idx || 0}</div></div>
       <div class="kpi"><div class="lbl">希腊历史故事</div><div class="val">${histLog?.listened ? `${histLog.episodesCount || 1} 集` : '0 集'}</div></div>
-      <div class="kpi"><div class="lbl">网站刷题 &amp; 自录词</div><div class="val">${todayWebCompleted.length}/8 · ${todayWords.length}词</div></div>
+      <div class="kpi"><div class="lbl">网站刷题 &amp; 自录词</div><div class="val">${todayWebCompleted.length}/9 · ${todayWords.length}词</div></div>
     </div>
 
     <div class="sec s1">
@@ -644,7 +644,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
 
     <div class="sec">
       <h3>区块二 · 网站刷题 + 希腊语私教课（用时 ${esc(formatElapsedHuman(b2Elapsed))}）</h3>
-      <p><strong>网站刷题：</strong>今日已完成 ${todayWebCompleted.length} / 8 个模块</p>
+      <p><strong>网站刷题：</strong>今日已完成 ${todayWebCompleted.length} / 9 个模块</p>
       ${
         tutorLog
           ? `<p><strong>希腊语私教课：</strong>${esc(TUTOR_MODE_LABEL[tutorLog.mode] || '备课')} · ${esc(tutorLog.book || 'B本')} P.${tutorLog.fromPage ?? ''}${tutorLog.toPage ? `-${tutorLog.toPage}` : ''} · 问号 ${tutorLog.questionMarks || 0} 个${tutorLog.actions?.length ? `<br/>动作：${esc(tutorLog.actions.join(' / '))}` : ''}${tutorLog.summary ? `<br/>备注：${esc(tutorLog.summary)}` : ''}</p>`

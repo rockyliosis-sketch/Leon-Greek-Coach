@@ -441,11 +441,11 @@ function buildBlocksForMode(mode: DayMode, record: DailyMissionRecord): MissionB
     bg: '#eff6ff',
     steps: [
       {
-        title: 'Step 1：完成今日网站八大模块刷题',
-        shortLabel: '完成今日网站八大模块日常刷题',
+        title: 'Step 1：完成今日网站九大模块刷题',
+        shortLabel: '完成今日网站九大模块日常刷题',
         whyShort: '听、说、拼、译四维反复提取（含你在电子课本点选入库的生词），记忆效率翻 3 倍！',
         checklist: [
-          '点下方按钮进入刷题中心，完成今日八大模块',
+          '点下方按钮进入刷题中心，完成今日九大模块（含示范中学双主科专项）',
           '卡壳时先想 3 秒再点提示，不胡乱按键',
           '刷完返回首页，继续推进私教课清单',
         ],
@@ -2150,7 +2150,7 @@ const DailyMissionHall: React.FC = () => {
                       今日网站刷题实时进度
                     </div>
                     <div style={{ fontSize: 26, fontWeight: 800, color: '#0f172a', marginTop: 4 }}>
-                      已完成 {todayWebCompleted.length} / 8 个模块
+                      已完成 {todayWebCompleted.length} / 9 个模块
                     </div>
                   </div>
                   <Link
@@ -3603,10 +3603,10 @@ const DailyMissionHall: React.FC = () => {
                   每日网站刷题训练
                 </strong>
                 <div style={{ fontSize: 13, color: '#475569' }}>
-                  八大模块智能出题 · 含今日语音录入生词与 7 天必练
+                  九大模块智能出题 · 含今日语音录入生词、7 天必练与示范中学双主科
                 </div>
                 <div style={{ marginTop: 8, display: 'inline-block', fontSize: 12, fontWeight: 800, padding: '4px 10px', borderRadius: 999, background: 'rgba(219, 234, 254, 0.92)', color: '#1d4ed8' }}>
-                  今日进度：{todayWebCompleted.length} / 8 模块
+                  今日进度：{todayWebCompleted.length} / 9 模块
                 </div>
               </div>
             </div>
@@ -4408,7 +4408,7 @@ const DailyMissionHall: React.FC = () => {
                                 {step.shortLabel}
                                 {step.kind === 'website_drills' && (
                                   <span style={{ marginLeft: 4, color: '#0071E3', fontWeight: 700 }}>
-                                    ({todayWebCompleted.length}/8)
+                                    ({todayWebCompleted.length}/9)
                                   </span>
                                 )}
                                 {step.kind === 'vocab_recorder' && todayWords.length > 0 && (
