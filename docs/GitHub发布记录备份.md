@@ -1,10 +1,11 @@
 # GitHub 发布记录备份
 
 > 自动生成，请勿手改。来源：https://github.com/rockyliosis-sketch/Leon-Greek-Coach/releases
-> 生成时间：2026-11-29 15:29（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
+> 生成时间：2026-11-30 16:16（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
 
 | 版本 | 标记日期 | 标题 |
 | --- | --- | --- |
+| v2.35.2 | 2026-11-30 | v2.35.2 — /practice 9 大模块断点续做 & 9/9 全通关积分 |
 | v2.35.1 | 2026-11-29 | v2.35.1 · 清单勾选云端跨设备持久化与回看上一步锁定已完成状态 |
 | v2.35.0 | 2026-11-29 | v2.35.0 · 三/四年级数学 10 册入库 + 数学两段式无答案辅导与自动加载 + 示范中学双主科 320 题专项 |
 | v2.34.0 | 2026-11-29 | v2.34.0 · 平日/假日双模式、假日新词六大题型强化营与全希腊语阅读历史精讲 |
@@ -49,6 +50,66 @@
 | v2.0.0 | 2026-08-24 | v2.0.0 — 多维知识库（39 单元）+ 第 9 大模块「单元语法与情景特训」+ 家长端教学重点透视 |
 | v1.1.0 | 2026-08-24 | v1.1.0 — 艾宾浩斯遗忘曲线全链路调度 + 全库 1864 词深度清洗 + 全模块一键报错 |
 | v1.0.0 | 2026-07-24 | v1.0.0 — 初始版本上线：6 大题型 + 学生端 + 家长端 + 云端同步 |
+
+---
+
+## v2.35.2 — /practice 9 大模块断点续做 & 9/9 全通关积分
+
+- 版本：`v2.35.2` · 发布：2026-11-30
+
+## Leon Greek Coach `v2.35.2` 版本更新说明（2026-11-30）
+
+- **线上地址**：https://leon-greek-coach.vercel.app/
+- **版本标签**：`v2.35.2`
+- **发布日期**：2026-11-30
+
+---
+
+### 一、`/practice` 全部 9 大模块做题断点实时持久化（防刷新 / 误退 / 换设备重做）
+
+#### 痛点背景
+`/practice` 中每个刷题模块做到一半停下来、不小心退出到练习大厅、刷新网页或被 iPad Safari 后台回收后，做题进度全部清零，前面做过的题需要重做一遍。经排查：
+1. 8 大核心模块（连连看、拼字、选择题、判断题、希→中翻译含微阅读、中→希翻译、单词表复习、语法特训）的当前题号 `index`、连连看本组已配对项 `matchedIds`、模块累计分与打卡步数 `moduleStepsRef` 此前仅存在 React 临时内存中，每次进模块一律归零；
+2. 示范中学双主科专项（`ModelGymnasiumExamPanel`）虽在 `answer_log` 记录了累计掌握数，但单轮 5 题的题单、当前题号、已选选项、连击数与筛选条件在退出或刷新后全部丢失；
+3. 首轮做题中途跳过某题后再退出重进，旧逻辑会直接误判进入补做模式而丢弃首轮剩余题目。
+
+#### 核心修复
+1. **双轨实时断点存储 + 单调防回退合并**（`frontend/src/dbService.ts`）
+   - 在 `SharedState` 新增 `practice_progress`（按希腊日期 + 模块 ID 索引，自动仅保留近 3 天防止体积膨胀）；
+   - 新增 `savePracticeModuleProgress`、`clearPracticeModuleProgress`、`clearAllPracticeProgressForDate`：每做完一题**同步立即落盘 `localStorage`**，并以局部点路径异步写入 Firestore（`practice_progress.<date>.<moduleId>`），绝不覆盖其他模块；
+   - 远端快照合并采用单调并集策略（`doneIds` 只增不减、防延迟回声覆盖最新作答）。
+2. **8 大核心刷题模块逐题 / 逐对断点续做**（`frontend/src/pages/student/StudentApp.tsx`）
+   - 每答完一题（含刚判对尚停留在反馈页）、连连看每连对一对、或跳过一题，立即落盘 `doneIds`、`index`、`score`、`walked`、`matchedIds`；
+   - 连连看改用确定性 `seededShuffle`，刷新后本组牌序与已灰显配对状态 100% 一致；
+   - 刷新网页时通过 `sessionStorage` 自动还原回原模块原题号；退出或换设备再进入时依据 `doneIds` 自动跳至第一道未做题，并同步恢复打卡步数闸门；
+   - 修复首轮中途跳过题目后再进模块的判断：首轮未走完前优先续做首轮剩余题目，整轮走完后再进入补做模式。
+3. **示范中学双主科专项单轮断点持久化**（`frontend/src/components/ModelGymnasiumExamPanel.tsx`）
+   - 实时保存当前科目、筛选条件、本轮固定 5 题 `roundQuestionIds`、当前题号 `qIdx`、已选选项 `selectedOpt`（含停留在五层精讲页时）、Combo 连击数与本轮答对数，退出/刷新/换设备后原样恢复。
+4. **练习大厅进度徽章与按钮状态**（`frontend/src/pages/student/StudentApp.tsx`）
+   - 未完模块卡片右上角显示蓝色 `已做 X` 徽章，按钮文案动态切换为「继续做题 (已做 X 题)」/「继续冲刺 (本轮 X/5)」。
+
+---
+
+### 二、每日 Practice 统一 9 大模块全通关才拿积分（含示范中学双主科专项）
+
+- **规则统一**（`dailyMissionHelpers.ts`、`StudentApp.tsx`、`ModelGymnasiumExamPanel.tsx`）：
+  - 将 `writing_speaking`（示范中学双主科专项）正式纳入 `CORE_DRILL_MODULES` 与 `CORE_NINE_MODULES`（共 9 项）；
+  - 取消示范中学双主科专项「单题直接加总分」与「答对 1 题即打绿勾」，改为**完整做完本轮 5 题**才标记该模块通关；
+  - 全部 **9/9** 模块完成后才发放每日网站刷题 `+4 XP` 奖励（并参与每日 20 XP 满分 Combo 结算）。
+- **全站界面与日报同步**（`DailyMissionHall.tsx`、`DailyStudyReport.tsx`、`exportStudyReport.ts`、`LevelRulesModal.tsx`）：
+  - 首页任务卡片、练习大厅顶部进度条、积分规则弹窗及每日学习日报（纯文本 / PNG / PDF）全部同步更新为 `X / 9 模块`。
+
+---
+
+### 三、电子课本预习导读词卡「+ 入库」即时视觉反馈修复
+
+- 修复预习导读关键生词卡与数学高频词卡点击「+ 入库」无视觉反馈问题（`InteractiveTextbookViewer.tsx`、`DailyMissionHall.tsx`）：接入实时已入库检测（点击后立即切换绿色「✓ 已入库」与浅绿边框）、新增词卡区顶部 4 秒自动提示条，并消除连续快速点按的闭包覆盖问题。
+
+---
+
+### 四、构建与验证
+- `npm --prefix frontend run build`（`tsc -b && vite build`）零报错通过，已合并至 `main` 并部署至 Vercel 生产环境。
+
 
 ---
 
