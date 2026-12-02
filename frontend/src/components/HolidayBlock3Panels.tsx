@@ -111,16 +111,26 @@ export const HolidayReadingHistoryPanel: React.FC<HolidayReadingHistoryPanelProp
         onSaveCloudCache,
       });
       setPack(res);
-      onUpdateHolidayLog((prev) => ({
-        ...prev,
-        readingTitleEl: res.reading.titleEl,
-        readingTitleZh: res.reading.titleZh,
-        historyTopicEl: res.history.topicTitleEl,
-        historyTopicZh: res.history.topicTitleZh,
-        historyBookId: bk,
-        historyFromPage: fp,
-        historyToPage: tp,
-      }));
+      if (
+        holidayLog?.readingTitleEl !== res.reading.titleEl ||
+        holidayLog?.readingTitleZh !== res.reading.titleZh ||
+        holidayLog?.historyTopicEl !== res.history.topicTitleEl ||
+        holidayLog?.historyTopicZh !== res.history.topicTitleZh ||
+        holidayLog?.historyBookId !== bk ||
+        holidayLog?.historyFromPage !== fp ||
+        holidayLog?.historyToPage !== tp
+      ) {
+        onUpdateHolidayLog((prev) => ({
+          ...prev,
+          readingTitleEl: res.reading.titleEl,
+          readingTitleZh: res.reading.titleZh,
+          historyTopicEl: res.history.topicTitleEl,
+          historyTopicZh: res.history.topicTitleZh,
+          historyBookId: bk,
+          historyFromPage: fp,
+          historyToPage: tp,
+        }));
+      }
     } catch (e: any) {
       setErr(e?.message || '生成希腊语阅读理解与历史题失败，请点击重试');
     } finally {
@@ -1166,13 +1176,20 @@ export const HolidayPreviewDrillsPanel: React.FC<HolidayPreviewDrillsPanelProps>
       });
       setPack(res);
       setCursor(0);
-      onUpdateHolidayLog((prev) => ({
-        ...prev,
-        previewSubject: subject,
-        previewBookId: bk,
-        previewFromPage: fp,
-        previewToPage: tp,
-      }));
+      if (
+        holidayLog?.previewSubject !== subject ||
+        holidayLog?.previewBookId !== bk ||
+        holidayLog?.previewFromPage !== fp ||
+        holidayLog?.previewToPage !== tp
+      ) {
+        onUpdateHolidayLog((prev) => ({
+          ...prev,
+          previewSubject: subject,
+          previewBookId: bk,
+          previewFromPage: fp,
+          previewToPage: tp,
+        }));
+      }
     } catch (e: any) {
       setErr(e?.message || '生成下周新课预习探路题失败，请重试');
     } finally {

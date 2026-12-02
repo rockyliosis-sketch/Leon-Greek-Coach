@@ -122,11 +122,16 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
         onSaveCloudCache,
       });
       setPack(data);
-      onUpdateHolidayLog((prev) => ({
-        ...prev,
-        focusSummary: data.focusSummary,
-        sourceWordsCount: data.sourceWordsCount,
-      }));
+      if (
+        holidayLog?.focusSummary !== data.focusSummary ||
+        holidayLog?.sourceWordsCount !== data.sourceWordsCount
+      ) {
+        onUpdateHolidayLog((prev) => ({
+          ...prev,
+          focusSummary: data.focusSummary,
+          sourceWordsCount: data.sourceWordsCount,
+        }));
+      }
     } catch (e: any) {
       setErr(e?.message || '生成假日新词复习题失败，请点击重试');
     } finally {
