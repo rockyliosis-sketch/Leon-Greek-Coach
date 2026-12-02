@@ -1,10 +1,11 @@
 # GitHub 发布记录备份
 
 > 自动生成，请勿手改。来源：https://github.com/rockyliosis-sketch/Leon-Greek-Coach/releases
-> 生成时间：2026-12-02 20:02（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
+> 生成时间：2026-12-02 20:04（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
 
 | 版本 | 标记日期 | 标题 |
 | --- | --- | --- |
+| v2.35.3 | 2026-12-02 | v2.35.3 · 每日积分/Combo原子自动结算 & 根治区块清单点绿后自动跳白竞态 |
 | v2.35.2 | 2026-11-30 | v2.35.2 — /practice 9 大模块断点续做 & 9/9 全通关积分 |
 | v2.35.1 | 2026-11-29 | v2.35.1 · 清单勾选云端跨设备持久化与回看上一步锁定已完成状态 |
 | v2.35.0 | 2026-11-29 | v2.35.0 · 三/四年级数学 10 册入库 + 数学两段式无答案辅导与自动加载 + 示范中学双主科 320 题专项 |
@@ -50,6 +51,59 @@
 | v2.0.0 | 2026-08-24 | v2.0.0 — 多维知识库（39 单元）+ 第 9 大模块「单元语法与情景特训」+ 家长端教学重点透视 |
 | v1.1.0 | 2026-08-24 | v1.1.0 — 艾宾浩斯遗忘曲线全链路调度 + 全库 1864 词深度清洗 + 全模块一键报错 |
 | v1.0.0 | 2026-07-24 | v1.0.0 — 初始版本上线：6 大题型 + 学生端 + 家长端 + 云端同步 |
+
+---
+
+## v2.35.3 · 每日积分/Combo原子自动结算 & 根治区块清单点绿后自动跳白竞态
+
+- 版本：`v2.35.3` · 发布：2026-12-02
+
+## Leon Greek Coach `v2.35.3` 版本更新说明（2026-12-02）
+
+- **线上地址**：https://leon-greek-coach.vercel.app/
+- **版本标签**：`v2.35.3`
+- **发布日期**：2026-12-02
+
+---
+
+### 一、每日积分与连续满分 Combo 跨设备原子自动结算（根治漏发断连）
+
+#### 痛点背景
+希腊时间 12 月 1 日 Leon 已 100% 完成当日全部 5 项任务（9/9 核心刷题模块、3 集历史故事、三大攻坚区块满 124 分钟、早/午/晚 3 次背单词打卡满 46 分钟），但因背单词完成打卡 `handleFinishVocabSlot` 走的是计时器原子写入 `mutateMissionTimersAtomic`，未触发 `evaluateDailyXpRewards` 落盘，导致当晚最后完成背单词打卡退出后，`vocab_3x`（+4 XP）、`vocab_30m`（+1 XP）、`full_20` 与第 7 天 `combo_bonus`（+12 XP）未写入云端，次日（12 月 2 日）Combo 被误重置。
+
+#### 核心修复
+1. **跨设备原子积分结算 `settleDailyXpRewardsAtomic`**（`frontend/src/dbService.ts`）
+   - 基于 Firestore `runTransaction` 在云端最新快照上核算尚未入账的每日里程碑与 Combo 倍率加奖，一次性原子写入 `score` 与 `daily_rewards_awarded`，既杜绝漏发也防止 MacBook / iPad 双开重复加分。
+2. **全路径即时触发 + 跨夜昨日兜底补结算**（`frontend/src/pages/student/DailyMissionHall.tsx`）
+   - 背单词完成打卡（`handleFinishVocabSlot`）及计时器启停落盘后立即触发原子积分结算；
+   - 首页云端同步就绪（`connected-server`）后自动巡检未入账项，**按序先补结昨日（仅按昨日已落盘计时计算，防跨夜未关计时器误算时长）、再结算今日**——即使在 `/practice`、`/history` 或临近零点完成最后一项未回首页，次日打开也会先补结昨日满分再算今日 Combo；
+   - 修复 `newlyEarnedXp === 0`（如第 1 天 1.0× 倍率）时可能漏写 `full_20` / `combo_bonus` 标记的边界情况。
+
+---
+
+### 二、根治三大区块每步清单「点成绿色后自动跳回白色」的云端竞态
+
+#### 痛点背景
+11 月 29 日将步骤清单改为实时写入云端后，虽然解决了跳页/刷新不丢，但在实际操作中出现「点成绿色划掉后，过零点几秒至几秒又自动变回白色未完成」的问题，根源在于三处异步竞态叠加：
+1. **连续点击多条清单并发覆盖**：每步通常有 3 条清单，连续快速点击第 1、2、3 条时并发发起多笔云端事务，第 1 笔返回时拿仅含第 1 条的旧结果覆盖本地状态，把刚点绿的第 2、3 条冲回白色；
+2. **双通道打架**：清单勾选走局部事务 `mutateMissionTimersAtomic`，而后台自动运行的 Gemini 预习导读（`onPreviewKeyPointsReady`）、假日题包加载（`onUpdateHolidayLog`）及页码/动作标签走无事务整表覆盖 `updateTodayMission -> saveSharedState`，后台落盘时拿旧快照把刚点绿的清单洗回白色；
+3. **中途 `onSnapshot` 回声抹除乐观态**：网络往返期间，任意其他字段（如 AI 缓存写入 `textbook_preferences`、生词入库）触发 `onSnapshot` 推送尚未包含本次点击的快照，直接冲掉本地刚点绿的状态。
+
+#### 核心修复
+1. **单通道按日串行合并队列 + 在途变更实时投影**（`frontend/src/dbService.ts`）
+   - 重构 `mutateMissionTimersAtomic` 为按日期串行合并队列（`pendingMissionMutationsByDate` + `drainMissionMutationQueue`），连续多次点击自动打包合并进同一笔后续 Transaction 顺序执行，前序返回绝不覆盖后序点击；
+   - 在 `onSnapshot` 与 `refreshSharedStateFromServer` 中新增 `projectPendingMissionMutations`，将在途尚未确认的本地变更实时投影在云端快照之上，任何中途快照回声均不可能把已点绿的清单冲回白色。
+2. **统一写入通道 + 全量清单幂等化 + 拦截重复空写**（`DailyMissionHall.tsx`、`HolidayBlock1Panel.tsx`、`HolidayBlock3Panels.tsx`）
+   - 将 `updateTodayMission` 对 `daily_missions` 的写入彻底收口进同一串行队列 `mutateMissionTimersAtomic`，消灭双通道互相覆盖；
+   - 步骤大清单（`toggleChecklistKey`）与学校作业、私教复习/预习、练习册排查、多科预习圆角动作标签全部改为幂等目标值赋值并基于最新 `prev` 计算；
+   - 拦截 Gemini 预习要点与假日题包元数据无变化时的重复写入。
+
+---
+
+### 三、构建与验证
+- `npm --prefix frontend run build`（`tsc -b && vite build`）零报错通过；
+- 通过「连续快点多条清单 + 中途无关快照插队 + 后台 AI 并发写入 + 主动取消勾选」10 帧并发压力仿真验证（0 回退帧）。
+
 
 ---
 
@@ -2563,4 +2617,5 @@ B 本没有官方配套词表（A1/A2 有希腊教育部 3038 词带中文），
 ---
 
 📖 完整版本日志见仓库 [`CHANGELOG.md`](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/blob/main/CHANGELOG.md)
+
 
