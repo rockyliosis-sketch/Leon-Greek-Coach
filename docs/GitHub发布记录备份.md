@@ -1,7 +1,7 @@
 # GitHub 发布记录备份
 
 > 自动生成，请勿手改。来源：https://github.com/rockyliosis-sketch/Leon-Greek-Coach/releases
-> 生成时间：2026-11-30 16:16（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
+> 生成时间：2026-12-02 20:02（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
 
 | 版本 | 标记日期 | 标题 |
 | --- | --- | --- |
@@ -2563,5 +2563,4 @@ B 本没有官方配套词表（A1/A2 有希腊教育部 3038 词带中文），
 ---
 
 📖 完整版本日志见仓库 [`CHANGELOG.md`](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/blob/main/CHANGELOG.md)
-
 
