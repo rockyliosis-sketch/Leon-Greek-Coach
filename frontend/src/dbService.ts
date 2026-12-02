@@ -746,6 +746,92 @@ export const mutateMissionTimersAtomic = async (
   }
 };
 
+/**
+ * 跨设备原子每日积分结算（Firestore Transaction）：
+ * 在云端最新快照上核算尚未入账的每日里程碑与 Combo 倍率加奖，一次性原子写入 `score` 与
+ * `daily_rewards_awarded`，彻底杜绝：
+ * 1) 背单词打卡/计时停止/历史听完/刷题归来等路径未触发 `updateTodayMission` 导致漏发与次日 Combo 断连；
+ * 2) MacBook 与 iPad 同时打开时重复加分。
+ */
+export const settleDailyXpRewardsAtomic = async (
+  evaluator: (state: SharedState) => {
+    newlyEarnedXp: number;
+    nextDailyRewardsAwarded: Record<string, boolean>;
+    hasMissingFlag: boolean;
+  }
+): Promise<{
+  newlyEarnedXp: number;
+  nextScore: number;
+  nextDailyRewardsAwarded: Record<string, boolean>;
+} | null> => {
+  const docRef = doc(db, "leon_greek_coach", "shared_state");
+  try {
+    const committed = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(docRef);
+      if (!snap.exists()) return null;
+      const serverState = snap.data() as SharedState;
+      const res = evaluator(serverState);
+      if (res.newlyEarnedXp <= 0 && !res.hasMissingFlag) {
+        return null;
+      }
+      const nextScore = (serverState.score || 0) + res.newlyEarnedXp;
+      const cleanRewards = JSON.parse(
+        JSON.stringify(res.nextDailyRewardsAwarded)
+      ) as Record<string, boolean>;
+      tx.update(docRef, {
+        score: nextScore,
+        daily_rewards_awarded: cleanRewards,
+      });
+      return {
+        newlyEarnedXp: res.newlyEarnedXp,
+        nextScore,
+        nextDailyRewardsAwarded: cleanRewards,
+      };
+    });
+
+    if (committed) {
+      persistUpdatesToLocalStorage({
+        score: committed.nextScore,
+        daily_rewards_awarded: committed.nextDailyRewardsAwarded,
+      });
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
+      }
+    }
+    return committed;
+  } catch (err) {
+    console.warn("settleDailyXpRewardsAtomic transaction fallback:", err);
+    try {
+      const localState = getInitialLocalState();
+      const res = evaluator(localState);
+      if (res.newlyEarnedXp <= 0 && !res.hasMissingFlag) return null;
+      const nextScore = (localState.score || 0) + res.newlyEarnedXp;
+      const cleanRewards = JSON.parse(
+        JSON.stringify(res.nextDailyRewardsAwarded)
+      ) as Record<string, boolean>;
+      persistUpdatesToLocalStorage({
+        score: nextScore,
+        daily_rewards_awarded: cleanRewards,
+      });
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
+      }
+      await updateDoc(docRef, {
+        score: nextScore,
+        daily_rewards_awarded: cleanRewards,
+      });
+      return {
+        newlyEarnedXp: res.newlyEarnedXp,
+        nextScore,
+        nextDailyRewardsAwarded: cleanRewards,
+      };
+    } catch (fallbackErr) {
+      console.error("settleDailyXpRewardsAtomic fallback failed:", fallbackErr);
+      return null;
+    }
+  }
+};
+
 /** 记录最近刚清空的模块进度，防止 Firestore 延迟回声把刚清掉的进度复活 */
 const recentlyClearedPracticeKeys = new Map<string, number>();
 

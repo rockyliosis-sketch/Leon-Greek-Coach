@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -26,6 +26,7 @@ import {
   saveSharedState,
   getInitialLocalState,
   mutateMissionTimersAtomic,
+  settleDailyXpRewardsAtomic,
   type DailyBlockLogs,
   type DailyMissionBlockState,
   type DailyMissionRecord,
@@ -42,6 +43,7 @@ import {
   type WorkbookCheckLog,
 } from '../../dbService';
 import {
+  addDaysStr,
   calculateMissionStreak,
   createDefaultMissionRecord,
   evaluateDailyXpRewards,
@@ -836,6 +838,128 @@ const DailyMissionHall: React.FC = () => {
 
   const dailyRewardClaimed = dailyXpBreakdown.earnedToday >= dailyXpBreakdown.maxDaily;
 
+  // 清除昨日未暂停计时器的 runningSinceMs，防止跨夜误算挂机时长，仅按昨日实际已落盘 elapsedSec 补结算
+  const stripRunningTimersForPastDay = (rec: DailyMissionRecord): DailyMissionRecord => {
+    const cleanBlocks: Record<string, DailyMissionBlockState> = {};
+    for (const [k, b] of Object.entries(rec.blocks || {})) {
+      if (!b) continue;
+      cleanBlocks[k] = b.runningSinceMs ? { ...b, runningSinceMs: null } : b;
+    }
+    const vt = rec.vocabTimers;
+    const cleanVocabTimers = vt
+      ? {
+          morning: vt.morning?.runningSinceMs ? { ...vt.morning, runningSinceMs: null } : vt.morning,
+          afternoon: vt.afternoon?.runningSinceMs ? { ...vt.afternoon, runningSinceMs: null } : vt.afternoon,
+          night: vt.night?.runningSinceMs ? { ...vt.night, runningSinceMs: null } : vt.night,
+        }
+      : undefined;
+    return {
+      ...rec,
+      blocks: cleanBlocks,
+      ...(cleanVocabTimers ? { vocabTimers: cleanVocabTimers } : {}),
+    };
+  };
+
+  // 统一评估昨日（跨夜/离线兜底补结算）与今日的未入账每日里程碑及 Combo 标记
+  const evaluatePendingDailyRewards = useCallback(
+    (state: SharedState, currentDateStr: string, evalNowMs: number) => {
+      const baseRewards = state.daily_rewards_awarded || {};
+      let rollingRewards: Record<string, boolean> = { ...baseRewards };
+      let totalNewlyEarnedXp = 0;
+
+      const yesterdayStr = addDaysStr(currentDateStr, -1);
+      const datesToCheck: Array<{ date: string; isPast: boolean }> = [
+        { date: yesterdayStr, isPast: true },
+        { date: currentDateStr, isPast: false },
+      ];
+
+      for (const { date, isPast } of datesToCheck) {
+        const rawMission = state.daily_missions?.[date];
+        const completedMods = state.completed_date_modules?.[date] || [];
+        if (isPast && !rawMission && completedMods.length === 0) continue;
+
+        const missionForEval = rawMission
+          ? isPast
+            ? stripRunningTimersForPastDay(rawMission)
+            : rawMission
+          : createDefaultMissionRecord(date);
+        const modeForDate = resolveActiveDayMode(date, missionForEval);
+        const blocksForDate = buildBlocksForMode(modeForDate, missionForEval);
+        const targetSecForDate = blocksForDate.reduce((sum, b) => sum + b.minutes * 60, 0);
+
+        const res = evaluateDailyXpRewards({
+          todayStr: date,
+          mission: missionForEval,
+          completedModules: completedMods,
+          dailyRewardsAwarded: rollingRewards,
+          blockIds: blocksForDate.map((b) => b.id),
+          targetBlockTotalSec: targetSecForDate,
+          nowMs: evalNowMs,
+        });
+
+        totalNewlyEarnedXp += res.newlyEarnedXp;
+        rollingRewards = res.nextDailyRewardsAwarded;
+      }
+
+      const hasMissingFlag = Object.keys(rollingRewards).some(
+        (k) => Boolean(rollingRewards[k]) && !baseRewards[k]
+      );
+
+      return {
+        newlyEarnedXp: totalNewlyEarnedXp,
+        nextDailyRewardsAwarded: rollingRewards,
+        hasMissingFlag,
+      };
+    },
+    []
+  );
+
+  const settlingRewardsRef = useRef(false);
+
+  const triggerDailyXpSettlement = useCallback(async () => {
+    if (settlingRewardsRef.current) return;
+    const preCheck = evaluatePendingDailyRewards(sharedStateRef.current, todayStr, Date.now());
+    if (preCheck.newlyEarnedXp <= 0 && !preCheck.hasMissingFlag) return;
+
+    settlingRewardsRef.current = true;
+    try {
+      const committed = await settleDailyXpRewardsAtomic((serverState) =>
+        evaluatePendingDailyRewards(serverState, todayStr, Date.now())
+      );
+      if (committed) {
+        setSharedState((prev) => {
+          const next: SharedState = {
+            ...prev,
+            score: committed.nextScore,
+            daily_rewards_awarded: committed.nextDailyRewardsAwarded,
+          };
+          sharedStateRef.current = next;
+          return next;
+        });
+      }
+    } finally {
+      settlingRewardsRef.current = false;
+    }
+  }, [evaluatePendingDailyRewards, todayStr]);
+
+  // 自动兜底结算：云端同步就绪后，无论通过背单词打卡、计时暂停、/practice 刷题还是 /history 听故事达标，
+  // 甚至跨夜未返回首页导致昨日漏结，均自动原子写入云端 score 与 daily_rewards_awarded，彻底杜绝 Combo 断连。
+  useEffect(() => {
+    if (dbStatus !== 'connected-server') return;
+    const pending = evaluatePendingDailyRewards(sharedState, todayStr, Date.now());
+    if (pending.newlyEarnedXp > 0 || pending.hasMissingFlag) {
+      void triggerDailyXpSettlement();
+    }
+  }, [
+    dbStatus,
+    todayStr,
+    sharedState.daily_missions,
+    sharedState.completed_date_modules,
+    sharedState.daily_rewards_awarded,
+    evaluatePendingDailyRewards,
+    triggerDailyXpSettlement,
+  ]);
+
   // Persist helper — uses sharedStateRef.current to eliminate stale-closure overwrites,
   // synchronously persists to localStorage via saveSharedState, and evaluates all 5 daily XP milestones (max 20 XP/day).
   const updateTodayMission = (
@@ -860,8 +984,12 @@ const DailyMissionHall: React.FC = () => {
       nowMs: Date.now(),
     });
 
+    const hasMissingRewardFlag = Object.keys(evalRes.nextDailyRewardsAwarded).some(
+      (k) => Boolean(evalRes.nextDailyRewardsAwarded[k]) && !latest.daily_rewards_awarded?.[k]
+    );
+
     const rewardUpdates: Partial<SharedState> =
-      evalRes.newlyEarnedXp > 0
+      evalRes.newlyEarnedXp > 0 || hasMissingRewardFlag
         ? {
             score: (latest.score || 0) + evalRes.newlyEarnedXp,
             daily_rewards_awarded: evalRes.nextDailyRewardsAwarded,
@@ -994,6 +1122,8 @@ const DailyMissionHall: React.FC = () => {
           },
         },
       };
+    }).then(() => {
+      void triggerDailyXpSettlement();
     });
   };
 
@@ -1025,6 +1155,8 @@ const DailyMissionHall: React.FC = () => {
           },
         },
       };
+    }).then(() => {
+      void triggerDailyXpSettlement();
     });
   };
 
@@ -1096,6 +1228,8 @@ const DailyMissionHall: React.FC = () => {
         runningSinceMs: serverNow,
       };
       return { ...frozen, blocks: nextBlocks };
+    }).then(() => {
+      void triggerDailyXpSettlement();
     });
   };
 
