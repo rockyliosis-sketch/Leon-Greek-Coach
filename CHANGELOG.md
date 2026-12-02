@@ -4,6 +4,15 @@
 
 ---
 
+## [2.35.3] - 2026-12-02
+
+> 完整专题档案见：`docs/v2.35.3_版本更新说明_2026-12-02.md`
+
+- **每日积分与连续满分 Combo 跨设备原子自动结算**（`dbService.ts`、`DailyMissionHall.tsx`）：
+  - 新增 `settleDailyXpRewardsAtomic`（Firestore `runTransaction`），在背单词完成打卡、计时启停及首页云端同步就绪时自动原子核算写入 `score` 与 `daily_rewards_awarded`，并支持按序先补结昨日（仅按已落盘时长防挂机误算）再算今日，彻底杜绝漏发积分与次日 Combo 断连。
+- **根治三大区块每步清单「点成绿色后自动跳回白色」的云端竞态**（`dbService.ts`、`DailyMissionHall.tsx`、`HolidayBlock1Panel.tsx`、`HolidayBlock3Panels.tsx`）：
+  - 重构 `mutateMissionTimersAtomic` 为按日串行合并队列，并在 `onSnapshot` / `refreshSharedStateFromServer` 中通过 `projectPendingMissionMutations` 实时投影在途未确认变更；将 `updateTodayMission` 统一收口进同一串行队列，所有步骤大清单与动作小标签全部改为幂等目标值更新并拦截后台 AI 元数据重复空写。
+
 ## [2.35.2] - 2026-11-30
 
 > 完整专题档案见：`docs/v2.35.2_版本更新说明_2026-11-30.md`
