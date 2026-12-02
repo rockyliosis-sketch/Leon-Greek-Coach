@@ -634,7 +634,10 @@ const DailyMissionHall: React.FC = () => {
   // Subscribe to Firebase shared_state
   useEffect(() => {
     const unsub = subscribeToSharedState(
-      (next) => setSharedState(next),
+      (next) => {
+        sharedStateRef.current = next;
+        setSharedState(next);
+      },
       (status) => setDbStatus(status)
     );
     return () => unsub();
@@ -960,54 +963,25 @@ const DailyMissionHall: React.FC = () => {
     triggerDailyXpSettlement,
   ]);
 
-  // Persist helper — uses sharedStateRef.current to eliminate stale-closure overwrites,
-  // synchronously persists to localStorage via saveSharedState, and evaluates all 5 daily XP milestones (max 20 XP/day).
+  // Persist helper — 统一走串行原子队列 `mutateMissionTimersAtomic` 更新 `daily_missions.<todayStr>`，
+  // 彻底消除 `saveSharedState` 整表覆盖与 `toggleChecklistKey` / 计时器 Transaction 并发互相冲掉已勾选清单的竞态。
   const updateTodayMission = (
     updater: (prev: DailyMissionRecord) => DailyMissionRecord,
     extraUpdates?: Partial<SharedState>
   ) => {
-    const latest = sharedStateRef.current;
-    const prevRec = latest.daily_missions?.[todayStr] || createDefaultMissionRecord(todayStr);
-    const nextRec = updater(prevRec);
-    const nextAll = {
-      ...(latest.daily_missions || {}),
-      [todayStr]: nextRec,
-    };
+    if (extraUpdates && Object.keys(extraUpdates).length > 0) {
+      const latest = sharedStateRef.current;
+      const mergedExtra: SharedState = {
+        ...latest,
+        ...extraUpdates,
+      };
+      sharedStateRef.current = mergedExtra;
+      setSharedState(mergedExtra);
+      void saveSharedState(extraUpdates);
+    }
 
-    const evalRes = evaluateDailyXpRewards({
-      todayStr,
-      mission: nextRec,
-      completedModules: latest.completed_date_modules?.[todayStr] || [],
-      dailyRewardsAwarded: latest.daily_rewards_awarded,
-      blockIds: blocks.map((b) => b.id),
-      targetBlockTotalSec,
-      nowMs: Date.now(),
-    });
-
-    const hasMissingRewardFlag = Object.keys(evalRes.nextDailyRewardsAwarded).some(
-      (k) => Boolean(evalRes.nextDailyRewardsAwarded[k]) && !latest.daily_rewards_awarded?.[k]
-    );
-
-    const rewardUpdates: Partial<SharedState> =
-      evalRes.newlyEarnedXp > 0 || hasMissingRewardFlag
-        ? {
-            score: (latest.score || 0) + evalRes.newlyEarnedXp,
-            daily_rewards_awarded: evalRes.nextDailyRewardsAwarded,
-          }
-        : {};
-
-    const nextState: SharedState = {
-      ...latest,
-      ...(extraUpdates || {}),
-      ...rewardUpdates,
-      daily_missions: nextAll,
-    };
-    sharedStateRef.current = nextState;
-    setSharedState(nextState);
-    saveSharedState({
-      ...(extraUpdates || {}),
-      ...rewardUpdates,
-      daily_missions: nextAll,
+    void mutateMissionTimersAtomic(todayStr, createDefaultMissionRecord, (prev) => updater(prev)).then(() => {
+      void triggerDailyXpSettlement();
     });
   };
 
@@ -1314,7 +1288,15 @@ const DailyMissionHall: React.FC = () => {
         const cleaned: Record<string, boolean> = {};
         for (const [k, v] of Object.entries(prev.checkedItems)) {
           if (k.startsWith(`${blockId}_`)) continue;
-          if (blockId === 'block_web' && (k.startsWith('tutor_rev_') || k.startsWith('tutor_pre_'))) continue;
+          if (
+            blockId === 'block_web' &&
+            (k.startsWith('tutor_rv_') ||
+              k.startsWith('tutor_pv_') ||
+              k.startsWith('tutor_rev_') ||
+              k.startsWith('tutor_pre_'))
+          ) {
+            continue;
+          }
           cleaned[k] = v;
         }
         nextChecked = cleaned;
@@ -1675,13 +1657,14 @@ const DailyMissionHall: React.FC = () => {
     };
 
     const toggleChecklistKey = (key: string) => {
+      const targetChecked = !Boolean(checkedItems[key]);
       void mutateMissionTimersAtomic(todayStr, createDefaultMissionRecord, (prev) => {
         const prevChecked = prev.checkedItems || {};
         return {
           ...prev,
           checkedItems: {
             ...prevChecked,
-            [key]: !prevChecked[key],
+            [key]: targetChecked,
           },
         };
       });
@@ -2222,12 +2205,39 @@ const DailyMissionHall: React.FC = () => {
                                 key={act}
                                 type="button"
                                 onClick={() => {
-                                  const nextActs = checked
-                                    ? (it.hwActions || []).filter((a) => a !== act)
-                                    : [...(it.hwActions || []), act];
-                                  syncSchoolItems(
-                                    schoolItems.map((x) => (x.subject === it.subject ? { ...x, hwActions: nextActs } : x))
-                                  );
+                                  const shouldHave = !checked;
+                                  updateBlockLogs((prev) => {
+                                    const curItems =
+                                      prev.school?.items && prev.school.items.length > 0
+                                        ? prev.school.items
+                                        : schoolItems;
+                                    const nextItems = curItems.map((x) => {
+                                      if (x.subject !== it.subject) return x;
+                                      const baseActs = x.hwActions || [];
+                                      const nextActs = shouldHave
+                                        ? baseActs.includes(act)
+                                          ? baseActs
+                                          : [...baseActs, act]
+                                        : baseActs.filter((a) => a !== act);
+                                      return { ...x, hwActions: nextActs };
+                                    });
+                                    const subjects = nextItems.map((i) => i.subject);
+                                    const pagesSummary = nextItems
+                                      .map(
+                                        (i) =>
+                                          `${i.subject.split(' ')[0]} P.${i.fromPage}${i.toPage > i.fromPage ? `-${i.toPage}` : ''}`
+                                      )
+                                      .join('、');
+                                    return {
+                                      ...prev,
+                                      school: {
+                                        subjects,
+                                        pages: pagesSummary,
+                                        summary: prev.school?.summary || '',
+                                        items: nextItems,
+                                      },
+                                    };
+                                  });
                                 }}
                                 style={{
                                   padding: '6px 11px',
@@ -2466,13 +2476,20 @@ const DailyMissionHall: React.FC = () => {
                             key={act}
                             type="button"
                             onClick={() => {
-                              const nextActs = checked
-                                ? (tutorLog.actions || []).filter((a) => a !== act)
-                                : [...(tutorLog.actions || []), act];
-                              updateBlockLogs((prev) => ({
-                                ...prev,
-                                tutor: { ...tutorLog, mode: effectiveTutorMode, actions: nextActs },
-                              }));
+                              const shouldHave = !checked;
+                              updateBlockLogs((prev) => {
+                                const baseTutor = prev.tutor || tutorLog;
+                                const baseActs = baseTutor.actions || [];
+                                const nextActs = shouldHave
+                                  ? baseActs.includes(act)
+                                    ? baseActs
+                                    : [...baseActs, act]
+                                  : baseActs.filter((a) => a !== act);
+                                return {
+                                  ...prev,
+                                  tutor: { ...baseTutor, mode: effectiveTutorMode, actions: nextActs },
+                                };
+                              });
                             }}
                             style={{
                               padding: '7px 12px',
@@ -2636,13 +2653,20 @@ const DailyMissionHall: React.FC = () => {
                               key={act}
                               type="button"
                               onClick={() => {
-                                const nextActs = checked
-                                  ? (tutorLog.previewActions || []).filter((a) => a !== act)
-                                  : [...(tutorLog.previewActions || []), act];
-                                updateBlockLogs((prev) => ({
-                                  ...prev,
-                                  tutor: { ...tutorLog, mode: 'both', previewActions: nextActs },
-                                }));
+                                const shouldHave = !checked;
+                                updateBlockLogs((prev) => {
+                                  const baseTutor = prev.tutor || tutorLog;
+                                  const baseActs = baseTutor.previewActions || [];
+                                  const nextActs = shouldHave
+                                    ? baseActs.includes(act)
+                                      ? baseActs
+                                      : [...baseActs, act]
+                                    : baseActs.filter((a) => a !== act);
+                                  return {
+                                    ...prev,
+                                    tutor: { ...baseTutor, mode: 'both', previewActions: nextActs },
+                                  };
+                                });
                               }}
                               style={{
                                 padding: '7px 12px',
@@ -2815,12 +2839,36 @@ const DailyMissionHall: React.FC = () => {
                               key={act}
                               type="button"
                               onClick={() => {
-                                const nextActs = checked
-                                  ? wb.actions.filter((a) => a !== act)
-                                  : [...(wb.actions || []), act];
-                                syncWorkbookChecks(
-                                  workbookChecks.map((x) => (x.id === wb.id ? { ...x, actions: nextActs } : x))
-                                );
+                                const shouldHave = !checked;
+                                updateBlockLogs((prev) => {
+                                  const curWbs =
+                                    prev.workbookChecks && prev.workbookChecks.length > 0
+                                      ? prev.workbookChecks
+                                      : workbookChecks;
+                                  const nextList = curWbs.map((x) => {
+                                    if (x.id !== wb.id) return x;
+                                    const baseActs = x.actions || [];
+                                    const nextActs = shouldHave
+                                      ? baseActs.includes(act)
+                                        ? baseActs
+                                        : [...baseActs, act]
+                                      : baseActs.filter((a) => a !== act);
+                                    return { ...x, actions: nextActs };
+                                  });
+                                  return {
+                                    ...prev,
+                                    workbookChecks: nextList,
+                                    workbookCheck: nextList[0]
+                                      ? {
+                                          bookName: nextList[0].bookName,
+                                          fromPage: nextList[0].fromPage,
+                                          toPage: nextList[0].toPage,
+                                          actions: nextList[0].actions,
+                                          note: nextList[0].note,
+                                        }
+                                      : undefined,
+                                  };
+                                });
                               }}
                               style={{
                                 padding: '7px 12px',
@@ -2991,10 +3039,26 @@ const DailyMissionHall: React.FC = () => {
                               key={act}
                               type="button"
                               onClick={() => {
-                                const next = checked
-                                  ? pv.actions.filter((a) => a !== act)
-                                  : [...(pv.actions || []), act];
-                                updatePreviewRow(pv.id, { actions: next });
+                                const shouldHave = !checked;
+                                updateBlockLogs((prev) => {
+                                  const base =
+                                    prev.previews && prev.previews.length >= 2
+                                      ? prev.previews
+                                      : previewLogs;
+                                  return {
+                                    ...prev,
+                                    previews: base.map((p) => {
+                                      if (p.id !== pv.id) return p;
+                                      const baseActs = p.actions || [];
+                                      const nextActs = shouldHave
+                                        ? baseActs.includes(act)
+                                          ? baseActs
+                                          : [...baseActs, act]
+                                        : baseActs.filter((a) => a !== act);
+                                      return { ...p, actions: nextActs };
+                                    }),
+                                  };
+                                });
                               }}
                               style={{
                                 padding: '6px 11px',
@@ -3030,7 +3094,10 @@ const DailyMissionHall: React.FC = () => {
                             onSelectBookId={(bkId) => updatePreviewRow(pv.id, { bookId: bkId || undefined })}
                             onSaveVocab={handleSaveVocab}
                             onUpdateTextbookPrefs={handleUpdateTextbookPrefs}
-                            onPreviewKeyPointsReady={(pts) => updatePreviewRow(pv.id, { aiKeyPoints: pts })}
+                            onPreviewKeyPointsReady={(pts) => {
+                              if (JSON.stringify(pv.aiKeyPoints || []) === JSON.stringify(pts)) return;
+                              updatePreviewRow(pv.id, { aiKeyPoints: pts });
+                            }}
                           />
                         </div>
                       )}

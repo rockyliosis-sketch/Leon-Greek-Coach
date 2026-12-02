@@ -453,6 +453,63 @@ export const getInitialLocalState = (): SharedState => {
 
 export type DbConnectionStatus = 'connecting' | 'connected-server' | 'connected-cache' | 'error';
 
+/**
+ * 每日任务（`daily_missions.<dateStr>`）串行合并变更队列：
+ * 根治以下两类竞态导致「清单点成绿色后自动跳回白色」的问题：
+ * 1) 连续快速点击多条清单（或后台 Gemini 自动缓存/日志更新并发写入）时，前一笔 Transaction 返回的旧快照
+ *    把后一笔尚未落盘的本地乐观状态覆盖回未勾选；
+ * 2) Transaction 网络往返期间，任意其他字段（`textbook_preferences`、`custom_vocab`、`score` 等）触发
+ *    `onSnapshot` 回推尚未包含本笔变更的快照，直接冲掉本地刚点绿的清单。
+ */
+interface PendingMissionMutation {
+  id: number;
+  createFallback: (d: string) => DailyMissionRecord;
+  mutator: (prev: DailyMissionRecord, nowMs: number) => DailyMissionRecord;
+  enqueuedAtMs: number;
+  resolve: (rec: DailyMissionRecord) => void;
+}
+
+let nextMissionMutationId = 1;
+const pendingMissionMutationsByDate = new Map<string, PendingMissionMutation[]>();
+const drainingMissionDates = new Set<string>();
+const confirmedMissionBaseByDate = new Map<string, DailyMissionRecord>();
+const inFlightCandidateByDate = new Map<string, { upToId: number; recJson: string }>();
+
+const sanitizeMissionRecord = (rec: DailyMissionRecord): DailyMissionRecord =>
+  JSON.parse(JSON.stringify(rec)) as DailyMissionRecord;
+
+/**
+ * 将某日尚未在云端确认完成的本地待提交变更按序投影到快照之上，
+ * 确保任何中途到达的 `onSnapshot` 都不会抹掉用户刚刚点绿的清单或刚操作的计时器。
+ */
+const projectPendingMissionMutations = (
+  rawMissions: Record<string, DailyMissionRecord> | undefined
+): Record<string, DailyMissionRecord> => {
+  const baseMap: Record<string, DailyMissionRecord> = { ...(rawMissions || {}) };
+  for (const [d, rec] of Object.entries(baseMap)) {
+    if (!pendingMissionMutationsByDate.get(d)?.length) {
+      confirmedMissionBaseByDate.set(d, rec);
+    }
+  }
+  for (const [dateStr, queue] of pendingMissionMutationsByDate.entries()) {
+    if (!queue || queue.length === 0) continue;
+    const rawRec = baseMap[dateStr];
+    const cand = inFlightCandidateByDate.get(dateStr);
+    const rawJson = rawRec ? JSON.stringify(rawRec) : '';
+    // 若快照已经包含了正在提交的批次（例如本地写缓存快照先于 await runTransaction 返回），只重放该批次之后的新点击
+    const minIdToApply = cand && rawJson === cand.recJson ? cand.upToId : 0;
+    let cur: DailyMissionRecord = rawRec
+      ? sanitizeMissionRecord(rawRec)
+      : queue[0].createFallback(dateStr);
+    for (const item of queue) {
+      if (item.id <= minIdToApply) continue;
+      cur = sanitizeMissionRecord(item.mutator(cur, item.enqueuedAtMs));
+    }
+    baseMap[dateStr] = cur;
+  }
+  return baseMap;
+};
+
 export const subscribeToSharedState = (
   onUpdate: (state: SharedState) => void,
   onStatusChange?: (status: DbConnectionStatus, error?: Error) => void
@@ -490,6 +547,7 @@ export const subscribeToSharedState = (
     (snapshot) => {
       if (snapshot.exists()) {
         const data = snapshot.data() as SharedState;
+        const effectiveDailyMissions = projectPendingMissionMutations(data.daily_missions || {});
         // Sync back to localStorage as a cache/backup
         try {
           localStorage.setItem("leon_unit_study_dates", JSON.stringify(data.unit_study_dates || {}));
@@ -503,7 +561,7 @@ export const subscribeToSharedState = (
           localStorage.setItem("leon_daily_rewards_awarded", JSON.stringify(data.daily_rewards_awarded || {}));
           localStorage.setItem("leon_alternative_translations", JSON.stringify(data.alternative_translations || {}));
           localStorage.setItem("leon_user_feedback", JSON.stringify(data.user_feedback || []));
-          localStorage.setItem("leon_daily_missions", JSON.stringify(data.daily_missions || {}));
+          localStorage.setItem("leon_daily_missions", JSON.stringify(effectiveDailyMissions));
           localStorage.setItem("leon_vocab_srs", JSON.stringify(data.vocab_srs || {}));
           if (data.g3_glossa_progress) {
             localStorage.setItem("leon_g3_glossa_progress", JSON.stringify(data.g3_glossa_progress));
@@ -529,7 +587,7 @@ export const subscribeToSharedState = (
           daily_rewards_awarded: data.daily_rewards_awarded || {},
           alternative_translations: data.alternative_translations || {},
           user_feedback: data.user_feedback || [],
-          daily_missions: data.daily_missions || {},
+          daily_missions: effectiveDailyMissions,
           vocab_srs: data.vocab_srs || {},
           g3_glossa_progress: data.g3_glossa_progress || { completedLessonIds: [], completedUnitIds: [], dailyCompletedLesson: {} },
           textbook_preferences: data.textbook_preferences || {},
@@ -662,13 +720,18 @@ export const refreshSharedStateFromServer = async (): Promise<SharedState | null
     const snapshot = await getDoc(docRef);
     if (!snapshot.exists()) return null;
     const data = snapshot.data() as SharedState;
-    persistUpdatesToLocalStorage(data);
+    const effectiveDailyMissions = projectPendingMissionMutations(data.daily_missions || {});
+    const mergedData: SharedState = {
+      ...data,
+      daily_missions: effectiveDailyMissions,
+    };
+    persistUpdatesToLocalStorage(mergedData);
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
     }
     return {
       ...getInitialLocalState(),
-      ...data,
+      ...mergedData,
     };
   } catch (err) {
     console.warn("refreshSharedStateFromServer failed:", err);
@@ -676,74 +739,158 @@ export const refreshSharedStateFromServer = async (): Promise<SharedState | null
   }
 };
 
+const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
+  if (drainingMissionDates.has(dateStr)) return;
+  drainingMissionDates.add(dateStr);
+  const docRef = doc(db, "leon_greek_coach", "shared_state");
+
+  try {
+    while (true) {
+      const currentQueue = pendingMissionMutationsByDate.get(dateStr);
+      if (!currentQueue || currentQueue.length === 0) break;
+
+      // 将当前排队的所有待提交变更打包为一笔原子 Transaction 顺序执行
+      const batch = [...currentQueue];
+      const batchLastId = batch[batch.length - 1].id;
+
+      let committedRec: DailyMissionRecord;
+      try {
+        committedRec = await runTransaction(db, async (tx) => {
+          const snap = await tx.get(docRef);
+          const execNow = Date.now();
+          if (!snap.exists()) {
+            let cur = confirmedMissionBaseByDate.get(dateStr) || batch[0].createFallback(dateStr);
+            for (const item of batch) {
+              cur = sanitizeMissionRecord(item.mutator(cur, execNow));
+            }
+            const nextMissions = {
+              ...(getInitialLocalState().daily_missions || {}),
+              [dateStr]: cur,
+            };
+            inFlightCandidateByDate.set(dateStr, {
+              upToId: batchLastId,
+              recJson: JSON.stringify(cur),
+            });
+            tx.set(docRef, { ...getInitialLocalState(), daily_missions: nextMissions });
+            return cur;
+          }
+
+          const data = snap.data() as SharedState;
+          const serverMissions = (data.daily_missions || {}) as Record<string, DailyMissionRecord>;
+          let cur: DailyMissionRecord = serverMissions[dateStr]
+            ? sanitizeMissionRecord(serverMissions[dateStr])
+            : batch[0].createFallback(dateStr);
+          for (const item of batch) {
+            cur = sanitizeMissionRecord(item.mutator(cur, execNow));
+          }
+          inFlightCandidateByDate.set(dateStr, {
+            upToId: batchLastId,
+            recJson: JSON.stringify(cur),
+          });
+          tx.update(docRef, {
+            [`daily_missions.${dateStr}`]: cur,
+          });
+          return cur;
+        });
+      } catch (err) {
+        console.warn("mutateMissionTimersAtomic transaction fallback:", err);
+        let fallbackCur =
+          confirmedMissionBaseByDate.get(dateStr) || batch[0].createFallback(dateStr);
+        const execNow = Date.now();
+        for (const item of batch) {
+          fallbackCur = sanitizeMissionRecord(item.mutator(fallbackCur, execNow));
+        }
+        committedRec = fallbackCur;
+        try {
+          await updateDoc(docRef, {
+            [`daily_missions.${dateStr}`]: committedRec,
+          });
+        } catch (fallbackErr) {
+          console.error("mutateMissionTimersAtomic fallback updateDoc failed:", fallbackErr);
+        }
+      } finally {
+        inFlightCandidateByDate.delete(dateStr);
+      }
+
+      // 更新已确认基线，仅弹出本批次已提交的变更，保留本批次飞行期间新点击的后续变更并重投影
+      confirmedMissionBaseByDate.set(dateStr, committedRec);
+      const latestQueue = pendingMissionMutationsByDate.get(dateStr) || [];
+      const remaining = latestQueue.filter((m) => m.id > batchLastId);
+      if (remaining.length > 0) {
+        pendingMissionMutationsByDate.set(dateStr, remaining);
+      } else {
+        pendingMissionMutationsByDate.delete(dateStr);
+      }
+
+      const latestLocalMissions = getInitialLocalState().daily_missions || {};
+      const syncedAll = projectPendingMissionMutations({
+        ...latestLocalMissions,
+        [dateStr]: committedRec,
+      });
+      persistUpdatesToLocalStorage({ daily_missions: syncedAll });
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
+      }
+
+      const finalRecForCallers = syncedAll[dateStr] || committedRec;
+      for (const item of batch) {
+        item.resolve(finalRecForCallers);
+      }
+    }
+  } finally {
+    drainingMissionDates.delete(dateStr);
+  }
+};
+
 /**
- * 跨设备原子计时器更新（Firestore Transaction）：
- * 每次在 MacBook / iPad 手动开启、暂停、完成或重置计时器时，直接在云端最新快照上计算并只更新
- * `daily_missions.<dateStr>`，彻底杜绝某台设备刚从锁屏醒来拿旧缓存把另一台设备已暂停的计时复活。
- * 离线或弱网时自动回退到本地乐观更新 + 局部字段 updateDoc。
+ * 跨设备串行原子每日任务更新（Firestore Transaction + 本地排队合并投影）：
+ * 所有对 `daily_missions.<dateStr>` 的写入（清单勾选、区块日志、科目动作标签、计时器启停/完成/重置、步骤推进）
+ * 统一经由此队列串行提交，本地 0ms 乐观生效且绝不被中途快照或前序请求回声冲回旧状态。
  */
 export const mutateMissionTimersAtomic = async (
   dateStr: string,
   createFallback: (d: string) => DailyMissionRecord,
   mutator: (prev: DailyMissionRecord, nowMs: number) => DailyMissionRecord
 ): Promise<DailyMissionRecord> => {
-  const nowMs = Date.now();
-
-  // 1. 先做本地乐观更新，保证点击秒响应
+  const enqueuedAtMs = Date.now();
   const localBefore = getInitialLocalState();
-  const localPrevRec = localBefore.daily_missions?.[dateStr] || createFallback(dateStr);
-  const optimisticRec = mutator(localPrevRec, nowMs);
-  const optimisticAll = {
-    ...(localBefore.daily_missions || {}),
-    [dateStr]: optimisticRec,
+  const existingQueue = pendingMissionMutationsByDate.get(dateStr) || [];
+
+  if (existingQueue.length === 0 && !confirmedMissionBaseByDate.has(dateStr)) {
+    const seed = localBefore.daily_missions?.[dateStr] || createFallback(dateStr);
+    confirmedMissionBaseByDate.set(dateStr, sanitizeMissionRecord(seed));
+  }
+
+  let resolvePromise!: (rec: DailyMissionRecord) => void;
+  const donePromise = new Promise<DailyMissionRecord>((res) => {
+    resolvePromise = res;
+  });
+
+  const entry: PendingMissionMutation = {
+    id: nextMissionMutationId++,
+    createFallback,
+    mutator,
+    enqueuedAtMs,
+    resolve: resolvePromise,
   };
+  pendingMissionMutationsByDate.set(dateStr, [...existingQueue, entry]);
+
+  // 立即在已确认基线上重放全部排队变更，0ms 同步写入 localStorage 与 UI
+  const baseRec =
+    confirmedMissionBaseByDate.get(dateStr) ||
+    localBefore.daily_missions?.[dateStr] ||
+    createFallback(dateStr);
+  const optimisticAll = projectPendingMissionMutations({
+    ...(localBefore.daily_missions || {}),
+    [dateStr]: baseRec,
+  });
   persistUpdatesToLocalStorage({ daily_missions: optimisticAll });
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
   }
 
-  // 2. 在 Firestore 服务端最新快照上原子执行（防止跨设备旧状态覆盖）
-  const docRef = doc(db, "leon_greek_coach", "shared_state");
-  try {
-    const committedRec = await runTransaction(db, async (tx) => {
-      const snap = await tx.get(docRef);
-      if (!snap.exists()) {
-        const fullState = { ...getInitialLocalState(), daily_missions: optimisticAll };
-        tx.set(docRef, fullState);
-        return optimisticRec;
-      }
-      const data = snap.data() as SharedState;
-      const serverMissions = (data.daily_missions || {}) as Record<string, DailyMissionRecord>;
-      const serverPrevRec = serverMissions[dateStr] || createFallback(dateStr);
-      const serverNextRec = JSON.parse(JSON.stringify(mutator(serverPrevRec, Date.now()))) as DailyMissionRecord;
-      tx.update(docRef, {
-        [`daily_missions.${dateStr}`]: serverNextRec,
-      });
-      return serverNextRec;
-    });
-
-    const latestLocal = getInitialLocalState();
-    const syncedAll = {
-      ...(latestLocal.daily_missions || {}),
-      [dateStr]: committedRec,
-    };
-    persistUpdatesToLocalStorage({ daily_missions: syncedAll });
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
-    }
-    return committedRec;
-  } catch (err) {
-    console.warn("mutateMissionTimersAtomic transaction fallback:", err);
-    try {
-      const cleanOptimistic = JSON.parse(JSON.stringify(optimisticRec)) as DailyMissionRecord;
-      await updateDoc(docRef, {
-        [`daily_missions.${dateStr}`]: cleanOptimistic,
-      });
-    } catch (fallbackErr) {
-      console.error("mutateMissionTimersAtomic fallback updateDoc failed:", fallbackErr);
-    }
-    return optimisticRec;
-  }
+  void drainMissionMutationQueue(dateStr);
+  return donePromise;
 };
 
 /**
