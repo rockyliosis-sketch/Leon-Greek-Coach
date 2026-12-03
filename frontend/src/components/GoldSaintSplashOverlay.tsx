@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { RotateCcw, Sparkles, Volume2, VolumeX, X, Lock, Flame } from 'lucide-react';
+import { RotateCcw, Sparkles, Volume2, VolumeX, X, Lock, Flame, Film, Zap } from 'lucide-react';
 import type { LevelInfo } from '../lib/levelSystem';
 import {
   getGoldSaintPreset,
@@ -20,6 +20,9 @@ interface GoldSaintSplashOverlayProps {
   onClose: () => void;
 }
 
+type AwakeningAct = 'act1_constellation' | 'act2_charge' | 'act3_reveal' | 'act4_hold';
+type DailyAct = 'd1_spin' | 'd2_flash' | 'd3_hold';
+
 interface Particle {
   x: number;
   y: number;
@@ -30,44 +33,112 @@ interface Particle {
   rotation: number;
   vRot: number;
   color: string;
-  isStar: boolean;
+  kind: 'petal' | 'star' | 'streak';
   phase: number;
 }
 
-function playEpicGoldenChord(mode: SaintSplashMode): void {
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(0.001, now);
-    master.gain.exponentialRampToValueAtTime(mode === 'awakening' ? 0.14 : 0.1, now + 0.18);
-    master.gain.exponentialRampToValueAtTime(0.001, now + (mode === 'awakening' ? 2.6 : 1.7));
-    master.connect(ctx.destination);
+// Normalized Pisces constellation star nodes (0..1 space) for real-time Canvas drawing
+const CONSTELLATION_NODES: Record<number, { pts: Array<[number, number]>; edges: Array<[number, number]> }> = {
+  1: {
+    // Pisces (V-shaped cords + Western Circlet + Northern Fish)
+    pts: [
+      [0.24, 0.42], [0.29, 0.36], [0.35, 0.39], [0.34, 0.46], [0.27, 0.48], // Circlet
+      [0.42, 0.49], [0.51, 0.55], [0.60, 0.62], [0.68, 0.67], // Southern cord -> Alrescha (knot)
+      [0.66, 0.57], [0.63, 0.47], [0.61, 0.37], [0.65, 0.28], [0.72, 0.31], // Northern cord & fish
+    ],
+    edges: [
+      [0, 1], [1, 2], [2, 3], [3, 4], [4, 0],
+      [3, 5], [5, 6], [6, 7], [7, 8],
+      [8, 9], [9, 10], [10, 11], [11, 12], [12, 13], [13, 11],
+    ],
+  },
+};
 
-    // Heroic D-major / Lydian golden chord shimmer
-    const freqs = mode === 'awakening' ? [146.83, 220.0, 293.66, 369.99, 440.0, 587.33] : [220.0, 293.66, 440.0, 587.33];
-    freqs.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.04);
-      g.gain.setValueAtTime(0.001, now + idx * 0.04);
-      g.gain.exponentialRampToValueAtTime(0.28 / freqs.length, now + idx * 0.04 + 0.14);
-      g.gain.exponentialRampToValueAtTime(0.001, now + (mode === 'awakening' ? 2.4 : 1.55));
-      osc.connect(g);
-      g.connect(master);
-      osc.start(now + idx * 0.04);
-      osc.stop(now + (mode === 'awakening' ? 2.7 : 1.75));
-    });
-
-    window.setTimeout(() => {
-      ctx.close().catch(() => {});
-    }, 3000);
-  } catch {
-    // Ignore autoplay restriction or unsupported AudioContext
+function getConstellationData(palaceNo: number) {
+  if (CONSTELLATION_NODES[palaceNo]) return CONSTELLATION_NODES[palaceNo];
+  // Procedural fallback constellation for palaces 2..12 until Codex SVGs arrive
+  const pts: Array<[number, number]> = [];
+  const edges: Array<[number, number]> = [];
+  const count = 8;
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 1.7 + palaceNo * 0.6;
+    const r = 0.14 + ((i * 37 + palaceNo * 13) % 10) * 0.014;
+    pts.push([0.5 + Math.cos(a) * r, 0.46 + Math.sin(a) * r * 0.85]);
+    if (i > 0) edges.push([i - 1, i]);
   }
+  return { pts, edges };
+}
+
+function playCinematicAudio(mode: SaintSplashMode): () => void {
+  const timers: number[] = [];
+  let ctx: AudioContext | null = null;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return () => {};
+    ctx = new AudioCtx();
+    const audioCtx = ctx;
+
+    const playTone = (
+      freq: number,
+      startOffset: number,
+      duration: number,
+      gainPeak: number,
+      type: OscillatorType = 'triangle'
+    ) => {
+      const t0 = audioCtx.currentTime + startOffset;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0008, t0);
+      g.gain.exponentialRampToValueAtTime(gainPeak, t0 + Math.min(0.12, duration * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0008, t0 + duration);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + duration + 0.05);
+    };
+
+    if (mode === 'daily') {
+      // Crisp 2.4s heroic fanfare
+      playTone(293.66, 0.05, 0.55, 0.05, 'sine');
+      playTone(440.0, 0.2, 0.55, 0.055, 'sine');
+      // Impact burst at 0.55s
+      [146.83, 293.66, 369.99, 440.0, 587.33].forEach((f, idx) => {
+        playTone(f, 0.52 + idx * 0.025, 1.65, 0.045, idx % 2 === 0 ? 'triangle' : 'sine');
+      });
+    } else {
+      // 4-Act Awakening Cinema Score (4.8s)
+      // Act 1 (0.0s - 1.3s): Celestial constellation chimes + deep cosmos drone
+      playTone(73.42, 0.0, 2.5, 0.06, 'sine'); // Deep D2 drone
+      [587.33, 659.25, 739.99, 880.0, 1174.66].forEach((f, i) => {
+        playTone(f, 0.12 + i * 0.2, 0.65, 0.032, 'sine');
+      });
+      // Act 2 (1.35s - 2.45s): Rising tension harmonic swell
+      playTone(110.0, 1.35, 1.25, 0.065, 'sawtooth');
+      playTone(220.0, 1.5, 1.1, 0.05, 'triangle');
+      playTone(329.63, 1.75, 0.85, 0.045, 'triangle');
+      playTone(440.0, 2.0, 0.6, 0.045, 'sine');
+      // Act 3 (2.55s): Massive Gold Saint Awakening Impact Chord!
+      [73.42, 146.83, 220.0, 293.66, 369.99, 440.0, 587.33, 739.99].forEach((f, idx) => {
+        playTone(f, 2.52 + idx * 0.02, 2.3, idx < 2 ? 0.065 : 0.042, idx % 2 === 0 ? 'triangle' : 'sine');
+      });
+    }
+
+    const closeId = window.setTimeout(() => {
+      audioCtx.close().catch(() => {});
+    }, 5600);
+    timers.push(closeId);
+  } catch {
+    // Ignore autoplay restriction
+  }
+
+  return () => {
+    timers.forEach((id) => window.clearTimeout(id));
+    if (ctx) ctx.close().catch(() => {});
+  };
 }
 
 export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
@@ -84,8 +155,16 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
   const [runKey, setRunKey] = useState(0);
   const [closing, setClosing] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [stagePhase, setStagePhase] = useState<'enter' | 'burst' | 'hold'>('enter');
+  const [awakenAct, setAwakenAct] = useState<AwakeningAct>('act1_constellation');
+  const [dailyAct, setDailyAct] = useState<DailyAct>('d1_spin');
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const actRef = useRef<{ mode: SaintSplashMode; awakenAct: AwakeningAct; dailyAct: DailyAct; startTs: number }>({
+    mode: initialMode,
+    awakenAct: 'act1_constellation',
+    dailyAct: 'd1_spin',
+    startTs: performance.now(),
+  });
 
   const palaceNo = palace.palaceNo || preset.palaceNo || 1;
   const targetWheelDeg = -((palaceNo - 1) * 30);
@@ -102,12 +181,19 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
   };
 
   const handleReplay = (nextMode?: SaintSplashMode) => {
+    const targetMode = nextMode || mode;
     if (nextMode) setMode(nextMode);
-    setStagePhase('enter');
+    setAwakenAct('act1_constellation');
+    setDailyAct('d1_spin');
+    actRef.current = {
+      mode: targetMode,
+      awakenAct: 'act1_constellation',
+      dailyAct: 'd1_spin',
+      startTs: performance.now(),
+    };
     setRunKey((k) => k + 1);
   };
 
-  // Keyboard Escape support
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') triggerClose();
@@ -116,33 +202,69 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [closing]);
 
-  // Animation timeline choreography
+  // Multi-act choreography timeline
   useEffect(() => {
-    setStagePhase('enter');
-    if (!muted) {
-      playEpicGoldenChord(mode);
-    }
+    actRef.current = {
+      mode,
+      awakenAct: 'act1_constellation',
+      dailyAct: 'd1_spin',
+      startTs: performance.now(),
+    };
+    setAwakenAct('act1_constellation');
+    setDailyAct('d1_spin');
 
-    const burstMs = mode === 'daily' ? 420 : 720;
-    const holdMs = mode === 'daily' ? 1150 : 1850;
-    const tBurst = window.setTimeout(() => setStagePhase('burst'), burstMs);
-    const tHold = window.setTimeout(() => setStagePhase('hold'), holdMs);
+    const stopAudio = !muted ? playCinematicAudio(mode) : () => {};
+    const timers: number[] = [];
 
-    let tAutoClose: number | undefined;
-    if (mode === 'daily' && autoCloseDaily) {
-      tAutoClose = window.setTimeout(() => {
-        triggerClose();
-      }, 2650);
+    if (mode === 'daily') {
+      timers.push(
+        window.setTimeout(() => {
+          setDailyAct('d2_flash');
+          actRef.current.dailyAct = 'd2_flash';
+        }, 520)
+      );
+      timers.push(
+        window.setTimeout(() => {
+          setDailyAct('d3_hold');
+          actRef.current.dailyAct = 'd3_hold';
+        }, 1250)
+      );
+      if (autoCloseDaily) {
+        timers.push(
+          window.setTimeout(() => {
+            triggerClose();
+          }, 2650)
+        );
+      }
+    } else {
+      // 4-Act Awakening Cinema (4.8s)
+      timers.push(
+        window.setTimeout(() => {
+          setAwakenAct('act2_charge');
+          actRef.current.awakenAct = 'act2_charge';
+        }, 1350)
+      );
+      timers.push(
+        window.setTimeout(() => {
+          setAwakenAct('act3_reveal');
+          actRef.current.awakenAct = 'act3_reveal';
+        }, 2550)
+      );
+      timers.push(
+        window.setTimeout(() => {
+          setAwakenAct('act4_hold');
+          actRef.current.awakenAct = 'act4_hold';
+        }, 3650)
+      );
     }
 
     return () => {
-      window.clearTimeout(tBurst);
-      window.clearTimeout(tHold);
-      if (tAutoClose) window.clearTimeout(tAutoClose);
+      stopAudio();
+      timers.forEach((id) => window.clearTimeout(id));
     };
   }, [mode, runKey, autoCloseDaily]);
 
-  // 60fps Canvas particle engine (Rose petals + golden cosmo stardust)
+  // High-impact 60fps Canvas 2D Director (Constellation drawing, Energy vortex, Burst rays, 3D Rose Petals)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -164,114 +286,241 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
     resize();
     window.addEventListener('resize', resize);
 
-    const total = mode === 'daily' ? preset.particleCountDaily : preset.particleCountAwaken;
-    const palette = preset.particlePalette.length > 0 ? preset.particlePalette : ['#FDE047', '#F59E0B', '#FFFFFF'];
+    const palette = preset.particlePalette.length > 0 ? preset.particlePalette : ['#F43F5E', '#FDE047', '#FFFFFF'];
+    const constellation = getConstellationData(palaceNo);
 
-    const spawnParticle = (initialSpread: boolean): Particle => {
+    const makeParticle = (burstFromCenter = false): Particle => {
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const isStar = Math.random() < 0.56;
-      const color = isStar
-        ? Math.random() < 0.7
-          ? '#FEF08A'
-          : '#FFFFFF'
-        : palette[Math.floor(Math.random() * palette.length)];
+      const roll = Math.random();
+      const kind: Particle['kind'] =
+        roll < 0.48 && preset.particleShape === 'petal' ? 'petal' : roll < 0.85 ? 'star' : 'streak';
+      const color =
+        kind === 'star'
+          ? Math.random() < 0.65
+            ? '#FEF08A'
+            : '#FFFFFF'
+          : palette[Math.floor(Math.random() * palette.length)];
 
-      if (preset.motionStyle === 'burst_out' && !initialSpread) {
+      if (burstFromCenter) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 1.1 + Math.random() * 2.4;
+        const speed = kind === 'streak' ? 7 + Math.random() * 10 : 2.5 + Math.random() * 6.5;
         return {
-          x: w * 0.5 + (Math.random() - 0.5) * 60,
-          y: h * 0.45 + (Math.random() - 0.5) * 60,
+          x: w * 0.5 + (Math.random() - 0.5) * 40,
+          y: h * 0.44 + (Math.random() - 0.5) * 40,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          size: isStar ? 1.5 + Math.random() * 2.8 : 6 + Math.random() * 8,
-          alpha: 0.45 + Math.random() * 0.55,
-          rotation: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 0.06,
+          size: kind === 'petal' ? 7 + Math.random() * 10 : kind === 'streak' ? 28 + Math.random() * 44 : 1.6 + Math.random() * 3.2,
+          alpha: 0.7 + Math.random() * 0.3,
+          rotation: angle,
+          vRot: (Math.random() - 0.5) * 0.09,
           color,
-          isStar,
+          kind,
           phase: Math.random() * Math.PI * 2,
         };
       }
 
       return {
         x: Math.random() * w,
-        y: initialSpread ? Math.random() * h : Math.random() < 0.5 ? h + 20 : -20,
-        vx: (Math.random() - 0.5) * (isStar ? 0.5 : 1.15),
-        vy: isStar ? -(0.4 + Math.random() * 1.1) : 0.35 + Math.random() * 1.1,
-        size: isStar ? 1.4 + Math.random() * 2.6 : 6.5 + Math.random() * 8.5,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 1.4,
+        vy: kind === 'star' ? -(0.45 + Math.random() * 1.3) : 0.45 + Math.random() * 1.35,
+        size: kind === 'petal' ? 6.5 + Math.random() * 9.5 : 1.5 + Math.random() * 3,
         alpha: 0.35 + Math.random() * 0.65,
         rotation: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.045,
+        vRot: (Math.random() - 0.5) * 0.055,
         color,
-        isStar,
+        kind: kind === 'streak' ? 'star' : kind,
         phase: Math.random() * Math.PI * 2,
       };
     };
 
-    const particles: Particle[] = Array.from({ length: total }, () => spawnParticle(true));
+    const maxParticles = mode === 'awakening' ? 145 : 75;
+    const particles: Particle[] = Array.from({ length: maxParticles }, () => makeParticle(false));
+    let burstTriggered = false;
     let tick = 0;
 
-    const drawPetal = (p: Particle) => {
+    const drawFourPointStar = (x: number, y: number, r: number, color: string, alpha: number) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.shadowColor = '#FDE047';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 2.1);
+      ctx.quadraticCurveTo(r * 0.24, -r * 0.24, r * 2.1, 0);
+      ctx.quadraticCurveTo(r * 0.24, r * 0.24, 0, r * 2.1);
+      ctx.quadraticCurveTo(-r * 0.24, r * 0.24, -r * 2.1, 0);
+      ctx.quadraticCurveTo(-r * 0.24, -r * 0.24, 0, -r * 2.1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const drawRosePetal = (p: Particle) => {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rotation);
-      const scaleY = 0.55 + Math.abs(Math.sin(tick * 0.03 + p.phase)) * 0.45;
-      ctx.scale(1, scaleY);
+      const tilt = 0.45 + Math.abs(Math.sin(tick * 0.04 + p.phase)) * 0.55;
+      ctx.scale(1, tilt);
       ctx.globalAlpha = p.alpha;
       ctx.fillStyle = p.color;
       ctx.shadowColor = p.color;
-      ctx.shadowBlur = 8;
+      ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.moveTo(0, -p.size);
-      ctx.bezierCurveTo(p.size * 0.9, -p.size * 0.5, p.size * 0.85, p.size * 0.7, 0, p.size);
-      ctx.bezierCurveTo(-p.size * 0.85, p.size * 0.7, -p.size * 0.9, -p.size * 0.5, 0, -p.size);
+      ctx.bezierCurveTo(p.size * 0.95, -p.size * 0.5, p.size * 0.9, p.size * 0.72, 0, p.size);
+      ctx.bezierCurveTo(-p.size * 0.9, p.size * 0.72, -p.size * 0.95, -p.size * 0.5, 0, -p.size);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
     };
 
-    const drawStar = (p: Particle) => {
-      const twinkle = 0.45 + 0.55 * Math.sin(tick * 0.07 + p.phase);
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.globalAlpha = p.alpha * twinkle;
-      ctx.fillStyle = p.color;
-      ctx.shadowColor = '#FDE047';
-      ctx.shadowBlur = 10;
-      const r = p.size;
-      ctx.beginPath();
-      ctx.moveTo(0, -r * 1.9);
-      ctx.quadraticCurveTo(r * 0.25, -r * 0.25, r * 1.9, 0);
-      ctx.quadraticCurveTo(r * 0.25, r * 0.25, 0, r * 1.9);
-      ctx.quadraticCurveTo(-r * 0.25, r * 0.25, -r * 1.9, 0);
-      ctx.quadraticCurveTo(-r * 0.25, -r * 0.25, 0, -r * 1.9);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    };
-
-    const render = () => {
+    const render = (now: number) => {
       tick += 1;
       const w = window.innerWidth;
       const h = window.innerHeight;
+      const cx = w * 0.5;
+      const cy = h * 0.44;
+      const elapsed = now - actRef.current.startTs;
+
       ctx.clearRect(0, 0, w, h);
 
+      // AWAKENING ACT 1: Draw glowing live Pisces Constellation step-by-step!
+      if (actRef.current.mode === 'awakening' && elapsed < 2550) {
+        const drawProgress = Math.min(1, elapsed / 1200);
+        const fadeOut = elapsed > 1850 ? Math.max(0, 1 - (elapsed - 1850) / 650) : 1;
+        const boxSize = Math.min(w * 0.85, h * 0.72);
+        const ox = (w - boxSize) * 0.5;
+        const oy = (h - boxSize) * 0.42;
+
+        // Draw golden constellation lines progressively
+        const edgeCount = constellation.edges.length;
+        const visibleEdges = drawProgress * edgeCount;
+        ctx.save();
+        ctx.strokeStyle = `rgba(253, 224, 71, ${0.85 * fadeOut})`;
+        ctx.lineWidth = 2.4;
+        ctx.shadowColor = '#F59E0B';
+        ctx.shadowBlur = 14;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < edgeCount; i++) {
+          const segProg = Math.min(1, Math.max(0, visibleEdges - i));
+          if (segProg <= 0) continue;
+          const [aIdx, bIdx] = constellation.edges[i];
+          const [ax, ay] = constellation.pts[aIdx];
+          const [bx, by] = constellation.pts[bIdx];
+          const x1 = ox + ax * boxSize;
+          const y1 = oy + ay * boxSize;
+          const x2 = x1 + (ox + bx * boxSize - x1) * segProg;
+          const y2 = y1 + (oy + by * boxSize - y1) * segProg;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Draw twinkling constellation star nodes
+        constellation.pts.forEach(([px, py], idx) => {
+          const starAppear = Math.min(1, Math.max(0, drawProgress * constellation.pts.length - idx * 0.7));
+          if (starAppear <= 0) return;
+          const sx = ox + px * boxSize;
+          const sy = oy + py * boxSize;
+          const pulse = 0.8 + 0.35 * Math.sin(tick * 0.09 + idx);
+          drawFourPointStar(sx, sy, (idx % 3 === 0 ? 5.5 : 3.6) * starAppear * pulse, '#FFFBEB', fadeOut);
+        });
+      }
+
+      // AWAKENING ACT 2: Cosmo Energy Inward Vortex (1.35s - 2.55s)
+      if (actRef.current.mode === 'awakening' && actRef.current.awakenAct === 'act2_charge') {
+        const chargeProg = Math.min(1, Math.max(0, (elapsed - 1350) / 1150));
+        // Rotating golden energy rays converging to center
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(tick * 0.035);
+        for (let r = 0; r < 12; r++) {
+          const a = (r / 12) * Math.PI * 2;
+          const len = Math.max(w, h) * 0.45 * (1.15 - chargeProg * 0.45);
+          const grad = ctx.createLinearGradient(0, 0, Math.cos(a) * len, Math.sin(a) * len);
+          grad.addColorStop(0, `rgba(254, 240, 138, ${0.42 * chargeProg})`);
+          grad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.5 + chargeProg * 4;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Trigger explosive outward burst at reveal moment!
+      const shouldBurst =
+        (actRef.current.mode === 'awakening' && actRef.current.awakenAct === 'act3_reveal') ||
+        (actRef.current.mode === 'daily' && actRef.current.dailyAct === 'd2_flash');
+
+      if (shouldBurst && !burstTriggered) {
+        burstTriggered = true;
+        for (let i = 0; i < particles.length; i++) {
+          particles[i] = makeParticle(true);
+        }
+      }
+
+      // Draw & update particles
+      const isCharging = actRef.current.mode === 'awakening' && actRef.current.awakenAct === 'act2_charge';
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        p.x += p.vx + Math.sin(tick * 0.02 + p.phase) * (p.isStar ? 0.15 : 0.45);
-        p.y += p.vy;
-        p.rotation += p.vRot;
 
-        if (p.x < -30 || p.x > w + 30 || p.y < -40 || p.y > h + 40) {
-          particles[i] = spawnParticle(false);
+        if (isCharging) {
+          // Pull particles inward toward center in a golden spiral!
+          const dx = cx - p.x;
+          const dy = cy - p.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          p.x += (dx / dist) * 6.5 - (dy / dist) * 3.2;
+          p.y += (dy / dist) * 6.5 + (dx / dist) * 3.2;
+          if (dist < 26) {
+            const angle = Math.random() * Math.PI * 2;
+            const radius = Math.max(w, h) * 0.55;
+            p.x = cx + Math.cos(angle) * radius;
+            p.y = cy + Math.sin(angle) * radius;
+          }
+        } else {
+          // Smooth deceleration after burst into graceful floating
+          if (burstTriggered) {
+            p.vx *= 0.986;
+            p.vy = p.vy * 0.986 + (p.kind === 'petal' ? 0.018 : -0.008);
+          }
+          p.x += p.vx + Math.sin(tick * 0.025 + p.phase) * (p.kind === 'petal' ? 0.65 : 0.15);
+          p.y += p.vy;
+          p.rotation += p.vRot;
+
+          if (p.x < -50 || p.x > w + 50 || p.y < -50 || p.y > h + 50) {
+            particles[i] = makeParticle(false);
+            if (p.kind === 'petal') particles[i].y = -20;
+            else particles[i].y = h + 20;
+          }
         }
 
-        if (p.isStar || preset.particleShape !== 'petal') {
-          drawStar(p);
+        if (p.kind === 'streak') {
+          ctx.save();
+          ctx.strokeStyle = p.color;
+          ctx.globalAlpha = Math.max(0.08, p.alpha * 0.75);
+          ctx.lineWidth = 2.2;
+          ctx.shadowColor = '#FDE047';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - p.vx * 3.5, p.y - p.vy * 3.5);
+          ctx.stroke();
+          ctx.restore();
+          p.alpha *= 0.96;
+          if (p.alpha < 0.08) particles[i] = makeParticle(false);
+        } else if (p.kind === 'petal') {
+          drawRosePetal(p);
         } else {
-          drawPetal(p);
+          const twinkle = 0.45 + 0.55 * Math.sin(tick * 0.08 + p.phase);
+          drawFourPointStar(p.x, p.y, p.size, p.color, p.alpha * twinkle);
         }
       }
 
@@ -283,11 +532,20 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [mode, runKey, preset]);
+  }, [mode, runKey, preset, palaceNo]);
 
-  const isBurstOrHold = stagePhase === 'burst' || stagePhase === 'hold';
-  const zoomStart = preset.camera?.zoomFrom || 1.09;
-  const zoomEnd = preset.camera?.zoomTo || 1.0;
+  // Derived visual states per mode
+  const isAwakening = mode === 'awakening';
+  const showLetterbox = isAwakening && (awakenAct === 'act1_constellation' || awakenAct === 'act2_charge');
+  const showWheel = !isAwakening || awakenAct !== 'act1_constellation';
+  const showSilhouette = isAwakening && awakenAct === 'act2_charge';
+  const showFullPortrait =
+    (!isAwakening && (dailyAct === 'd2_flash' || dailyAct === 'd3_hold')) ||
+    (isAwakening && (awakenAct === 'act3_reveal' || awakenAct === 'act4_hold'));
+  const isClimaxFlash =
+    (!isAwakening && dailyAct === 'd2_flash') || (isAwakening && awakenAct === 'act3_reveal');
+  const isHolding = (!isAwakening && dailyAct === 'd3_hold') || (isAwakening && awakenAct === 'act4_hold');
+  const shakePx = Math.max(3, Math.round((preset.camera?.shakeIntensity || 0.35) * 14));
 
   return (
     <div
@@ -299,7 +557,7 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
         inset: 0,
         zIndex: 9999,
         overflow: 'hidden',
-        background: '#04081a',
+        background: '#030614',
         opacity: closing ? 0 : 1,
         transition: 'opacity 320ms ease',
         userSelect: 'none',
@@ -307,220 +565,367 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
       }}
     >
       <style>{`
-        @keyframes saintBgKenBurns {
-          0% { transform: scale(${zoomStart}); opacity: 0.45; }
-          100% { transform: scale(${zoomEnd}); opacity: 1; }
+        @keyframes saintCameraShake {
+          0%, 100% { transform: translate(0, 0); }
+          15% { transform: translate(-${shakePx}px, ${Math.round(shakePx * 0.6)}px); }
+          30% { transform: translate(${shakePx}px, -${Math.round(shakePx * 0.7)}px); }
+          45% { transform: translate(-${Math.round(shakePx * 0.7)}px, -${Math.round(shakePx * 0.4)}px); }
+          60% { transform: translate(${Math.round(shakePx * 0.6)}px, ${Math.round(shakePx * 0.5)}px); }
+          75% { transform: translate(-${Math.round(shakePx * 0.3)}px, ${Math.round(shakePx * 0.2)}px); }
         }
-        @keyframes saintWheelSpinLock {
-          0% { transform: translate(-50%, -50%) rotate(${targetWheelDeg - 140}deg) scale(0.76); opacity: 0; }
-          30% { opacity: 0.92; }
-          100% { transform: translate(-50%, -50%) rotate(${targetWheelDeg}deg) scale(1); opacity: 0.78; }
+        @keyframes saintBgAwaken {
+          0% { transform: scale(1.18); filter: brightness(0.45) saturate(1.1); }
+          52% { transform: scale(1.09); filter: brightness(0.72) saturate(1.2); }
+          65% { transform: scale(1.02); filter: brightness(1.15) saturate(1.25); }
+          100% { transform: scale(1.0); filter: brightness(0.95) saturate(1.1); }
         }
-        @keyframes saintWheelIdleBreath {
-          0%, 100% { transform: translate(-50%, -50%) rotate(${targetWheelDeg}deg) scale(1); filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.55)); }
-          50% { transform: translate(-50%, -50%) rotate(${targetWheelDeg + 2.5}deg) scale(1.02); filter: drop-shadow(0 0 30px rgba(253, 224, 71, 0.85)); }
+        @keyframes saintBgDaily {
+          0% { transform: scale(1.12); filter: brightness(0.65); }
+          35% { transform: scale(1.02); filter: brightness(1.1); }
+          100% { transform: scale(1.0); filter: brightness(0.95); }
         }
-        @keyframes saintPillarDescend {
-          0% { opacity: 0; transform: translateX(-50%) scaleY(0.15) scaleX(0.6); }
-          35% { opacity: 0.92; transform: translateX(-50%) scaleY(1) scaleX(1.08); }
-          100% { opacity: 0.34; transform: translateX(-50%) scaleY(1) scaleX(0.95); }
+        @keyframes saintWheel3DCharge {
+          0% { transform: translate(-50%, -50%) perspective(900px) rotateX(62deg) rotateZ(${targetWheelDeg - 190}deg) scale(0.55); opacity: 0; }
+          35% { opacity: 0.96; }
+          100% { transform: translate(-50%, -50%) perspective(900px) rotateX(48deg) rotateZ(${targetWheelDeg - 20}deg) scale(1.06); opacity: 0.95; }
         }
-        @keyframes saintShockwave {
-          0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.95; }
-          100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
+        @keyframes saintWheelSnapFlat {
+          0% { transform: translate(-50%, -50%) perspective(900px) rotateX(48deg) rotateZ(${targetWheelDeg - 20}deg) scale(1.06); opacity: 1; }
+          100% { transform: translate(-50%, -50%) perspective(900px) rotateX(0deg) rotateZ(${targetWheelDeg}deg) scale(1); opacity: 0.82; }
         }
-        @keyframes saintPortraitRise {
-          0% { opacity: 0; transform: translateY(34px) scale(0.9); filter: brightness(1.85) drop-shadow(0 0 36px ${preset.glowColor}); }
-          55% { opacity: 1; transform: translateY(-4px) scale(1.02); filter: brightness(1.18) drop-shadow(0 0 28px ${preset.glowColor}); }
-          100% { opacity: 1; transform: translateY(0px) scale(1); filter: brightness(1.04) drop-shadow(0 0 22px ${preset.glowColor}); }
+        @keyframes saintWheelDailySpin {
+          0% { transform: translate(-50%, -50%) rotate(${targetWheelDeg - 135}deg) scale(0.78); opacity: 0; }
+          35% { opacity: 0.92; }
+          100% { transform: translate(-50%, -50%) rotate(${targetWheelDeg}deg) scale(1); opacity: 0.75; }
         }
-        @keyframes saintPortraitFloat {
+        @keyframes saintWheelSlowOrbit {
+          0% { transform: translate(-50%, -50%) rotate(${targetWheelDeg}deg) scale(1); }
+          50% { transform: translate(-50%, -50%) rotate(${targetWheelDeg + 4}deg) scale(1.025); }
+          100% { transform: translate(-50%, -50%) rotate(${targetWheelDeg}deg) scale(1); }
+        }
+        @keyframes saintSilhouettePulse {
+          0% { opacity: 0; transform: scale(0.86) translateY(20px); filter: brightness(0) drop-shadow(0 0 18px #fde047); }
+          50% { opacity: 0.92; transform: scale(0.97) translateY(4px); filter: brightness(0) drop-shadow(0 0 38px #f59e0b) drop-shadow(0 0 60px ${preset.primaryColor}); }
+          100% { opacity: 1; transform: scale(1.03) translateY(-2px); filter: brightness(0) drop-shadow(0 0 54px #fef08a) drop-shadow(0 0 84px ${preset.primaryColor}); }
+        }
+        @keyframes saintPortraitExplodeIn {
+          0% { opacity: 0.35; transform: scale(1.16) translateY(14px); filter: brightness(2.5) contrast(1.25) drop-shadow(0 0 60px #fef08a); }
+          45% { opacity: 1; transform: scale(0.99) translateY(-4px); filter: brightness(1.18) drop-shadow(0 0 32px ${preset.glowColor}); }
+          100% { opacity: 1; transform: scale(1) translateY(0px); filter: brightness(1.05) drop-shadow(0 18px 34px rgba(0,0,0,0.62)) drop-shadow(0 0 24px ${preset.glowColor}); }
+        }
+        @keyframes saintPortraitHover {
           0%, 100% { transform: translateY(0px) scale(1); }
-          50% { transform: translateY(-8px) scale(1.012); }
+          50% { transform: translateY(-9px) scale(1.015); }
         }
-        @keyframes saintImpactFlash {
-          0% { opacity: 0; }
-          25% { opacity: 0.72; }
+        @keyframes saintRingWave {
+          0% { transform: translate(-50%, -50%) scale(0.18); opacity: 1; }
+          100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+        }
+        @keyframes saintBigFlash {
+          0% { opacity: 0.96; }
           100% { opacity: 0; }
         }
-        @keyframes saintTitleGlide {
-          0% { opacity: 0; transform: translateY(22px); }
-          100% { opacity: 1; transform: translateY(0); }
+        @keyframes saintAct1Banner {
+          0% { opacity: 0; letter-spacing: 0.36em; transform: scale(0.94); }
+          25% { opacity: 1; letter-spacing: 0.22em; transform: scale(1); }
+          80% { opacity: 1; }
+          100% { opacity: 0; letter-spacing: 0.18em; transform: scale(1.04); }
+        }
+        @keyframes saintPlaqueReveal {
+          0% { opacity: 0; transform: translateY(28px) scale(0.96); }
+          100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes saintShimmerSweep {
+          0% { transform: translateX(-140%) skewX(-24deg); }
+          100% { transform: translateX(240%) skewX(-24deg); }
         }
       `}</style>
 
-      {/* Layer 1: Sanctuary Cosmos Backdrop */}
-      <img
-        key={`bg-${runKey}-${mode}`}
-        src={SAINT_SPLASH_COMMON_ASSETS.cosmosBg}
-        alt=""
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          objectPosition: 'center bottom',
-          animation: `saintBgKenBurns ${mode === 'daily' ? '2.6s' : '4.8s'} cubic-bezier(0.22, 1, 0.36, 1) forwards`,
-        }}
-      />
-
-      {/* Cinematic Vignette */}
+      {/* Main Camera Stage (shakes on awakening impact!) */}
       <div
+        key={`stage-${runKey}-${mode}`}
         style={{
           position: 'absolute',
           inset: 0,
-          background:
-            'radial-gradient(circle at 50% 42%, rgba(15, 23, 42, 0.08) 0%, rgba(4, 8, 26, 0.55) 62%, rgba(2, 6, 23, 0.86) 100%)',
-          pointerEvents: 'none',
-        }}
-      />
-
-      {/* Layer 2: Golden Cosmic Light Pillar */}
-      <div
-        key={`pillar-${runKey}-${mode}`}
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: '50%',
-          width: 'min(420px, 68vw)',
-          height: '100%',
-          background: `linear-gradient(180deg, rgba(254, 240, 138, 0.75) 0%, ${preset.glowColor} 44%, rgba(245, 158, 11, 0.16) 76%, transparent 100%)`,
-          filter: 'blur(26px)',
-          transformOrigin: 'top center',
-          animation: `saintPillarDescend ${mode === 'daily' ? '1.6s' : '2.4s'} ease-out forwards`,
-          pointerEvents: 'none',
-        }}
-      />
-
-      {/* Layer 3: Rotating Zodiac Golden Wheel SVG */}
-      <img
-        key={`wheel-${runKey}-${mode}`}
-        src={SAINT_SPLASH_COMMON_ASSETS.zodiacWheelSvg}
-        alt=""
-        style={{
-          position: 'absolute',
-          top: '44%',
-          left: '50%',
-          width: 'min(580px, 84vmin)',
-          height: 'min(580px, 84vmin)',
-          objectFit: 'contain',
-          pointerEvents: 'none',
-          filter: 'drop-shadow(0 0 22px rgba(250, 204, 21, 0.65))',
-          animation:
-            stagePhase === 'hold'
-              ? 'saintWheelIdleBreath 5.2s ease-in-out infinite'
-              : `saintWheelSpinLock ${mode === 'daily' ? '1.15s' : '1.75s'} cubic-bezier(0.16, 1, 0.3, 1) forwards`,
-        }}
-      />
-
-      {/* Layer 4: Radial Shockwave Burst on Saint Reveal */}
-      {isBurstOrHold && (
-        <div
-          key={`wave-${runKey}-${mode}`}
-          style={{
-            position: 'absolute',
-            top: '44%',
-            left: '50%',
-            width: 'min(360px, 56vmin)',
-            height: 'min(360px, 56vmin)',
-            borderRadius: '50%',
-            border: '3px solid rgba(254, 240, 138, 0.92)',
-            boxShadow: `0 0 42px ${preset.glowColor}, inset 0 0 36px rgba(254, 240, 138, 0.65)`,
-            animation: 'saintShockwave 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-            pointerEvents: 'none',
-          }}
-        />
-      )}
-
-      {/* Layer 5: 60fps Canvas Particles (Rose Petals + Golden Stardust) */}
-      <canvas
-        ref={canvasRef}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          pointerEvents: 'none',
-        }}
-      />
-
-      {/* Layer 6: Heroic Gold Saint Transparent Portrait */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '64px 16px 170px',
-          pointerEvents: 'none',
+          animation: isClimaxFlash ? 'saintCameraShake 0.48s ease-out' : 'none',
         }}
       >
-        <div
-          key={`portrait-wrap-${runKey}-${mode}`}
-          style={{
-            position: 'relative',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: isBurstOrHold ? 1 : 0,
-            animation: isBurstOrHold
-              ? stagePhase === 'hold'
-                ? 'saintPortraitFloat 4.2s ease-in-out infinite'
-                : `saintPortraitRise ${mode === 'daily' ? '0.72s' : '1.05s'} cubic-bezier(0.22, 1, 0.36, 1) forwards`
-              : 'none',
-          }}
-        >
-          {/* Soft Backlight Aura Behind Saint */}
-          <div
-            style={{
-              position: 'absolute',
-              width: 'min(340px, 56vmin)',
-              height: 'min(340px, 56vmin)',
-              borderRadius: '50%',
-              background: `radial-gradient(circle, rgba(254, 240, 138, 0.5) 0%, ${preset.glowColor} 42%, transparent 72%)`,
-              filter: 'blur(24px)',
-              zIndex: 0,
-            }}
-          />
-          <img
-            src={preset.portraitUrl}
-            alt={palace.saintTitle || palace.name}
-            style={{
-              position: 'relative',
-              zIndex: 1,
-              maxHeight: 'min(62vh, 560px)',
-              maxWidth: 'min(82vw, 480px)',
-              width: 'auto',
-              height: 'auto',
-              objectFit: 'contain',
-              borderRadius: preset.hasDedicatedPortrait ? 0 : '50%',
-              border: preset.hasDedicatedPortrait ? 'none' : '4px solid #fbbf24',
-              filter: `drop-shadow(0 16px 32px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 18px ${preset.glowColor})`,
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Impact Flash Layer */}
-      {stagePhase === 'burst' && (
-        <div
-          key={`flash-${runKey}-${mode}`}
+        {/* Layer 1: Cosmos Background */}
+        <img
+          src={SAINT_SPLASH_COMMON_ASSETS.cosmosBg}
+          alt=""
           style={{
             position: 'absolute',
             inset: 0,
-            background: `radial-gradient(circle at 50% 44%, ${preset.camera.flashColor} 0%, transparent 70%)`,
-            animation: 'saintImpactFlash 0.85s ease-out forwards',
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            objectPosition: 'center bottom',
+            animation: isAwakening
+              ? 'saintBgAwaken 4.8s cubic-bezier(0.22, 1, 0.36, 1) forwards'
+              : 'saintBgDaily 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+          }}
+        />
+
+        {/* Atmospheric Vignette */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: isAwakening && awakenAct === 'act1_constellation'
+              ? 'radial-gradient(circle at 50% 44%, rgba(6, 12, 36, 0.42) 0%, rgba(2, 6, 23, 0.88) 78%)'
+              : 'radial-gradient(circle at 50% 42%, rgba(15, 23, 42, 0.05) 0%, rgba(4, 8, 26, 0.48) 64%, rgba(2, 6, 23, 0.84) 100%)',
+            transition: 'background 500ms ease',
             pointerEvents: 'none',
           }}
         />
-      )}
+
+        {/* Layer 2: Descending Golden Light Pillar (Daily + Awakening Act 2/3) */}
+        {(showWheel || !isAwakening) && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: isClimaxFlash ? 'min(540px, 82vw)' : 'min(360px, 60vw)',
+              height: '100%',
+              background: `linear-gradient(180deg, rgba(254, 240, 138, ${isClimaxFlash ? 0.85 : 0.42}) 0%, ${preset.glowColor} 45%, rgba(245, 158, 11, 0.14) 78%, transparent 100%)`,
+              filter: 'blur(28px)',
+              transition: 'width 400ms ease, opacity 500ms ease',
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+
+        {/* Layer 3: Zodiac Golden Wheel SVG (3D tilted in Awakening Act 2, snapping flat in Act 3!) */}
+        {showWheel && (
+          <img
+            src={SAINT_SPLASH_COMMON_ASSETS.zodiacWheelSvg}
+            alt=""
+            style={{
+              position: 'absolute',
+              top: '43%',
+              left: '50%',
+              width: 'min(640px, 88vmin)',
+              height: 'min(640px, 88vmin)',
+              objectFit: 'contain',
+              pointerEvents: 'none',
+              filter: `drop-shadow(0 0 ${isClimaxFlash ? 36 : 20}px rgba(250, 204, 21, 0.78))`,
+              animation: isAwakening
+                ? awakenAct === 'act2_charge'
+                  ? 'saintWheel3DCharge 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards'
+                  : awakenAct === 'act3_reveal'
+                    ? 'saintWheelSnapFlat 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards'
+                    : 'saintWheelSlowOrbit 6s ease-in-out infinite'
+                : dailyAct === 'd3_hold'
+                  ? 'saintWheelSlowOrbit 6s ease-in-out infinite'
+                  : 'saintWheelDailySpin 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            }}
+          />
+        )}
+
+        {/* Dual Shockwave Rings on Climax Reveal */}
+        {isClimaxFlash && (
+          <>
+            <div
+              style={{
+                position: 'absolute',
+                top: '43%',
+                left: '50%',
+                width: 'min(360px, 56vmin)',
+                height: 'min(360px, 56vmin)',
+                borderRadius: '50%',
+                border: '4px solid rgba(254, 240, 138, 0.95)',
+                boxShadow: `0 0 48px ${preset.glowColor}, inset 0 0 40px rgba(254, 240, 138, 0.75)`,
+                animation: 'saintRingWave 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                pointerEvents: 'none',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                top: '43%',
+                left: '50%',
+                width: 'min(260px, 40vmin)',
+                height: 'min(260px, 40vmin)',
+                borderRadius: '50%',
+                border: `3px solid ${preset.primaryColor}`,
+                boxShadow: `0 0 36px ${preset.primaryColor}`,
+                animation: 'saintRingWave 1.3s 0.12s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                pointerEvents: 'none',
+              }}
+            />
+          </>
+        )}
+
+        {/* Layer 4: 60fps Canvas Director (Constellation + Vortex + Petals + Rays) */}
+        <canvas
+          ref={canvasRef}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+          }}
+        />
+
+        {/* AWAKENING ACT 1: Epic Greek Prologue Title over Live Constellation */}
+        {isAwakening && awakenAct === 'act1_constellation' && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              paddingBottom: '15vh',
+              pointerEvents: 'none',
+              animation: 'saintAct1Banner 1.35s ease-out forwards',
+            }}
+          >
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#fde047', letterSpacing: '0.28em' }}>
+              {palace.nameEl}
+            </div>
+            <div
+              style={{
+                fontSize: 'clamp(24px, 4.4vw, 38px)',
+                fontWeight: 900,
+                color: '#ffffff',
+                textShadow: '0 0 24px rgba(253, 224, 71, 0.85)',
+                marginTop: 6,
+              }}
+            >
+              燃烧吧 · 黄金小宇宙！
+            </div>
+          </div>
+        )}
+
+        {/* Layer 5: Gold Saint Portrait (Act 2 Burning Silhouette -> Act 3/Daily True Reveal) */}
+        {(showSilhouette || showFullPortrait) && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: isAwakening ? '46px 12px 156px' : '50px 12px 136px',
+              pointerEvents: 'none',
+            }}
+          >
+            <div
+              style={{
+                position: 'relative',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                animation: showSilhouette
+                  ? 'saintSilhouettePulse 1.18s ease-in forwards'
+                  : isHolding
+                    ? 'saintPortraitHover 4.2s ease-in-out infinite'
+                    : 'saintPortraitExplodeIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+              }}
+            >
+              {/* Radiant Cosmo Halo */}
+              <div
+                style={{
+                  position: 'absolute',
+                  width: 'min(420px, 66vmin)',
+                  height: 'min(420px, 66vmin)',
+                  borderRadius: '50%',
+                  background: `radial-gradient(circle, rgba(254, 240, 138, 0.56) 0%, ${preset.glowColor} 40%, transparent 72%)`,
+                  filter: 'blur(26px)',
+                  zIndex: 0,
+                }}
+              />
+              <img
+                src={preset.portraitUrl}
+                alt={palace.saintTitle || palace.name}
+                style={{
+                  position: 'relative',
+                  zIndex: 1,
+                  maxHeight: isAwakening ? 'min(74vh, 660px)' : 'min(70vh, 610px)',
+                  maxWidth: 'min(90vw, 560px)',
+                  width: 'auto',
+                  height: 'auto',
+                  objectFit: 'contain',
+                  borderRadius: preset.hasDedicatedPortrait ? 0 : '50%',
+                  border: preset.hasDedicatedPortrait ? 'none' : '4px solid #fbbf24',
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Awakening Act 2 Charging Subtitle */}
+        {showSilhouette && (
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: '13vh',
+              textAlign: 'center',
+              pointerEvents: 'none',
+              color: '#fef08a',
+              fontSize: 'clamp(16px, 2.5vw, 22px)',
+              fontWeight: 900,
+              letterSpacing: '0.24em',
+              textShadow: `0 0 22px ${preset.primaryColor}, 0 0 12px #f59e0b`,
+            }}
+          >
+            第 {palaceNo} 宫 · 圣衣共鸣中…
+          </div>
+        )}
+
+        {/* Full-Screen Climax Impact White-Gold Flash */}
+        {isClimaxFlash && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: `radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.92) 0%, ${preset.camera.flashColor} 45%, transparent 82%)`,
+              animation: 'saintBigFlash 0.78s ease-out forwards',
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+      </div>
+
+      {/* Cinema Letterbox Bars (Act 1 & Act 2 only — blasts open on Act 3 Reveal!) */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: showLetterbox ? '9vh' : '0vh',
+          background: '#000',
+          transition: 'height 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+          zIndex: 15,
+          pointerEvents: 'none',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: showLetterbox ? '9vh' : '0vh',
+          background: '#000',
+          transition: 'height 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+          zIndex: 15,
+          pointerEvents: 'none',
+        }}
+      />
 
       {/* Top Controls Bar */}
       <div
         style={{
           position: 'absolute',
-          top: 'max(16px, env(safe-area-inset-top))',
+          top: 'max(14px, env(safe-area-inset-top))',
           left: 16,
           right: 16,
           display: 'flex',
@@ -528,7 +933,7 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
           justifyContent: 'space-between',
           flexWrap: 'wrap',
           gap: 10,
-          zIndex: 20,
+          zIndex: 25,
         }}
       >
         <div
@@ -538,55 +943,71 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
             gap: 8,
             padding: '7px 14px',
             borderRadius: 999,
-            background: 'rgba(15, 23, 42, 0.58)',
+            background: 'rgba(15, 23, 42, 0.62)',
             backdropFilter: 'blur(10px)',
-            border: '1px solid rgba(253, 224, 71, 0.38)',
+            border: '1px solid rgba(253, 224, 71, 0.4)',
             color: '#fef08a',
             fontSize: 12.5,
             fontWeight: 800,
-            letterSpacing: '0.04em',
           }}
         >
           <Sparkles size={14} color="#fde047" />
           <span>
-            黄金十二宫 · 第 {palaceNo} 宫 {isPreview ? '抢先预告大片' : mode === 'daily' ? '每日圣衣开屏' : '觉醒大片'}
+            第 {palaceNo} 宫 · {isAwakening ? '四幕觉醒大片 (4.8s)' : '每日疾速开屏 (2.6s)'}
           </span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {/* Mode Switcher (Daily 2.6s vs Awakening 4.8s) */}
           <div
             style={{
               display: 'inline-flex',
               padding: 3,
               borderRadius: 999,
-              background: 'rgba(15, 23, 42, 0.62)',
+              background: 'rgba(15, 23, 42, 0.68)',
               backdropFilter: 'blur(10px)',
-              border: '1px solid rgba(255, 255, 255, 0.22)',
+              border: '1px solid rgba(255, 255, 255, 0.24)',
             }}
           >
-            {(['daily', 'awakening'] as SaintSplashMode[]).map((m) => {
-              const active = mode === m;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => handleReplay(m)}
-                  style={{
-                    border: 'none',
-                    borderRadius: 999,
-                    padding: '5px 12px',
-                    fontSize: 12,
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                    background: active ? 'linear-gradient(135deg, #f59e0b, #fde047)' : 'transparent',
-                    color: active ? '#451a03' : '#e2e8f0',
-                  }}
-                >
-                  {m === 'daily' ? '日常开屏 2.6s' : '觉醒大片 4.8s'}
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              onClick={() => handleReplay('daily')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                border: 'none',
+                borderRadius: 999,
+                padding: '5px 12px',
+                fontSize: 12,
+                fontWeight: 800,
+                cursor: 'pointer',
+                background: !isAwakening ? 'linear-gradient(135deg, #f59e0b, #fde047)' : 'transparent',
+                color: !isAwakening ? '#451a03' : '#e2e8f0',
+              }}
+            >
+              <Zap size={12} />
+              日常开屏 2.6s
+            </button>
+            <button
+              type="button"
+              onClick={() => handleReplay('awakening')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                border: 'none',
+                borderRadius: 999,
+                padding: '5px 12px',
+                fontSize: 12,
+                fontWeight: 800,
+                cursor: 'pointer',
+                background: isAwakening ? 'linear-gradient(135deg, #e11d48, #f59e0b)' : 'transparent',
+                color: '#ffffff',
+              }}
+            >
+              <Film size={12} />
+              四幕觉醒大片 4.8s
+            </button>
           </div>
 
           <button
@@ -601,8 +1022,7 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
               height: 34,
               borderRadius: '50%',
               border: '1px solid rgba(255, 255, 255, 0.28)',
-              background: 'rgba(15, 23, 42, 0.62)',
-              backdropFilter: 'blur(10px)',
+              background: 'rgba(15, 23, 42, 0.65)',
               color: '#f8fafc',
               cursor: 'pointer',
             }}
@@ -619,9 +1039,8 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
               gap: 5,
               padding: '7px 12px',
               borderRadius: 999,
-              border: '1px solid rgba(253, 224, 71, 0.4)',
-              background: 'rgba(15, 23, 42, 0.62)',
-              backdropFilter: 'blur(10px)',
+              border: '1px solid rgba(253, 224, 71, 0.45)',
+              background: 'rgba(15, 23, 42, 0.65)',
               color: '#fef08a',
               fontSize: 12.5,
               fontWeight: 800,
@@ -642,8 +1061,7 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
               padding: '7px 14px',
               borderRadius: 999,
               border: '1px solid rgba(255, 255, 255, 0.35)',
-              background: 'rgba(255, 255, 255, 0.14)',
-              backdropFilter: 'blur(10px)',
+              background: 'rgba(255, 255, 255, 0.16)',
               color: '#ffffff',
               fontSize: 12.5,
               fontWeight: 800,
@@ -656,129 +1074,168 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
         </div>
       </div>
 
-      {/* Bottom Bilingual Title & Awakening Seal Plaque */}
-      <div
-        key={`title-${runKey}-${mode}`}
-        style={{
-          position: 'absolute',
-          left: 16,
-          right: 16,
-          bottom: 'max(22px, env(safe-area-inset-bottom))',
-          display: 'flex',
-          justifyContent: 'center',
-          zIndex: 20,
-          animation: 'saintTitleGlide 0.85s 0.45s cubic-bezier(0.22, 1, 0.36, 1) both',
-        }}
-      >
+      {/* Bottom Title Plaque — Compact Sleek Banner for Daily vs Grand Coronation Plaque for Awakening */}
+      {showFullPortrait && (
         <div
+          key={`plaque-${runKey}-${mode}`}
           style={{
-            width: '100%',
-            maxWidth: 640,
-            padding: '16px 22px',
-            borderRadius: 22,
-            background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.78) 0%, rgba(30, 27, 75, 0.72) 100%)',
-            backdropFilter: 'blur(14px)',
-            border: '1.5px solid rgba(253, 224, 71, 0.5)',
-            boxShadow: `0 18px 46px rgba(0, 0, 0, 0.55), 0 0 28px ${preset.glowColor}`,
-            textAlign: 'center',
-            color: '#fff',
+            position: 'absolute',
+            left: 16,
+            right: 16,
+            bottom: 'max(20px, env(safe-area-inset-bottom))',
+            display: 'flex',
+            justifyContent: 'center',
+            zIndex: 25,
+            animation: 'saintPlaqueReveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards',
           }}
         >
-          <div
-            style={{
-              fontSize: 12,
-              fontWeight: 800,
-              letterSpacing: '0.14em',
-              color: '#fde047',
-              textTransform: 'uppercase',
-              marginBottom: 4,
-            }}
-          >
-            第 {palaceNo} 宫 · {palace.nameEl}
-          </div>
-          <div
-            style={{
-              fontSize: 'clamp(22px, 3.6vw, 30px)',
-              fontWeight: 900,
-              background: 'linear-gradient(180deg, #ffffff 0%, #fef08a 58%, #f59e0b 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              lineHeight: 1.2,
-            }}
-          >
-            {palace.saintTitle || palace.name}
-          </div>
-          <div style={{ fontSize: 13.5, color: '#e2e8f0', fontWeight: 700, marginTop: 6 }}>
-            {preset.signaturePhraseZh}
-          </div>
-
-          {/* Preview Wax-Seal Countdown vs Unlocked Streak Banner */}
-          {isPreview ? (
+          {!isAwakening ? (
+            /* Daily Mode: Sleek minimal cinematic subtitle bar */
             <div
               style={{
-                marginTop: 12,
-                padding: '9px 14px',
-                borderRadius: 14,
-                background: 'rgba(159, 18, 57, 0.32)',
-                border: '1px solid rgba(251, 113, 133, 0.55)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6,
+                width: '100%',
+                maxWidth: 520,
+                padding: '12px 22px',
+                borderRadius: 18,
+                background: 'linear-gradient(90deg, rgba(15, 23, 42, 0.25) 0%, rgba(15, 23, 42, 0.78) 22%, rgba(15, 23, 42, 0.78) 78%, rgba(15, 23, 42, 0.25) 100%)',
+                borderTop: '1px solid rgba(253, 224, 71, 0.6)',
+                borderBottom: '1px solid rgba(253, 224, 71, 0.35)',
+                textAlign: 'center',
               }}
             >
+              <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.18em', color: '#fde047' }}>
+                第 {palaceNo} 宫 · {palace.nameEl}
+              </div>
               <div
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  fontSize: 12.5,
-                  fontWeight: 800,
-                  color: '#fecdd3',
+                  fontSize: 'clamp(20px, 3.2vw, 26px)',
+                  fontWeight: 900,
+                  color: '#ffffff',
+                  textShadow: `0 0 18px ${preset.glowColor}`,
+                  marginTop: 2,
                 }}
               >
-                <Lock size={14} color="#fda4af" />
-                <span>
-                  抢先预告封印 · 当前 {score.toLocaleString()} XP，距正式觉醒还差{' '}
-                  <strong style={{ color: '#fde047' }}>{xpRemaining.toLocaleString()} XP</strong>（{palace.minPoints.toLocaleString()} XP 解锁每日开屏）
-                </span>
-              </div>
-              <div style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.16)', overflow: 'hidden' }}>
-                <div
-                  style={{
-                    height: '100%',
-                    width: `${progressToUnlockPct}%`,
-                    background: 'linear-gradient(90deg, #f43f5e, #f59e0b, #fde047)',
-                    borderRadius: 999,
-                  }}
-                />
+                {palace.saintTitle || palace.name}
               </div>
             </div>
           ) : (
+            /* Awakening Cinema Mode: Full Coronation Plaque with Shimmer & Seal */
             <div
               style={{
-                marginTop: 10,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '6px 14px',
-                borderRadius: 999,
-                background: 'rgba(245, 158, 11, 0.2)',
-                border: '1px solid rgba(253, 224, 71, 0.45)',
-                fontSize: 12.5,
-                fontWeight: 800,
-                color: '#fef08a',
+                position: 'relative',
+                overflow: 'hidden',
+                width: '100%',
+                maxWidth: 660,
+                padding: '16px 24px',
+                borderRadius: 22,
+                background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.84) 0%, rgba(30, 27, 75, 0.78) 100%)',
+                backdropFilter: 'blur(14px)',
+                border: '1.5px solid rgba(253, 224, 71, 0.58)',
+                boxShadow: `0 18px 46px rgba(0, 0, 0, 0.6), 0 0 32px ${preset.glowColor}`,
+                textAlign: 'center',
+                color: '#fff',
               }}
             >
-              <Flame size={14} color="#fb923c" />
-              <span>
-                黄金圣衣已觉醒 · {score.toLocaleString()} XP
-                {streak > 0 ? ` · 连续满分第 ${streak} 天` : ''}
-              </span>
+              {/* Shimmer sweep */}
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  bottom: 0,
+                  width: '32%',
+                  background: 'linear-gradient(90deg, transparent, rgba(254, 240, 138, 0.22), transparent)',
+                  animation: 'saintShimmerSweep 2.4s 0.3s ease-in-out infinite',
+                  pointerEvents: 'none',
+                }}
+              />
+
+              <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.16em', color: '#fde047', marginBottom: 4 }}>
+                第 {palaceNo} 宫 · {palace.nameEl}
+              </div>
+              <div
+                style={{
+                  fontSize: 'clamp(24px, 3.8vw, 32px)',
+                  fontWeight: 900,
+                  background: 'linear-gradient(180deg, #ffffff 0%, #fef08a 55%, #f59e0b 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  lineHeight: 1.2,
+                }}
+              >
+                {palace.saintTitle || palace.name}
+              </div>
+              <div style={{ fontSize: 13.5, color: '#f1f5f9', fontWeight: 700, marginTop: 6 }}>
+                {preset.signaturePhraseZh}
+              </div>
+
+              {isPreview ? (
+                <div
+                  style={{
+                    marginTop: 12,
+                    padding: '9px 14px',
+                    borderRadius: 14,
+                    background: 'rgba(159, 18, 57, 0.36)',
+                    border: '1px solid rgba(251, 113, 133, 0.58)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      fontSize: 12.5,
+                      fontWeight: 800,
+                      color: '#fecdd3',
+                    }}
+                  >
+                    <Lock size={14} color="#fda4af" />
+                    <span>
+                      抢先预告封印 · 当前 {score.toLocaleString()} XP，距正式觉醒还差{' '}
+                      <strong style={{ color: '#fde047' }}>{xpRemaining.toLocaleString()} XP</strong>（{palace.minPoints.toLocaleString()} XP 解锁每日开屏）
+                    </span>
+                  </div>
+                  <div style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.16)', overflow: 'hidden' }}>
+                    <div
+                      style={{
+                        height: '100%',
+                        width: `${progressToUnlockPct}%`,
+                        background: 'linear-gradient(90deg, #f43f5e, #f59e0b, #fde047)',
+                        borderRadius: 999,
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    marginTop: 10,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '6px 14px',
+                    borderRadius: 999,
+                    background: 'rgba(245, 158, 11, 0.22)',
+                    border: '1px solid rgba(253, 224, 71, 0.48)',
+                    fontSize: 12.5,
+                    fontWeight: 800,
+                    color: '#fef08a',
+                  }}
+                >
+                  <Flame size={14} color="#fb923c" />
+                  <span>
+                    黄金圣衣已觉醒 · {score.toLocaleString()} XP
+                    {streak > 0 ? ` · 连续满分第 ${streak} 天` : ''}
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>
-      </div>
+      )}
     </div>
   );
 };
