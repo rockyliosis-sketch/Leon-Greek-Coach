@@ -1,4 +1,4 @@
-import type { DailyMissionRecord, VocabSrsEntry } from '../dbService';
+import type { DailyMissionRecord, TimerSessionSegment, VocabSrsEntry } from '../dbService';
 import { todayStr as greeceTodayStr } from './pageProgress';
 import vocabV2Data from '../data/vocabulary_v2.json';
 import glossaryV2Data from '../data/glossary_v2.json';
@@ -247,6 +247,60 @@ export function formatElapsedHuman(totalSeconds: number): string {
  * 无论刷新浏览器、切换标签页、跳转到 /practice 刷题、还是 iPad 锁屏/切 App，都不会丢失一秒进度。
  * 单次连续未暂停上限保护 4 小时（14400 秒），防止忘记暂停跨天失真。
  */
+export function formatGreeceHHMM(ms: number): string {
+  if (!ms || !Number.isFinite(ms)) return '';
+  try {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Athens',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date(ms));
+  } catch {
+    const dt = new Date(ms);
+    return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+  }
+}
+
+/** 将一次「开始→暂停/完成」计时区间追加进 sessions（忽略 < 5 秒误触，单段封顶 4 小时，最多保留 20 段） */
+export function appendTimerSession(
+  existing: TimerSessionSegment[] | undefined,
+  startMs: number | null | undefined,
+  endMs: number
+): TimerSessionSegment[] {
+  const list = Array.isArray(existing) ? [...existing] : [];
+  if (!startMs || !Number.isFinite(startMs) || !Number.isFinite(endMs)) return list;
+  const clampedEnd = Math.min(endMs, startMs + 14400 * 1000);
+  if (clampedEnd - startMs < 5000) return list;
+  // 若与上一段间隔不到 60 秒则自动合并为连续时间段，日报展示更清爽
+  const last = list[list.length - 1];
+  if (last && startMs - last.endMs <= 60_000 && startMs >= last.startMs) {
+    list[list.length - 1] = { startMs: last.startMs, endMs: Math.max(last.endMs, clampedEnd) };
+    return list;
+  }
+  list.push({ startMs, endMs: clampedEnd });
+  return list.slice(-20);
+}
+
+/** 将某计时器的历史时段与进行中状态格式化为希腊时间字符串，如 `07:40–07:52` 或 `15:10–15:35、15:42–16:00` */
+export function formatSessionsGreece(
+  sessions: TimerSessionSegment[] | undefined,
+  runningSinceMs?: number | null
+): string {
+  const parts: string[] = [];
+  for (const s of sessions || []) {
+    if (!s?.startMs || !s?.endMs) continue;
+    const a = formatGreeceHHMM(s.startMs);
+    const b = formatGreeceHHMM(s.endMs);
+    if (a && b) parts.push(`${a}–${b}`);
+  }
+  if (runningSinceMs && Number.isFinite(runningSinceMs)) {
+    const a = formatGreeceHHMM(runningSinceMs);
+    if (a) parts.push(`${a}–进行中`);
+  }
+  return parts.join('、');
+}
+
 export function getLiveElapsedSec(
   baseElapsedSec?: number,
   runningSinceMs?: number | null,
@@ -265,8 +319,7 @@ export type TimerTargetKey =
 
 /**
  * 全局单活互斥冻结：将当天记录中除 `except` 之外的所有正在运行计时器
- * （三大区块、背单词早/中/晚、旧笔记复习）一次性精准结算并暂停。
- * 确保 MacBook / iPad 跨设备任意切换任务时，同一时刻最多只有一个计时器在跑。
+ * （三大区块、背单词早/中/晚、旧笔记复习）一次性精准结算并暂停，同时自动记录本段起止时间戳。
  */
 export function freezeAllRunningTimers(
   prev: DailyMissionRecord,
@@ -282,6 +335,7 @@ export function freezeAllRunningTimers(
       ...b,
       elapsedSec: getLiveElapsedSec(b.elapsedSec, b.runningSinceMs, nowMs),
       runningSinceMs: null,
+      sessions: appendTimerSession(b.sessions, b.runningSinceMs, nowMs),
     };
     blocksChanged = true;
   }
@@ -298,6 +352,7 @@ export function freezeAllRunningTimers(
         ...s,
         elapsedSec: getLiveElapsedSec(s.elapsedSec, s.runningSinceMs, nowMs),
         runningSinceMs: null,
+        sessions: appendTimerSession(s.sessions, s.runningSinceMs, nowMs),
       };
       vocabChanged = true;
     });
@@ -315,6 +370,7 @@ export function freezeAllRunningTimers(
         nowMs
       ),
       runningSinceMs: null,
+      sessions: appendTimerSession(prev.oldNotesTimer.sessions, prev.oldNotesTimer.runningSinceMs, nowMs),
     };
     oldNotesChanged = true;
   }
@@ -340,17 +396,24 @@ export const CORE_DRILL_MODULES = [
   'grammar_drill',
 ] as const;
 
+export const REPORT_EXPORT_GATE_START_DATE = '2026-12-03';
+
 export interface DailyXpMilestoneItem {
   key: string;
   label: string;
   points: number;
   awarded: boolean;
   eligible: boolean;
+  /** 仅作为解锁当日满分与 Combo 的必过关卡（不额外加基础分） */
+  isGateOnly?: boolean;
 }
 
 export interface DailyXpBreakdown {
   items: DailyXpMilestoneItem[];
   earnedBaseToday: number;
+  reportExportRequired: boolean;
+  reportExported: boolean;
+  fullScoreReached: boolean;
   comboBonusAwarded: boolean;
   comboBonusXp: number;
   comboDay: number;
@@ -361,13 +424,15 @@ export interface DailyXpBreakdown {
   maxDaily: number;
 }
 
-/** 判断某一天是否达成 20 分基础满分 */
+/** 判断某一天是否达成当日满分（含 2026-12-03 起导出高清 PNG 日报必过门禁） */
 export function isFullScoreDay(
   dailyRewardsAwarded: Record<string, boolean> | undefined,
   dateStr: string
 ): boolean {
   if (!dailyRewardsAwarded) return false;
   if (dailyRewardsAwarded[`${dateStr}:full_20`]) return true;
+  // 2026-12-03 起必须完成 PNG 日报导出才写入 full_20，严禁仅凭前 5 项绕过
+  if (dateStr >= REPORT_EXPORT_GATE_START_DATE) return false;
   return Boolean(
     dailyRewardsAwarded[`${dateStr}:drills`] &&
       dailyRewardsAwarded[`${dateStr}:history`] &&
@@ -511,11 +576,29 @@ export function evaluateDailyXpRewards(params: {
     };
   });
 
+  const reportExportKey = `${todayStr}:report_png`;
+  const reportExportRequired = todayStr >= REPORT_EXPORT_GATE_START_DATE;
+  const reportExported = Boolean(mission.reportExportedAt || existing[reportExportKey]);
+
   const earnedBaseToday = items.reduce((sum, it) => sum + (it.awarded ? it.points : 0), 0);
+  if (reportExportRequired) {
+    if (reportExported && !existing[reportExportKey]) {
+      nextDailyRewardsAwarded[reportExportKey] = true;
+    }
+    items.push({
+      key: reportExportKey,
+      label: '导出今日高清 PNG 日报（解锁当日满分与 Combo 必做）',
+      points: 0,
+      awarded: Boolean(nextDailyRewardsAwarded[reportExportKey] || reportExported),
+      eligible: reportExported,
+      isGateOnly: true,
+    });
+  }
+
   const comboInfo = getFullScoreComboInfo(nextDailyRewardsAwarded, todayStr);
 
-  // 当基础 5 项全部达成（满 20 分），记录 full_20 并发放当日 Combo 倍率加奖（限 1 次）
-  const reachedFull20 = earnedBaseToday >= 20;
+  // 当基础 5 项全部达成（满 20 分）且已完成今日高清 PNG 日报导出，才记录 full_20 并发放当日 Combo 倍率加奖（限 1 次）
+  const reachedFull20 = earnedBaseToday >= 20 && (!reportExportRequired || reportExported);
   if (reachedFull20) {
     nextDailyRewardsAwarded[full20Key] = true;
     if (!existing[comboBonusKey]) {
@@ -533,6 +616,9 @@ export function evaluateDailyXpRewards(params: {
     breakdown: {
       items,
       earnedBaseToday,
+      reportExportRequired,
+      reportExported,
+      fullScoreReached: reachedFull20,
       comboBonusAwarded,
       comboBonusXp: comboInfo.comboBonusXp,
       comboDay: comboInfo.comboDay,

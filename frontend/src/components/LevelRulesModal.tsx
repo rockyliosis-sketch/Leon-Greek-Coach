@@ -186,6 +186,7 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
                 { key: 'vocab3x', label: '完成 3 次背单词打卡', points: 4, awarded: false, eligible: false },
                 { key: 'vocab30m', label: '3 次背单词累计满 30 分钟加奖', points: 1, awarded: false, eligible: false },
                 { key: 'blocks120m', label: '三大区块全部通关且满 120 分钟（3 × 40 分钟）', points: 10, awarded: false, eligible: false },
+                { key: 'report_png', label: '导出今日高清 PNG 日报（解锁当日满分与 Combo 必做）', points: 0, awarded: false, eligible: false, isGateOnly: true },
               ]
             ).map((it) => (
               <div
@@ -197,17 +198,21 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
                   gap: 8,
                   padding: '7px 10px',
                   borderRadius: 10,
-                  background: it.awarded ? '#ecfdf5' : '#ffffff',
-                  border: it.awarded ? '1px solid #a7f3d0' : '1px solid #dbeafe',
+                  background: it.awarded ? '#ecfdf5' : it.isGateOnly ? '#fffbeb' : '#ffffff',
+                  border: it.awarded ? '1px solid #a7f3d0' : it.isGateOnly ? '1px solid #fde68a' : '1px solid #dbeafe',
                   fontSize: 13,
                 }}
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: it.awarded ? '#047857' : '#1e293b', fontWeight: it.awarded ? 800 : 600 }}>
-                  {it.awarded ? <CheckCircle2 size={15} color="#047857" /> : <Clock size={14} color="#64748b" />}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: it.awarded ? '#047857' : it.isGateOnly ? '#92400e' : '#1e293b', fontWeight: it.awarded || it.isGateOnly ? 800 : 600 }}>
+                  {it.awarded ? <CheckCircle2 size={15} color="#047857" /> : <Clock size={14} color={it.isGateOnly ? '#d97706' : '#64748b'} />}
                   {it.label}
                 </span>
-                <strong style={{ color: it.awarded ? '#047857' : '#1d4ed8', whiteSpace: 'nowrap' }}>
-                  +{it.points} XP{it.awarded ? ' · 已到账' : ''}
+                <strong style={{ color: it.awarded ? '#047857' : it.isGateOnly ? '#b45309' : '#1d4ed8', whiteSpace: 'nowrap' }}>
+                  {it.isGateOnly
+                    ? it.awarded
+                      ? '必做关卡 · 已解锁'
+                      : '必做关卡 · 待导出'
+                    : `+${it.points} XP${it.awarded ? ' · 已到账' : ''}`}
                 </strong>
               </div>
             ))}
@@ -247,13 +252,15 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
               )}
             </div>
             <div>
-              连续每日达成 20 分满分：<strong>第 1 天 1.0×（20 分）</strong> → <strong>第 2 天 1.1×（22 分）</strong> → <strong>第 3 天 1.2×（24 分）</strong> → 每天递增 0.1× → <strong>第 11 天起锁定 2.0×（40 分）</strong>。若中断 1 天未满 20 分，则下次满分从第 1 天 1.0× 重新累计。
+              每日须完成全部 5 项基础任务（<strong>20 分</strong>）<strong>并导出当日高清 PNG 日报</strong>方算当日满分：<strong>第 1 天 1.0×（20 分）</strong> → <strong>第 2 天 1.1×（22 分）</strong> → <strong>第 3 天 1.2×（24 分）</strong> → 每天递增 0.1× → <strong>第 11 天起锁定 2.0×（40 分）</strong>。若中断 1 天未满分，则下次满分从第 1 天 1.0× 重新累计。
             </div>
             {dailyXpBreakdown && dailyXpBreakdown.comboBonusXp > 0 && (
               <div style={{ marginTop: 4, fontWeight: 700, color: dailyXpBreakdown.comboBonusAwarded ? '#047857' : '#b45309' }}>
                 {dailyXpBreakdown.comboBonusAwarded
                   ? `今日连击加奖 +${dailyXpBreakdown.comboBonusXp} XP 已自动到账！`
-                  : `今日达成 20 分基础满分后，将自动再加奖 +${dailyXpBreakdown.comboBonusXp} XP！`}
+                  : dailyXpBreakdown.earnedBaseToday >= 20 && !dailyXpBreakdown.reportExported
+                    ? `基础 20 分已满！请点击首页底部「导出高清 PNG 日报」，立即解锁 +${dailyXpBreakdown.comboBonusXp} XP 连击加奖！`
+                    : `今日达成基础 20 分并导出高清 PNG 日报后，将自动再加奖 +${dailyXpBreakdown.comboBonusXp} XP！`}
               </div>
             )}
           </div>

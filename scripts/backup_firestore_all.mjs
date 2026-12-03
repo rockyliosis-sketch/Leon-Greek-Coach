@@ -102,6 +102,7 @@ const shardIds = Array.from(
     ...(mf.circledShards || ['textbook_notes_0']),
     'textbook_notes_srs',
     'ai_cache_current',
+    'answer_log_mistakes',
     ...(mf.activeAnswerMonths || []).map((m) => `answer_log_${m}`),
     'model_gym_state',
     ...(mf.activeMissionMonths || []).map((m) => `missions_${m}`),
