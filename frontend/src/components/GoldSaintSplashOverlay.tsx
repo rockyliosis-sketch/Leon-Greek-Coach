@@ -154,10 +154,16 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
   const [mode, setMode] = useState<SaintSplashMode>(initialMode);
   const [runKey, setRunKey] = useState(0);
   const [closing, setClosing] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(initialMode === 'daily' && autoCloseDaily);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [videoLoading, setVideoLoading] = useState(Boolean(preset.videoUrl));
+  const [videoProgress, setVideoProgress] = useState(0);
+  const [showVideoPlaque, setShowVideoPlaque] = useState(false);
+  const [needsUnmuteTap, setNeedsUnmuteTap] = useState(false);
   const [awakenAct, setAwakenAct] = useState<AwakeningAct>('act1_constellation');
   const [dailyAct, setDailyAct] = useState<DailyAct>('d1_spin');
 
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const actRef = useRef<{ mode: SaintSplashMode; awakenAct: AwakeningAct; dailyAct: DailyAct; startTs: number }>({
     mode: initialMode,
@@ -166,6 +172,7 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
     startTs: performance.now(),
   });
 
+  const useNativeVideo = Boolean(preset.videoUrl) && !videoFailed;
   const palaceNo = palace.palaceNo || preset.palaceNo || 1;
   const targetWheelDeg = -((palaceNo - 1) * 30);
   const xpRemaining = Math.max(0, palace.minPoints - score);
@@ -183,6 +190,8 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
   const handleReplay = (nextMode?: SaintSplashMode) => {
     const targetMode = nextMode || mode;
     if (nextMode) setMode(nextMode);
+    setShowVideoPlaque(false);
+    setVideoProgress(0);
     setAwakenAct('act1_constellation');
     setDailyAct('d1_spin');
     actRef.current = {
@@ -202,8 +211,103 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [closing]);
 
-  // Multi-act choreography timeline
+  // Native Google Flow video playback controller (Full Awakening vs 3s Daily Highlight)
   useEffect(() => {
+    if (!useNativeVideo) return;
+    const video = videoRef.current;
+    if (!video) return;
+
+    let cancelled = false;
+    setShowVideoPlaque(mode === 'daily');
+    setVideoProgress(0);
+    setNeedsUnmuteTap(false);
+
+    const startSec = mode === 'daily' ? preset.dailyClipStartSec ?? 2.0 : 0;
+    const dailyDuration = 3.0;
+
+    const startPlayback = async () => {
+      try {
+        if (video.readyState >= 1) {
+          video.currentTime = Math.min(startSec, Math.max(0, (video.duration || 8) - 1.5));
+        }
+        video.muted = muted;
+        await video.play();
+        if (!cancelled) setVideoLoading(false);
+      } catch {
+        // iPad Safari autoplay fallback: play muted first, show one-tap sound pill
+        try {
+          video.muted = true;
+          setMuted(true);
+          setNeedsUnmuteTap(true);
+          await video.play();
+          if (!cancelled) setVideoLoading(false);
+        } catch {
+          if (!cancelled) setVideoLoading(false);
+        }
+      }
+    };
+
+    const handleLoadedMetadata = () => {
+      if (startSec > 0 && video.duration > startSec + 1) {
+        video.currentTime = startSec;
+      }
+      startPlayback();
+    };
+
+    const handleTimeUpdate = () => {
+      const dur = video.duration || 8;
+      if (mode === 'daily') {
+        const elapsedDaily = Math.max(0, video.currentTime - startSec);
+        setVideoProgress(Math.min(100, Math.round((elapsedDaily / dailyDuration) * 100)));
+        if (elapsedDaily >= dailyDuration) {
+          video.pause();
+          setVideoProgress(100);
+          if (autoCloseDaily) {
+            triggerClose();
+          }
+        }
+      } else {
+        setVideoProgress(Math.min(100, Math.round((video.currentTime / dur) * 100)));
+        if (dur - video.currentTime <= 2.3 || video.currentTime >= dur * 0.72) {
+          setShowVideoPlaque(true);
+        }
+      }
+    };
+
+    const handleEnded = () => {
+      setVideoProgress(100);
+      setShowVideoPlaque(true);
+      if (mode === 'daily' && autoCloseDaily) {
+        triggerClose();
+      }
+    };
+
+    video.addEventListener('loadedmetadata', handleLoadedMetadata);
+    video.addEventListener('timeupdate', handleTimeUpdate);
+    video.addEventListener('ended', handleEnded);
+
+    if (video.readyState >= 1) {
+      startPlayback();
+    }
+
+    return () => {
+      cancelled = true;
+      video.removeEventListener('loadedmetadata', handleLoadedMetadata);
+      video.removeEventListener('timeupdate', handleTimeUpdate);
+      video.removeEventListener('ended', handleEnded);
+    };
+  }, [useNativeVideo, mode, runKey, autoCloseDaily, preset.dailyClipStartSec]);
+
+  // Sync mute state cleanly to <video>
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.muted = muted;
+    }
+  }, [muted]);
+
+  // Multi-act choreography timeline (fallback only when no Google Flow video is available)
+  useEffect(() => {
+    if (useNativeVideo) return;
     actRef.current = {
       mode,
       awakenAct: 'act1_constellation',
@@ -266,6 +370,7 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
 
   // High-impact 60fps Canvas 2D Director (Constellation drawing, Energy vortex, Burst rays, 3D Rose Petals)
   useEffect(() => {
+    if (useNativeVideo) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -536,6 +641,449 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
 
   // Derived visual states per mode
   const isAwakening = mode === 'awakening';
+
+  if (useNativeVideo && preset.videoUrl) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${palace.name} 黄金圣衣觉醒大片`}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 9999,
+          overflow: 'hidden',
+          background: '#030614',
+          opacity: closing ? 0 : 1,
+          transition: 'opacity 320ms ease',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+        }}
+      >
+        <style>{`
+          @keyframes saintVideoPlaqueUp {
+            0% { opacity: 0; transform: translateY(24px); }
+            100% { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes saintVideoSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+        `}</style>
+
+        {/* Blurred Ambient Cosmos Backdrop (fills vertical iPad/phone screens gracefully) */}
+        <img
+          src={SAINT_SPLASH_COMMON_ASSETS.cosmosBg}
+          alt=""
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            filter: 'blur(24px) brightness(0.42) saturate(1.15)',
+            transform: 'scale(1.08)',
+            pointerEvents: 'none',
+          }}
+        />
+
+        {/* Real Google Flow Cinema Video */}
+        <video
+          ref={videoRef}
+          src={preset.videoUrl}
+          poster={SAINT_SPLASH_COMMON_ASSETS.cosmosBg}
+          playsInline
+          preload="auto"
+          muted={muted}
+          onCanPlay={() => setVideoLoading(false)}
+          onError={() => {
+            setVideoFailed(true);
+            setVideoLoading(false);
+          }}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
+            background: 'transparent',
+            zIndex: 2,
+          }}
+        />
+
+        {/* Subtle Bottom Vignette for Legible Title Overlay */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background:
+              'linear-gradient(180deg, rgba(2, 6, 23, 0.42) 0%, rgba(2, 6, 23, 0) 18%, rgba(2, 6, 23, 0) 68%, rgba(2, 6, 23, 0.82) 100%)',
+            pointerEvents: 'none',
+            zIndex: 4,
+          }}
+        />
+
+        {/* Buffering Halo Indicator */}
+        {videoLoading && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 12,
+              zIndex: 12,
+              pointerEvents: 'none',
+            }}
+          >
+            <div
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: '50%',
+                border: '3px solid rgba(253, 224, 71, 0.25)',
+                borderTopColor: '#fde047',
+                animation: 'saintVideoSpin 0.9s linear infinite',
+              }}
+            />
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#fef08a', letterSpacing: '0.08em' }}>
+              正在唤醒第 {palaceNo} 宫圣域影像…
+            </div>
+          </div>
+        )}
+
+        {/* Top Controls Bar */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 'max(14px, env(safe-area-inset-top))',
+            left: 16,
+            right: 16,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 10,
+            zIndex: 25,
+          }}
+        >
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '7px 14px',
+              borderRadius: 999,
+              background: 'rgba(15, 23, 42, 0.62)',
+              backdropFilter: 'blur(10px)',
+              border: '1px solid rgba(253, 224, 71, 0.42)',
+              color: '#fef08a',
+              fontSize: 12.5,
+              fontWeight: 800,
+            }}
+          >
+            <Sparkles size={14} color="#fde047" />
+            <span>
+              第 {palaceNo} 宫 · {isAwakening ? '圣域觉醒大片（完整原声）' : '日常开屏（3 秒高燃）'}
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {needsUnmuteTap && muted && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMuted(false);
+                  setNeedsUnmuteTap(false);
+                  if (videoRef.current) {
+                    videoRef.current.muted = false;
+                    videoRef.current.play().catch(() => {});
+                  }
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '6px 12px',
+                  borderRadius: 999,
+                  border: '1px solid rgba(253, 224, 71, 0.7)',
+                  background: 'linear-gradient(135deg, #d97706, #f59e0b)',
+                  color: '#fff',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                <Volume2 size={14} />
+                点击开启原声
+              </button>
+            )}
+
+            <div
+              style={{
+                display: 'inline-flex',
+                padding: 3,
+                borderRadius: 999,
+                background: 'rgba(15, 23, 42, 0.68)',
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(255, 255, 255, 0.24)',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => handleReplay('daily')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  border: 'none',
+                  borderRadius: 999,
+                  padding: '5px 12px',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  background: !isAwakening ? 'linear-gradient(135deg, #f59e0b, #fde047)' : 'transparent',
+                  color: !isAwakening ? '#451a03' : '#e2e8f0',
+                }}
+              >
+                <Zap size={12} />
+                日常开屏 3s
+              </button>
+              <button
+                type="button"
+                onClick={() => handleReplay('awakening')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  border: 'none',
+                  borderRadius: 999,
+                  padding: '5px 12px',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  background: isAwakening ? 'linear-gradient(135deg, #e11d48, #f59e0b)' : 'transparent',
+                  color: '#ffffff',
+                }}
+              >
+                <Film size={12} />
+                完整觉醒大片
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMuted((prev) => !prev);
+                setNeedsUnmuteTap(false);
+              }}
+              title={muted ? '开启原声' : '静音'}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                border: '1px solid rgba(255, 255, 255, 0.28)',
+                background: 'rgba(15, 23, 42, 0.65)',
+                color: '#f8fafc',
+                cursor: 'pointer',
+              }}
+            >
+              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleReplay()}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '7px 12px',
+                borderRadius: 999,
+                border: '1px solid rgba(253, 224, 71, 0.45)',
+                background: 'rgba(15, 23, 42, 0.65)',
+                color: '#fef08a',
+                fontSize: 12.5,
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              <RotateCcw size={14} />
+              重播
+            </button>
+
+            <button
+              type="button"
+              onClick={triggerClose}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '7px 14px',
+                borderRadius: 999,
+                border: '1px solid rgba(255, 255, 255, 0.35)',
+                background: 'rgba(255, 255, 255, 0.16)',
+                color: '#ffffff',
+                fontSize: 12.5,
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              <span>{mode === 'daily' && autoCloseDaily ? '跳过' : '进入大厅'}</span>
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom Bilingual Coronation Plaque (glides in during finale so video stays unobstructed!) */}
+        {showVideoPlaque && (
+          <div
+            style={{
+              position: 'absolute',
+              left: 16,
+              right: 16,
+              bottom: 'max(22px, env(safe-area-inset-bottom))',
+              display: 'flex',
+              justifyContent: 'center',
+              zIndex: 25,
+              animation: 'saintVideoPlaqueUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+            }}
+          >
+            <div
+              style={{
+                width: '100%',
+                maxWidth: isAwakening ? 640 : 480,
+                padding: isAwakening ? '14px 22px' : '10px 20px',
+                borderRadius: 20,
+                background: 'rgba(15, 23, 42, 0.72)',
+                backdropFilter: 'blur(12px)',
+                border: '1.5px solid rgba(253, 224, 71, 0.52)',
+                boxShadow: `0 14px 36px rgba(0, 0, 0, 0.55), 0 0 24px ${preset.glowColor}`,
+                textAlign: 'center',
+                color: '#fff',
+              }}
+            >
+              <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.16em', color: '#fde047' }}>
+                第 {palaceNo} 宫 · {palace.nameEl}
+              </div>
+              <div
+                style={{
+                  fontSize: isAwakening ? 'clamp(22px, 3.5vw, 28px)' : 'clamp(19px, 3vw, 24px)',
+                  fontWeight: 900,
+                  background: 'linear-gradient(180deg, #ffffff 0%, #fef08a 60%, #f59e0b 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  marginTop: 2,
+                }}
+              >
+                {palace.saintTitle || palace.name}
+              </div>
+
+              {isAwakening && (
+                <>
+                  <div style={{ fontSize: 13, color: '#f1f5f9', fontWeight: 700, marginTop: 4 }}>
+                    {preset.signaturePhraseZh}
+                  </div>
+                  {isPreview ? (
+                    <div
+                      style={{
+                        marginTop: 10,
+                        padding: '8px 12px',
+                        borderRadius: 12,
+                        background: 'rgba(159, 18, 57, 0.38)',
+                        border: '1px solid rgba(251, 113, 133, 0.55)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 5,
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          fontSize: 12,
+                          fontWeight: 800,
+                          color: '#fecdd3',
+                        }}
+                      >
+                        <Lock size={13} color="#fda4af" />
+                        <span>
+                          抢先预告封印 · 当前 {score.toLocaleString()} XP，距正式觉醒还差{' '}
+                          <strong style={{ color: '#fde047' }}>{xpRemaining.toLocaleString()} XP</strong>
+                        </span>
+                      </div>
+                      <div style={{ height: 5, borderRadius: 999, background: 'rgba(255,255,255,0.18)', overflow: 'hidden' }}>
+                        <div
+                          style={{
+                            height: '100%',
+                            width: `${progressToUnlockPct}%`,
+                            background: 'linear-gradient(90deg, #f43f5e, #f59e0b, #fde047)',
+                            borderRadius: 999,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        marginTop: 8,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '5px 12px',
+                        borderRadius: 999,
+                        background: 'rgba(245, 158, 11, 0.22)',
+                        border: '1px solid rgba(253, 224, 71, 0.48)',
+                        fontSize: 12,
+                        fontWeight: 800,
+                        color: '#fef08a',
+                      }}
+                    >
+                      <Flame size={13} color="#fb923c" />
+                      <span>
+                        黄金圣衣已觉醒 · {score.toLocaleString()} XP
+                        {streak > 0 ? ` · 连续满分第 ${streak} 天` : ''}
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Hairline Golden Playback Progress Bar */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 3,
+            background: 'rgba(255, 255, 255, 0.14)',
+            zIndex: 30,
+          }}
+        >
+          <div
+            style={{
+              height: '100%',
+              width: `${videoProgress}%`,
+              background: 'linear-gradient(90deg, #f43f5e, #f59e0b, #fde047)',
+              transition: 'width 180ms linear',
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   const showLetterbox = isAwakening && (awakenAct === 'act1_constellation' || awakenAct === 'act2_charge');
   const showWheel = !isAwakening || awakenAct !== 'act1_constellation';
   const showSilhouette = isAwakening && awakenAct === 'act2_charge';

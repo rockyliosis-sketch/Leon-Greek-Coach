@@ -44,6 +44,17 @@ export interface GoldSaintSplashPreset {
   signaturePhraseEl: string;
   portraitUrl: string;
   hasDedicatedPortrait: boolean;
+  /** Optional Google Flow cinematic video hosted on Firebase Storage */
+  videoUrl?: string;
+  /** Optional start second for the crisp 3s daily splash highlight */
+  dailyClipStartSec?: number;
+}
+
+const FIREBASE_STORAGE_OBJECTS =
+  'https://firebasestorage.googleapis.com/v0/b/leon-greek-coach.firebasestorage.app/o/';
+
+export function firebaseSaintVideoUrl(filename: string): string {
+  return `${FIREBASE_STORAGE_OBJECTS}history%2Fsaint_splash%2F${encodeURIComponent(filename)}?alt=media`;
 }
 
 export const SAINT_SPLASH_COMMON_ASSETS = {
@@ -73,6 +84,8 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     signaturePhraseEl: 'Ιχθύες · Αφροδίτη — Ξύπνημα του Χρυσού Ιππότη!',
     portraitUrl: '/images/saint_splash/portrait_01_pisces.webp',
     hasDedicatedPortrait: true,
+    videoUrl: firebaseSaintVideoUrl('awaken_01_pisces.mp4'),
+    dailyClipStartSec: 2.2,
   },
   gold_02_cancer: {
     palaceId: 'gold_02_cancer',
