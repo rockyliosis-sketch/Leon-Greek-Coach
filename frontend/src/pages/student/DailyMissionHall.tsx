@@ -44,6 +44,7 @@ import {
 } from '../../dbService';
 import {
   addDaysStr,
+  appendTimerSession,
   calculateMissionStreak,
   createDefaultMissionRecord,
   evaluateDailyXpRewards,
@@ -840,7 +841,7 @@ const DailyMissionHall: React.FC = () => {
     }).breakdown;
   }, [todayStr, todayMission, todayWebCompleted, sharedState.daily_rewards_awarded, blocks, targetBlockTotalSec, nowMs]);
 
-  const dailyRewardClaimed = dailyXpBreakdown.earnedToday >= dailyXpBreakdown.maxDaily;
+  const dailyRewardClaimed = dailyXpBreakdown.fullScoreReached;
 
   // 清除昨日未暂停计时器的 runningSinceMs，防止跨夜误算挂机时长，仅按昨日实际已落盘 elapsedSec 补结算
   const stripRunningTimersForPastDay = (rec: DailyMissionRecord): DailyMissionRecord => {
@@ -1148,6 +1149,7 @@ const DailyMissionHall: React.FC = () => {
           [slot]: {
             elapsedSec: getLiveElapsedSec(curSlot.elapsedSec, curSlot.runningSinceMs, serverNow),
             runningSinceMs: null,
+            sessions: appendTimerSession(curSlot.sessions, curSlot.runningSinceMs, serverNow),
             completed: true,
           },
         },
@@ -1425,6 +1427,11 @@ const DailyMissionHall: React.FC = () => {
                 serverNow
               ),
               runningSinceMs: null,
+              sessions: appendTimerSession(
+                prev.oldNotesTimer.sessions,
+                prev.oldNotesTimer.runningSinceMs,
+                serverNow
+              ),
             }
           : prev.oldNotesTimer;
         return {
@@ -1438,6 +1445,7 @@ const DailyMissionHall: React.FC = () => {
               currentStep: activeBlock.steps.length - 1,
               elapsedSec: latestElapsed,
               runningSinceMs: null,
+              sessions: appendTimerSession(latestBlock.sessions, latestBlock.runningSinceMs, serverNow),
               completedAt: latestBlock.completedAt || new Date().toISOString(),
             },
           },
@@ -1556,14 +1564,25 @@ const DailyMissionHall: React.FC = () => {
     if (reviewedCount === 0) setActiveFlashcardSlot(null);
   };
 
-  // Overall progress
-  const totalCheckUnits = 3 + 1 + blocks.length; // 3 vocab + 1 history + main blocks
+  const handleReportPngExported = () => {
+    const exportedAt = new Date().toISOString();
+    void mutateMissionTimersAtomic(todayStr, createDefaultMissionRecord, (prev) => ({
+      ...prev,
+      reportExportedAt: prev.reportExportedAt || exportedAt,
+    })).then(() => {
+      void triggerDailyXpSettlement();
+    });
+  };
+
+  // Overall progress (含「导出今日高清 PNG 日报」收尾必做项)
+  const totalCheckUnits = 3 + 1 + blocks.length + 1; // 3 vocab + 1 history + 3 blocks + 1 PNG report
   const doneCheckUnits =
     (todayMission.vocabChecks?.morning ? 1 : 0) +
     (todayMission.vocabChecks?.afternoon ? 1 : 0) +
     (todayMission.vocabChecks?.night ? 1 : 0) +
     (todayMission.historyLog?.listened ? 1 : 0) +
-    blocks.filter((b) => todayMission.blocks?.[b.id]?.status === 'done').length;
+    blocks.filter((b) => todayMission.blocks?.[b.id]?.status === 'done').length +
+    (dailyXpBreakdown.reportExported ? 1 : 0);
   const progressPct = Math.round((doneCheckUnits / Math.max(1, totalCheckUnits)) * 100);
 
   // ==========================
@@ -4754,8 +4773,14 @@ const DailyMissionHall: React.FC = () => {
           todayWords={todayWords}
           pageProgress={sharedState.page_progress || []}
           answerLog={(sharedState as any).answer_log || []}
+          vocabSrs={sharedState.vocab_srs || {}}
+          customVocab={sharedState.custom_vocab || []}
           score={sharedState.score || 0}
           streak={streak}
+          reportExported={dailyXpBreakdown.reportExported}
+          earnedBaseToday={dailyXpBreakdown.earnedBaseToday}
+          comboBonusXp={dailyXpBreakdown.comboBonusXp}
+          onReportExported={handleReportPngExported}
         />
       </div>
 

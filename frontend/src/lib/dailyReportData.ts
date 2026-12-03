@@ -1,0 +1,459 @@
+import type { DailyMissionRecord, VocabSrsEntry } from '../dbService';
+import {
+  formatSessionsGreece,
+  getLiveElapsedSec,
+  normalizeGreekKey,
+} from './dailyMissionHelpers';
+import { GLOSSARY_RANGE, getBookFrontier, normalizeMarks, type PageMark } from './pageProgress';
+import glossaryV2Data from '../data/glossary_v2.json';
+import vocabV2Data from '../data/vocabulary_v2.json';
+
+export const PRACTICE_MODULE_LABELS: Record<string, string> = {
+  matching: '连连看',
+  spelling: '拼字大作战',
+  tf: '判断对错',
+  truefalse: '判断对错',
+  quiz: '选择题',
+  cloze: '选词填空',
+  grzh: '希译中',
+  gr_zh: '希译中',
+  translation_gr_zh: '希译中',
+  zhgr: '中译希',
+  zh_gr: '中译希',
+  translation_zh_gr: '中译希',
+  glossary: '单词表复习',
+  glossary_review: '单词表复习',
+  grammar: '语法特训',
+  grammar_drill: '语法特训',
+  mg_math: '示范中学数学',
+  mg_greek: '示范中学语文',
+};
+
+export interface ReportWordPair {
+  greek: string;
+  chinese: string;
+  source?: string;
+  level?: number;
+}
+
+export interface VocabSlotReportItem {
+  key: 'morning' | 'afternoon' | 'night';
+  label: string;
+  elapsedSec: number;
+  completed: boolean;
+  timeRange: string;
+}
+
+export interface BlockTimeReportItem {
+  elapsedSec: number;
+  timeRange: string;
+}
+
+export interface PracticeModuleStat {
+  label: string;
+  total: number;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  accuracy: number;
+  activeSec: number;
+}
+
+export interface PracticeWrongItem {
+  q: string;
+  chinese?: string;
+  moduleLabel: string;
+  count: number;
+}
+
+export interface DailyReportComputedData {
+  totalBlockSec: number;
+  totalVocabSec: number;
+  vocabDoneCount: number;
+  vocabSlots: VocabSlotReportItem[];
+  blocks: {
+    block_school: BlockTimeReportItem;
+    block_web: BlockTimeReportItem;
+    block_preview: BlockTimeReportItem;
+  };
+  paperVocab: {
+    a2PrevIdx: number;
+    a2Idx: number;
+    a2Total: number;
+    a2Remaining: number;
+    a2AnchorWord: ReportWordPair | null;
+    b1PrevIdx: number;
+    b1Idx: number;
+    b1Total: number;
+    b1Remaining: number;
+    b1AnchorWord: ReportWordPair | null;
+    todayNewWords: ReportWordPair[];
+  };
+  srsVocab: {
+    masteredToday: ReportWordPair[];
+    unmasteredToday: ReportWordPair[];
+    unreviewedTodayEntered: ReportWordPair[];
+    duePendingCount: number;
+  };
+  practice: {
+    total: number;
+    correct: number;
+    wrong: number;
+    skipped: number;
+    accuracy: number;
+    activeSec: number;
+    timeRange: string;
+    newCount: number;
+    reviewCount: number;
+    modules: PracticeModuleStat[];
+    wrongItems: PracticeWrongItem[];
+  };
+}
+
+let staticDictCache: Map<string, { greek: string; chinese: string }> | null = null;
+
+function getStaticGreekDict(): Map<string, { greek: string; chinese: string }> {
+  if (staticDictCache) return staticDictCache;
+  const map = new Map<string, { greek: string; chinese: string }>();
+  const add = (gr?: string, zh?: string) => {
+    const g = String(gr || '').trim();
+    const c = String(zh || '').trim();
+    if (!g || !c) return;
+    const k = normalizeGreekKey(g);
+    if (k && !map.has(k)) {
+      map.set(k, { greek: g, chinese: c });
+    }
+  };
+  const gLists = (glossaryV2Data as any)?.lists || {};
+  for (const list of [gLists.A2, gLists.B1, gLists.A1]) {
+    if (!Array.isArray(list)) continue;
+    for (const w of list) add(w?.word_greek, w?.word_chinese);
+  }
+  const vList = Array.isArray((vocabV2Data as any)?.words)
+    ? (vocabV2Data as any).words
+    : Array.isArray(vocabV2Data)
+      ? (vocabV2Data as any)
+      : [];
+  for (const w of vList) add(w?.word_greek, w?.word_chinese);
+  staticDictCache = map;
+  return map;
+}
+
+function getFrontierBeforeDate(marks: PageMark[], bookId: string, dateStr: string): number {
+  const before = (marks || []).filter((m) => m.bookId === bookId && m.upToPage > 0 && m.date && m.date < dateStr);
+  const norm = normalizeMarks(before, bookId);
+  return norm.length ? Math.max(...norm.map((m) => m.upToPage)) : 0;
+}
+
+function getFrontierUpToDate(marks: PageMark[], bookId: string, dateStr: string): number {
+  const upto = (marks || []).filter((m) => m.bookId === bookId && m.upToPage > 0 && m.date && m.date <= dateStr);
+  const norm = normalizeMarks(upto, bookId);
+  if (norm.length) return Math.max(...norm.map((m) => m.upToPage));
+  return getBookFrontier(marks || [], bookId);
+}
+
+export interface BuildDailyReportInput {
+  todayStr: string;
+  mission: DailyMissionRecord;
+  todayWords: any[];
+  pageProgress: PageMark[];
+  answerLog?: any[];
+  vocabSrs?: Record<string, VocabSrsEntry>;
+  customVocab?: any[];
+  nowMs?: number;
+}
+
+export function buildDailyReportData(input: BuildDailyReportInput): DailyReportComputedData {
+  const {
+    todayStr,
+    mission,
+    todayWords = [],
+    pageProgress = [],
+    answerLog = [],
+    vocabSrs = {},
+    customVocab = [],
+    nowMs = Date.now(),
+  } = input;
+
+  // Build Greek -> { greek, chinese } lookup (customVocab overrides static dict)
+  const dict = new Map(getStaticGreekDict());
+  for (const w of [...(customVocab || []), ...(todayWords || [])]) {
+    const g = String(w?.word_greek || '').trim();
+    const c = String(w?.word_chinese || '').trim();
+    if (!g) continue;
+    const k = normalizeGreekKey(g);
+    if (k) dict.set(k, { greek: g, chinese: c });
+  }
+
+  // 1. Vocab 3 slots (duration + Greece HH:MM-HH:MM)
+  const vt = mission.vocabTimers || {
+    morning: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(mission.vocabChecks?.morning) },
+    afternoon: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(mission.vocabChecks?.afternoon) },
+    night: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(mission.vocabChecks?.night) },
+  };
+  const slotDefs: Array<{ key: 'morning' | 'afternoon' | 'night'; label: string }> = [
+    { key: 'morning', label: '早间背词' },
+    { key: 'afternoon', label: '午后快刷' },
+    { key: 'night', label: '睡前锁存' },
+  ];
+  const vocabSlots: VocabSlotReportItem[] = slotDefs.map(({ key, label }) => {
+    const st = vt[key];
+    const elapsedSec = getLiveElapsedSec(st?.elapsedSec, st?.runningSinceMs, nowMs);
+    const completed = Boolean(mission.vocabChecks?.[key] || st?.completed);
+    const timeRange = formatSessionsGreece(st?.sessions, st?.runningSinceMs);
+    return { key, label, elapsedSec, completed, timeRange };
+  });
+  const totalVocabSec = vocabSlots.reduce((s, x) => s + x.elapsedSec, 0);
+  const vocabDoneCount = vocabSlots.filter((x) => x.completed).length;
+
+  // 2. Three main blocks (duration + Greece HH:MM-HH:MM)
+  const blockEntries = Object.entries(mission.blocks || {});
+  const totalBlockSec = blockEntries.reduce(
+    (sum, [, b]) => sum + getLiveElapsedSec(b?.elapsedSec, b?.runningSinceMs, nowMs),
+    0
+  );
+  const buildBlockItem = (key: 'block_school' | 'block_web' | 'block_preview'): BlockTimeReportItem => {
+    const b = mission.blocks?.[key];
+    return {
+      elapsedSec: getLiveElapsedSec(b?.elapsedSec, b?.runningSinceMs, nowMs),
+      timeRange: formatSessionsGreece(b?.sessions, b?.runningSinceMs),
+    };
+  };
+  const blocks = {
+    block_school: buildBlockItem('block_school'),
+    block_web: buildBlockItem('block_web'),
+    block_preview: buildBlockItem('block_preview'),
+  };
+
+  // 3. Paper glossary delta (what was memorized today vs remaining)
+  const gLists = (glossaryV2Data as any)?.lists || {};
+  const a2List = (gLists.A2 || []) as Array<{ idx: number; word_greek: string; word_chinese: string }>;
+  const b1List = (gLists.B1 || []) as Array<{ idx: number; word_greek: string; word_chinese: string }>;
+
+  const a2PrevIdx = getFrontierBeforeDate(pageProgress, 'glossary-a2', todayStr);
+  const a2Idx = getFrontierUpToDate(pageProgress, 'glossary-a2', todayStr);
+  const a2Total = GLOSSARY_RANGE['glossary-a2']?.max || a2List.length || 1682;
+  const a2AnchorRaw = a2Idx ? a2List.find((w) => w.idx === a2Idx) : null;
+
+  const b1PrevIdx = getFrontierBeforeDate(pageProgress, 'glossary-b1', todayStr);
+  const b1Idx = getFrontierUpToDate(pageProgress, 'glossary-b1', todayStr);
+  const b1Total = GLOSSARY_RANGE['glossary-b1']?.max || b1List.length || 967;
+  const b1AnchorRaw = b1Idx ? b1List.find((w) => w.idx === b1Idx) : null;
+
+  const paperTodayNewWords: ReportWordPair[] = [];
+  if (a2Idx > a2PrevIdx && a2PrevIdx > 0) {
+    for (const w of a2List) {
+      if (w.idx > a2PrevIdx && w.idx <= a2Idx) {
+        paperTodayNewWords.push({ greek: w.word_greek, chinese: w.word_chinese, source: 'A2词表' });
+      }
+    }
+  } else if (a2Idx > 0 && a2PrevIdx === 0 && pageProgress.some((m) => m.bookId === 'glossary-a2' && m.date === todayStr)) {
+    for (const w of a2List) {
+      if (w.idx <= Math.min(a2Idx, 40)) {
+        paperTodayNewWords.push({ greek: w.word_greek, chinese: w.word_chinese, source: 'A2词表' });
+      }
+    }
+  }
+  if (b1Idx > b1PrevIdx && b1PrevIdx > 0) {
+    for (const w of b1List) {
+      if (w.idx > b1PrevIdx && w.idx <= b1Idx) {
+        paperTodayNewWords.push({ greek: w.word_greek, chinese: w.word_chinese, source: 'B词表' });
+      }
+    }
+  }
+
+  // 4. SRS flashcard words reviewed today (mastered vs unmastered) & today's unreviewed entered words
+  const masteredToday: ReportWordPair[] = [];
+  const unmasteredToday: ReportWordPair[] = [];
+  const reviewedKeysToday = new Set<string>();
+  let duePendingCount = 0;
+
+  for (const [key, entry] of Object.entries(vocabSrs || {})) {
+    if (!entry) continue;
+    if (entry.lastReviewed === todayStr) {
+      reviewedKeysToday.add(key);
+      const found = dict.get(key);
+      const pair: ReportWordPair = {
+        greek: found?.greek || key,
+        chinese: found?.chinese || '',
+        level: entry.level,
+      };
+      if ((entry.level ?? 0) >= 1) {
+        masteredToday.push(pair);
+      } else {
+        unmasteredToday.push(pair);
+      }
+    } else if (entry.nextDue && entry.nextDue <= todayStr) {
+      duePendingCount += 1;
+    }
+  }
+
+  const unreviewedTodayEntered: ReportWordPair[] = [];
+  const todayNewKeySet = new Set<string>();
+  for (const w of paperTodayNewWords) {
+    const k = normalizeGreekKey(w.greek);
+    if (k) todayNewKeySet.add(k);
+  }
+  for (const w of todayWords || []) {
+    const g = String(w?.word_greek || '').trim();
+    const c = String(w?.word_chinese || '').trim();
+    if (!g) continue;
+    const k = normalizeGreekKey(g);
+    if (k) {
+      todayNewKeySet.add(k);
+      if (!reviewedKeysToday.has(k)) {
+        unreviewedTodayEntered.push({ greek: g, chinese: c, source: '今日新录' });
+      }
+    }
+  }
+
+  // 5. Practice stats across ALL 9/9 modules (plus Model Gym)
+  const rawLog = Array.isArray(answerLog) ? answerLog : [];
+  const todayEntries = rawLog.filter((e: any) => e && String(e.d || '') === todayStr);
+  let total = 0;
+  let correct = 0;
+  let wrong = 0;
+  let skipped = 0;
+  let totalMs = 0;
+  let newCount = 0;
+  let reviewCount = 0;
+  const timestamps: number[] = [];
+  const byMod: Record<
+    string,
+    { label: string; total: number; correct: number; wrong: number; skipped: number; ms: number }
+  > = {};
+  const wrongMap = new Map<string, PracticeWrongItem>();
+
+  for (const e of todayEntries) {
+    total += 1;
+    const isSkip = Boolean(e.s);
+    const isOk = Boolean(e.ok);
+    const isHint = Boolean(e.h);
+    if (isSkip) skipped += 1;
+    else if (isOk) correct += 1;
+    else wrong += 1;
+
+    const ms = Number(e.ms) || 0;
+    if (ms > 0 && ms < 300000) totalMs += ms;
+
+    const ts = Number(e.t);
+    if (Number.isFinite(ts) && ts > 1_600_000_000_000) {
+      timestamps.push(ts);
+    }
+
+    const mKey = String(e.m || 'other');
+    const label = PRACTICE_MODULE_LABELS[mKey] || mKey;
+    if (!byMod[label]) {
+      byMod[label] = { label, total: 0, correct: 0, wrong: 0, skipped: 0, ms: 0 };
+    }
+    byMod[label].total += 1;
+    if (isSkip) byMod[label].skipped += 1;
+    else if (isOk) byMod[label].correct += 1;
+    else byMod[label].wrong += 1;
+    if (ms > 0 && ms < 300000) byMod[label].ms += ms;
+
+    const qText = String(e.q || '').trim();
+    const qNorm = normalizeGreekKey(qText);
+    if (qNorm && todayNewKeySet.has(qNorm)) {
+      newCount += 1;
+    } else {
+      reviewCount += 1;
+    }
+
+    if (!isOk || isHint || isSkip) {
+      const wKey = `${label}::${qText || '(未命名题)'}`;
+      const existing = wrongMap.get(wKey);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        const lookup = qNorm ? dict.get(qNorm) : undefined;
+        wrongMap.set(wKey, {
+          q: qText || '(未命名题)',
+          chinese: lookup?.chinese,
+          moduleLabel: label,
+          count: 1,
+        });
+      }
+    }
+  }
+
+  // Group practice timestamps into Greece HH:MM-HH:MM segments (split if gap > 20 min)
+  let practiceTimeRange = '';
+  if (timestamps.length > 0) {
+    timestamps.sort((a, b) => a - b);
+    const segs: Array<{ startMs: number; endMs: number }> = [];
+    for (const ts of timestamps) {
+      const last = segs[segs.length - 1];
+      if (last && ts - last.endMs <= 20 * 60 * 1000) {
+        last.endMs = ts;
+      } else {
+        segs.push({ startMs: ts, endMs: ts });
+      }
+    }
+    practiceTimeRange = formatSessionsGreece(segs, null);
+  }
+
+  const graded = correct + wrong;
+  const accuracy = graded > 0 ? Math.round((correct / graded) * 1000) / 10 : 0;
+  const activeSec = Math.round(totalMs / 1000);
+  const modules: PracticeModuleStat[] = Object.values(byMod)
+    .map((m) => {
+      const mGraded = m.correct + m.wrong;
+      return {
+        label: m.label,
+        total: m.total,
+        correct: m.correct,
+        wrong: m.wrong,
+        skipped: m.skipped,
+        accuracy: mGraded > 0 ? Math.round((m.correct / mGraded) * 100) : 0,
+        activeSec: Math.round(m.ms / 1000),
+      };
+    })
+    .sort((a, b) => b.total - a.total);
+
+  const wrongItems = Array.from(wrongMap.values()).sort((a, b) => b.count - a.count);
+
+  return {
+    totalBlockSec,
+    totalVocabSec,
+    vocabDoneCount,
+    vocabSlots,
+    blocks,
+    paperVocab: {
+      a2PrevIdx,
+      a2Idx,
+      a2Total,
+      a2Remaining: Math.max(0, a2Total - a2Idx),
+      a2AnchorWord: a2AnchorRaw
+        ? { greek: a2AnchorRaw.word_greek, chinese: a2AnchorRaw.word_chinese }
+        : null,
+      b1PrevIdx,
+      b1Idx,
+      b1Total,
+      b1Remaining: Math.max(0, b1Total - b1Idx),
+      b1AnchorWord: b1AnchorRaw
+        ? { greek: b1AnchorRaw.word_greek, chinese: b1AnchorRaw.word_chinese }
+        : null,
+      todayNewWords: paperTodayNewWords,
+    },
+    srsVocab: {
+      masteredToday,
+      unmasteredToday,
+      unreviewedTodayEntered,
+      duePendingCount,
+    },
+    practice: {
+      total,
+      correct,
+      wrong,
+      skipped,
+      accuracy,
+      activeSec,
+      timeRange: practiceTimeRange,
+      newCount,
+      reviewCount,
+      modules,
+      wrongItems,
+    },
+  };
+}

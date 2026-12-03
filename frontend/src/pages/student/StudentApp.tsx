@@ -2454,6 +2454,10 @@ export default function StudentApp() {
     try { return JSON.parse(localStorage.getItem('leon_vocab_srs') || '{}'); } catch { return {}; }
   });
   const vocabSrsSigRef = React.useRef<string>('');
+  const [mistakeLedgerState, setMistakeLedgerState] = useState<Record<string, any>>(() => {
+    try { return JSON.parse(localStorage.getItem('leon_mistake_ledger') || '{}'); } catch { return {}; }
+  });
+  const mistakeLedgerSigRef = React.useRef<string>('');
   const questionStartRef = React.useRef<number>(Date.now());
   const saveTimerRef = React.useRef<any>(null);
   // 报错弹窗：先问原因，再决定怎么处理
@@ -2971,6 +2975,14 @@ export default function StudentApp() {
             setVocabSrsState(state.vocab_srs);
           }
         }
+        if (state.mistake_ledger) {
+          let nextMistakeSig = '';
+          try { nextMistakeSig = `${Object.keys(state.mistake_ledger).length}:${JSON.stringify(state.mistake_ledger).length}`; } catch { nextMistakeSig = ''; }
+          if (nextMistakeSig !== mistakeLedgerSigRef.current) {
+            mistakeLedgerSigRef.current = nextMistakeSig;
+            setMistakeLedgerState(state.mistake_ledger);
+          }
+        }
 
         const finalActivated = getResolvedActivationDates(mergedVocab, state.unit_study_dates || {});
         // 按页码解锁的词, 用课堂进度覆盖掉按单元算出来的日期
@@ -3126,6 +3138,19 @@ export default function StudentApp() {
     const unresolvedGlossaryWrongKeys = new Set<string>();
     lastGlossaryOutcome.forEach((ok, k) => { if (!ok) unresolvedGlossaryWrongKeys.add(k); });
 
+    // 长期易错本（answer_log_mistakes）：即使 7 天前流水日志已清理，仍持续提升历史高频错词权重
+    Object.values(mistakeLedgerState || {}).forEach((entry: any) => {
+      if (!entry || !entry.q) return;
+      if ((Number(entry.wrongCount) || 0) < 2) return;
+      const ck = cleanGreekForComparison(String(entry.q));
+      if (!ck) return;
+      if (String(entry.m || '') === 'glossary') {
+        if (!recentGlossarySolvedKeys.has(ck)) unresolvedGlossaryWrongKeys.add(ck);
+      } else if (!['cloze', 'grammar_drill', 'mg_math', 'mg_greek'].includes(String(entry.m || ''))) {
+        if (!recentSolvedWordKeys.has(ck)) unresolvedWrongWordKeys.add(ck);
+      }
+    });
+
     const srsForgotKeys = new Set<string>();
     Object.entries(vocabSrsState || {}).forEach(([k, entry]: [string, any]) => {
       if (entry && entry.level === 0 && String(entry.nextDue || '') <= selectedDateStr) {
@@ -3143,7 +3168,7 @@ export default function StudentApp() {
       recentClozePrefixes,
       recentGrammarNormPrefixes,
     };
-  }, [pastAnswerLog, vocabSrsState, selectedDateStr]);
+  }, [pastAnswerLog, vocabSrsState, mistakeLedgerState, selectedDateStr]);
 
   const priorityBoostIds = useMemo(() => {
     const boost = new Set<number>();
@@ -3706,9 +3731,12 @@ export default function StudentApp() {
 
   const checkMatch = (gId: number, cId: number) => {
     if (gId === cId) {
-      // 每连对一对就记一步。从前是「每过一组记一步」, 词不满 40 个的日子,
-      // 学生明明全连完了, 步数却不够, 反被判成「没真正做起来」不给打卡。
+      // 每连对一对就记一步并记入刷题日志（完整覆盖 9/9 模块题数、正确率与易错词沉淀）
       bumpModuleStep('matching');
+      const matchedWord = matchingPool.find(w => w.id === gId);
+      if (matchedWord) {
+        logAnswer('matching', matchedWord.word_greek || '', (matchErrors[gId] || 0) === 0, false);
+      }
       const newMatched = [...matchedIds, gId];
       setMatchedIds(newMatched);
       const realRound = matchingRoundMap ? (matchingRoundMap[matchingRound] ?? matchingRound) : matchingRound;
@@ -4295,7 +4323,7 @@ export default function StudentApp() {
     const now = Date.now();
     const ms = Math.max(0, Math.min(now - (questionStartRef.current || now), 10 * 60 * 1000));
     questionStartRef.current = now;
-    const entry: any = { d: getGreeceDateString(), m: moduleKey, q: String(qLabel || '').slice(0, 40), ok, h: !!hintUsed, ms, v: APP_VERSION };   // v = 孩子当时跑的是哪一版(查「是不是旧页面」用)
+    const entry: any = { d: getGreeceDateString(), m: moduleKey, q: String(qLabel || '').slice(0, 40), ok, h: !!hintUsed, ms, t: now, v: APP_VERSION };   // t = 完成时间戳(日报起止希腊时间), v = 版本号
     if (extra?.a) entry.a = String(extra.a).trim().slice(0, 40);
     if (extra?.w && extra.w.length) entry.w = extra.w.slice(0, 8);
     if (extra?.s) entry.s = true;
@@ -5267,6 +5295,15 @@ export default function StudentApp() {
   const handleSkipGrammarDrill = () => {
     bumpModuleStep('grammar_drill');
     noteQuestionDone('grammar_drill', currentGrammarDrill?.id, true);
+    if (currentGrammarDrill) {
+      logAnswer(
+        'grammar_drill',
+        String(currentGrammarDrill.question || currentGrammarDrill.id || '').slice(0, 40),
+        false,
+        showGrammarTip,
+        { s: true }
+      );
+    }
     if (grammarDrillIndex + 1 < grammarDrillPool.length) {
       recordPracticeProgress('grammar_drill', {
         doneId: currentGrammarDrill?.id,
@@ -8663,7 +8700,7 @@ export default function StudentApp() {
               }
               const nextArr = [
                 ...prevArr,
-                { d: dateStr, m: `mg_${subj}`, q: qId, ok: isCorrect, ms: 8000, v: APP_VERSION },
+                { d: dateStr, m: `mg_${subj}`, q: qId, ok: isCorrect, h: false, ms: 8000, t: Date.now(), v: APP_VERSION },
               ].slice(-12000);
               localStorage.setItem('leon_answer_log', JSON.stringify(nextArr));
               saveSharedState({ answer_log: nextArr } as any);
@@ -9407,6 +9444,13 @@ export default function StudentApp() {
                           setShowGrammarTip(true);
                         }
                         noteQuestionDone('grammar_drill', currentGrammarDrill?.id, false);
+                        logAnswer(
+                          'grammar_drill',
+                          String(currentGrammarDrill.question || currentGrammarDrill.id || '').slice(0, 40),
+                          correct,
+                          showGrammarTip,
+                          { a: correct ? (selectedGrammarOption || userGrammarInput.trim()) : undefined }
+                        );
                         recordPracticeProgress('grammar_drill', {
                           doneId: currentGrammarDrill?.id,
                           index: grammarDrillIndex + 1,

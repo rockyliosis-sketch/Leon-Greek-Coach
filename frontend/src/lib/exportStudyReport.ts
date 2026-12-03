@@ -1,8 +1,11 @@
-import type { DailyMissionRecord } from '../dbService';
-import { formatElapsedHuman, getLiveElapsedSec, getWeekdayLabel, resolveActiveDayMode } from './dailyMissionHelpers';
-import { getBookFrontier } from './pageProgress';
+import type { DailyMissionRecord, VocabSrsEntry } from '../dbService';
+import {
+  formatElapsedHuman,
+  getWeekdayLabel,
+  resolveActiveDayMode,
+} from './dailyMissionHelpers';
+import { buildDailyReportData, type ReportWordPair } from './dailyReportData';
 import { getScoutLevelInfo } from './levelSystem';
-import glossaryV2Data from '../data/glossary_v2.json';
 
 export interface ExportReportPayload {
   todayStr: string;
@@ -10,6 +13,9 @@ export interface ExportReportPayload {
   todayWebCompleted: string[];
   todayWords: any[];
   pageProgress: any[];
+  answerLog?: any[];
+  vocabSrs?: Record<string, VocabSrsEntry>;
+  customVocab?: any[];
   score: number;
   streak: number;
 }
@@ -19,6 +25,13 @@ const TUTOR_MODE_LABEL: Record<string, string> = {
   review: '课后复习',
   both: '预习 + 复习',
 };
+
+function formatWordPairList(items: ReportWordPair[], maxItems = 18): string {
+  if (!items.length) return '';
+  const shown = items.slice(0, maxItems).map((w) => (w.chinese ? `${w.greek}(${w.chinese})` : w.greek));
+  const extra = items.length > maxItems ? ` 等共 ${items.length} 词` : '';
+  return shown.join('、') + extra;
+}
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -74,39 +87,33 @@ function wrapTextLines(
  * 渲染高清 2x Retina 竖版 PNG 学习日报并直接触发下载
  */
 export async function exportDailyReportPng(payload: ExportReportPayload): Promise<void> {
-  const { todayStr, mission, todayWebCompleted, todayWords, pageProgress, score, streak } = payload;
+  const {
+    todayStr,
+    mission,
+    todayWebCompleted,
+    todayWords,
+    pageProgress,
+    answerLog,
+    vocabSrs,
+    customVocab,
+    score,
+    streak,
+  } = payload;
 
   const nowMs = Date.now();
   const level = getScoutLevelInfo(score);
-  const blockEntries = Object.entries(mission.blocks || {});
-  const totalBlockSec = blockEntries.reduce(
-    (sum, [, b]) => sum + getLiveElapsedSec(b?.elapsedSec, b?.runningSinceMs, nowMs),
-    0
-  );
-  const vt = mission.vocabTimers || {
-    morning: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(mission.vocabChecks?.morning) },
-    afternoon: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(mission.vocabChecks?.afternoon) },
-    night: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(mission.vocabChecks?.night) },
-  };
-  const totalVocabSec =
-    getLiveElapsedSec(vt.morning?.elapsedSec, vt.morning?.runningSinceMs, nowMs) +
-    getLiveElapsedSec(vt.afternoon?.elapsedSec, vt.afternoon?.runningSinceMs, nowMs) +
-    getLiveElapsedSec(vt.night?.elapsedSec, vt.night?.runningSinceMs, nowMs);
-  const b1Elapsed = getLiveElapsedSec(mission.blocks?.block_school?.elapsedSec, mission.blocks?.block_school?.runningSinceMs, nowMs);
-  const b2Elapsed = getLiveElapsedSec(mission.blocks?.block_web?.elapsedSec, mission.blocks?.block_web?.runningSinceMs, nowMs);
-  const b3Elapsed = getLiveElapsedSec(mission.blocks?.block_preview?.elapsedSec, mission.blocks?.block_preview?.runningSinceMs, nowMs);
-  const vocabDoneCount =
-    (mission.vocabChecks?.morning ? 1 : 0) +
-    (mission.vocabChecks?.afternoon ? 1 : 0) +
-    (mission.vocabChecks?.night ? 1 : 0);
+  const report = buildDailyReportData({
+    todayStr,
+    mission,
+    todayWords,
+    pageProgress,
+    answerLog,
+    vocabSrs,
+    customVocab,
+    nowMs,
+  });
 
-  const a2Idx = getBookFrontier(pageProgress || [], 'glossary-a2');
-  const a2List = (((glossaryV2Data as any).lists || {}).A2 || []) as Array<{
-    idx: number;
-    word_greek: string;
-    word_chinese: string;
-  }>;
-  const a2Word = a2Idx ? a2List.find((w) => w.idx === a2Idx) : null;
+  const { totalBlockSec, totalVocabSec, vocabDoneCount, vocabSlots, blocks, paperVocab, srsVocab, practice } = report;
 
   const schoolLog = mission.blockLogs?.school;
   const schoolItems = schoolLog?.items || [];
@@ -143,9 +150,8 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
 
   const measureCanvas = document.createElement('canvas');
   const mctx = measureCanvas.getContext('2d')!;
-  mctx.font = `500 24px ${FONT}`;
+  mctx.font = `500 22px ${FONT}`;
 
-  // Build section rows to compute exact height
   interface SectionItem {
     title: string;
     accent: string;
@@ -156,7 +162,53 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
 
   const sections: SectionItem[] = [];
 
+  // Section 0: Vocab 3x sessions & words memorized / unmastered
+  const vocabLines: string[] = vocabSlots.map((slot) => {
+    const status = slot.completed ? '已完成' : slot.elapsedSec > 0 ? '进行中' : '未开始';
+    const timeStr = slot.timeRange ? `希腊时间 ${slot.timeRange}` : slot.elapsedSec > 0 ? '已计时（无时段记录）' : '未计时';
+    return `• ${slot.label}（${status}）：${timeStr} · 用时 ${formatElapsedHuman(slot.elapsedSec)}`;
+  });
+  vocabLines.push(
+    `• 纸质词表进度：A2 已背 ${paperVocab.a2Idx}/${paperVocab.a2Total} 词（剩余 ${paperVocab.a2Remaining} 词未背${paperVocab.a2AnchorWord ? `，当前锚点 ${paperVocab.a2AnchorWord.greek}` : ''}）` +
+      (paperVocab.b1Idx > 0 ? `；B 词表已背 ${paperVocab.b1Idx}/${paperVocab.b1Total} 词（剩 ${paperVocab.b1Remaining} 词）` : '')
+  );
+  if (paperVocab.todayNewWords.length > 0) {
+    vocabLines.push(
+      `• 今日纸质词表新推进（${paperVocab.todayNewWords.length} 词）：${formatWordPairList(paperVocab.todayNewWords, 20)}`
+    );
+  }
+  if (srsVocab.masteredToday.length > 0) {
+    vocabLines.push(
+      `• 今日背过已记住（${srsVocab.masteredToday.length} 词）：${formatWordPairList(srsVocab.masteredToday, 18)}`
+    );
+  }
+  if (srsVocab.unmasteredToday.length > 0) {
+    vocabLines.push(
+      `• 今日忘了/未背牢（${srsVocab.unmasteredToday.length} 词）：${formatWordPairList(srsVocab.unmasteredToday, 18)}`
+    );
+  }
+  if (srsVocab.unreviewedTodayEntered.length > 0) {
+    vocabLines.push(
+      `• 今日新录尚未自测（${srsVocab.unreviewedTodayEntered.length} 词）：${formatWordPairList(srsVocab.unreviewedTodayEntered, 12)}`
+    );
+  }
+  if (srsVocab.masteredToday.length === 0 && srsVocab.unmasteredToday.length === 0) {
+    vocabLines.push(
+      `• 电子闪卡自测：今日暂无闪卡自测记录${srsVocab.duePendingCount > 0 ? `（当前到期未背 ${srsVocab.duePendingCount} 词）` : ''}`
+    );
+  } else if (srsVocab.duePendingCount > 0) {
+    vocabLines.push(`• 待复习提醒：仍有 ${srsVocab.duePendingCount} 个到期旧词尚未复习`);
+  }
+  sections.push({
+    title: `今日背单词明细（${vocabDoneCount}/3 次 · 总用时 ${formatElapsedHuman(totalVocabSec)}）`,
+    accent: '#b45309',
+    bg: '#fffbeb',
+    border: '#fde68a',
+    lines: vocabLines,
+  });
+
   // Block 1
+  const b1TimeTag = blocks.block_school.timeRange ? ` · ${blocks.block_school.timeRange}` : '';
   const b1Lines: string[] = [];
   if (isHoliday || (holidayB1?.totalDone || 0) > 0) {
     b1Lines.push(
@@ -180,16 +232,43 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   sections.push({
     title:
       isHoliday || (holidayB1?.totalDone || 0) > 0
-        ? `区块一 · 假日新词与新语法强化营（用时 ${formatElapsedHuman(b1Elapsed)}）`
-        : `区块一 · 学校复习与作业（用时 ${formatElapsedHuman(b1Elapsed)}）`,
+        ? `区块一 · 假日强化营（用时 ${formatElapsedHuman(blocks.block_school.elapsedSec)}${b1TimeTag}）`
+        : `区块一 · 学校复习与作业（用时 ${formatElapsedHuman(blocks.block_school.elapsedSec)}${b1TimeTag}）`,
     accent: '#0f766e',
     bg: '#f0fdfa',
     border: '#99f6e4',
     lines: b1Lines,
   });
 
-  // Block 2
-  const b2Lines: string[] = [`• 网站日常刷题：已完成 ${todayWebCompleted.length} / 9 个模块`];
+  // Block 2 (Full 9/9 /practice stats + Tutor)
+  const b2TimeTag = blocks.block_web.timeRange ? ` · ${blocks.block_web.timeRange}` : '';
+  const b2Lines: string[] = [
+    `• 网站刷题模块：已完成 ${todayWebCompleted.length} / 9 个模块${practice.timeRange ? `（做题时段 ${practice.timeRange}）` : ''}`,
+  ];
+  if (practice.total > 0) {
+    b2Lines.push(
+      `• 刷题总览：共做 ${practice.total} 题（新词题 ${practice.newCount} 道 · 复习巩固题 ${practice.reviewCount} 道），对 ${practice.correct} 题 / 错 ${practice.wrong} 题${practice.skipped > 0 ? ` / 跳过 ${practice.skipped} 题` : ''}`
+    );
+    b2Lines.push(
+      `• 正确率与用时：综合正确率 ${practice.accuracy}% · 答题净用时 ${formatElapsedHuman(practice.activeSec)}`
+    );
+    if (practice.modules.length > 0) {
+      const modStr = practice.modules
+        .map((m) => `${m.label} ${m.correct}/${m.total}(${m.accuracy}%${m.activeSec > 0 ? `·${formatElapsedHuman(m.activeSec)}` : ''})`)
+        .join('；');
+      b2Lines.push(`• 各题型明细：${modStr}`);
+    }
+    if (practice.wrongItems.length > 0) {
+      const wrongStr = practice.wrongItems
+        .slice(0, 14)
+        .map((w) => `${w.q}${w.chinese ? `(${w.chinese})` : ''}[${w.moduleLabel}${w.count > 1 ? `×${w.count}` : ''}]`)
+        .join('、');
+      const suffix = practice.wrongItems.length > 14 ? ` 等共 ${practice.wrongItems.length} 项` : '';
+      b2Lines.push(`• 今日错题/卡壳词：${wrongStr}${suffix}`);
+    }
+  } else {
+    b2Lines.push('• 刷题明细：今日暂无 /practice 答题日志');
+  }
   if (tutorLog) {
     const tPage = tutorLog.fromPage
       ? `P.${tutorLog.fromPage}${tutorLog.toPage && tutorLog.toPage > tutorLog.fromPage ? `-${tutorLog.toPage}` : ''}`
@@ -213,7 +292,7 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     b2Lines.push('• 希腊语私教课：暂无记录');
   }
   sections.push({
-    title: `区块二 · 网站刷题 + 希腊语私教课（用时 ${formatElapsedHuman(b2Elapsed)}）`,
+    title: `区块二 · 网站刷题 + 希腊语私教课（用时 ${formatElapsedHuman(blocks.block_web.elapsedSec)}${b2TimeTag}）`,
     accent: '#1d4ed8',
     bg: '#eff6ff',
     border: '#bfdbfe',
@@ -221,6 +300,7 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   });
 
   // Block 3
+  const b3TimeTag = blocks.block_preview.timeRange ? ` · ${blocks.block_preview.timeRange}` : '';
   const b3Lines: string[] = [];
   if (mission.blockLogs?.g3Challenge?.quizPassed) {
     b3Lines.push(
@@ -262,7 +342,7 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   });
   if (b3Lines.length === 0) b3Lines.push('• 暂无记录');
   sections.push({
-    title: `区块三 · 学校下节课预习 & 练习册扫雷（用时 ${formatElapsedHuman(b3Elapsed)}）`,
+    title: `区块三 · 学校下节课预习 & 练习册扫雷（用时 ${formatElapsedHuman(blocks.block_preview.elapsedSec)}${b3TimeTag}）`,
     accent: '#6d28d9',
     bg: '#f5f3ff',
     border: '#ddd6fe',
@@ -281,16 +361,20 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   }
 
   // Wrap every section line & measure total height
-  const LINE_H = 36;
-  const SEC_PAD_Y = 26;
+  const LINE_H = 34;
+  const SEC_PAD_Y = 24;
   const SEC_TITLE_H = 44;
   const wrappedSections = sections.map((sec) => {
+    mctx.font = `800 24px ${FONT}`;
+    const titleLines = wrapTextLines(mctx, sec.title, INNER_W - 56);
+    mctx.font = `500 21px ${FONT}`;
     const wrapped: string[] = [];
     for (const l of sec.lines) {
-      wrapped.push(...wrapTextLines(mctx, l, INNER_W - 60));
+      wrapped.push(...wrapTextLines(mctx, l, INNER_W - 56));
     }
-    const height = SEC_PAD_Y * 2 + SEC_TITLE_H + wrapped.length * LINE_H;
-    return { ...sec, wrapped, height };
+    const titleBlockH = Math.max(SEC_TITLE_H, titleLines.length * 32 + 12);
+    const height = SEC_PAD_Y * 2 + titleBlockH + wrapped.length * LINE_H;
+    return { ...sec, titleLines, titleBlockH, wrapped, height };
   });
 
   // Manual words section height (2 columns)
@@ -300,8 +384,11 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   const HEADER_H = 260;
   const KPI_H = 148;
   const FOOTER_H = 110;
-  const totalSectionsH = wrappedSections.reduce((acc, s) => acc + s.height + 24, 0);
-  const H = Math.max(1320, PAD + HEADER_H + 28 + KPI_H + 28 + totalSectionsH + (wordsBoxH ? wordsBoxH + 24 : 0) + FOOTER_H);
+  const totalSectionsH = wrappedSections.reduce((acc, s) => acc + s.height + 22, 0);
+  const H = Math.max(
+    1320,
+    PAD + HEADER_H + 26 + KPI_H + 26 + totalSectionsH + (wordsBoxH ? wordsBoxH + 24 : 0) + FOOTER_H
+  );
 
   // Create high-DPI canvas
   const SCALE = 2;
@@ -311,7 +398,7 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   const ctx = canvas.getContext('2d')!;
   ctx.scale(SCALE, SCALE);
 
-  // 1. Background (custom poster backdrop if present, else refined ivory-gold parchment)
+  // 1. Background
   ctx.fillStyle = '#fdfcf8';
   ctx.fillRect(0, 0, W, H);
   if (posterBg) {
@@ -376,8 +463,8 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   ctx.fillText('Leon 希腊语每日学习报告', PAD + 160, cursorY + 144);
 
   ctx.fillStyle = 'rgba(255,255,255,0.88)';
-  ctx.font = `600 21px ${FONT}`;
-  ctx.fillText('LEON GREEK COACH · 每日学习成果单', PAD + 160, cursorY + 190);
+  ctx.font = `600 20px ${FONT}`;
+  ctx.fillText('LEON GREEK COACH · 希腊时间学习明细单', PAD + 160, cursorY + 190);
 
   // Rank Badge pill on right
   const rkW = 240;
@@ -405,14 +492,42 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   ctx.fillText(level.name.slice(0, 8), rkX + 102, rkY + 82);
   ctx.restore();
 
-  cursorY += HEADER_H + 28;
+  cursorY += HEADER_H + 26;
 
   // 3. 4-Card KPI Summary Row
   const kpis = [
-    { label: '三大区块总用时', val: formatElapsedHuman(totalBlockSec), sub: '3×40分主学习', bg: '#f8fafc', border: '#cbd5e1', color: '#0f172a' },
-    { label: `纸质背单词 (${vocabDoneCount}/3次)`, val: formatElapsedHuman(totalVocabSec), sub: `A2 第 ${a2Idx || 0} 词${a2Word ? ` ${a2Word.word_greek}` : ''}`, bg: '#fffbeb', border: '#fde68a', color: '#92400e' },
-    { label: '希腊历史故事', val: histLog?.listened ? `${histLog.episodesCount || 1} 集` : '0 集', sub: '词汇已自动入训练池', bg: '#edf5f0', border: '#a7d3c0', color: '#13312c' },
-    { label: '自录生词 & 刷题', val: `${todayWords.length} 词`, sub: `网站刷题 ${todayWebCompleted.length}/9 模块`, bg: '#f0f9ff', border: '#bae6fd', color: '#0c4a6e' },
+    {
+      label: '三大区块总用时',
+      val: formatElapsedHuman(totalBlockSec),
+      sub: '3×40分主学习',
+      bg: '#f8fafc',
+      border: '#cbd5e1',
+      color: '#0f172a',
+    },
+    {
+      label: `背单词 (${vocabDoneCount}/3次)`,
+      val: formatElapsedHuman(totalVocabSec),
+      sub: `A2 #${paperVocab.a2Idx}/${paperVocab.a2Total}`,
+      bg: '#fffbeb',
+      border: '#fde68a',
+      color: '#92400e',
+    },
+    {
+      label: '网站刷题 (9模块)',
+      val: practice.total > 0 ? `${practice.total} 题` : `${todayWebCompleted.length}/9 项`,
+      sub: practice.total > 0 ? `正确率 ${practice.accuracy}% · ${formatElapsedHuman(practice.activeSec)}` : `已完成 ${todayWebCompleted.length}/9 模块`,
+      bg: '#eff6ff',
+      border: '#bfdbfe',
+      color: '#1d4ed8',
+    },
+    {
+      label: '历史故事 & 自录词',
+      val: `${histLog?.listened ? histLog.episodesCount || 1 : 0}集 / ${todayWords.length}词`,
+      sub: `自测记住 ${srsVocab.masteredToday.length} · 忘了 ${srsVocab.unmasteredToday.length}`,
+      bg: '#edf5f0',
+      border: '#a7d3c0',
+      color: '#13312c',
+    },
   ];
   const kpiGap = 16;
   const kpiW = (INNER_W - kpiGap * 3) / 4;
@@ -426,22 +541,22 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     ctx.stroke();
 
     ctx.fillStyle = '#64748b';
-    ctx.font = `700 18px ${FONT}`;
-    ctx.fillText(k.label, kx + 18, cursorY + 38);
+    ctx.font = `700 17px ${FONT}`;
+    ctx.fillText(k.label, kx + 16, cursorY + 36);
 
     ctx.fillStyle = k.color;
-    ctx.font = `800 32px ${FONT}`;
-    ctx.fillText(k.val, kx + 18, cursorY + 88);
+    ctx.font = `800 30px ${FONT}`;
+    ctx.fillText(k.val, kx + 16, cursorY + 86);
 
     ctx.fillStyle = '#475569';
-    ctx.font = `600 16px ${FONT}`;
-    const subTrim = k.sub.length > 15 ? `${k.sub.slice(0, 15)}…` : k.sub;
-    ctx.fillText(subTrim, kx + 18, cursorY + 124);
+    ctx.font = `600 15px ${FONT}`;
+    const subTrim = k.sub.length > 18 ? `${k.sub.slice(0, 18)}…` : k.sub;
+    ctx.fillText(subTrim, kx + 16, cursorY + 124);
   });
 
-  cursorY += KPI_H + 28;
+  cursorY += KPI_H + 26;
 
-  // 4. Detailed Block Cards
+  // 4. Detailed Cards
   for (const sec of wrappedSections) {
     ctx.fillStyle = sec.bg;
     drawRoundedRect(ctx, PAD, cursorY, INNER_W, sec.height, 20);
@@ -450,22 +565,23 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Accent bar on left
     ctx.fillStyle = sec.accent;
     drawRoundedRect(ctx, PAD, cursorY + 18, 8, sec.height - 36, 4);
     ctx.fill();
 
     ctx.fillStyle = sec.accent;
-    ctx.font = `800 25px ${FONT}`;
-    ctx.fillText(sec.title, PAD + 28, cursorY + SEC_PAD_Y + 22);
-
-    ctx.fillStyle = '#1e293b';
-    ctx.font = `500 22px ${FONT}`;
-    sec.wrapped.forEach((line, i) => {
-      ctx.fillText(line, PAD + 28, cursorY + SEC_PAD_Y + SEC_TITLE_H + 20 + i * LINE_H);
+    ctx.font = `800 24px ${FONT}`;
+    sec.titleLines.forEach((tl, ti) => {
+      ctx.fillText(tl, PAD + 26, cursorY + SEC_PAD_Y + 22 + ti * 32);
     });
 
-    cursorY += sec.height + 24;
+    ctx.fillStyle = '#1e293b';
+    ctx.font = `500 21px ${FONT}`;
+    sec.wrapped.forEach((line, i) => {
+      ctx.fillText(line, PAD + 26, cursorY + SEC_PAD_Y + sec.titleBlockH + 18 + i * LINE_H);
+    });
+
+    cursorY += sec.height + 22;
   }
 
   // 5. Today's Manually Entered Words (2-column clean table)
@@ -492,7 +608,7 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
       drawRoundedRect(ctx, wx, wy, colW, 38, 10);
       ctx.fill();
       ctx.fillStyle = '#0f172a';
-      ctx.font = `700 20px ${FONT}`;
+      ctx.font = `700 19px ${FONT}`;
       const pair = `${w.word_greek}  =  ${w.word_chinese}`;
       ctx.fillText(pair.length > 26 ? `${pair.slice(0, 26)}…` : pair, wx + 14, wy + 26);
     });
@@ -509,7 +625,7 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
 
   ctx.fillStyle = '#64748b';
   ctx.font = `600 19px ${FONT}`;
-  ctx.fillText('Leon Greek Coach · 雅典比雷埃夫斯54小学四年级专属学习日报', PAD, H - 42);
+  ctx.fillText('Leon Greek Coach · 雅典比雷埃夫斯54小学四年级专属学习日报（希腊时间）', PAD, H - 42);
   ctx.textAlign = 'right';
   ctx.fillText(`生成日期：${todayStr}`, W - PAD, H - 42);
 
@@ -527,31 +643,32 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
  * 弹出高颜值 A4 排版打印 / 另存为 PDF 窗口
  */
 export function exportDailyReportPdf(payload: ExportReportPayload): void {
-  const { todayStr, mission, todayWebCompleted, todayWords, pageProgress, score, streak } = payload;
+  const {
+    todayStr,
+    mission,
+    todayWebCompleted,
+    todayWords,
+    pageProgress,
+    answerLog,
+    vocabSrs,
+    customVocab,
+    score,
+    streak,
+  } = payload;
   const nowMs = Date.now();
   const level = getScoutLevelInfo(score);
-  const blockEntries = Object.entries(mission.blocks || {});
-  const totalBlockSec = blockEntries.reduce(
-    (sum, [, b]) => sum + getLiveElapsedSec(b?.elapsedSec, b?.runningSinceMs, nowMs),
-    0
-  );
-  const vt = mission.vocabTimers || {
-    morning: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(mission.vocabChecks?.morning) },
-    afternoon: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(mission.vocabChecks?.afternoon) },
-    night: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(mission.vocabChecks?.night) },
-  };
-  const totalVocabSec =
-    getLiveElapsedSec(vt.morning?.elapsedSec, vt.morning?.runningSinceMs, nowMs) +
-    getLiveElapsedSec(vt.afternoon?.elapsedSec, vt.afternoon?.runningSinceMs, nowMs) +
-    getLiveElapsedSec(vt.night?.elapsedSec, vt.night?.runningSinceMs, nowMs);
-  const b1Elapsed = getLiveElapsedSec(mission.blocks?.block_school?.elapsedSec, mission.blocks?.block_school?.runningSinceMs, nowMs);
-  const b2Elapsed = getLiveElapsedSec(mission.blocks?.block_web?.elapsedSec, mission.blocks?.block_web?.runningSinceMs, nowMs);
-  const b3Elapsed = getLiveElapsedSec(mission.blocks?.block_preview?.elapsedSec, mission.blocks?.block_preview?.runningSinceMs, nowMs);
-  const vocabDoneCount =
-    (mission.vocabChecks?.morning ? 1 : 0) +
-    (mission.vocabChecks?.afternoon ? 1 : 0) +
-    (mission.vocabChecks?.night ? 1 : 0);
-  const a2Idx = getBookFrontier(pageProgress || [], 'glossary-a2');
+  const report = buildDailyReportData({
+    todayStr,
+    mission,
+    todayWords,
+    pageProgress,
+    answerLog,
+    vocabSrs,
+    customVocab,
+    nowMs,
+  });
+  const { totalBlockSec, totalVocabSec, vocabDoneCount, vocabSlots, blocks, paperVocab, srsVocab, practice } = report;
+
   const schoolItems = mission.blockLogs?.school?.items || [];
   const tutorLog = mission.blockLogs?.tutor;
   const oldNotesReview = mission.blockLogs?.oldNotesReview;
@@ -592,15 +709,19 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
   .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; }
   .kpi .lbl { font-size: 11px; color: #64748b; font-weight: 700; }
-  .kpi .val { font-size: 18px; font-weight: 800; margin-top: 4px; }
+  .kpi .val { font-size: 17px; font-weight: 800; margin-top: 4px; }
   .sec { background: #fff; border: 1px solid #cbd5e1; border-left: 5px solid #0071e3; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .sec.sv { border-left-color: #d97706; }
   .sec.s1 { border-left-color: #0f766e; }
   .sec.s3 { border-left-color: #6d28d9; }
   .sec.sh { border-left-color: #1f4b43; }
   .sec h3 { margin: 0 0 8px; font-size: 15px; }
-  .sec p, .sec li { font-size: 13px; line-height: 1.6; margin: 3px 0; }
+  .sec p, .sec li { font-size: 12.5px; line-height: 1.65; margin: 3px 0; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .pill { font-size: 11.5px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 999px; padding: 2px 9px; font-weight: 600; }
+  .pill.bad { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
   .words { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
-  .word { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  .word { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }
   .foot { margin-top: 16px; padding-top: 10px; border-top: 1px dashed #cbd5e1; display: flex; justify-content: space-between; font-size: 11px; color: #64748b; }
   @media print { .no-print { display: none; } .sheet { border: none; padding: 0; } }
 </style>
@@ -611,7 +732,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
       <div>
         <div class="sub">${esc(todayStr)} · ${esc(getWeekdayLabel(todayStr))} · 连续通关 ${streak} 天</div>
         <h1>Leon 希腊语每日学习报告</h1>
-        <div class="sub">Leon Greek Coach · 每日学习成果单</div>
+        <div class="sub">Leon Greek Coach · 每日学习成果单（希腊时间）</div>
       </div>
       <div class="rank">
         <div style="font-size:18px;font-weight:800;color:#fde047;">${score} XP</div>
@@ -621,13 +742,28 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
 
     <div class="kpis">
       <div class="kpi"><div class="lbl">三大区块总用时</div><div class="val">${esc(formatElapsedHuman(totalBlockSec))}</div></div>
-      <div class="kpi"><div class="lbl">背单词 (${vocabDoneCount}/3次)</div><div class="val">${esc(formatElapsedHuman(totalVocabSec))} · A2 #${a2Idx || 0}</div></div>
-      <div class="kpi"><div class="lbl">希腊历史故事</div><div class="val">${histLog?.listened ? `${histLog.episodesCount || 1} 集` : '0 集'}</div></div>
-      <div class="kpi"><div class="lbl">网站刷题 &amp; 自录词</div><div class="val">${todayWebCompleted.length}/9 · ${todayWords.length}词</div></div>
+      <div class="kpi"><div class="lbl">背单词 (${vocabDoneCount}/3次)</div><div class="val">${esc(formatElapsedHuman(totalVocabSec))}</div></div>
+      <div class="kpi"><div class="lbl">网站刷题 (9模块)</div><div class="val">${practice.total > 0 ? `${practice.total}题 (${practice.accuracy}%)` : `${todayWebCompleted.length}/9 项`}</div></div>
+      <div class="kpi"><div class="lbl">历史故事 &amp; 自录词</div><div class="val">${histLog?.listened ? histLog.episodesCount || 1 : 0}集 · ${todayWords.length}词</div></div>
+    </div>
+
+    <div class="sec sv">
+      <h3>今日背单词明细（${vocabDoneCount}/3 次 · 总用时 ${esc(formatElapsedHuman(totalVocabSec))}）</h3>
+      ${vocabSlots
+        .map(
+          (slot) =>
+            `<p><strong>${esc(slot.label)}</strong>（${slot.completed ? '已完成' : slot.elapsedSec > 0 ? '进行中' : '未开始'}）：${esc(slot.timeRange ? `希腊时间 ${slot.timeRange}` : '无时段记录')} · 用时 ${esc(formatElapsedHuman(slot.elapsedSec))}</p>`
+        )
+        .join('')}
+      <p><strong>纸质词表进度：</strong>A2 已背 ${paperVocab.a2Idx}/${paperVocab.a2Total} 词（剩 ${paperVocab.a2Remaining} 词未背）${paperVocab.b1Idx > 0 ? `；B 词表已背 ${paperVocab.b1Idx}/${paperVocab.b1Total} 词（剩 ${paperVocab.b1Remaining} 词）` : ''}</p>
+      ${paperVocab.todayNewWords.length > 0 ? `<p><strong>今日纸质词表推进（${paperVocab.todayNewWords.length} 词）：</strong>${esc(formatWordPairList(paperVocab.todayNewWords, 25))}</p>` : ''}
+      ${srsVocab.masteredToday.length > 0 ? `<p><strong>今日自测已记住（${srsVocab.masteredToday.length} 词）：</strong>${esc(formatWordPairList(srsVocab.masteredToday, 25))}</p>` : ''}
+      ${srsVocab.unmasteredToday.length > 0 ? `<p style="color:#b91c1c;"><strong>今日忘了 / 未背牢（${srsVocab.unmasteredToday.length} 词）：</strong>${esc(formatWordPairList(srsVocab.unmasteredToday, 25))}</p>` : ''}
+      ${srsVocab.unreviewedTodayEntered.length > 0 ? `<p><strong>今日新录尚未自测（${srsVocab.unreviewedTodayEntered.length} 词）：</strong>${esc(formatWordPairList(srsVocab.unreviewedTodayEntered, 15))}</p>` : ''}
     </div>
 
     <div class="sec s1">
-      <h3>${isHoliday || (holidayB1?.totalDone || 0) > 0 ? '区块一 · 假日新词与新语法强化营' : '区块一 · 学校复习与作业'}（用时 ${esc(formatElapsedHuman(b1Elapsed))}）</h3>
+      <h3>${isHoliday || (holidayB1?.totalDone || 0) > 0 ? '区块一 · 假日新词与新语法强化营' : '区块一 · 学校复习与作业'}（用时 ${esc(formatElapsedHuman(blocks.block_school.elapsedSec))}${blocks.block_school.timeRange ? ` · ${esc(blocks.block_school.timeRange)}` : ''}）</h3>
       ${
         isHoliday || (holidayB1?.totalDone || 0) > 0
           ? `<p><strong>六大非选择题型复习：</strong>已完成 ${holidayB1?.totalDone || 0} / 60 题（答对 ${holidayB1?.totalCorrect || 0} 题）${holidayB1?.focusSummary ? `<br/>聚焦重点：${esc(holidayB1.focusSummary)}` : ''}</p>`
@@ -643,8 +779,15 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     </div>
 
     <div class="sec">
-      <h3>区块二 · 网站刷题 + 希腊语私教课（用时 ${esc(formatElapsedHuman(b2Elapsed))}）</h3>
-      <p><strong>网站刷题：</strong>今日已完成 ${todayWebCompleted.length} / 9 个模块</p>
+      <h3>区块二 · 网站刷题 + 希腊语私教课（用时 ${esc(formatElapsedHuman(blocks.block_web.elapsedSec))}${blocks.block_web.timeRange ? ` · ${esc(blocks.block_web.timeRange)}` : ''}）</h3>
+      <p><strong>网站刷题：</strong>已完成 ${todayWebCompleted.length} / 9 模块${practice.timeRange ? ` · 做题时段 ${esc(practice.timeRange)}` : ''}</p>
+      ${
+        practice.total > 0
+          ? `<p><strong>题量与正确率：</strong>共做 ${practice.total} 题（新词题 ${practice.newCount} · 复习巩固题 ${practice.reviewCount}），答对 ${practice.correct} 题 / 答错 ${practice.wrong} 题${practice.skipped > 0 ? ` / 跳过 ${practice.skipped} 题` : ''}，正确率 <strong>${practice.accuracy}%</strong>，答题净用时 ${esc(formatElapsedHuman(practice.activeSec))}</p>
+             <div class="pills">${practice.modules.map((m) => `<span class="pill">${esc(m.label)} ${m.correct}/${m.total} (${m.accuracy}%${m.activeSec > 0 ? ` · ${esc(formatElapsedHuman(m.activeSec))}` : ''})</span>`).join('')}</div>
+             ${practice.wrongItems.length > 0 ? `<div class="pills">${practice.wrongItems.slice(0, 20).map((w) => `<span class="pill bad">错/卡：${esc(w.q)}${w.chinese ? `(${esc(w.chinese)})` : ''} [${esc(w.moduleLabel)}${w.count > 1 ? `×${w.count}` : ''}]</span>`).join('')}</div>` : ''}`
+          : `<p>今日暂无 /practice 答题明细日志</p>`
+      }
       ${
         tutorLog
           ? `<p><strong>希腊语私教课：</strong>${esc(TUTOR_MODE_LABEL[tutorLog.mode] || '备课')} · ${esc(tutorLog.book || 'B本')} P.${tutorLog.fromPage ?? ''}${tutorLog.toPage ? `-${tutorLog.toPage}` : ''} · 问号 ${tutorLog.questionMarks || 0} 个${tutorLog.actions?.length ? `<br/>动作：${esc(tutorLog.actions.join(' / '))}` : ''}${tutorLog.summary ? `<br/>备注：${esc(tutorLog.summary)}` : ''}</p>`
@@ -653,10 +796,15 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     </div>
 
     <div class="sec s3">
-      <h3>${isHoliday || holidayB3 ? '区块三 · 三年级闯关 + 希腊语阅读与历史精讲 + 轻预习' : '区块三 · 下节课多科预习 &amp; 练习册扫雷'}（用时 ${esc(formatElapsedHuman(b3Elapsed))}）</h3>
+      <h3>${isHoliday || holidayB3 ? '区块三 · 三年级闯关 + 希腊语阅读与历史精讲 + 轻预习' : '区块三 · 下节课多科预习 &amp; 练习册扫雷'}（用时 ${esc(formatElapsedHuman(blocks.block_preview.elapsedSec))}${blocks.block_preview.timeRange ? ` · ${esc(blocks.block_preview.timeRange)}` : ''}）</h3>
       ${
         holidayB3
           ? `<p><strong>希腊语阅读理解：</strong>已做 ${holidayB3.readingDone || 0}/5 题（答对 ${holidayB3.readingCorrect || 0}）｜<strong>希腊历史问答：</strong>已做 ${holidayB3.historyDone || 0}/5 题（答对 ${holidayB3.historyCorrect || 0}）｜<strong>下周预习题：</strong>已做 ${holidayB3.previewDone || 0}/6 题（答对 ${holidayB3.previewCorrect || 0}）</p>`
+          : ''
+      }
+      ${
+        oldNotesReview
+          ? `<p><strong>规律复习旧笔记：</strong>${esc(oldNotesReview.subject)} P.${oldNotesReview.fromPage}${oldNotesReview.toPage > oldNotesReview.fromPage ? `-${oldNotesReview.toPage}` : ''}${oldNotesReview.actions?.length ? `（${esc(oldNotesReview.actions.join(' / '))}）` : ''}</p>`
           : ''
       }
       ${
@@ -694,7 +842,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     }
 
     <div class="foot">
-      <span>Leon Greek Coach · 每日学习报告单</span>
+      <span>Leon Greek Coach · 每日学习报告单（希腊时间）</span>
       <span>日期：${esc(todayStr)}</span>
     </div>
   </div>

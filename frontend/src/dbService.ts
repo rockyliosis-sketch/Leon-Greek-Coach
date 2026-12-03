@@ -11,12 +11,20 @@ import {
 import { db } from "./firebase";
 import { todayStr as greeceTodayStr } from "./lib/pageProgress";
 
+/** 单段计时起止毫秒时间戳（仅用于最近 7 天日报展示希腊时间「几点到几点」，满 7 天自动清理） */
+export interface TimerSessionSegment {
+  startMs: number;
+  endMs: number;
+}
+
 export interface DailyMissionBlockState {
   status: 'idle' | 'in_progress' | 'done';
   currentStep: number;
   elapsedSec: number;
   /** 正在计时时的墙钟起始毫秒时间戳（Date.now()）；null/undefined 表示已暂停 */
   runningSinceMs?: number | null;
+  /** 当日各次开始→暂停/完成的时间段记录（保留 7 天，过期自动清理） */
+  sessions?: TimerSessionSegment[];
   extraMinutes?: number;
   subject?: string;
   wordsAdded?: number;
@@ -27,12 +35,15 @@ export interface VocabSlotTimerState {
   elapsedSec: number;
   /** 正在计时时的墙钟起始毫秒时间戳（Date.now()）；null/undefined 表示已暂停 */
   runningSinceMs?: number | null;
+  /** 本时段背词的起止时间段记录（保留 7 天，过期自动清理） */
+  sessions?: TimerSessionSegment[];
   completed: boolean;
 }
 
 export interface OldNotesTimerState {
   elapsedSec: number;
   runningSinceMs?: number | null;
+  sessions?: TimerSessionSegment[];
 }
 
 export interface PreviewSubjectLog {
@@ -191,8 +202,10 @@ export interface DailyMissionRecord {
     episodeIds?: string[];
   };
   blockLogs?: DailyBlockLogs;
-  /** 当日各板块操作清单的勾选状态（跨设备云端持久化，避免刷新/切页/回看时重置） */
+  /** 当日各板块操作清单的勾选状态（跨设备云端持久化，满 7 天自动清理） */
   checkedItems?: Record<string, boolean>;
+  /** 当日导出高清 PNG 日报的时间戳（ISO 字符串）；2026-12-03 起作为解锁当日满分与 Combo 的必做收尾项 */
+  reportExportedAt?: string;
   blocks: Record<string, DailyMissionBlockState>;
   parentApproval?: {
     checkedBook: boolean;
@@ -290,6 +303,16 @@ export interface ShardManifest {
   migratedAt?: string;
 }
 
+/** 永久高频易错/不熟悉词题账本条目（长期保留于 answer_log_mistakes，供总复习与加练） */
+export interface MistakeLedgerEntry {
+  q: string;
+  m: string;
+  wrongCount: number;
+  hintCount: number;
+  lastDate: string;
+  lastWrong?: string;
+}
+
 export interface SharedState {
   shard_manifest?: ShardManifest;
   unit_study_dates: Record<string, string>;
@@ -331,16 +354,22 @@ export interface SharedState {
   }>;
   /** 家长停用的词（希腊语原形，已归一化）——不再出题 */
   disabled_words?: string[];
-  /** 逐题作答记录（用于每周正确率报告与 3 天真实防重）。按自然月自动分仓存储于 answer_log_YYYY_MM */
+  /** 逐题作答流水（仅滚动保留最近 7 天，满 7 天自动淘汰答对流水，高频易错项自动沉淀至 mistake_ledger） */
   answer_log?: Array<{
     d: string;        // 日期 YYYY-MM-DD
-    m: string;        // 模块: spelling/quiz/tf/grzh/zhgr/glossary/matching/mg_math/mg_greek
+    m: string;        // 模块: matching/spelling/quiz/cloze/tf/grzh/zhgr/glossary/grammar_drill/mg_math/mg_greek
     q: string;        // 题目标识（词或题 id）
     ok: boolean;      // 是否答对
     h: boolean;       // 是否看了提示/答案
     ms: number;       // 本题耗时（毫秒）
+    t?: number;       // 作答完成的毫秒时间戳（用于日报显示希腊时间起止段）
+    a?: string;       // 答对时输入
+    w?: string[];     // 错答记录
+    s?: boolean;      // 是否跳过
     v?: string;       // 当时页面的版本号
   }>;
+  /** 永久高频易错与不熟悉题账本（存于 answer_log_mistakes，跨月跨年永久保留） */
+  mistake_ledger?: Record<string, MistakeLedgerEntry>;
   /** 每日学习通关系统记录（按 YYYY-MM-DD 索引；活跃近 14 天存于 shared_state，全量按月永久归档于 missions_YYYY_MM） */
   daily_missions?: Record<string, DailyMissionRecord>;
   /** 轻量 SRS 闪卡背词进度（存于 textbook_notes_srs） */
@@ -489,9 +518,11 @@ export type DbConnectionStatus = 'connecting' | 'connected-server' | 'connected-
 // ============================================================================
 export const VOCAB_WORDS_PER_SHARD = 1800; // 每卷 ~450 KB (< 1 MiB)，满卷自动开 vocab_bank_1, _2...
 export const CIRCLED_PAGES_PER_SHARD = 80; // 每卷 ~150-300 KB (< 1 MiB)，满卷自动开 textbook_notes_1, _2...
-export const AI_CACHE_MAX_ENTRIES = 120; // 独立 ai_cache_current 仓最高 120 页
-export const AI_CACHE_MAX_BYTES = 580_000; // 独立 ai_cache_current 仓硬封顶 580 KB (< 1 MiB)
-export const ACTIVE_HOT_MISSIONS_DAYS = 14; // shared_state 保留最近 14 天活跃任务，全量永久存于 missions_YYYY_MM
+export const AI_CACHE_MAX_ENTRIES = 30; // 独立 ai_cache_current 仓仅留最近 30 页（本地浏览器仍缓存 180 页）
+export const AI_CACHE_MAX_BYTES = 180_000; // 独立 ai_cache_current 仓上限 180 KB，过期假日包 7 天自动清理
+export const PROCESS_RETENTION_DAYS = 7; // 过程流水（几点到几点、绿勾清单、日常答对流水、假日包）统一 7 天滚动清理
+export const ACTIVE_HOT_MISSIONS_DAYS = 7; // shared_state 仅保留最近 7 天完整任务，超期自动剥离过程流水仅留连胜与页码
+export const MAX_RESOLVED_FEEDBACK_KEEP = 30; // 已处理报错仅保留最近 30 条，未处理 pending 永久保留
 
 const COLLECTION = "leon_greek_coach";
 
@@ -609,7 +640,7 @@ export const compactAiAssistCache = (
 ): Record<string, any> => {
   if (!rawCache || typeof rawCache !== 'object') return {};
   if (maxEntries <= 0 || maxBytes <= 0) return {};
-  const holidayExpireCutoff = shiftDateKey(todayStr, -14);
+  const holidayExpireCutoff = shiftDateKey(todayStr, -(PROCESS_RETENTION_DAYS - 1));
 
   const filtered = Object.entries(rawCache).filter(([k]) => {
     if (!k || k.startsWith('word:')) return false;
@@ -640,28 +671,106 @@ export const compactAiAssistCache = (
   return Object.fromEntries(keptReversed);
 };
 
-/** 将刷题日志按自然月（YYYY_MM）分桶并抽取示范中学永久进度 */
+/** 剥离超过 7 天的过程流水（几点到几点 sessions、绿勾 checkedItems、导出时间戳、假日逐题作答明细），仅保留轻量连胜与页码摘要 */
+export const slimExpiredMissionRecord = (rec: DailyMissionRecord): DailyMissionRecord => {
+  const slim = cleanJson(rec);
+  delete slim.checkedItems;
+  delete slim.reportExportedAt;
+  if (slim.blocks) {
+    for (const blk of Object.values(slim.blocks)) {
+      if (blk && 'sessions' in blk) delete blk.sessions;
+    }
+  }
+  if (slim.vocabTimers) {
+    for (const slot of ['morning', 'afternoon', 'night'] as const) {
+      if (slim.vocabTimers[slot] && 'sessions' in slim.vocabTimers[slot]) {
+        delete slim.vocabTimers[slot].sessions;
+      }
+    }
+  }
+  if (slim.oldNotesTimer && 'sessions' in slim.oldNotesTimer) {
+    delete slim.oldNotesTimer.sessions;
+  }
+  if (slim.blockLogs) {
+    if (slim.blockLogs.holidayBlock1) delete slim.blockLogs.holidayBlock1.answeredMap;
+    if (slim.blockLogs.holidayBlock3) {
+      delete slim.blockLogs.holidayBlock3.readingHistoryAnswered;
+      delete slim.blockLogs.holidayBlock3.previewAnswered;
+    }
+    if (Array.isArray(slim.blockLogs.previews)) {
+      slim.blockLogs.previews = slim.blockLogs.previews.map((p) => {
+        const cp = { ...p };
+        delete cp.aiKeyPoints;
+        return cp;
+      });
+    }
+  }
+  return slim;
+};
+
+/** 裁剪已处理的旧报错：保留全部未处理(pending) + 最近 30 条已处理记录 */
+export const compactUserFeedbackList = (list: any[] | undefined): any[] => {
+  if (!Array.isArray(list)) return [];
+  const pending = list.filter((it) => it?.status === 'pending');
+  const resolved = list.filter((it) => it?.status !== 'pending').slice(-MAX_RESOLVED_FEEDBACK_KEEP);
+  return [...resolved, ...pending];
+};
+
+/** 将刷题日志按 7 天窗口滚动过滤，并同时抽取所有易错/不熟悉题（永久留存于 answer_log_mistakes）及示范中学永久进度 */
 export const groupAnswerLogByMonth = (
-  entries: any[] | undefined
+  entries: any[] | undefined,
+  todayStr: string = greeceTodayStr()
 ): {
   byMonth: Record<string, any[]>;
   mgOutcomes: Record<string, any>;
+  mistakesPatch: Record<string, MistakeLedgerEntry>;
 } => {
   const byMonth: Record<string, any[]> = {};
   const mgOutcomes: Record<string, any> = {};
-  if (!Array.isArray(entries)) return { byMonth, mgOutcomes };
+  const mistakesPatch: Record<string, MistakeLedgerEntry> = {};
+  if (!Array.isArray(entries)) return { byMonth, mgOutcomes, mistakesPatch };
+  const retentionCutoff = shiftDateKey(todayStr, -(PROCESS_RETENTION_DAYS - 1));
+
   for (const e of entries) {
     if (!e || !e.d) continue;
+    const q = String(e.q || '').trim();
+    const m = String(e.m || 'other');
+    if (q.startsWith('mg_')) {
+      mgOutcomes[q] = e;
+    }
+    // 高频易错/看提示/跳过的题：永久沉淀进易错账本，绝不因 7 天流水清理而丢失
+    if (q && (!e.ok || e.h || e.s)) {
+      const key = `${m}:${q}`.replace(/[./$#[\]]/g, '_').slice(0, 80);
+      const prev = mistakesPatch[key];
+      const wrongInc = !e.ok || e.s ? 1 : 0;
+      const hintInc = e.h ? 1 : 0;
+      const lastWrong = Array.isArray(e.w) && e.w.length > 0 ? String(e.w[e.w.length - 1]) : undefined;
+      if (!prev) {
+        mistakesPatch[key] = {
+          q,
+          m,
+          wrongCount: wrongInc,
+          hintCount: hintInc,
+          lastDate: String(e.d),
+          ...(lastWrong ? { lastWrong } : {}),
+        };
+      } else {
+        prev.wrongCount += wrongInc;
+        prev.hintCount += hintInc;
+        if (String(e.d) >= prev.lastDate) {
+          prev.lastDate = String(e.d);
+          if (lastWrong) prev.lastWrong = lastWrong;
+        }
+      }
+    }
+    // 常规逐题流水只保留最近 7 天，过期自动淘汰不占空间
+    if (String(e.d) < retentionCutoff) continue;
     const mk = monthKeyFromDate(e.d);
     if (!mk) continue;
     if (!byMonth[mk]) byMonth[mk] = [];
     byMonth[mk].push(e);
-    const q = String(e.q || '');
-    if (q.startsWith('mg_')) {
-      mgOutcomes[q] = e;
-    }
   }
-  return { byMonth, mgOutcomes };
+  return { byMonth, mgOutcomes, mistakesPatch };
 };
 
 /** 合并多月刷题日志 + 示范中学永久掌握表（去重且按日期正序） */
@@ -862,6 +971,7 @@ class ShardedStoreHub {
   private answerLogByMonth = new Map<string, any[]>();
   private serverAnswerLogSigByMonth = new Map<string, string>();
   private modelGymOutcomes: Record<string, any> | null = null;
+  private mistakeLedgerData: Record<string, MistakeLedgerEntry> | null = null;
   private archivedMissionsByMonth = new Map<string, Record<string, DailyMissionRecord>>();
   private feedbackData: SharedState['user_feedback'] | null = null;
 
@@ -943,12 +1053,15 @@ class ShardedStoreHub {
       this.feedbackData = updates.user_feedback;
     }
     if (updates.answer_log !== undefined && this.isShardedMode()) {
-      const { byMonth, mgOutcomes } = groupAnswerLogByMonth(updates.answer_log);
+      const { byMonth, mgOutcomes, mistakesPatch } = groupAnswerLogByMonth(updates.answer_log);
       for (const [mk, arr] of Object.entries(byMonth)) {
         this.answerLogByMonth.set(mk, arr);
       }
       if (Object.keys(mgOutcomes).length > 0) {
         this.modelGymOutcomes = { ...(this.modelGymOutcomes || {}), ...mgOutcomes };
+      }
+      if (Object.keys(mistakesPatch).length > 0) {
+        this.mistakeLedgerData = { ...(this.mistakeLedgerData || {}), ...mistakesPatch };
       }
     }
     if (updates.textbook_preferences !== undefined && this.isShardedMode()) {
@@ -1130,6 +1243,7 @@ class ShardedStoreHub {
       'textbook_notes_srs',
       'ai_cache_current',
       `answer_log_${curMonth}`,
+      'answer_log_mistakes',
       'model_gym_state',
       'user_feedback_0',
     ];
@@ -1172,6 +1286,9 @@ class ShardedStoreHub {
             );
           } else if (docId === 'ai_cache_current') {
             this.aiCacheData = d?.aiAssistCache && typeof d.aiAssistCache === 'object' ? d.aiAssistCache : {};
+          } else if (docId === 'answer_log_mistakes') {
+            this.mistakeLedgerData =
+              d?.mistakes && typeof d.mistakes === 'object' ? d.mistakes : {};
           } else if (docId.startsWith('answer_log_')) {
             const mk = docId.replace('answer_log_', '');
             const entries = Array.isArray(d?.entries) ? d!.entries : [];
@@ -1326,6 +1443,7 @@ class ShardedStoreHub {
       page_progress: m.page_progress || localFallback.page_progress || [],
       disabled_words: m.disabled_words || localFallback.disabled_words || [],
       answer_log: answerLog,
+      ...(this.mistakeLedgerData ? { mistake_ledger: this.mistakeLedgerData } : {}),
       custom_vocab: customVocab,
       score: m.score !== undefined ? m.score : localFallback.score || 0,
       completed_date_modules: m.completed_date_modules || localFallback.completed_date_modules || {},
@@ -1530,17 +1648,17 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
         writes.push(
           setDoc(doc(db, COLLECTION, 'user_feedback_0'), {
             updatedAt: new Date().toISOString(),
-            user_feedback: cleanJson(val),
+            user_feedback: cleanJson(compactUserFeedbackList(val as any[])),
           })
         );
       } else if (key === 'answer_log' && Array.isArray(val)) {
-        const { byMonth, mgOutcomes } = groupAnswerLogByMonth(val);
+        const { byMonth, mgOutcomes, mistakesPatch } = groupAnswerLogByMonth(val, today);
         const curMonth = monthKeyFromDate(today);
         const prevMonth = prevMonthKey(curMonth);
         const nowIso = new Date().toISOString();
 
         for (const [mk, entries] of Object.entries(byMonth)) {
-          // 仅写入当月（或跨零点刚变动的上月），绝不重复覆写未改动历史月份
+          // 常规逐题流水仅保留近 7 天（只写当月或刚跨月的上月近 7 天窗口）
           const newSig = `${entries.length}:${entries[entries.length - 1]?.d || ''}:${entries[entries.length - 1]?.q || ''}`;
           const prevSig = storeHub.getServerAnswerLogSig(mk);
           if (mk === curMonth || (mk === prevMonth && newSig !== prevSig)) {
@@ -1553,6 +1671,19 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
             );
             writes.push(ensureManifestRegistered({ addAnswerMonth: mk }));
           }
+        }
+        // 高频易错与不熟悉题永久沉淀至 answer_log_mistakes（跨月跨年永久保留，供总复习使用）
+        if (Object.keys(mistakesPatch).length > 0) {
+          writes.push(
+            setDoc(
+              doc(db, COLLECTION, 'answer_log_mistakes'),
+              {
+                updatedAt: nowIso,
+                mistakes: cleanJson(mistakesPatch),
+              },
+              { merge: true }
+            )
+          );
         }
         if (Object.keys(mgOutcomes).length > 0) {
           writes.push(
@@ -1671,7 +1802,7 @@ export const refreshSharedStateFromServer = async (): Promise<SharedState | null
   }
 };
 
-/** 将某日已落盘任务异步防抖镜像到 missions_YYYY_MM 月度永久归档仓 */
+/** 将某日已落盘任务异步防抖镜像到 missions_YYYY_MM，并自动剥离同月内超过 7 天的过程流水（几点到几点/绿勾/作答明细） */
 const scheduleMissionArchiveMirror = (dateStr: string, rec: DailyMissionRecord) => {
   if (!storeHub.isShardedMode()) return;
   const mk = monthKeyFromDate(dateStr);
@@ -1680,17 +1811,26 @@ const scheduleMissionArchiveMirror = (dateStr: string, rec: DailyMissionRecord) 
   if (prevTimer) clearTimeout(prevTimer);
   const timer = setTimeout(() => {
     missionArchiveTimers.delete(dateStr);
-    void setDoc(
-      doc(db, COLLECTION, `missions_${mk}`),
-      {
-        month: mk,
-        updatedAt: new Date().toISOString(),
-        missions: {
-          [dateStr]: cleanJson(rec),
-        },
-      },
-      { merge: true }
-    )
+    const retentionCutoff = shiftDateKey(dateStr, -(PROCESS_RETENTION_DAYS - 1));
+    const docRef = doc(db, COLLECTION, `missions_${mk}`);
+    void getDoc(docRef)
+      .then((snap) => {
+        const existing =
+          snap.exists() && snap.data()?.missions && typeof snap.data()?.missions === 'object'
+            ? (snap.data()!.missions as Record<string, DailyMissionRecord>)
+            : {};
+        const nextMissions: Record<string, DailyMissionRecord> = {};
+        for (const [d, oldRec] of Object.entries(existing)) {
+          if (!oldRec) continue;
+          nextMissions[d] = d < retentionCutoff ? slimExpiredMissionRecord(oldRec) : oldRec;
+        }
+        nextMissions[dateStr] = cleanJson(rec);
+        return setDoc(docRef, {
+          month: mk,
+          updatedAt: new Date().toISOString(),
+          missions: nextMissions,
+        });
+      })
       .then(() => ensureManifestRegistered({ addMissionMonth: mk }))
       .catch((err) => {
         console.warn(`Mirror missions_${mk} failed:`, err);

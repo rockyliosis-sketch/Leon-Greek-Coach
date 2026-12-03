@@ -1,10 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { BookOpen, CheckCircle2, Clock, Copy, Download, Headphones, Printer, Sparkles } from 'lucide-react';
-import { getInitialLocalState, type DailyMissionRecord } from '../dbService';
-import { formatElapsedHuman, getLiveElapsedSec, resolveActiveDayMode } from '../lib/dailyMissionHelpers';
-import { getBookFrontier } from '../lib/pageProgress';
+import { getInitialLocalState, type DailyMissionRecord, type VocabSrsEntry } from '../dbService';
+import {
+  formatElapsedHuman,
+  formatGreeceHHMM,
+  resolveActiveDayMode,
+} from '../lib/dailyMissionHelpers';
+import { buildDailyReportData } from '../lib/dailyReportData';
 import { exportDailyReportPdf, exportDailyReportPng } from '../lib/exportStudyReport';
-import glossaryV2Data from '../data/glossary_v2.json';
 
 interface DailyStudyReportProps {
   todayStr: string;
@@ -13,29 +16,17 @@ interface DailyStudyReportProps {
   todayWords: any[];
   pageProgress: any[];
   answerLog?: any[];
+  vocabSrs?: Record<string, VocabSrsEntry>;
+  customVocab?: any[];
   score?: number;
   streak?: number;
+  reportExported?: boolean;
+  earnedBaseToday?: number;
+  comboBonusXp?: number;
+  onReportExported?: () => void;
   onDeleteWord?: (wordId: any) => void;
   title?: string;
 }
-
-const PRACTICE_MODULE_LABELS: Record<string, string> = {
-  tf: '判断对错',
-  truefalse: '判断对错',
-  spelling: '拼字大作战',
-  gr_zh: '希译中',
-  translation_gr_zh: '希译中',
-  zh_gr: '中译希',
-  translation_zh_gr: '中译希',
-  glossary: '单词表复习',
-  glossary_review: '单词表复习',
-  grammar: '语法特训',
-  grammar_drill: '语法特训',
-  quiz: '选择题',
-  matching: '连连看',
-  mg_math: '示范中学数学',
-  mg_greek: '示范中学语文',
-};
 
 const TUTOR_MODE_LABEL: Record<string, string> = {
   preview: '课前预习',
@@ -50,88 +41,67 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
   todayWords,
   pageProgress,
   answerLog,
+  vocabSrs,
+  customVocab,
   score = 0,
   streak = 0,
+  reportExported,
+  earnedBaseToday,
+  comboBonusXp,
+  onReportExported,
   onDeleteWord,
   title = 'Leon 今日学习报告',
 }) => {
   const [copied, setCopied] = useState(false);
   const [exportingPng, setExportingPng] = useState(false);
 
-  const webDrillStats = useMemo(() => {
-    const rawLog = Array.isArray(answerLog)
-      ? answerLog
-      : Array.isArray((getInitialLocalState() as any).answer_log)
-        ? (getInitialLocalState() as any).answer_log
-        : [];
-    const todayEntries = rawLog.filter((e: any) => e && String(e.d || '') === todayStr);
-    let total = 0;
-    let correct = 0;
-    let wrong = 0;
-    let skipped = 0;
-    let totalMs = 0;
-    const byMod: Record<string, { label: string; total: number; correct: number }> = {};
+  const effectiveAnswerLog = useMemo(() => {
+    if (Array.isArray(answerLog)) return answerLog;
+    const fallback = (getInitialLocalState() as any).answer_log;
+    return Array.isArray(fallback) ? fallback : [];
+  }, [answerLog]);
 
-    for (const e of todayEntries) {
-      total += 1;
-      const isSkip = Boolean(e.s);
-      const isOk = Boolean(e.ok);
-      if (isSkip) skipped += 1;
-      else if (isOk) correct += 1;
-      else wrong += 1;
+  const effectiveVocabSrs = useMemo(() => {
+    if (vocabSrs && typeof vocabSrs === 'object') return vocabSrs;
+    return (getInitialLocalState() as any).vocab_srs || {};
+  }, [vocabSrs]);
 
-      const ms = Number(e.ms) || 0;
-      if (ms > 0 && ms < 300000) totalMs += ms;
+  const effectiveCustomVocab = useMemo(() => {
+    if (Array.isArray(customVocab)) return customVocab;
+    return (getInitialLocalState() as any).custom_vocab || [];
+  }, [customVocab]);
 
-      const mKey = String(e.m || 'other');
-      const label = PRACTICE_MODULE_LABELS[mKey] || mKey;
-      if (!byMod[label]) byMod[label] = { label, total: 0, correct: 0 };
-      byMod[label].total += 1;
-      if (isOk && !isSkip) byMod[label].correct += 1;
-    }
-
-    const graded = correct + wrong;
-    const accuracy = graded > 0 ? Math.round((correct / graded) * 1000) / 10 : 0;
-    const activeSec = Math.round(totalMs / 1000);
-    return {
-      total,
-      correct,
-      wrong,
-      skipped,
-      accuracy,
-      activeSec,
-      modules: Object.values(byMod),
-    };
-  }, [answerLog, todayStr]);
-
-  const nowMs = Date.now();
-  const blockEntries = Object.entries(mission.blocks || {});
-  const totalBlockSec = blockEntries.reduce(
-    (sum, [, b]) => sum + getLiveElapsedSec(b?.elapsedSec, b?.runningSinceMs, nowMs),
-    0
+  const report = useMemo(
+    () =>
+      buildDailyReportData({
+        todayStr,
+        mission,
+        todayWords,
+        pageProgress,
+        answerLog: effectiveAnswerLog,
+        vocabSrs: effectiveVocabSrs,
+        customVocab: effectiveCustomVocab,
+      }),
+    [todayStr, mission, todayWords, pageProgress, effectiveAnswerLog, effectiveVocabSrs, effectiveCustomVocab]
   );
 
-  const vt = mission.vocabTimers || {
-    morning: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(mission.vocabChecks?.morning) },
-    afternoon: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(mission.vocabChecks?.afternoon) },
-    night: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(mission.vocabChecks?.night) },
-  };
-  const totalVocabSec =
-    getLiveElapsedSec(vt.morning?.elapsedSec, vt.morning?.runningSinceMs, nowMs) +
-    getLiveElapsedSec(vt.afternoon?.elapsedSec, vt.afternoon?.runningSinceMs, nowMs) +
-    getLiveElapsedSec(vt.night?.elapsedSec, vt.night?.runningSinceMs, nowMs);
-  const b1Elapsed = getLiveElapsedSec(mission.blocks?.block_school?.elapsedSec, mission.blocks?.block_school?.runningSinceMs, nowMs);
-  const b2Elapsed = getLiveElapsedSec(mission.blocks?.block_web?.elapsedSec, mission.blocks?.block_web?.runningSinceMs, nowMs);
-  const b3Elapsed = getLiveElapsedSec(mission.blocks?.block_preview?.elapsedSec, mission.blocks?.block_preview?.runningSinceMs, nowMs);
-  const vocabDoneCount =
-    (mission.vocabChecks?.morning ? 1 : 0) +
-    (mission.vocabChecks?.afternoon ? 1 : 0) +
-    (mission.vocabChecks?.night ? 1 : 0);
+  const {
+    totalBlockSec,
+    totalVocabSec,
+    vocabDoneCount,
+    vocabSlots,
+    blocks,
+    paperVocab,
+    srsVocab,
+    practice,
+  } = report;
 
-  const a2Idx = getBookFrontier(pageProgress || [], 'glossary-a2');
-  const b1Idx = getBookFrontier(pageProgress || [], 'glossary-b1');
-  const a2List = (((glossaryV2Data as any).lists || {}).A2 || []) as Array<{ idx: number; word_greek: string; word_chinese: string }>;
-  const a2Word = a2Idx ? a2List.find((w) => w.idx === a2Idx) : null;
+  const isReportExported = Boolean(reportExported ?? mission.reportExportedAt);
+  const exportedTimeLabel = useMemo(() => {
+    if (!mission.reportExportedAt) return '';
+    const ms = Date.parse(mission.reportExportedAt);
+    return Number.isFinite(ms) ? formatGreeceHHMM(ms) : '';
+  }, [mission.reportExportedAt]);
 
   const schoolLog = mission.blockLogs?.school;
   const schoolItems = schoolLog?.items || [];
@@ -154,43 +124,74 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
 
   const buildPlainText = () => {
     const lines: string[] = [
-      `【Leon 今日学习报告 · ${todayStr}】`,
+      `【Leon 今日学习报告 · ${todayStr}（希腊时间）】`,
       `• 总专注时长：三大区块 ${formatElapsedHuman(totalBlockSec)} + 背单词 ${formatElapsedHuman(totalVocabSec)}`,
-      `• 纸质背单词：${vocabDoneCount}/3 次（A2 词表当前背到第 ${a2Idx} 词${a2Word ? ` ${a2Word.word_greek}` : ''}${b1Idx ? `，B 词表第 ${b1Idx} 词` : ''}）`,
-      `• 希腊历史故事：${histLog?.listened ? `已听 ${histLog.episodesCount || 1} 集${histLog.episodeNote ? `（${histLog.episodeNote}）` : ''}` : '暂未打卡'}`,
-      `• 语音入库新词：${todayWords.length} 个`,
+      `• 背单词（${vocabDoneCount}/3 次）：${vocabSlots
+        .map((s) => `${s.label}${s.completed ? '✓' : '未完'}(${s.timeRange || '无时段'}·${formatElapsedHuman(s.elapsedSec)})`)
+        .join('｜')}`,
+      `• 纸质词表进度：A2 已背 ${paperVocab.a2Idx}/${paperVocab.a2Total} 词（剩 ${paperVocab.a2Remaining} 词未背${paperVocab.a2AnchorWord ? `，当前 ${paperVocab.a2AnchorWord.greek}` : ''}）` +
+        (paperVocab.b1Idx > 0 ? `；B 词表 ${paperVocab.b1Idx}/${paperVocab.b1Total} 词` : ''),
     ];
+    if (paperVocab.todayNewWords.length > 0) {
+      lines.push(
+        `• 今日纸质词表推进（${paperVocab.todayNewWords.length} 词）：${paperVocab.todayNewWords.slice(0, 20).map((w) => `${w.greek}(${w.chinese})`).join('、')}`
+      );
+    }
+    if (srsVocab.masteredToday.length > 0) {
+      lines.push(
+        `• 今日自测已记住（${srsVocab.masteredToday.length} 词）：${srsVocab.masteredToday.slice(0, 20).map((w) => w.chinese ? `${w.greek}(${w.chinese})` : w.greek).join('、')}`
+      );
+    }
+    if (srsVocab.unmasteredToday.length > 0) {
+      lines.push(
+        `• 今日忘了/未背牢（${srsVocab.unmasteredToday.length} 词）：${srsVocab.unmasteredToday.slice(0, 20).map((w) => w.chinese ? `${w.greek}(${w.chinese})` : w.greek).join('、')}`
+      );
+    }
+    lines.push(
+      `• 希腊历史故事：${histLog?.listened ? `已听 ${histLog.episodesCount || 1} 集${histLog.episodeNote ? `（${histLog.episodeNote}）` : ''}` : '暂未打卡'}`,
+      `• 语音入库新词：${todayWords.length} 个`
+    );
+
+    const b1Time = blocks.block_school.timeRange ? ` · ${blocks.block_school.timeRange}` : '';
     if (isHoliday || (holidayB1?.totalDone || 0) > 0) {
       lines.push(
-        `• 区块一（假日新词与新语法六大题型强化营）：已完成 ${holidayB1?.totalDone || 0}/60 题（答对 ${holidayB1?.totalCorrect || 0} 题${holidayB1?.focusSummary ? ` · ${holidayB1.focusSummary}` : ''}）`
+        `• 区块一（假日强化营 · ${formatElapsedHuman(blocks.block_school.elapsedSec)}${b1Time}）：已完成 ${holidayB1?.totalDone || 0}/60 题（答对 ${holidayB1?.totalCorrect || 0} 题${holidayB1?.focusSummary ? ` · ${holidayB1.focusSummary}` : ''}）`
       );
     } else if (schoolLog && (schoolLog.subjects?.length || schoolLog.pages || schoolLog.summary)) {
       lines.push(
-        `• 区块一（学校复习与作业）：科目 ${schoolLog.subjects?.join('、') || '未填'}｜页码 ${schoolLog.pages || '未填'}｜成果：${schoolLog.summary || '未填'}`
+        `• 区块一（学校复习与作业 · ${formatElapsedHuman(blocks.block_school.elapsedSec)}${b1Time}）：科目 ${schoolLog.subjects?.join('、') || '未填'}｜页码 ${schoolLog.pages || '未填'}｜成果：${schoolLog.summary || '未填'}`
       );
     }
+
+    const b2Time = blocks.block_web.timeRange ? ` · ${blocks.block_web.timeRange}` : '';
     const webStatsTxt =
-      webDrillStats.total > 0
-        ? `（共做 ${webDrillStats.total} 题，对 ${webDrillStats.correct} 错 ${webDrillStats.wrong}${webDrillStats.skipped > 0 ? ` 跳过 ${webDrillStats.skipped}` : ''}，正确率 ${webDrillStats.accuracy}%，答题净用时 ${formatElapsedHuman(webDrillStats.activeSec)}）`
+      practice.total > 0
+        ? `（共做 ${practice.total} 题：新词 ${practice.newCount} / 复习 ${practice.reviewCount}，对 ${practice.correct} 错 ${practice.wrong}${practice.skipped > 0 ? ` 跳过 ${practice.skipped}` : ''}，正确率 ${practice.accuracy}%，净用时 ${formatElapsedHuman(practice.activeSec)}${practice.timeRange ? `，时段 ${practice.timeRange}` : ''}；各题型：${practice.modules.map((m) => `${m.label}${m.correct}/${m.total}`).join('、')}）`
         : '';
     lines.push(
-      `• 区块二（网站刷题 + 私教课）：网站已完成 ${todayWebCompleted.length}/9 模块${webStatsTxt}` +
+      `• 区块二（网站刷题 + 私教课 · ${formatElapsedHuman(blocks.block_web.elapsedSec)}${b2Time}）：网站已完成 ${todayWebCompleted.length}/9 模块${webStatsTxt}` +
         (tutorLog && (tutorLog.pages || tutorLog.summary || tutorLog.questionMarks)
           ? `；私教课【${TUTOR_MODE_LABEL[tutorLog.mode] || '备课'}】页码 ${tutorLog.pages || '未填'}，标了 ${tutorLog.questionMarks || 0} 个问号，记录：${tutorLog.summary || '无'}`
           : '')
     );
+    if (practice.wrongItems.length > 0) {
+      lines.push(
+        `• 今日刷题错题/卡壳词：${practice.wrongItems.slice(0, 15).map((w) => `${w.q}${w.chinese ? `(${w.chinese})` : ''}[${w.moduleLabel}]`).join('、')}`
+      );
+    }
     if (g3Challenge?.quizPassed) {
       lines.push(
         `• 三年级语言强制闯关：已通关 ${g3Challenge.unitTitle} · ${g3Challenge.lessonTitle}（课本 ${g3Challenge.tbPages} + 练习册 ${g3Challenge.wbPages}）`
       );
     }
+    const b3Time = blocks.block_preview.timeRange ? ` · ${blocks.block_preview.timeRange}` : '';
     if (isHoliday || holidayB3) {
       lines.push(
-        `• 区块三（假日阅读理解 & 历史精讲 + 轻预习）：希腊语阅读 ${holidayB3?.readingDone || 0}/5（对 ${holidayB3?.readingCorrect || 0}）｜希腊历史问答 ${holidayB3?.historyDone || 0}/5（对 ${holidayB3?.historyCorrect || 0}）｜下周预习题 ${holidayB3?.previewDone || 0}/6（对 ${holidayB3?.previewCorrect || 0}）`
+        `• 区块三（假日阅读 & 历史 + 轻预习 · ${formatElapsedHuman(blocks.block_preview.elapsedSec)}${b3Time}）：阅读 ${holidayB3?.readingDone || 0}/5（对 ${holidayB3?.readingCorrect || 0}）｜历史 ${holidayB3?.historyDone || 0}/5（对 ${holidayB3?.historyCorrect || 0}）｜预习 ${holidayB3?.previewDone || 0}/6（对 ${holidayB3?.previewCorrect || 0}）`
       );
     }
     if (previews.length > 0) {
-      lines.push(`• 区块三（下节课预习 · 共 ${previews.length} 科）：`);
+      lines.push(`• 区块三（下节课预习 · ${formatElapsedHuman(blocks.block_preview.elapsedSec)}${b3Time} · 共 ${previews.length} 科）：`);
       previews.forEach((p, i) => {
         lines.push(
           `  ${i + 1}. ${p.subject || '未选科目'}（页码：${p.pages || '未填'}，新词 ${p.newWordsCount || 0} 个，动作：${(p.actions || []).join('/') || '无'}）— 大意：${p.summary || '未填'}`
@@ -228,7 +229,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
         boxShadow: '0 8px 24px rgba(15, 23, 42, 0.05)',
       }}
     >
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img src="/images/ui/icon_report.png" alt="" style={{ width: 32, height: 32, objectFit: 'contain' }} />
           <div>
@@ -236,7 +237,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
               {title}（{todayStr}）
             </h2>
             <p style={{ margin: '3px 0 0', fontSize: 13, color: '#64748b' }}>
-              实时汇总 Leon 今天的实际学习内容、页码、新词数与中文复述，家长不用懂希腊语也能一眼看清学习质量
+              实时汇总希腊时间学习时段、背词掌握度、九大模块刷题数据与中文复述，家长不用懂希腊语也能一眼看清学习质量
             </p>
           </div>
         </div>
@@ -253,9 +254,13 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                   todayWebCompleted,
                   todayWords,
                   pageProgress,
+                  answerLog: effectiveAnswerLog,
+                  vocabSrs: effectiveVocabSrs,
+                  customVocab: effectiveCustomVocab,
                   score,
                   streak,
                 });
+                onReportExported?.();
               } finally {
                 setExportingPng(false);
               }
@@ -266,17 +271,23 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
               gap: 6,
               padding: '9px 15px',
               borderRadius: 10,
-              border: 'none',
-              background: '#0071E3',
+              border: !isReportExported && onReportExported ? '2px solid #f59e0b' : 'none',
+              background: isReportExported ? '#059669' : '#0071E3',
               color: '#ffffff',
               fontWeight: 700,
               fontSize: 13,
               cursor: exportingPng ? 'wait' : 'pointer',
-              boxShadow: '0 4px 12px rgba(0, 113, 227, 0.25)',
+              boxShadow: isReportExported
+                ? '0 4px 12px rgba(5, 150, 105, 0.25)'
+                : '0 4px 14px rgba(0, 113, 227, 0.32)',
             }}
           >
             <Download size={15} />
-            {exportingPng ? '正在生成高清海报…' : '导出高清 PNG 日报'}
+            {exportingPng
+              ? '正在生成高清海报…'
+              : isReportExported
+                ? '重新导出高清 PNG 日报 ✓'
+                : '导出高清 PNG 日报（解锁当日满分）'}
           </button>
           <button
             type="button"
@@ -287,6 +298,9 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                 todayWebCompleted,
                 todayWords,
                 pageProgress,
+                answerLog: effectiveAnswerLog,
+                vocabSrs: effectiveVocabSrs,
+                customVocab: effectiveCustomVocab,
                 score,
                 streak,
               })
@@ -331,6 +345,33 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
         </div>
       </div>
 
+      {/* PNG Report Gate Banner */}
+      <div
+        style={{
+          marginBottom: 14,
+          padding: '10px 14px',
+          borderRadius: 12,
+          background: isReportExported ? '#ecfdf5' : '#fffbeb',
+          border: `1px solid ${isReportExported ? '#86efac' : '#fcd34d'}`,
+          color: isReportExported ? '#065f46' : '#92400e',
+          fontSize: 12.5,
+          fontWeight: 700,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+        }}
+      >
+        <span>
+          {isReportExported
+            ? `✓ 今日高清 PNG 日报已导出${exportedTimeLabel ? `（希腊时间 ${exportedTimeLabel}）` : ''}，当日满分与连胜奖励关卡已解锁`
+            : earnedBaseToday !== undefined && earnedBaseToday >= 20
+              ? `⚡ 今日基础任务已拿满 ${earnedBaseToday}/20 XP！点击上方「导出高清 PNG 日报」即可解锁当日满分${comboBonusXp ? `与 +${comboBonusXp} XP 连胜加成` : '与连胜加成'}`
+              : '📌 当日必做收尾关卡：完成所有任务后，必须点击「导出高清 PNG 日报」才可拿到当日满分与连胜奖励'}
+        </span>
+      </div>
+
       {/* Top KPI summary strip */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, marginBottom: 16 }}>
         <div style={{ padding: '12px 14px', borderRadius: 14, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
@@ -349,7 +390,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
             {formatElapsedHuman(totalVocabSec)}
           </div>
           <div style={{ fontSize: 11, color: '#b45309', marginTop: 2 }}>
-            A2 背到第 {a2Idx || 0} 词{a2Word ? ` (${a2Word.word_greek})` : ''}
+            A2 已背 {paperVocab.a2Idx}/{paperVocab.a2Total} 词（剩 {paperVocab.a2Remaining} 词）
           </div>
         </div>
         <div style={{ padding: '12px 14px', borderRadius: 14, background: '#edf5f0', border: '1px solid #c9ddd4' }}>
@@ -365,20 +406,169 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
         </div>
         <div style={{ padding: '12px 14px', borderRadius: 14, background: '#f0f9ff', border: '1px solid #bae6fd' }}>
           <div style={{ fontSize: 11, color: '#0369a1', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
-            <BookOpen size={12} /> 语音入库新词
+            <BookOpen size={12} /> 刷题与自录生词
           </div>
           <div style={{ fontSize: 20, fontWeight: 800, color: '#0c4a6e', marginTop: 3 }}>
-            {todayWords.length} 个
+            {practice.total > 0 ? `${practice.total} 题 · ${practice.accuracy}%` : `${todayWords.length} 新词`}
           </div>
           <div style={{ fontSize: 11, color: '#0369a1', marginTop: 2 }}>
-            网站刷题：{todayWebCompleted.length}/9 模块
+            {todayWebCompleted.length}/9 模块 · 今日新录 {todayWords.length} 词
           </div>
         </div>
       </div>
 
-      {/* Detailed Content Output per Block — Bento 2+1 Layout (Row 1: Block 1 + Block 2, Row 2: Block 3 Full-Width) */}
+      {/* Dedicated Today's Vocab Details Panel (3 Greece time slots + mastered/unmastered words) */}
+      <div
+        style={{
+          padding: 16,
+          borderRadius: 16,
+          background: 'rgba(255, 251, 235, 0.95)',
+          border: '1px solid #fde68a',
+          marginBottom: 14,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: '#b45309' }}>
+            📚 今日背单词明细（3 次希腊时间段 + 已背/未背牢词表）
+          </div>
+          <span style={{ fontSize: 11.5, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: '#fef3c7', color: '#92400e' }}>
+            总用时 {formatElapsedHuman(totalVocabSec)} · 完成 {vocabDoneCount}/3 次
+          </span>
+        </div>
+
+        {/* 3 time slots */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8 }}>
+          {vocabSlots.map((slot) => (
+            <div
+              key={slot.key}
+              style={{
+                background: '#ffffff',
+                borderRadius: 11,
+                padding: '9px 12px',
+                border: `1px solid ${slot.completed ? '#86efac' : '#fde68a'}`,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 3,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>{slot.label}</span>
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    padding: '1px 7px',
+                    borderRadius: 999,
+                    background: slot.completed ? '#dcfce7' : slot.elapsedSec > 0 ? '#fef3c7' : '#f1f5f9',
+                    color: slot.completed ? '#15803d' : slot.elapsedSec > 0 ? '#b45309' : '#64748b',
+                  }}
+                >
+                  {slot.completed ? '已完成' : slot.elapsedSec > 0 ? '进行中' : '未开始'}
+                </span>
+              </div>
+              <div style={{ fontSize: 12, color: '#334155', fontWeight: 600 }}>
+                希腊时间：{slot.timeRange || (slot.elapsedSec > 0 ? '历史计时无时段' : '尚未开始')}
+              </div>
+              <div style={{ fontSize: 11.5, color: '#64748b' }}>
+                本次用时：{formatElapsedHuman(slot.elapsedSec)}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Paper glossary & SRS mastered/unmastered word breakdown */}
+        <div style={{ background: '#ffffff', borderRadius: 12, padding: '10px 12px', border: '1px solid #fde68a', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12.5, color: '#1e293b' }}>
+          <div>
+            <strong>纸质词表进度：</strong>
+            A2 已背 <strong>{paperVocab.a2Idx}</strong>/{paperVocab.a2Total} 词（剩余 {paperVocab.a2Remaining} 词未背
+            {paperVocab.a2AnchorWord ? `，当前停在 ${paperVocab.a2AnchorWord.greek} = ${paperVocab.a2AnchorWord.chinese}` : ''}）
+            {paperVocab.b1Idx > 0 && (
+              <span>
+                ；B 词表已背 <strong>{paperVocab.b1Idx}</strong>/{paperVocab.b1Total} 词（剩 {paperVocab.b1Remaining} 词）
+              </span>
+            )}
+          </div>
+
+          {paperVocab.todayNewWords.length > 0 && (
+            <div>
+              <div style={{ fontWeight: 800, color: '#0369a1', marginBottom: 4 }}>
+                今日纸质词表新背推进（{paperVocab.todayNewWords.length} 词）：
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {paperVocab.todayNewWords.slice(0, 30).map((w, idx) => (
+                  <span key={`${w.greek}-${idx}`} style={{ fontSize: 11.5, padding: '2px 8px', borderRadius: 8, background: '#f0f9ff', border: '1px solid #bae6fd', color: '#0c4a6e' }}>
+                    <strong>{w.greek}</strong> {w.chinese ? `= ${w.chinese}` : ''}
+                  </span>
+                ))}
+                {paperVocab.todayNewWords.length > 30 && (
+                  <span style={{ fontSize: 11.5, color: '#64748b', alignSelf: 'center' }}>
+                    …共 {paperVocab.todayNewWords.length} 词
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {srsVocab.masteredToday.length > 0 && (
+            <div>
+              <div style={{ fontWeight: 800, color: '#15803d', marginBottom: 4 }}>
+                ✓ 今日背过已记住（{srsVocab.masteredToday.length} 词）：
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {srsVocab.masteredToday.slice(0, 30).map((w, idx) => (
+                  <span key={`m-${w.greek}-${idx}`} style={{ fontSize: 11.5, padding: '2px 8px', borderRadius: 8, background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534' }}>
+                    <strong>{w.greek}</strong> {w.chinese ? `= ${w.chinese}` : ''}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {srsVocab.unmasteredToday.length > 0 && (
+            <div>
+              <div style={{ fontWeight: 800, color: '#b91c1c', marginBottom: 4 }}>
+                ✕ 今日忘了 / 未背牢（{srsVocab.unmasteredToday.length} 词，已自动安排重点重背）：
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {srsVocab.unmasteredToday.slice(0, 30).map((w, idx) => (
+                  <span key={`u-${w.greek}-${idx}`} style={{ fontSize: 11.5, padding: '2px 8px', borderRadius: 8, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b' }}>
+                    <strong>{w.greek}</strong> {w.chinese ? `= ${w.chinese}` : ''}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {srsVocab.unreviewedTodayEntered.length > 0 && (
+            <div>
+              <div style={{ fontWeight: 800, color: '#b45309', marginBottom: 4 }}>
+                ⏳ 今日新录但尚未自测的词（{srsVocab.unreviewedTodayEntered.length} 词）：
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {srsVocab.unreviewedTodayEntered.slice(0, 20).map((w, idx) => (
+                  <span key={`ur-${w.greek}-${idx}`} style={{ fontSize: 11.5, padding: '2px 8px', borderRadius: 8, background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e' }}>
+                    <strong>{w.greek}</strong> {w.chinese ? `= ${w.chinese}` : ''}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {srsVocab.masteredToday.length === 0 && srsVocab.unmasteredToday.length === 0 && (
+            <div style={{ fontSize: 12, color: '#64748b' }}>
+              今日暂无电子闪卡自测记录（在上方点击「电子闪卡自测」后，将自动列出哪些词记住了、哪些词忘了）
+              {srsVocab.duePendingCount > 0 ? ` · 当前另有 ${srsVocab.duePendingCount} 个到期旧词待复习` : ''}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Detailed Content Output per Block — Bento 2+1 Layout */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: todayWords.length > 0 ? 16 : 0 }}>
-        {/* Row 1: Block 1 & Block 2 Side-by-Side (50% / 50%) */}
+        {/* Row 1: Block 1 & Block 2 Side-by-Side */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 14, alignItems: 'stretch' }}>
           {/* Block 1 Output */}
           <div style={{ padding: 16, borderRadius: 16, background: 'rgba(240, 253, 250, 0.94)', border: '1px solid #99f6e4', display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -389,9 +579,16 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                   ? '区块一 · 假日新词与新语法强化营'
                   : '区块一 · 学校复习与作业'}
               </div>
-              <span style={{ fontSize: 11.5, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: '#ccfbf1', color: '#0f766e' }}>
-                用时 {formatElapsedHuman(b1Elapsed)}
-              </span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {blocks.block_school.timeRange && (
+                  <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #99f6e4', color: '#0f766e' }}>
+                    {blocks.block_school.timeRange}
+                  </span>
+                )}
+                <span style={{ fontSize: 11.5, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: '#ccfbf1', color: '#0f766e' }}>
+                  用时 {formatElapsedHuman(blocks.block_school.elapsedSec)}
+                </span>
+              </div>
             </div>
             {isHoliday || (holidayB1?.totalDone || 0) > 0 ? (
               <div style={{ fontSize: 12.5, color: '#1e293b', background: '#fff', padding: '12px 14px', borderRadius: 12, border: '1px solid #ccfbf1', lineHeight: 1.65 }}>
@@ -469,90 +666,130 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                 <img src="/images/ui/icon_block_web.png" alt="" style={{ width: 18, height: 18, objectFit: 'contain' }} />
                 区块二 · 网站刷题 + 私教课
               </div>
-              <span style={{ fontSize: 11.5, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: '#dbeafe', color: '#1d4ed8' }}>
-                用时 {formatElapsedHuman(b2Elapsed)}
-              </span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {blocks.block_web.timeRange && (
+                  <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #bfdbfe', color: '#1d4ed8' }}>
+                    {blocks.block_web.timeRange}
+                  </span>
+                )}
+                <span style={{ fontSize: 11.5, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: '#dbeafe', color: '#1d4ed8' }}>
+                  用时 {formatElapsedHuman(blocks.block_web.elapsedSec)}
+                </span>
+              </div>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {/* Sub-card 1: Website Drills with Detailed Stats */}
+              {/* Sub-card 1: Website Drills with Full 9/9 Stats */}
               <div style={{ background: '#fff', padding: '10px 12px', borderRadius: 12, border: '1px solid #dbeafe', display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: '#1e3a8a' }}>网站九大核心刷题</span>
-                  <span
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 800,
-                      padding: '3px 10px',
-                      borderRadius: 999,
-                      background: todayWebCompleted.length >= 9 ? '#ecfdf5' : '#eff6ff',
-                      color: todayWebCompleted.length >= 9 ? '#047857' : '#1d4ed8',
-                      border: `1px solid ${todayWebCompleted.length >= 9 ? '#a7f3d0' : '#bfdbfe'}`,
-                    }}
-                  >
-                    已完成 {todayWebCompleted.length} / 9 模块
+                  <span style={{ fontSize: 13, fontWeight: 800, color: '#1e3a8a' }}>
+                    网站九大核心刷题（全模块统计）
                   </span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {practice.timeRange && (
+                      <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: '#f8fafc', border: '1px solid #cbd5e1', color: '#334155' }}>
+                        做题时段 {practice.timeRange}
+                      </span>
+                    )}
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 800,
+                        padding: '3px 10px',
+                        borderRadius: 999,
+                        background: todayWebCompleted.length >= 9 ? '#ecfdf5' : '#eff6ff',
+                        color: todayWebCompleted.length >= 9 ? '#047857' : '#1d4ed8',
+                        border: `1px solid ${todayWebCompleted.length >= 9 ? '#a7f3d0' : '#bfdbfe'}`,
+                      }}
+                    >
+                      已完成 {todayWebCompleted.length} / 9 模块
+                    </span>
+                  </div>
                 </div>
 
-                {webDrillStats.total > 0 ? (
+                {practice.total > 0 ? (
                   <>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: 6 }}>
                       <div style={{ background: '#f8fafc', borderRadius: 9, padding: '6px 8px', border: '1px solid #e2e8f0' }}>
                         <div style={{ fontSize: 10.5, color: '#64748b', fontWeight: 700 }}>今日做题</div>
-                        <div style={{ fontSize: 15, fontWeight: 900, color: '#0f172a' }}>{webDrillStats.total} 题</div>
+                        <div style={{ fontSize: 15, fontWeight: 900, color: '#0f172a' }}>{practice.total} 题</div>
+                        <div style={{ fontSize: 10, color: '#64748b' }}>新词 {practice.newCount} · 复习 {practice.reviewCount}</div>
                       </div>
                       <div style={{ background: '#f0fdf4', borderRadius: 9, padding: '6px 8px', border: '1px solid #bbf7d0' }}>
                         <div style={{ fontSize: 10.5, color: '#15803d', fontWeight: 700 }}>答对 / 答错</div>
                         <div style={{ fontSize: 14, fontWeight: 900, color: '#15803d' }}>
-                          {webDrillStats.correct} 对 · <span style={{ color: '#dc2626' }}>{webDrillStats.wrong} 错</span>
+                          {practice.correct} 对 · <span style={{ color: '#dc2626' }}>{practice.wrong} 错</span>
                         </div>
+                        {practice.skipped > 0 && (
+                          <div style={{ fontSize: 10, color: '#b91c1c' }}>跳过 {practice.skipped} 题</div>
+                        )}
                       </div>
-                      <div style={{ background: webDrillStats.accuracy >= 80 ? '#ecfdf5' : '#fffbeb', borderRadius: 9, padding: '6px 8px', border: `1px solid ${webDrillStats.accuracy >= 80 ? '#a7f3d0' : '#fde68a'}` }}>
-                        <div style={{ fontSize: 10.5, color: webDrillStats.accuracy >= 80 ? '#047857' : '#b45309', fontWeight: 700 }}>正确率</div>
-                        <div style={{ fontSize: 15, fontWeight: 900, color: webDrillStats.accuracy >= 80 ? '#047857' : '#b45309' }}>
-                          {webDrillStats.accuracy}%
+                      <div style={{ background: practice.accuracy >= 80 ? '#ecfdf5' : '#fffbeb', borderRadius: 9, padding: '6px 8px', border: `1px solid ${practice.accuracy >= 80 ? '#a7f3d0' : '#fde68a'}` }}>
+                        <div style={{ fontSize: 10.5, color: practice.accuracy >= 80 ? '#047857' : '#b45309', fontWeight: 700 }}>正确率</div>
+                        <div style={{ fontSize: 15, fontWeight: 900, color: practice.accuracy >= 80 ? '#047857' : '#b45309' }}>
+                          {practice.accuracy}%
                         </div>
                       </div>
                       <div style={{ background: '#eff6ff', borderRadius: 9, padding: '6px 8px', border: '1px solid #bfdbfe' }}>
                         <div style={{ fontSize: 10.5, color: '#1d4ed8', fontWeight: 700 }}>答题净用时</div>
                         <div style={{ fontSize: 14, fontWeight: 900, color: '#1d4ed8' }}>
-                          {formatElapsedHuman(webDrillStats.activeSec)}
+                          {formatElapsedHuman(practice.activeSec)}
                         </div>
                       </div>
                     </div>
 
-                    {webDrillStats.modules.length > 0 && (
+                    {practice.modules.length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                        {webDrillStats.modules.map((m) => {
-                          const pct = m.total > 0 ? Math.round((m.correct / m.total) * 100) : 0;
-                          return (
+                        {practice.modules.map((m) => (
+                          <span
+                            key={m.label}
+                            style={{
+                              fontSize: 11,
+                              fontWeight: 700,
+                              padding: '2px 8px',
+                              borderRadius: 999,
+                              background: '#f8fafc',
+                              border: '1px solid #cbd5e1',
+                              color: '#334155',
+                            }}
+                          >
+                            {m.label} {m.correct}/{m.total} ({m.accuracy}%{m.activeSec > 0 ? ` · ${formatElapsedHuman(m.activeSec)}` : ''})
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {practice.wrongItems.length > 0 && (
+                      <div style={{ paddingTop: 6, borderTop: '1px dashed #e2e8f0' }}>
+                        <div style={{ fontSize: 11.5, fontWeight: 800, color: '#b91c1c', marginBottom: 4 }}>
+                          今日错题 / 提示 / 跳过（已自动记入长期易错本）：
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                          {practice.wrongItems.slice(0, 16).map((w, idx) => (
                             <span
-                              key={m.label}
+                              key={`${w.moduleLabel}-${w.q}-${idx}`}
                               style={{
                                 fontSize: 11,
                                 fontWeight: 700,
                                 padding: '2px 8px',
-                                borderRadius: 999,
-                                background: '#f8fafc',
-                                border: '1px solid #cbd5e1',
-                                color: '#334155',
+                                borderRadius: 8,
+                                background: '#fef2f2',
+                                border: '1px solid #fecaca',
+                                color: '#991b1b',
                               }}
                             >
-                              {m.label} {m.correct}/{m.total} ({pct}%)
+                              {w.q}
+                              {w.chinese ? ` (${w.chinese})` : ''} · {w.moduleLabel}
+                              {w.count > 1 ? ` ×${w.count}` : ''}
                             </span>
-                          );
-                        })}
-                        {webDrillStats.skipped > 0 && (
-                          <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c' }}>
-                            跳过 {webDrillStats.skipped} 题
-                          </span>
-                        )}
+                          ))}
+                        </div>
                       </div>
                     )}
                   </>
                 ) : (
                   <div style={{ fontSize: 12, color: '#64748b' }}>
-                    今日暂无刷题明细日志（开始在 /practice 答题后自动统计题数、用时与正确率）
+                    今日暂无刷题明细日志（开始在 /practice 答题后自动统计全部 9 大模块题数、时段、用时与正确率）
                   </div>
                 )}
               </div>
@@ -643,9 +880,16 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                 ? '区块三 · 三年级闯关 + 希腊语阅读与历史精讲 + 下周轻预习'
                 : '区块三 · 下节课多科预习 & 练习册扫雷'}
             </div>
-            <span style={{ fontSize: 11.5, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: '#ede9fe', color: '#6d28d9' }}>
-              用时 {formatElapsedHuman(b3Elapsed)}
-            </span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {blocks.block_preview.timeRange && (
+                <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 999, background: '#ffffff', border: '1px solid #ddd6fe', color: '#6d28d9' }}>
+                  {blocks.block_preview.timeRange}
+                </span>
+              )}
+              <span style={{ fontSize: 11.5, fontWeight: 800, padding: '3px 9px', borderRadius: 999, background: '#ede9fe', color: '#6d28d9' }}>
+                用时 {formatElapsedHuman(blocks.block_preview.elapsedSec)}
+              </span>
+            </div>
           </div>
 
           {previews.length === 0 && workbookChecks.length === 0 && !oldNotesReview && !g3Challenge && !holidayB3 ? (

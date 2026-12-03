@@ -42,8 +42,9 @@ import {
   type DbConnectionStatus,
   type DailyMissionRecord,
   type G3GlossaProgressState,
+  type VocabSrsEntry,
 } from '../../dbService';
-import { createDefaultMissionRecord, getTodayStr } from '../../lib/dailyMissionHelpers';
+import { calculateMissionStreak, createDefaultMissionRecord, getTodayStr } from '../../lib/dailyMissionHelpers';
 import { DailyStudyReport } from '../../components/DailyStudyReport';
 import { computeG3ChallengeSummary, getBookById } from '../../lib/textbookService';
 
@@ -644,6 +645,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [isCustomBook, setIsCustomBook] = useState(false);
   const [dailyMissions, setDailyMissions] = useState<Record<string, DailyMissionRecord>>({});
   const [cloudCustomVocab, setCloudCustomVocab] = useState<any[]>([]);
+  const [vocabSrs, setVocabSrs] = useState<Record<string, VocabSrsEntry>>({});
+  const [cloudScore, setCloudScore] = useState<number>(0);
   const [completedDateModules, setCompletedDateModules] = useState<Record<string, string[]>>({});
   const [g3GlossaProgress, setG3GlossaProgress] = useState<G3GlossaProgressState | undefined>(undefined);
 
@@ -696,6 +699,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         setAnswerLog(Array.isArray(state.answer_log) ? state.answer_log : []);
         setDailyMissions(state.daily_missions || {});
         setCloudCustomVocab(customVocab);
+        setVocabSrs(state.vocab_srs || {});
+        setCloudScore(typeof state.score === 'number' ? state.score : 0);
         setCompletedDateModules(state.completed_date_modules || {});
         setG3GlossaProgress(state.g3_glossa_progress);
       },
@@ -2683,6 +2688,11 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 todayWebCompleted={completedDateModules[todayKey] || []}
                 todayWords={todayStudentWords}
                 pageProgress={pageMarks}
+                answerLog={answerLog}
+                vocabSrs={vocabSrs}
+                customVocab={cloudCustomVocab}
+                score={cloudScore}
+                streak={calculateMissionStreak(dailyMissions, todayKey)}
                 onDeleteWord={handleDeleteStudentWord}
                 title="Leon 今日学习报告（实时同步）"
               />
