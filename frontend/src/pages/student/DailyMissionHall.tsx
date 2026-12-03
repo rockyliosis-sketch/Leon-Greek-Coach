@@ -63,7 +63,8 @@ import {
   type DayMode,
 } from '../../lib/dailyMissionHelpers';
 import { getBookFrontier, makeMarkId } from '../../lib/pageProgress';
-import { getScoutLevelInfo, RANK_STAR_URL, SCOUT_LEVELS } from '../../lib/levelSystem';
+import { getScoutLevelInfo, RANK_STAR_URL, SCOUT_LEVELS, type LevelInfo } from '../../lib/levelSystem';
+import { getFeaturedSplashPalace } from '../../lib/saintSplashConfig';
 import glossaryV2Data from '../../data/glossary_v2.json';
 import historyCatalogData from '../../data/history_catalog.json';
 import historyVocabIndexData from '../../data/history_vocab_index.json';
@@ -72,6 +73,7 @@ import { DailyFlashcardModal, type VocabSlot } from '../../components/DailyFlash
 import { DailyStudyReport } from '../../components/DailyStudyReport';
 import { primeLockScreenTimerBar, stopLockScreenTimerBar } from '../../lib/lockScreenTimerBar';
 import { LevelRulesModal } from '../../components/LevelRulesModal';
+import { GoldSaintSplashOverlay, type SaintSplashMode } from '../../components/GoldSaintSplashOverlay';
 import { InteractiveTextbookViewer } from '../../components/InteractiveTextbookViewer';
 import { G3GlossaChallengePanel } from '../../components/G3GlossaChallengePanel';
 import { HolidayBlock1Panel } from '../../components/HolidayBlock1Panel';
@@ -781,6 +783,37 @@ const DailyMissionHall: React.FC = () => {
     () => getScoutLevelInfo(sharedState.score || 0),
     [sharedState.score]
   );
+
+  const featuredSaintSplash = useMemo(
+    () => getFeaturedSplashPalace(sharedState.score || 0),
+    [sharedState.score]
+  );
+
+  const [activeSaintSplash, setActiveSaintSplash] = useState<{
+    palace: LevelInfo;
+    mode: SaintSplashMode;
+    isPreview: boolean;
+    autoCloseDaily: boolean;
+  } | null>(null);
+
+  // Auto-play daily Gold Saint opening splash once per session after unlocking >= 3,401 XP
+  useEffect(() => {
+    if (currentLevel.tier !== 'gold_saint') return;
+    if (typeof window === 'undefined') return;
+    const sessionKey = `leon_gold_saint_daily_splash_v1_${todayStr}`;
+    try {
+      if (window.sessionStorage.getItem(sessionKey)) return;
+      window.sessionStorage.setItem(sessionKey, currentLevel.id);
+    } catch {
+      // Ignore storage restrictions
+    }
+    setActiveSaintSplash({
+      palace: currentLevel,
+      mode: 'daily',
+      isPreview: false,
+      autoCloseDaily: true,
+    });
+  }, [currentLevel, todayStr]);
 
   // Paper glossary progress
   const glossaryList = useMemo(() => {
@@ -3611,6 +3644,59 @@ const DailyMissionHall: React.FC = () => {
                       </div>
                     </button>
 
+                    {/* Gold Saint Splash & Awakening Cinema Quick Trigger */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveSaintSplash({
+                          palace: featuredSaintSplash.level,
+                          mode: featuredSaintSplash.access === 'unlocked' ? 'daily' : 'awakening',
+                          isPreview: featuredSaintSplash.access !== 'unlocked',
+                          autoCloseDaily: false,
+                        })
+                      }
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        padding: '10px 14px',
+                        borderRadius: 18,
+                        background:
+                          featuredSaintSplash.access === 'unlocked'
+                            ? 'linear-gradient(135deg, rgba(217, 119, 6, 0.42), rgba(245, 158, 11, 0.28))'
+                            : 'linear-gradient(135deg, rgba(159, 18, 57, 0.36), rgba(217, 119, 6, 0.34))',
+                        backdropFilter: 'blur(12px)',
+                        border: '1.5px solid rgba(253, 224, 71, 0.52)',
+                        color: '#fef9c3',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                      title="观看黄金十二宫开屏动画与觉醒大片"
+                    >
+                      <img
+                        src={featuredSaintSplash.level.badgeUrl}
+                        alt={featuredSaintSplash.level.saintTitle || featuredSaintSplash.level.name}
+                        style={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: '50%',
+                          objectFit: 'cover',
+                          border: '2px solid #fde047',
+                          flexShrink: 0,
+                        }}
+                      />
+                      <div>
+                        <div style={{ fontSize: 11, fontWeight: 800, color: '#fde047', letterSpacing: '0.03em' }}>
+                          {featuredSaintSplash.access === 'unlocked' ? '黄金圣衣登场特效' : '圣域影院 · 抢先预告'}
+                        </div>
+                        <div style={{ fontSize: 13.5, fontWeight: 800, color: '#ffffff', marginTop: 2 }}>
+                          {featuredSaintSplash.access === 'unlocked'
+                            ? `重播第 ${featuredSaintSplash.level.palaceNo} 宫开屏 ▶`
+                            : `抢先看第 ${featuredSaintSplash.level.palaceNo} 宫开屏 ▶`}
+                        </div>
+                      </div>
+                    </button>
+
                     {/* Matching Frosted-Glass Gemini AI Status & Daily Real Token Usage Card */}
                     <div
                       style={{
@@ -4790,7 +4876,29 @@ const DailyMissionHall: React.FC = () => {
           score={sharedState.score || 0}
           dailyRewardClaimedToday={dailyRewardClaimed}
           dailyXpBreakdown={dailyXpBreakdown}
+          onWatchPalaceCinema={(palace, isPreview) => {
+            setShowRulesModal(false);
+            setActiveSaintSplash({
+              palace,
+              mode: 'awakening',
+              isPreview,
+              autoCloseDaily: false,
+            });
+          }}
           onClose={() => setShowRulesModal(false)}
+        />
+      )}
+
+      {/* Gold Saint Opening Splash & Awakening Cinema Fullscreen Overlay */}
+      {activeSaintSplash && (
+        <GoldSaintSplashOverlay
+          palace={activeSaintSplash.palace}
+          score={sharedState.score || 0}
+          streak={streak}
+          initialMode={activeSaintSplash.mode}
+          isPreview={activeSaintSplash.isPreview}
+          autoCloseDaily={activeSaintSplash.autoCloseDaily}
+          onClose={() => setActiveSaintSplash(null)}
         />
       )}
 

@@ -1,12 +1,14 @@
 import React from 'react';
-import { X, Shield, CheckCircle2, Clock } from 'lucide-react';
-import { getScoutLevelInfo, RANK_STAR_URL, SCOUT_LEVELS } from '../lib/levelSystem';
+import { X, Shield, CheckCircle2, Clock, Play, Lock } from 'lucide-react';
+import { getScoutLevelInfo, RANK_STAR_URL, SCOUT_LEVELS, type LevelInfo } from '../lib/levelSystem';
+import { getGoldSaintCinemaAccess } from '../lib/saintSplashConfig';
 import type { DailyXpBreakdown } from '../lib/dailyMissionHelpers';
 
 interface LevelRulesModalProps {
   score: number;
   dailyRewardClaimedToday?: boolean;
   dailyXpBreakdown?: DailyXpBreakdown;
+  onWatchPalaceCinema?: (palace: LevelInfo, isPreview: boolean) => void;
   onClose: () => void;
 }
 
@@ -14,6 +16,7 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
   score,
   dailyRewardClaimedToday = false,
   dailyXpBreakdown,
+  onWatchPalaceCinema,
   onClose,
 }) => {
   const currentLevel = getScoutLevelInfo(score);
@@ -266,57 +269,144 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
           </div>
         </div>
 
-        {/* Saint Seiya 12 Gold Saints Hall (Combat Power Order) */}
+        {/* Saint Seiya 12 Gold Saints Hall (Combat Power Order + Awakening Cinema) */}
         <div style={{ marginBottom: 22 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 10 }}>
-            <Shield size={18} color="#d97706" />
-            <h3 style={{ margin: 0, fontSize: 17, color: '#92400e' }}>
-              圣域殿堂 · 圣斗士星矢黄金十二宫（按经典战斗力从低到高排）
-            </h3>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <Shield size={18} color="#d97706" />
+              <h3 style={{ margin: 0, fontSize: 17, color: '#92400e' }}>
+                圣域殿堂 · 圣斗士星矢黄金十二宫（已觉醒永久回看 + 下一宫抢先预告）
+              </h3>
+            </div>
+            <span style={{ fontSize: 12, fontWeight: 700, color: '#b45309' }}>
+              3,401 XP 起开启黄金圣衣每日开屏动画
+            </span>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 10 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(236px, 1fr))', gap: 10 }}>
             {goldSaints.map((lvl) => {
               const isCurrent = lvl.id === currentLevel.id;
-              const unlocked = score >= lvl.minPoints;
+              const access = getGoldSaintCinemaAccess(score, lvl);
+              const unlocked = access === 'unlocked';
+              const previewable = access === 'previewable';
               return (
                 <div
                   key={lvl.id}
                   style={{
                     display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
+                    flexDirection: 'column',
+                    gap: 8,
                     padding: '10px 12px',
                     borderRadius: 14,
-                    background: isCurrent ? '#fffbeb' : unlocked ? '#fefce8' : '#f8fafc',
+                    background: isCurrent
+                      ? '#fffbeb'
+                      : unlocked
+                        ? '#fefce8'
+                        : previewable
+                          ? 'linear-gradient(135deg, #fff1f2 0%, #fffbeb 100%)'
+                          : '#f8fafc',
                     border: isCurrent
                       ? '2px solid #f59e0b'
                       : unlocked
                         ? '1px solid #fde047'
-                        : '1px solid #e2e8f0',
+                        : previewable
+                          ? '1.5px solid #fb7185'
+                          : '1px solid #e2e8f0',
                   }}
                 >
-                  <img
-                    src={lvl.badgeUrl}
-                    alt={lvl.saintTitle || lvl.name}
-                    style={{
-                      width: 56,
-                      height: 56,
-                      borderRadius: 14,
-                      objectFit: 'cover',
-                      border: unlocked ? '2px solid #f59e0b' : '1.5px solid #cbd5e1',
-                      filter: unlocked ? 'none' : 'grayscale(0.35) opacity(0.88)',
-                      flexShrink: 0,
-                    }}
-                  />
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 11, fontWeight: 800, color: unlocked ? '#b45309' : '#94a3b8' }}>
-                      第 {lvl.palaceNo} 阶 · {lvl.range}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <img
+                      src={lvl.badgeUrl}
+                      alt={lvl.saintTitle || lvl.name}
+                      style={{
+                        width: 56,
+                        height: 56,
+                        borderRadius: 14,
+                        objectFit: 'cover',
+                        border: unlocked ? '2px solid #f59e0b' : previewable ? '2px solid #f43f5e' : '1.5px solid #cbd5e1',
+                        filter: unlocked || previewable ? 'none' : 'grayscale(0.55) opacity(0.75)',
+                        flexShrink: 0,
+                      }}
+                    />
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: 11, fontWeight: 800, color: unlocked ? '#b45309' : previewable ? '#be123c' : '#94a3b8' }}>
+                        第 {lvl.palaceNo} 宫 · {lvl.range}
+                      </div>
+                      <div style={{ fontSize: 14, fontWeight: 800, color: unlocked || previewable ? '#0f172a' : '#64748b' }}>
+                        {lvl.saintTitle}
+                      </div>
+                      <div style={{ fontSize: 11, color: '#64748b' }}>{lvl.nameEl}</div>
                     </div>
-                    <div style={{ fontSize: 14, fontWeight: 800, color: unlocked ? '#0f172a' : '#64748b' }}>
-                      {lvl.saintTitle}
-                    </div>
-                    <div style={{ fontSize: 11, color: '#64748b' }}>{lvl.nameEl}</div>
                   </div>
+
+                  {onWatchPalaceCinema && (
+                    <div>
+                      {unlocked ? (
+                        <button
+                          type="button"
+                          onClick={() => onWatchPalaceCinema(lvl, false)}
+                          style={{
+                            width: '100%',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 5,
+                            padding: '6px 10px',
+                            borderRadius: 10,
+                            border: 'none',
+                            background: 'linear-gradient(135deg, #d97706, #f59e0b)',
+                            color: '#fff',
+                            fontSize: 12,
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <Play size={13} fill="#fff" />
+                          重播觉醒大片
+                        </button>
+                      ) : previewable ? (
+                        <button
+                          type="button"
+                          onClick={() => onWatchPalaceCinema(lvl, true)}
+                          style={{
+                            width: '100%',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 5,
+                            padding: '6px 10px',
+                            borderRadius: 10,
+                            border: 'none',
+                            background: 'linear-gradient(135deg, #e11d48, #f59e0b)',
+                            color: '#fff',
+                            fontSize: 12,
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <Play size={13} fill="#fff" />
+                          抢先看觉醒预告（还差 {Math.max(0, lvl.minPoints - score).toLocaleString()} XP）
+                        </button>
+                      ) : (
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 5,
+                            padding: '5px 8px',
+                            borderRadius: 10,
+                            background: '#f1f5f9',
+                            color: '#94a3b8',
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                          }}
+                        >
+                          <Lock size={12} />
+                          觉醒第 {(lvl.palaceNo || 2) - 1} 宫后解锁抢先预告
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
