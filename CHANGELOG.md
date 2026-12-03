@@ -4,6 +4,14 @@
 
 ---
 
+## [2.36.0] - 2026-12-03
+
+> 完整专题档案见：`docs/v2.36.0_版本更新说明_2026-12-03.md` · PR：[#1](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/1)
+
+- **根治 Firestore 单文档 1 MiB 触顶导致的背单词计时 2 秒闪退中断：升级多文档自动分仓 + 按月/按卷永久扩容架构**（`firestore.rules`、`dbService.ts`、`DailyMissionHall.tsx`、`AdminDashboard.tsx`、`StudentApp.tsx`、`textbookService.ts`、`holidayService.ts`）：
+  - 发布新 Firestore 分片白名单规则并纳入版本库，将原有单文档全量无损迁移至 11 个独立分片仓（`vocab_bank_*` 每 1,800 词自动扩卷、`textbook_notes_*` 每 80 页自动扩卷、`textbook_notes_srs`、`ai_cache_current`、`answer_log_YYYY_MM` 按自然月分仓并完整还原 11 月 3,555 条日志、`model_gym_state`、`missions_YYYY_MM` 按月永久归档、`user_feedback_0`），全库总占用仅 `1.56 MB / 1 GB (0.15%)`。
+  - 新增单例分仓聚合中心 `ShardedStoreHub` 与核心分片齐套门禁（`connected-server`）、跨卷删词尾部清空防复活、异常拒写本地计时防回滚保护、首页安全无感自动升级与家长后台往月报告按需拉取；配套交付 `scripts/backup_firestore_all.mjs` 与 `scripts/cleanup_legacy_shared_state.mjs`。
+
 ## [2.35.3] - 2026-12-02
 
 > 完整专题档案见：`docs/v2.35.3_版本更新说明_2026-12-02.md`
