@@ -1,4 +1,4 @@
-import type { SharedState, TextbookPreferencesState } from '../dbService';
+import { compactAiAssistCache, type SharedState, type TextbookPreferencesState } from '../dbService';
 import { addDaysStr, getTodayStr, stripLeadingArticleParens } from './dailyMissionHelpers';
 import { getBookFrontier } from './pageProgress';
 import {
@@ -860,12 +860,15 @@ export async function loadOrGenerateHolidayBlock1Pack(params: {
     })),
   };
 
-  // Persist combined pack into cloud cache so subsequent loads are 0ms
+  // Persist combined pack into dedicated cloud ai_cache_current doc so subsequent loads are 0ms
   const latestPrefs: TextbookPreferencesState = sharedState.textbook_preferences || {};
-  const mergedCache = {
-    ...(latestPrefs.aiAssistCache || {}),
-    [cacheKey]: fullPack,
-  };
+  const mergedCache = compactAiAssistCache(
+    {
+      ...(latestPrefs.aiAssistCache || {}),
+      [cacheKey]: fullPack,
+    },
+    todayStr
+  );
   try {
     localStorage.setItem(
       'leon_tb_page_assist_cache_v2',

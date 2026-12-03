@@ -1,0 +1,19 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Leon Greek Coach 分仓同步文档白名单：
+    // - shared_state: 核心轻量控制态（积分、连胜、课本进度、近14日活跃计时与清单、分片清单）
+    // - vocab_bank_*: 孩子与私教自定义生词分卷（每卷 1,800 词自动扩卷，永不删词）
+    // - textbook_notes_*: 电子课本圈词分卷与闪卡 SRS 进度
+    // - ai_cache_*: Gemini 课本导读与假日题包独立缓存仓
+    // - answer_log_YYYY_MM: 按自然月自动分仓的刷题明细日志
+    // - model_gym_*: 示范中学双主科专项永久掌握状态
+    // - missions_YYYY_MM: 按自然月永久归档的每日任务完整记录
+    // - user_feedback_*: 孩子报错反馈独立仓
+    match /leon_greek_coach/{docId} {
+      allow read, write: if docId == 'shared_state'
+        || docId.matches('^(vocab_bank|textbook_notes|ai_cache|answer_log|missions|user_feedback|model_gym)_[a-z0-9_]+$');
+    }
+  }
+}

@@ -2949,9 +2949,13 @@ export default function StudentApp() {
         if (Array.isArray(state.answer_log)) {
           const sig = (e: any) => `${e?.d}|${e?.m}|${e?.q}|${e?.ms}`;
           const seen = new Set(state.answer_log.map(sig));
-          const pendingLocal = (answerLogRef.current || []).filter((e: any) => !seen.has(sig(e)));
-          answerLogRef.current = [...state.answer_log, ...pendingLocal].slice(-4000);
           const todayNow = getGreeceDateString();
+          const minPendingDate = shiftDateStr(todayNow, -1);
+          // 仅合并今天（或跨零点昨天）尚未走完 4 秒防抖上传的本地新题，绝不把更早旧缓存倒灌回云端
+          const pendingLocal = (answerLogRef.current || []).filter(
+            (e: any) => e?.d && e.d >= minPendingDate && !seen.has(sig(e))
+          );
+          answerLogRef.current = [...state.answer_log, ...pendingLocal].slice(-12000);
           const pastOnly = answerLogRef.current.filter((e: any) => e?.d && e.d < todayNow);
           const nextPastSig = `${pastOnly.length}:${pastOnly[pastOnly.length - 1]?.d || ''}:${pastOnly[pastOnly.length - 1]?.q || ''}`;
           if (nextPastSig !== pastAnswerLogSigRef.current) {
@@ -4295,7 +4299,7 @@ export default function StudentApp() {
     if (extra?.a) entry.a = String(extra.a).trim().slice(0, 40);
     if (extra?.w && extra.w.length) entry.w = extra.w.slice(0, 8);
     if (extra?.s) entry.s = true;
-    const next = [...answerLogRef.current, entry].slice(-4000);   // 只保留最近 4000 条
+    const next = [...answerLogRef.current, entry].slice(-12000);   // 云端已按自然月自动分仓 answer_log_YYYY_MM，本地仅作内存防膨胀保护
     answerLogRef.current = next;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
@@ -8660,7 +8664,7 @@ export default function StudentApp() {
               const nextArr = [
                 ...prevArr,
                 { d: dateStr, m: `mg_${subj}`, q: qId, ok: isCorrect, ms: 8000, v: APP_VERSION },
-              ].slice(-4000);
+              ].slice(-12000);
               localStorage.setItem('leon_answer_log', JSON.stringify(nextArr));
               saveSharedState({ answer_log: nextArr } as any);
             }}

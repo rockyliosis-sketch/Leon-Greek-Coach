@@ -1,5 +1,15 @@
-import { doc, onSnapshot, setDoc, getDoc, updateDoc, runTransaction, deleteField } from "firebase/firestore";
+import {
+  doc,
+  onSnapshot,
+  setDoc,
+  getDoc,
+  updateDoc,
+  runTransaction,
+  deleteField,
+  type Unsubscribe,
+} from "firebase/firestore";
 import { db } from "./firebase";
+import { todayStr as greeceTodayStr } from "./lib/pageProgress";
 
 export interface DailyMissionBlockState {
   status: 'idle' | 'in_progress' | 'done';
@@ -270,7 +280,18 @@ export interface DailyPracticeProgressMap {
   [moduleId: string]: PracticeModuleProgress | ModelGymSessionProgress;
 }
 
+/** v2.36.0 多文档分仓清单（存于 shared_state，自动发现并动态扩展新分卷/新月份） */
+export interface ShardManifest {
+  version: number;
+  vocabShards: string[];
+  circledShards: string[];
+  activeAnswerMonths: string[];
+  activeMissionMonths: string[];
+  migratedAt?: string;
+}
+
 export interface SharedState {
+  shard_manifest?: ShardManifest;
   unit_study_dates: Record<string, string>;
   /** 按课本页码的课堂进度：每次课记一笔「上到第几页」 */
   page_progress?: Array<{
@@ -310,23 +331,23 @@ export interface SharedState {
   }>;
   /** 家长停用的词（希腊语原形，已归一化）——不再出题 */
   disabled_words?: string[];
-  /** 逐题作答记录（用于每周正确率报告）。字段刻意用短名，控制体积 */
+  /** 逐题作答记录（用于每周正确率报告与 3 天真实防重）。按自然月自动分仓存储于 answer_log_YYYY_MM */
   answer_log?: Array<{
     d: string;        // 日期 YYYY-MM-DD
-    m: string;        // 模块: spelling/quiz/tf/grzh/zhgr/glossary/matching
+    m: string;        // 模块: spelling/quiz/tf/grzh/zhgr/glossary/matching/mg_math/mg_greek
     q: string;        // 题目标识（词或题 id）
     ok: boolean;      // 是否答对
     h: boolean;       // 是否看了提示/答案
     ms: number;       // 本题耗时（毫秒）
-    v?: string;       // 当时页面的版本号（2026-10-04 起）
+    v?: string;       // 当时页面的版本号
   }>;
-  /** 每日学习通关系统记录（按 YYYY-MM-DD 索引） */
+  /** 每日学习通关系统记录（按 YYYY-MM-DD 索引；活跃近 14 天存于 shared_state，全量按月永久归档于 missions_YYYY_MM） */
   daily_missions?: Record<string, DailyMissionRecord>;
-  /** 轻量 SRS 闪卡背词进度（按归一化希腊语词索引） */
+  /** 轻量 SRS 闪卡背词进度（存于 textbook_notes_srs） */
   vocab_srs?: Record<string, VocabSrsEntry>;
   /** 三年级《语言》课本+练习册跳单元强制闯关进度 */
   g3_glossa_progress?: G3GlossaProgressState;
-  /** 课本册别记忆与页内圈词笔记 */
+  /** 课本册别记忆、页内圈词笔记（分卷存于 textbook_notes_*）与 Gemini 云缓存（存于 ai_cache_current） */
   textbook_preferences?: TextbookPreferencesState;
   /** /practice 各模块当日做题实时断点进度（按 YYYY-MM-DD -> moduleId 索引，本地同步落盘 + 云端同步） */
   practice_progress?: Record<string, DailyPracticeProgressMap>;
@@ -346,10 +367,19 @@ export const getInitialLocalState = (): SharedState => {
   let answer_log: SharedState['answer_log'] = [];
   let daily_missions: Record<string, DailyMissionRecord> = {};
   let vocab_srs: Record<string, VocabSrsEntry> = {};
-  let g3_glossa_progress: G3GlossaProgressState = { completedLessonIds: [], completedUnitIds: {}, dailyCompletedLesson: {} } as any;
-  g3_glossa_progress = { completedLessonIds: [], completedUnitIds: [], dailyCompletedLesson: {} };
+  let g3_glossa_progress: G3GlossaProgressState = {
+    completedLessonIds: [],
+    completedUnitIds: [],
+    dailyCompletedLesson: {},
+  };
   let textbook_preferences: TextbookPreferencesState = {};
   let practice_progress: Record<string, DailyPracticeProgressMap> = {};
+  let shard_manifest: ShardManifest | undefined = undefined;
+
+  try {
+    const sm = localStorage.getItem("leon_shard_manifest");
+    if (sm) shard_manifest = JSON.parse(sm);
+  } catch (e) {}
 
   try {
     const pp2 = localStorage.getItem("leon_practice_progress");
@@ -432,6 +462,7 @@ export const getInitialLocalState = (): SharedState => {
   } catch (e) {}
 
   return {
+    ...(shard_manifest ? { shard_manifest } : {}),
     unit_study_dates,
     page_progress,
     disabled_words,
@@ -453,14 +484,224 @@ export const getInitialLocalState = (): SharedState => {
 
 export type DbConnectionStatus = 'connecting' | 'connected-server' | 'connected-cache' | 'error';
 
+// ============================================================================
+// v2.36.0 多文档自动分仓与按月扩容常量及纯函数工具
+// ============================================================================
+export const VOCAB_WORDS_PER_SHARD = 1800; // 每卷 ~450 KB (< 1 MiB)，满卷自动开 vocab_bank_1, _2...
+export const CIRCLED_PAGES_PER_SHARD = 80; // 每卷 ~150-300 KB (< 1 MiB)，满卷自动开 textbook_notes_1, _2...
+export const AI_CACHE_MAX_ENTRIES = 120; // 独立 ai_cache_current 仓最高 120 页
+export const AI_CACHE_MAX_BYTES = 580_000; // 独立 ai_cache_current 仓硬封顶 580 KB (< 1 MiB)
+export const ACTIVE_HOT_MISSIONS_DAYS = 14; // shared_state 保留最近 14 天活跃任务，全量永久存于 missions_YYYY_MM
+
+const COLLECTION = "leon_greek_coach";
+
+const utf8ByteLen = (s: string): number => {
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(s).length;
+  }
+  return unescape(encodeURIComponent(s)).length;
+};
+
+export const estimateFirestoreValueBytes = (val: any): number => {
+  if (val === null || val === undefined) return 1;
+  const t = typeof val;
+  if (t === 'boolean') return 1;
+  if (t === 'number') return 8;
+  if (t === 'string') return utf8ByteLen(val) + 1;
+  if (Array.isArray(val)) {
+    let sum = 0;
+    for (let i = 0; i < val.length; i++) sum += estimateFirestoreValueBytes(val[i]);
+    return sum;
+  }
+  if (t === 'object') {
+    let sum = 0;
+    for (const [k, v] of Object.entries(val)) {
+      if (v === undefined) continue;
+      sum += utf8ByteLen(k) + 1 + estimateFirestoreValueBytes(v);
+    }
+    return sum;
+  }
+  return 8;
+};
+
+export const monthKeyFromDate = (dateStr: string): string => {
+  const m = String(dateStr || '').match(/^(\d{4})-(\d{2})/);
+  return m ? `${m[1]}_${m[2]}` : '';
+};
+
+export const prevMonthKey = (monthKey: string): string => {
+  const m = String(monthKey || '').match(/^(\d{4})_(\d{2})$/);
+  if (!m) return '';
+  let y = Number(m[1]);
+  let mo = Number(m[2]) - 1;
+  if (mo < 1) {
+    mo = 12;
+    y -= 1;
+  }
+  return `${y}_${String(mo).padStart(2, '0')}`;
+};
+
+const shiftDateKey = (dateStr: string, deltaDays: number): string => {
+  const [y, m, d] = String(dateStr || '').split('-').map(Number);
+  if (!y || !m || !d) return dateStr;
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() + deltaDays);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+};
+
+const cleanJson = <T,>(obj: T): T => JSON.parse(JSON.stringify(obj)) as T;
+
+/** 将生词列表按固定容量自动切片为 vocab_bank_0, vocab_bank_1, ...（永不删词） */
+export const splitVocabIntoShards = (
+  words: any[],
+  chunkSize: number = VOCAB_WORDS_PER_SHARD
+): Array<{ shardId: string; shardIndex: number; words: any[] }> => {
+  const list = Array.isArray(words) ? words : [];
+  const count = Math.max(1, Math.ceil(list.length / chunkSize));
+  const out: Array<{ shardId: string; shardIndex: number; words: any[] }> = [];
+  for (let i = 0; i < count; i++) {
+    out.push({
+      shardId: `vocab_bank_${i}`,
+      shardIndex: i,
+      words: list.slice(i * chunkSize, (i + 1) * chunkSize),
+    });
+  }
+  return out;
+};
+
+/** 将电子课本圈词按页键自动切片为 textbook_notes_0, textbook_notes_1, ...（永不删词） */
+export const splitCircledIntoShards = (
+  circledMap: Record<string, CircledBookWord[]>,
+  pagesPerShard: number = CIRCLED_PAGES_PER_SHARD
+): Array<{ shardId: string; shardIndex: number; circledWordsByBookPage: Record<string, CircledBookWord[]> }> => {
+  const safe = circledMap && typeof circledMap === 'object' ? circledMap : {};
+  const keys = Object.keys(safe).sort();
+  const count = Math.max(1, Math.ceil(keys.length / pagesPerShard));
+  const out: Array<{
+    shardId: string;
+    shardIndex: number;
+    circledWordsByBookPage: Record<string, CircledBookWord[]>;
+  }> = [];
+  for (let i = 0; i < count; i++) {
+    const sub: Record<string, CircledBookWord[]> = {};
+    for (const k of keys.slice(i * pagesPerShard, (i + 1) * pagesPerShard)) {
+      sub[k] = safe[k];
+    }
+    out.push({
+      shardId: `textbook_notes_${i}`,
+      shardIndex: i,
+      circledWordsByBookPage: sub,
+    });
+  }
+  return out;
+};
+
 /**
- * 每日任务（`daily_missions.<dateStr>`）串行合并变更队列：
- * 根治以下两类竞态导致「清单点成绿色后自动跳回白色」的问题：
- * 1) 连续快速点击多条清单（或后台 Gemini 自动缓存/日志更新并发写入）时，前一笔 Transaction 返回的旧快照
- *    把后一笔尚未落盘的本地乐观状态覆盖回未勾选；
- * 2) Transaction 网络往返期间，任意其他字段（`textbook_preferences`、`custom_vocab`、`score` 等）触发
- *    `onSnapshot` 回推尚未包含本笔变更的快照，直接冲掉本地刚点绿的清单。
+ * 清理独立 `ai_cache_current` 缓存仓：
+ * 剔除临时并行分片（`:partA`/`:partB`）、单字查词（`word:`）及 14 天前的过期假日包，
+ * 在独立 1 MiB 缓存仓内可安心容纳多达 120 页（≤ 580 KB）课本导读，绝不挤压核心数据。
  */
+export const compactAiAssistCache = (
+  rawCache: Record<string, any> | undefined,
+  todayStr: string = greeceTodayStr(),
+  maxEntries: number = AI_CACHE_MAX_ENTRIES,
+  maxBytes: number = AI_CACHE_MAX_BYTES
+): Record<string, any> => {
+  if (!rawCache || typeof rawCache !== 'object') return {};
+  if (maxEntries <= 0 || maxBytes <= 0) return {};
+  const holidayExpireCutoff = shiftDateKey(todayStr, -14);
+
+  const filtered = Object.entries(rawCache).filter(([k]) => {
+    if (!k || k.startsWith('word:')) return false;
+    if (k.endsWith(':partA') || k.endsWith(':partB')) return false;
+    if (k.startsWith('holiday_b1_partA:') || k.startsWith('holiday_b1_partB:')) return false;
+    const m = k.match(/^holiday_[a-z0-9_]+:v\d+:(\d{4}-\d{2}-\d{2})/);
+    if (m && m[1] < holidayExpireCutoff) return false;
+    return true;
+  });
+
+  const keptReversed: Array<[string, any]> = [];
+  let usedBytes = 0;
+  for (let i = filtered.length - 1; i >= 0; i--) {
+    if (keptReversed.length >= maxEntries) break;
+    const [k, v] = filtered[i];
+    let sz = 0;
+    try {
+      sz = utf8ByteLen(k) + utf8ByteLen(JSON.stringify(v ?? null));
+    } catch {
+      continue;
+    }
+    if (sz > 65_000) continue;
+    if (usedBytes + sz > maxBytes && keptReversed.length > 0) continue;
+    keptReversed.push([k, v]);
+    usedBytes += sz;
+  }
+  keptReversed.reverse();
+  return Object.fromEntries(keptReversed);
+};
+
+/** 将刷题日志按自然月（YYYY_MM）分桶并抽取示范中学永久进度 */
+export const groupAnswerLogByMonth = (
+  entries: any[] | undefined
+): {
+  byMonth: Record<string, any[]>;
+  mgOutcomes: Record<string, any>;
+} => {
+  const byMonth: Record<string, any[]> = {};
+  const mgOutcomes: Record<string, any> = {};
+  if (!Array.isArray(entries)) return { byMonth, mgOutcomes };
+  for (const e of entries) {
+    if (!e || !e.d) continue;
+    const mk = monthKeyFromDate(e.d);
+    if (!mk) continue;
+    if (!byMonth[mk]) byMonth[mk] = [];
+    byMonth[mk].push(e);
+    const q = String(e.q || '');
+    if (q.startsWith('mg_')) {
+      mgOutcomes[q] = e;
+    }
+  }
+  return { byMonth, mgOutcomes };
+};
+
+/** 合并多月刷题日志 + 示范中学永久掌握表（去重且按日期正序） */
+export const assembleAnswerLog = (
+  byMonth: Map<string, any[]>,
+  mgOutcomes: Record<string, any> | null
+): any[] => {
+  const months = Array.from(byMonth.keys()).sort();
+  const merged: any[] = [];
+  const seenSig = new Set<string>();
+  const presentMgIds = new Set<string>();
+  const sig = (e: any) => `${e?.d}|${e?.m}|${e?.q}|${e?.ms}`;
+
+  for (const mk of months) {
+    const arr = byMonth.get(mk) || [];
+    for (const e of arr) {
+      if (!e || !e.d) continue;
+      const s = sig(e);
+      if (seenSig.has(s)) continue;
+      seenSig.add(s);
+      merged.push(e);
+      const q = String(e.q || '');
+      if (q.startsWith('mg_')) presentMgIds.add(q);
+    }
+  }
+  // 将更早未加载月份里的示范中学永久进度补充到头部，确保 ModelGymnasiumExamPanel 永远记得已做/错题
+  const extraMg: any[] = [];
+  if (mgOutcomes && typeof mgOutcomes === 'object') {
+    for (const [qid, entry] of Object.entries(mgOutcomes)) {
+      if (!presentMgIds.has(qid) && entry && entry.q) {
+        extraMg.push(entry);
+      }
+    }
+  }
+  return extraMg.length > 0 ? [...extraMg, ...merged] : merged;
+};
+
+// ============================================================================
+// 每日任务（`daily_missions.<dateStr>`）串行合并变更队列 + 在途快照投影
+// ============================================================================
 interface PendingMissionMutation {
   id: number;
   createFallback: (d: string) => DailyMissionRecord;
@@ -474,20 +715,25 @@ const pendingMissionMutationsByDate = new Map<string, PendingMissionMutation[]>(
 const drainingMissionDates = new Set<string>();
 const confirmedMissionBaseByDate = new Map<string, DailyMissionRecord>();
 const inFlightCandidateByDate = new Map<string, { upToId: number; recJson: string }>();
+/** 当服务端异常同步拒绝写入时临时钉住本地最新任务记录，防止回滚快照打断孩子计时 */
+const unconfirmedRejectedMissionByDate = new Map<string, DailyMissionRecord>();
+/** 按日防抖异步镜像到 missions_YYYY_MM 月度永久归档仓 */
+const missionArchiveTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 const sanitizeMissionRecord = (rec: DailyMissionRecord): DailyMissionRecord =>
   JSON.parse(JSON.stringify(rec)) as DailyMissionRecord;
 
-/**
- * 将某日尚未在云端确认完成的本地待提交变更按序投影到快照之上，
- * 确保任何中途到达的 `onSnapshot` 都不会抹掉用户刚刚点绿的清单或刚操作的计时器。
- */
 const projectPendingMissionMutations = (
   rawMissions: Record<string, DailyMissionRecord> | undefined
 ): Record<string, DailyMissionRecord> => {
   const baseMap: Record<string, DailyMissionRecord> = { ...(rawMissions || {}) };
+  for (const [d, pinned] of unconfirmedRejectedMissionByDate.entries()) {
+    if (!baseMap[d]) {
+      baseMap[d] = sanitizeMissionRecord(pinned);
+    }
+  }
   for (const [d, rec] of Object.entries(baseMap)) {
-    if (!pendingMissionMutationsByDate.get(d)?.length) {
+    if (!pendingMissionMutationsByDate.get(d)?.length && !unconfirmedRejectedMissionByDate.has(d)) {
       confirmedMissionBaseByDate.set(d, rec);
     }
   }
@@ -496,7 +742,6 @@ const projectPendingMissionMutations = (
     const rawRec = baseMap[dateStr];
     const cand = inFlightCandidateByDate.get(dateStr);
     const rawJson = rawRec ? JSON.stringify(rawRec) : '';
-    // 若快照已经包含了正在提交的批次（例如本地写缓存快照先于 await runTransaction 返回），只重放该批次之后的新点击
     const minIdToApply = cand && rawJson === cand.recJson ? cand.upToId : 0;
     let cur: DailyMissionRecord = rawRec
       ? sanitizeMissionRecord(rawRec)
@@ -510,128 +755,11 @@ const projectPendingMissionMutations = (
   return baseMap;
 };
 
-export const subscribeToSharedState = (
-  onUpdate: (state: SharedState) => void,
-  onStatusChange?: (status: DbConnectionStatus, error?: Error) => void
-) => {
-  const docRef = doc(db, "leon_greek_coach", "shared_state");
-
-  // Call onUpdate immediately with local state to avoid blank/zero UI during connection
-  const localCache = getInitialLocalState();
-  onUpdate(localCache);
-  if (onStatusChange) onStatusChange('connecting');
-
-  // 上一次真正推给页面的内容指纹。
-  // Firestore 每写一次就会回声一次快照(本地待写 + 服务端确认各一次),
-  // 从前每回声一次就 onUpdate 一次全新对象, 页面所有 useMemo 全部重算 ——
-  // 于是选择题的选项当场重新洗牌、拼字模块把已经敲进去的字母清空。
-  // 内容没变就不再往上推, 这些「自己写自己触发」的重算全部消失。
-  let lastSignature = '';
-
-  const onLocalUpdate = () => {
-    const next = getInitialLocalState();
-    let signature = '';
-    try { signature = JSON.stringify(next); } catch (e) { signature = ''; }
-    if (!signature || signature !== lastSignature) {
-      lastSignature = signature;
-      onUpdate(next);
-    }
-  };
-  if (typeof window !== 'undefined') {
-    window.addEventListener('leon-shared-state-updated', onLocalUpdate);
-  }
-
-  const unsubSnapshot = onSnapshot(
-    docRef,
-    { includeMetadataChanges: true },
-    (snapshot) => {
-      if (snapshot.exists()) {
-        const data = snapshot.data() as SharedState;
-        const effectiveDailyMissions = projectPendingMissionMutations(data.daily_missions || {});
-        // Sync back to localStorage as a cache/backup
-        try {
-          localStorage.setItem("leon_unit_study_dates", JSON.stringify(data.unit_study_dates || {}));
-          localStorage.setItem("leon_page_progress", JSON.stringify(data.page_progress || []));
-          localStorage.setItem("leon_disabled_words", JSON.stringify(data.disabled_words || []));
-          localStorage.setItem("leon_answer_log", JSON.stringify(data.answer_log || []));
-          localStorage.setItem("leon_custom_vocab", JSON.stringify(data.custom_vocab || []));
-          localStorage.setItem("leon_score", (data.score || 0).toString());
-          localStorage.setItem("leon_completed_date_modules", JSON.stringify(data.completed_date_modules || {}));
-          localStorage.setItem("leon_skipped_date_modules", JSON.stringify(data.skipped_date_modules || {}));
-          localStorage.setItem("leon_daily_rewards_awarded", JSON.stringify(data.daily_rewards_awarded || {}));
-          localStorage.setItem("leon_alternative_translations", JSON.stringify(data.alternative_translations || {}));
-          localStorage.setItem("leon_user_feedback", JSON.stringify(data.user_feedback || []));
-          localStorage.setItem("leon_daily_missions", JSON.stringify(effectiveDailyMissions));
-          localStorage.setItem("leon_vocab_srs", JSON.stringify(data.vocab_srs || {}));
-          if (data.g3_glossa_progress) {
-            localStorage.setItem("leon_g3_glossa_progress", JSON.stringify(data.g3_glossa_progress));
-          }
-          if (data.textbook_preferences) {
-            localStorage.setItem("leon_textbook_preferences", JSON.stringify(data.textbook_preferences));
-          }
-          if (data.practice_progress) {
-            const mergedPP = mergePracticeProgressMaps(getLocalPracticeProgress(), data.practice_progress);
-            localStorage.setItem("leon_practice_progress", JSON.stringify(mergedPP));
-          }
-        } catch (e) {}
-        
-        const next: SharedState = {
-          unit_study_dates: data.unit_study_dates || {},
-          page_progress: data.page_progress || [],
-          disabled_words: data.disabled_words || [],
-          answer_log: data.answer_log || [],
-          custom_vocab: data.custom_vocab || [],
-          score: data.score || 0,
-          completed_date_modules: data.completed_date_modules || {},
-          skipped_date_modules: data.skipped_date_modules || {},
-          daily_rewards_awarded: data.daily_rewards_awarded || {},
-          alternative_translations: data.alternative_translations || {},
-          user_feedback: data.user_feedback || [],
-          daily_missions: effectiveDailyMissions,
-          vocab_srs: data.vocab_srs || {},
-          g3_glossa_progress: data.g3_glossa_progress || { completedLessonIds: [], completedUnitIds: [], dailyCompletedLesson: {} },
-          textbook_preferences: data.textbook_preferences || {},
-          practice_progress: mergePracticeProgressMaps(getLocalPracticeProgress(), data.practice_progress || {}),
-        };
-
-        // 内容一模一样就不往上推(见上面 lastSignature 的说明)
-        let signature = '';
-        try { signature = JSON.stringify(next); } catch (e) { signature = ''; }
-        if (!signature || signature !== lastSignature) {
-          lastSignature = signature;
-          onUpdate(next);
-        }
-
-        if (onStatusChange) {
-          onStatusChange(snapshot.metadata.fromCache ? 'connected-cache' : 'connected-server');
-        }
-      } else {
-        // If Firestore document doesn't exist, we don't automatically create it from the iPad 
-        // to avoid overwriting with empty/default state.
-        // Instead, we just notify that we are connected but the document is empty.
-        if (onStatusChange) {
-          onStatusChange(snapshot.metadata.fromCache ? 'connected-cache' : 'connected-server');
-        }
-      }
-    },
-    (err) => {
-      console.error("Firestore subscription error:", err);
-      if (onStatusChange) {
-        onStatusChange('error', err);
-      }
-    }
-  );
-
-  return () => {
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('leon-shared-state-updated', onLocalUpdate);
-    }
-    unsubSnapshot();
-  };
-};
-
 const persistUpdatesToLocalStorage = (updates: Partial<SharedState>) => {
   try {
+    if (updates.shard_manifest) {
+      localStorage.setItem("leon_shard_manifest", JSON.stringify(updates.shard_manifest));
+    }
     if (updates.unit_study_dates) {
       localStorage.setItem("leon_unit_study_dates", JSON.stringify(updates.unit_study_dates));
     }
@@ -683,24 +811,774 @@ const persistUpdatesToLocalStorage = (updates: Partial<SharedState>) => {
   } catch (e) {}
 };
 
+// ============================================================================
+// 单例多文档实时聚合中心（Singleton Sharded Hub + 齐套门禁）
+// ----------------------------------------------------------------------------
+// 1) 同标签页内 DailyMissionHall + GlobalTimerWidget 共享唯一一组 Firestore 监听，读写量减半；
+// 2) 首次连接必须等核心分片全部就绪才放行 `connected-server`，彻底杜绝多文档先后到达导致的半截数据；
+// 3) 兼容未迁移旧库（无 shard_manifest 时自动回退单文档模式）与过渡期双轨运行。
+// ============================================================================
+interface SubscriberEntry {
+  onUpdate: (state: SharedState) => void;
+  onStatusChange?: (status: DbConnectionStatus, error?: Error) => void;
+  lastSignature: string;
+}
+
+class ShardedStoreHub {
+  private subscribers = new Set<SubscriberEntry>();
+  private active = false;
+  private mainUnsub: Unsubscribe | null = null;
+  private shardUnsubs = new Map<string, Unsubscribe>();
+  private localEventHandler: (() => void) | null = null;
+
+  private mainDoc: Partial<SharedState> | null = null;
+  private mainFromCache = true;
+  private mainArrived = false;
+  private manifest: ShardManifest | null = null;
+
+  private vocabByShard = new Map<string, any[]>();
+  private circledByShard = new Map<string, Record<string, CircledBookWord[]>>();
+  private vocabSrsData: Record<string, VocabSrsEntry> | null = null;
+  private aiCacheData: Record<string, any> | null = null;
+  private answerLogByMonth = new Map<string, any[]>();
+  private serverAnswerLogSigByMonth = new Map<string, string>();
+  private modelGymOutcomes: Record<string, any> | null = null;
+  private archivedMissionsByMonth = new Map<string, Record<string, DailyMissionRecord>>();
+  private feedbackData: SharedState['user_feedback'] | null = null;
+
+  private loadedShards = new Set<string>();
+  private fetchedHistoricalAnswerMonths = new Set<string>();
+  private fetchedHistoricalMissionMonths = new Set<string>();
+  private lastStatus: DbConnectionStatus = 'connecting';
+  private lastError: Error | undefined = undefined;
+
+  public getManifest(): ShardManifest | null {
+    return this.manifest || this.mainDoc?.shard_manifest || getInitialLocalState().shard_manifest || null;
+  }
+
+  public isShardedMode(): boolean {
+    const mf = this.getManifest();
+    return Boolean(mf && mf.version >= 2);
+  }
+
+  public getServerAnswerLogSig(monthKey: string): string | undefined {
+    return this.serverAnswerLogSigByMonth.get(monthKey);
+  }
+
+  public setLocalShardOverride(updates: Partial<SharedState>) {
+    if (updates.custom_vocab !== undefined && this.isShardedMode()) {
+      const chunks = splitVocabIntoShards(updates.custom_vocab);
+      this.vocabByShard.clear();
+      for (const ch of chunks) this.vocabByShard.set(ch.shardId, ch.words);
+    }
+    if (updates.vocab_srs !== undefined && this.isShardedMode()) {
+      this.vocabSrsData = updates.vocab_srs;
+    }
+    if (updates.user_feedback !== undefined && this.isShardedMode()) {
+      this.feedbackData = updates.user_feedback;
+    }
+    if (updates.answer_log !== undefined && this.isShardedMode()) {
+      const { byMonth, mgOutcomes } = groupAnswerLogByMonth(updates.answer_log);
+      for (const [mk, arr] of Object.entries(byMonth)) {
+        this.answerLogByMonth.set(mk, arr);
+      }
+      if (Object.keys(mgOutcomes).length > 0) {
+        this.modelGymOutcomes = { ...(this.modelGymOutcomes || {}), ...mgOutcomes };
+      }
+    }
+    if (updates.textbook_preferences !== undefined && this.isShardedMode()) {
+      if (updates.textbook_preferences.circledWordsByBookPage !== undefined) {
+        const chunks = splitCircledIntoShards(updates.textbook_preferences.circledWordsByBookPage);
+        this.circledByShard.clear();
+        for (const ch of chunks) this.circledByShard.set(ch.shardId, ch.circledWordsByBookPage);
+      }
+      if (updates.textbook_preferences.aiAssistCache !== undefined) {
+        this.aiCacheData = updates.textbook_preferences.aiAssistCache;
+      }
+      if (this.mainDoc) {
+        this.mainDoc = {
+          ...this.mainDoc,
+          textbook_preferences: {
+            ...(this.mainDoc.textbook_preferences || {}),
+            ...(updates.textbook_preferences.selectedBookBySubject !== undefined
+              ? { selectedBookBySubject: updates.textbook_preferences.selectedBookBySubject }
+              : {}),
+            ...(updates.textbook_preferences.selectedWorkbookBySubject !== undefined
+              ? { selectedWorkbookBySubject: updates.textbook_preferences.selectedWorkbookBySubject }
+              : {}),
+            ...(updates.textbook_preferences.geminiUsageByDate !== undefined
+              ? { geminiUsageByDate: updates.textbook_preferences.geminiUsageByDate }
+              : {}),
+          },
+        };
+      }
+    }
+  }
+
+  public updateMainFromServerFetch(data: SharedState) {
+    this.mainDoc = data;
+    this.mainArrived = true;
+    this.mainFromCache = false;
+    if (data.shard_manifest?.version && data.shard_manifest.version >= 2) {
+      this.manifest = data.shard_manifest;
+      this.syncShardListeners();
+    }
+    this.emitAssembled(true);
+  }
+
+  public async loadHistoricalAnswerLogMonth(monthKey: string): Promise<any[]> {
+    if (!monthKey) return [];
+    if (this.answerLogByMonth.has(monthKey) && this.fetchedHistoricalAnswerMonths.has(monthKey)) {
+      return this.answerLogByMonth.get(monthKey) || [];
+    }
+    this.fetchedHistoricalAnswerMonths.add(monthKey);
+    try {
+      const snap = await getDoc(doc(db, COLLECTION, `answer_log_${monthKey}`));
+      const entries = snap.exists() && Array.isArray(snap.data()?.entries) ? snap.data()!.entries : [];
+      this.answerLogByMonth.set(monthKey, entries);
+      this.serverAnswerLogSigByMonth.set(
+        monthKey,
+        `${entries.length}:${entries[entries.length - 1]?.d || ''}:${entries[entries.length - 1]?.q || ''}`
+      );
+      this.emitAssembled(true);
+      return entries;
+    } catch (err) {
+      console.warn(`loadHistoricalAnswerLogMonth(${monthKey}) failed:`, err);
+      return [];
+    }
+  }
+
+  public async loadHistoricalMissionsMonth(monthKey: string): Promise<Record<string, DailyMissionRecord>> {
+    if (!monthKey) return {};
+    if (this.archivedMissionsByMonth.has(monthKey) && this.fetchedHistoricalMissionMonths.has(monthKey)) {
+      return this.archivedMissionsByMonth.get(monthKey) || {};
+    }
+    this.fetchedHistoricalMissionMonths.add(monthKey);
+    try {
+      const snap = await getDoc(doc(db, COLLECTION, `missions_${monthKey}`));
+      const missions =
+        snap.exists() && snap.data()?.missions && typeof snap.data()?.missions === 'object'
+          ? (snap.data()!.missions as Record<string, DailyMissionRecord>)
+          : {};
+      this.archivedMissionsByMonth.set(monthKey, missions);
+      this.emitAssembled(true);
+      return missions;
+    } catch (err) {
+      console.warn(`loadHistoricalMissionsMonth(${monthKey}) failed:`, err);
+      return {};
+    }
+  }
+
+  public subscribe(
+    onUpdate: (state: SharedState) => void,
+    onStatusChange?: (status: DbConnectionStatus, error?: Error) => void
+  ): () => void {
+    const initial = this.active && this.mainArrived ? this.buildAssembledState() : getInitialLocalState();
+    let initialSig = '';
+    try {
+      initialSig = JSON.stringify(initial);
+    } catch {}
+    const entry: SubscriberEntry = {
+      onUpdate,
+      onStatusChange,
+      lastSignature: initialSig,
+    };
+    this.subscribers.add(entry);
+    onUpdate(initial);
+    if (onStatusChange) {
+      onStatusChange(this.active ? this.lastStatus : 'connecting', this.lastError);
+    }
+
+    if (!this.active) {
+      this.start();
+    }
+
+    return () => {
+      this.subscribers.delete(entry);
+      if (this.subscribers.size === 0) {
+        this.stop();
+      }
+    };
+  }
+
+  private start() {
+    this.active = true;
+    this.lastStatus = 'connecting';
+    this.lastError = undefined;
+
+    this.localEventHandler = () => {
+      const next = this.mainArrived ? this.buildAssembledState(true) : getInitialLocalState();
+      this.broadcastState(next);
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('leon-shared-state-updated', this.localEventHandler);
+    }
+
+    const mainRef = doc(db, COLLECTION, "shared_state");
+    this.mainUnsub = onSnapshot(
+      mainRef,
+      { includeMetadataChanges: true },
+      (snapshot) => {
+        this.mainArrived = true;
+        this.mainFromCache = snapshot.metadata.fromCache;
+        if (snapshot.exists()) {
+          const data = snapshot.data() as SharedState;
+          this.mainDoc = data;
+          if (data.shard_manifest && data.shard_manifest.version >= 2) {
+            this.manifest = data.shard_manifest;
+            this.syncShardListeners();
+          }
+          this.emitAssembled(true);
+        } else {
+          this.setStatus(snapshot.metadata.fromCache ? 'connected-cache' : 'connected-server');
+        }
+      },
+      (err) => {
+        console.error("Firestore subscription error:", err);
+        this.setStatus('error', err);
+      }
+    );
+  }
+
+  private stop() {
+    this.active = false;
+    if (this.localEventHandler && typeof window !== 'undefined') {
+      window.removeEventListener('leon-shared-state-updated', this.localEventHandler);
+      this.localEventHandler = null;
+    }
+    if (this.mainUnsub) {
+      this.mainUnsub();
+      this.mainUnsub = null;
+    }
+    for (const unsub of this.shardUnsubs.values()) {
+      unsub();
+    }
+    this.shardUnsubs.clear();
+  }
+
+  private getRequiredCoreShardIds(): string[] {
+    if (!this.manifest || this.manifest.version < 2) return [];
+    const curMonth = monthKeyFromDate(greeceTodayStr());
+    const ids = [
+      ...(this.manifest.vocabShards || ['vocab_bank_0']),
+      ...(this.manifest.circledShards || ['textbook_notes_0']),
+      'textbook_notes_srs',
+      'ai_cache_current',
+      `answer_log_${curMonth}`,
+      'model_gym_state',
+      'user_feedback_0',
+    ];
+    return Array.from(new Set(ids));
+  }
+
+  private syncShardListeners() {
+    if (!this.manifest || this.manifest.version < 2) return;
+    const curMonth = monthKeyFromDate(greeceTodayStr());
+    const prevMonth = prevMonthKey(curMonth);
+
+    const desiredRealtimeIds = new Set(this.getRequiredCoreShardIds());
+
+    // Detach obsolete realtime listeners (e.g. across month rollover)
+    for (const [docId, unsub] of this.shardUnsubs.entries()) {
+      if (!desiredRealtimeIds.has(docId)) {
+        unsub();
+        this.shardUnsubs.delete(docId);
+      }
+    }
+
+    // Attach missing realtime listeners
+    for (const docId of desiredRealtimeIds) {
+      if (this.shardUnsubs.has(docId)) continue;
+      const unsub = onSnapshot(
+        doc(db, COLLECTION, docId),
+        { includeMetadataChanges: true },
+        (snap) => {
+          const d = snap.exists() ? snap.data() : null;
+          if (docId.startsWith('vocab_bank_')) {
+            this.vocabByShard.set(docId, Array.isArray(d?.words) ? d!.words : []);
+          } else if (docId === 'textbook_notes_srs') {
+            this.vocabSrsData = d?.vocab_srs && typeof d.vocab_srs === 'object' ? d.vocab_srs : {};
+          } else if (docId.startsWith('textbook_notes_')) {
+            this.circledByShard.set(
+              docId,
+              d?.circledWordsByBookPage && typeof d.circledWordsByBookPage === 'object'
+                ? d.circledWordsByBookPage
+                : {}
+            );
+          } else if (docId === 'ai_cache_current') {
+            this.aiCacheData = d?.aiAssistCache && typeof d.aiAssistCache === 'object' ? d.aiAssistCache : {};
+          } else if (docId.startsWith('answer_log_')) {
+            const mk = docId.replace('answer_log_', '');
+            const entries = Array.isArray(d?.entries) ? d!.entries : [];
+            this.answerLogByMonth.set(mk, entries);
+            this.serverAnswerLogSigByMonth.set(
+              mk,
+              `${entries.length}:${entries[entries.length - 1]?.d || ''}:${entries[entries.length - 1]?.q || ''}`
+            );
+          } else if (docId === 'model_gym_state') {
+            this.modelGymOutcomes = d?.outcomes && typeof d.outcomes === 'object' ? d.outcomes : {};
+          } else if (docId === 'user_feedback_0') {
+            this.feedbackData = Array.isArray(d?.user_feedback) ? d!.user_feedback : [];
+          }
+
+          this.loadedShards.add(docId);
+          this.emitAssembled(true);
+        },
+        (err) => {
+          console.warn(`Shard listener error (${docId}):`, err);
+          // Mark loaded so one non-critical shard failure never permanently blocks UI
+          this.loadedShards.add(docId);
+          this.emitAssembled(false);
+        }
+      );
+      this.shardUnsubs.set(docId, unsub);
+    }
+
+    // One-time lightweight background fetches for previous month's answer_log & recent 2 months' archived missions
+    // (guarantees 3-day anti-repeat across month boundary, weekly reports, and 60-day mission streaks!)
+    const activeAnsMonths = this.manifest.activeAnswerMonths || [];
+    if (prevMonth && activeAnsMonths.includes(prevMonth) && !this.fetchedHistoricalAnswerMonths.has(prevMonth)) {
+      void this.loadHistoricalAnswerLogMonth(prevMonth);
+    }
+
+    const activeMissionMonths = this.manifest.activeMissionMonths || [];
+    for (const mk of [curMonth, prevMonth, prevMonthKey(prevMonth)]) {
+      if (mk && activeMissionMonths.includes(mk) && !this.fetchedHistoricalMissionMonths.has(mk)) {
+        void this.loadHistoricalMissionsMonth(mk);
+      }
+    }
+  }
+
+  private isCoreReady(): boolean {
+    if (!this.mainArrived) return false;
+    if (!this.manifest || this.manifest.version < 2) return true;
+    const required = this.getRequiredCoreShardIds();
+    return required.every((id) => this.loadedShards.has(id));
+  }
+
+  private buildAssembledState(preferLocalForPending = false): SharedState {
+    const localFallback = getInitialLocalState();
+    const m = this.mainDoc || {};
+    const sharded = Boolean(this.manifest && this.manifest.version >= 2);
+
+    // 1. custom_vocab
+    let customVocab: any[];
+    if (sharded) {
+      const vocabIds = this.manifest?.vocabShards || ['vocab_bank_0'];
+      const allLoaded = vocabIds.every((id) => this.vocabByShard.has(id));
+      if (allLoaded) {
+        customVocab = [];
+        for (const id of vocabIds) {
+          customVocab.push(...(this.vocabByShard.get(id) || []));
+        }
+      } else {
+        customVocab = localFallback.custom_vocab || m.custom_vocab || [];
+      }
+    } else {
+      customVocab = m.custom_vocab || localFallback.custom_vocab || [];
+    }
+
+    // 2. textbook_preferences (metadata from shared_state + circled from textbook_notes_* + aiCache from ai_cache_current)
+    const metaPrefs = m.textbook_preferences || {};
+    let circledWords: Record<string, CircledBookWord[]>;
+    if (sharded) {
+      const cIds = this.manifest?.circledShards || ['textbook_notes_0'];
+      const allLoaded = cIds.every((id) => this.circledByShard.has(id));
+      if (allLoaded) {
+        circledWords = {};
+        for (const id of cIds) {
+          Object.assign(circledWords, this.circledByShard.get(id) || {});
+        }
+      } else {
+        circledWords =
+          localFallback.textbook_preferences?.circledWordsByBookPage ||
+          metaPrefs.circledWordsByBookPage ||
+          {};
+      }
+    } else {
+      circledWords = metaPrefs.circledWordsByBookPage || {};
+    }
+
+    const aiAssistCache = sharded
+      ? this.aiCacheData !== null
+        ? this.aiCacheData
+        : localFallback.textbook_preferences?.aiAssistCache || metaPrefs.aiAssistCache || {}
+      : metaPrefs.aiAssistCache || {};
+
+    const textbookPreferences: TextbookPreferencesState = {
+      ...(metaPrefs.selectedBookBySubject ? { selectedBookBySubject: metaPrefs.selectedBookBySubject } : {}),
+      ...(metaPrefs.selectedWorkbookBySubject
+        ? { selectedWorkbookBySubject: metaPrefs.selectedWorkbookBySubject }
+        : {}),
+      ...(metaPrefs.geminiUsageByDate ? { geminiUsageByDate: metaPrefs.geminiUsageByDate } : {}),
+      circledWordsByBookPage: circledWords,
+      aiAssistCache,
+    };
+
+    // 3. vocab_srs
+    const vocabSrs = sharded
+      ? this.vocabSrsData !== null
+        ? this.vocabSrsData
+        : localFallback.vocab_srs || m.vocab_srs || {}
+      : m.vocab_srs || {};
+
+    // 4. user_feedback
+    const userFeedback = sharded
+      ? this.feedbackData !== null
+        ? this.feedbackData
+        : localFallback.user_feedback || m.user_feedback || []
+      : m.user_feedback || [];
+
+    // 5. answer_log (assembled from loaded monthly docs + permanent model_gym_state)
+    let answerLog: any[];
+    if (sharded) {
+      const curMonth = monthKeyFromDate(greeceTodayStr());
+      if (this.answerLogByMonth.has(curMonth)) {
+        answerLog = assembleAnswerLog(this.answerLogByMonth, this.modelGymOutcomes);
+      } else {
+        answerLog = localFallback.answer_log || m.answer_log || [];
+      }
+    } else {
+      answerLog = m.answer_log || [];
+    }
+
+    // 6. daily_missions (archived monthly history merged under live shared_state.daily_missions + pending local projection)
+    const archivedCombined: Record<string, DailyMissionRecord> = {};
+    for (const monthMap of this.archivedMissionsByMonth.values()) {
+      Object.assign(archivedCombined, monthMap);
+    }
+    const baseMissions: Record<string, DailyMissionRecord> = {
+      ...archivedCombined,
+      ...(m.daily_missions || {}),
+    };
+    const effectiveDailyMissions = projectPendingMissionMutations(
+      preferLocalForPending ? { ...baseMissions, ...(localFallback.daily_missions || {}), ...(m.daily_missions || {}) } : baseMissions
+    );
+
+    return {
+      ...(this.manifest ? { shard_manifest: this.manifest } : {}),
+      unit_study_dates: m.unit_study_dates || localFallback.unit_study_dates || {},
+      page_progress: m.page_progress || localFallback.page_progress || [],
+      disabled_words: m.disabled_words || localFallback.disabled_words || [],
+      answer_log: answerLog,
+      custom_vocab: customVocab,
+      score: m.score !== undefined ? m.score : localFallback.score || 0,
+      completed_date_modules: m.completed_date_modules || localFallback.completed_date_modules || {},
+      skipped_date_modules: m.skipped_date_modules || localFallback.skipped_date_modules || {},
+      daily_rewards_awarded: m.daily_rewards_awarded || localFallback.daily_rewards_awarded || {},
+      alternative_translations: m.alternative_translations || localFallback.alternative_translations || {},
+      user_feedback: userFeedback,
+      daily_missions: effectiveDailyMissions,
+      vocab_srs: vocabSrs,
+      g3_glossa_progress: m.g3_glossa_progress ||
+        localFallback.g3_glossa_progress || {
+          completedLessonIds: [],
+          completedUnitIds: [],
+          dailyCompletedLesson: {},
+        },
+      textbook_preferences: textbookPreferences,
+      practice_progress: mergePracticeProgressMaps(
+        getLocalPracticeProgress(),
+        m.practice_progress || {}
+      ),
+    };
+  }
+
+  private setStatus(status: DbConnectionStatus, err?: Error) {
+    this.lastStatus = status;
+    this.lastError = err;
+    for (const sub of this.subscribers) {
+      if (sub.onStatusChange) sub.onStatusChange(status, err);
+    }
+  }
+
+  private broadcastState(next: SharedState) {
+    let signature = '';
+    try {
+      signature = JSON.stringify(next);
+    } catch {
+      signature = '';
+    }
+    for (const sub of this.subscribers) {
+      if (!signature || signature !== sub.lastSignature) {
+        sub.lastSignature = signature;
+        sub.onUpdate(next);
+      }
+    }
+  }
+
+  private emitAssembled(syncToLocalStorage: boolean) {
+    const next = this.buildAssembledState(false);
+    if (syncToLocalStorage) {
+      persistUpdatesToLocalStorage(next);
+    }
+    this.broadcastState(next);
+    if (this.isCoreReady()) {
+      this.setStatus(this.mainFromCache ? 'connected-cache' : 'connected-server');
+    } else {
+      this.setStatus('connecting');
+    }
+  }
+}
+
+const storeHub = new ShardedStoreHub();
+
+export const subscribeToSharedState = (
+  onUpdate: (state: SharedState) => void,
+  onStatusChange?: (status: DbConnectionStatus, error?: Error) => void
+) => {
+  return storeHub.subscribe(onUpdate, onStatusChange);
+};
+
+/** 按需加载历史月份刷题日志（供家长后台翻阅上月/往期每周报告与总复习使用） */
+export const loadHistoricalAnswerLogMonth = (monthKey: string): Promise<any[]> => {
+  return storeHub.loadHistoricalAnswerLogMonth(monthKey);
+};
+
+/** 按需加载历史月份每日打卡与任务完整档案 */
+export const loadHistoricalMissionsMonth = (
+  monthKey: string
+): Promise<Record<string, DailyMissionRecord>> => {
+  return storeHub.loadHistoricalMissionsMonth(monthKey);
+};
+
+/** 确保 shard_manifest 已登记新的分卷 ID 或新月份（原子更新，绝不覆盖其他并发变更） */
+const ensureManifestRegistered = async (patch: {
+  vocabShards?: string[];
+  circledShards?: string[];
+  addAnswerMonth?: string;
+  addMissionMonth?: string;
+}) => {
+  const cur = storeHub.getManifest();
+  if (!cur || cur.version < 2) return;
+  const needVocab =
+    patch.vocabShards &&
+    JSON.stringify(patch.vocabShards) !== JSON.stringify(cur.vocabShards || []);
+  const needCircled =
+    patch.circledShards &&
+    JSON.stringify(patch.circledShards) !== JSON.stringify(cur.circledShards || []);
+  const needAnsMonth =
+    patch.addAnswerMonth && !(cur.activeAnswerMonths || []).includes(patch.addAnswerMonth);
+  const needMisMonth =
+    patch.addMissionMonth && !(cur.activeMissionMonths || []).includes(patch.addMissionMonth);
+  if (!needVocab && !needCircled && !needAnsMonth && !needMisMonth) return;
+
+  const mainRef = doc(db, COLLECTION, "shared_state");
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(mainRef);
+      if (!snap.exists()) return;
+      const existing: ShardManifest = (snap.data() as SharedState).shard_manifest || {
+        version: 2,
+        vocabShards: ['vocab_bank_0'],
+        circledShards: ['textbook_notes_0'],
+        activeAnswerMonths: [],
+        activeMissionMonths: [],
+      };
+      const nextManifest: ShardManifest = {
+        ...existing,
+        vocabShards: patch.vocabShards
+          ? Array.from(new Set([...(existing.vocabShards || []), ...patch.vocabShards])).sort()
+          : existing.vocabShards || ['vocab_bank_0'],
+        circledShards: patch.circledShards
+          ? Array.from(new Set([...(existing.circledShards || []), ...patch.circledShards])).sort()
+          : existing.circledShards || ['textbook_notes_0'],
+        activeAnswerMonths: patch.addAnswerMonth
+          ? Array.from(new Set([...(existing.activeAnswerMonths || []), patch.addAnswerMonth])).sort()
+          : existing.activeAnswerMonths || [],
+        activeMissionMonths: patch.addMissionMonth
+          ? Array.from(new Set([...(existing.activeMissionMonths || []), patch.addMissionMonth])).sort()
+          : existing.activeMissionMonths || [],
+      };
+      tx.update(mainRef, { shard_manifest: nextManifest });
+    });
+  } catch (err) {
+    console.warn("ensureManifestRegistered failed:", err);
+  }
+};
+
 export const saveSharedState = async (updates: Partial<SharedState>) => {
-  // 1. 同步立即写入 localStorage，防止刷新/关闭标签/切后台导致未落盘丢失
-  persistUpdatesToLocalStorage(updates);
+  const today = greeceTodayStr();
+  const normalizedUpdates: Partial<SharedState> = { ...updates };
+  if (normalizedUpdates.textbook_preferences?.aiAssistCache) {
+    normalizedUpdates.textbook_preferences = {
+      ...normalizedUpdates.textbook_preferences,
+      aiAssistCache: compactAiAssistCache(
+        normalizedUpdates.textbook_preferences.aiAssistCache,
+        today
+      ),
+    };
+  }
+
+  // 1. 同步立即更新内存分片与 localStorage，确保 0ms 响应且刷新/切后台不丢
+  storeHub.setLocalShardOverride(normalizedUpdates);
+  persistUpdatesToLocalStorage(normalizedUpdates);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
   }
 
-  const docRef = doc(db, "leon_greek_coach", "shared_state");
+  const mainRef = doc(db, COLLECTION, "shared_state");
+
+  // 分仓模式（v2.36.0+）：将大体积字段精准路由到独立 1 MiB 分片仓，彻底解除单文档上限！
+  if (storeHub.isShardedMode()) {
+    const writes: Array<Promise<any>> = [];
+    const mainPatch: Record<string, any> = {};
+
+    for (const [key, val] of Object.entries(normalizedUpdates)) {
+      if (val === undefined) continue;
+
+      if (key === 'custom_vocab' && Array.isArray(val)) {
+        const chunks = splitVocabIntoShards(val);
+        const nowIso = new Date().toISOString();
+        const activeIds = new Set(chunks.map((c) => c.shardId));
+        for (const ch of chunks) {
+          writes.push(
+            setDoc(doc(db, COLLECTION, ch.shardId), {
+              shardIndex: ch.shardIndex,
+              updatedAt: nowIso,
+              words: cleanJson(ch.words),
+            })
+          );
+        }
+        // 若删词导致总词数退回更少分卷，清空尾部多余分卷，防止被删词幽灵复活
+        for (const oldId of storeHub.getManifest()?.vocabShards || []) {
+          if (!activeIds.has(oldId)) {
+            const idx = Number(oldId.replace('vocab_bank_', '')) || 0;
+            writes.push(
+              setDoc(doc(db, COLLECTION, oldId), {
+                shardIndex: idx,
+                updatedAt: nowIso,
+                words: [],
+              })
+            );
+          }
+        }
+        writes.push(ensureManifestRegistered({ vocabShards: chunks.map((c) => c.shardId) }));
+      } else if (key === 'vocab_srs') {
+        writes.push(
+          setDoc(doc(db, COLLECTION, 'textbook_notes_srs'), {
+            updatedAt: new Date().toISOString(),
+            vocab_srs: cleanJson(val),
+          })
+        );
+      } else if (key === 'user_feedback') {
+        writes.push(
+          setDoc(doc(db, COLLECTION, 'user_feedback_0'), {
+            updatedAt: new Date().toISOString(),
+            user_feedback: cleanJson(val),
+          })
+        );
+      } else if (key === 'answer_log' && Array.isArray(val)) {
+        const { byMonth, mgOutcomes } = groupAnswerLogByMonth(val);
+        const curMonth = monthKeyFromDate(today);
+        const prevMonth = prevMonthKey(curMonth);
+        const nowIso = new Date().toISOString();
+
+        for (const [mk, entries] of Object.entries(byMonth)) {
+          // 仅写入当月（或跨零点刚变动的上月），绝不重复覆写未改动历史月份
+          const newSig = `${entries.length}:${entries[entries.length - 1]?.d || ''}:${entries[entries.length - 1]?.q || ''}`;
+          const prevSig = storeHub.getServerAnswerLogSig(mk);
+          if (mk === curMonth || (mk === prevMonth && newSig !== prevSig)) {
+            writes.push(
+              setDoc(doc(db, COLLECTION, `answer_log_${mk}`), {
+                month: mk,
+                updatedAt: nowIso,
+                entries: cleanJson(entries),
+              })
+            );
+            writes.push(ensureManifestRegistered({ addAnswerMonth: mk }));
+          }
+        }
+        if (Object.keys(mgOutcomes).length > 0) {
+          writes.push(
+            setDoc(
+              doc(db, COLLECTION, 'model_gym_state'),
+              {
+                updatedAt: nowIso,
+                outcomes: cleanJson(mgOutcomes),
+              },
+              { merge: true }
+            )
+          );
+        }
+      } else if (key === 'textbook_preferences' && val && typeof val === 'object') {
+        const prefs = val as TextbookPreferencesState;
+        const nowIso = new Date().toISOString();
+        if (prefs.circledWordsByBookPage !== undefined) {
+          const chunks = splitCircledIntoShards(prefs.circledWordsByBookPage);
+          const activeIds = new Set(chunks.map((c) => c.shardId));
+          for (const ch of chunks) {
+            writes.push(
+              setDoc(doc(db, COLLECTION, ch.shardId), {
+                shardIndex: ch.shardIndex,
+                updatedAt: nowIso,
+                circledWordsByBookPage: cleanJson(ch.circledWordsByBookPage),
+              })
+            );
+          }
+          for (const oldId of storeHub.getManifest()?.circledShards || []) {
+            if (!activeIds.has(oldId)) {
+              const idx = Number(oldId.replace('textbook_notes_', '')) || 0;
+              writes.push(
+                setDoc(doc(db, COLLECTION, oldId), {
+                  shardIndex: idx,
+                  updatedAt: nowIso,
+                  circledWordsByBookPage: {},
+                })
+              );
+            }
+          }
+          writes.push(ensureManifestRegistered({ circledShards: chunks.map((c) => c.shardId) }));
+        }
+        if (prefs.aiAssistCache !== undefined) {
+          writes.push(
+            setDoc(doc(db, COLLECTION, 'ai_cache_current'), {
+              updatedAt: nowIso,
+              aiAssistCache: cleanJson(prefs.aiAssistCache),
+            })
+          );
+        }
+        // 仅轻量元数据留在 shared_state（点路径更新，绝不把大缓存写回主文档）
+        if (prefs.selectedBookBySubject !== undefined) {
+          mainPatch['textbook_preferences.selectedBookBySubject'] = cleanJson(
+            prefs.selectedBookBySubject
+          );
+        }
+        if (prefs.selectedWorkbookBySubject !== undefined) {
+          mainPatch['textbook_preferences.selectedWorkbookBySubject'] = cleanJson(
+            prefs.selectedWorkbookBySubject
+          );
+        }
+        if (prefs.geminiUsageByDate !== undefined) {
+          mainPatch['textbook_preferences.geminiUsageByDate'] = cleanJson(prefs.geminiUsageByDate);
+        }
+      } else {
+        mainPatch[key] = cleanJson(val);
+      }
+    }
+
+    if (Object.keys(mainPatch).length > 0) {
+      writes.push(updateDoc(mainRef, mainPatch));
+    }
+
+    try {
+      await Promise.all(writes);
+    } catch (err) {
+      console.error("Error updating sharded Firestore docs:", err);
+    }
+    return;
+  }
+
+  // 兼容未迁移旧库（单文档回退路径）
   try {
-    await updateDoc(docRef, updates as any);
+    await updateDoc(mainRef, normalizedUpdates as any);
   } catch (err: any) {
-    // 仅当文档尚不存在时回退 setDoc
     if (err?.code === "not-found") {
       try {
-        const snapshot = await getDoc(docRef);
+        const snapshot = await getDoc(mainRef);
         if (!snapshot.exists()) {
-          const fullState = { ...getInitialLocalState(), ...updates };
-          await setDoc(docRef, fullState);
+          const fullState = { ...getInitialLocalState(), ...normalizedUpdates };
+          await setDoc(mainRef, fullState);
           return;
         }
       } catch (innerErr) {
@@ -715,45 +1593,62 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
  * 主动向 Firestore 服务端拉取一次最新共享状态（用于 iPad 锁屏唤醒 / 切回前台时立即对齐跨设备计时状态）。
  */
 export const refreshSharedStateFromServer = async (): Promise<SharedState | null> => {
-  const docRef = doc(db, "leon_greek_coach", "shared_state");
+  const docRef = doc(db, COLLECTION, "shared_state");
   try {
     const snapshot = await getDoc(docRef);
     if (!snapshot.exists()) return null;
     const data = snapshot.data() as SharedState;
-    const effectiveDailyMissions = projectPendingMissionMutations(data.daily_missions || {});
-    const mergedData: SharedState = {
-      ...data,
-      daily_missions: effectiveDailyMissions,
-    };
-    persistUpdatesToLocalStorage(mergedData);
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
-    }
-    return {
-      ...getInitialLocalState(),
-      ...mergedData,
-    };
+    storeHub.updateMainFromServerFetch(data);
+    return getInitialLocalState();
   } catch (err) {
     console.warn("refreshSharedStateFromServer failed:", err);
     return null;
   }
 };
 
+/** 将某日已落盘任务异步防抖镜像到 missions_YYYY_MM 月度永久归档仓 */
+const scheduleMissionArchiveMirror = (dateStr: string, rec: DailyMissionRecord) => {
+  if (!storeHub.isShardedMode()) return;
+  const mk = monthKeyFromDate(dateStr);
+  if (!mk) return;
+  const prevTimer = missionArchiveTimers.get(dateStr);
+  if (prevTimer) clearTimeout(prevTimer);
+  const timer = setTimeout(() => {
+    missionArchiveTimers.delete(dateStr);
+    void setDoc(
+      doc(db, COLLECTION, `missions_${mk}`),
+      {
+        month: mk,
+        updatedAt: new Date().toISOString(),
+        missions: {
+          [dateStr]: cleanJson(rec),
+        },
+      },
+      { merge: true }
+    )
+      .then(() => ensureManifestRegistered({ addMissionMonth: mk }))
+      .catch((err) => {
+        console.warn(`Mirror missions_${mk} failed:`, err);
+      });
+  }, 1200);
+  missionArchiveTimers.set(dateStr, timer);
+};
+
 const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
   if (drainingMissionDates.has(dateStr)) return;
   drainingMissionDates.add(dateStr);
-  const docRef = doc(db, "leon_greek_coach", "shared_state");
+  const docRef = doc(db, COLLECTION, "shared_state");
 
   try {
     while (true) {
       const currentQueue = pendingMissionMutationsByDate.get(dateStr);
       if (!currentQueue || currentQueue.length === 0) break;
 
-      // 将当前排队的所有待提交变更打包为一笔原子 Transaction 顺序执行
       const batch = [...currentQueue];
       const batchLastId = batch[batch.length - 1].id;
 
       let committedRec: DailyMissionRecord;
+      let writeConfirmedOrQueued = false;
       try {
         committedRec = await runTransaction(db, async (tx) => {
           const snap = await tx.get(docRef);
@@ -787,11 +1682,28 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
             upToId: batchLastId,
             recJson: JSON.stringify(cur),
           });
-          tx.update(docRef, {
+
+          const txPatch: Record<string, any> = {
             [`daily_missions.${dateStr}`]: cur,
-          });
+          };
+
+          // 分仓模式下，自动将 shared_state 中超过 14 天的已归档任务清理出主文档（全量永久保留在 missions_YYYY_MM）
+          if (data.shard_manifest?.version && data.shard_manifest.version >= 2) {
+            const hotCutoff = shiftDateKey(dateStr, -(ACTIVE_HOT_MISSIONS_DAYS - 1));
+            const archivedMonths = new Set(data.shard_manifest.activeMissionMonths || []);
+            for (const oldDate of Object.keys(serverMissions)) {
+              if (oldDate === dateStr || oldDate >= hotCutoff) continue;
+              const mk = monthKeyFromDate(oldDate);
+              if (mk && archivedMonths.has(mk)) {
+                txPatch[`daily_missions.${oldDate}`] = deleteField();
+              }
+            }
+          }
+
+          tx.update(docRef, txPatch);
           return cur;
         });
+        writeConfirmedOrQueued = true;
       } catch (err) {
         console.warn("mutateMissionTimersAtomic transaction fallback:", err);
         let fallbackCur =
@@ -805,6 +1717,7 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
           await updateDoc(docRef, {
             [`daily_missions.${dateStr}`]: committedRec,
           });
+          writeConfirmedOrQueued = true;
         } catch (fallbackErr) {
           console.error("mutateMissionTimersAtomic fallback updateDoc failed:", fallbackErr);
         }
@@ -812,7 +1725,13 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
         inFlightCandidateByDate.delete(dateStr);
       }
 
-      // 更新已确认基线，仅弹出本批次已提交的变更，保留本批次飞行期间新点击的后续变更并重投影
+      if (writeConfirmedOrQueued) {
+        unconfirmedRejectedMissionByDate.delete(dateStr);
+        scheduleMissionArchiveMirror(dateStr, committedRec);
+      } else {
+        unconfirmedRejectedMissionByDate.set(dateStr, committedRec);
+      }
+
       confirmedMissionBaseByDate.set(dateStr, committedRec);
       const latestQueue = pendingMissionMutationsByDate.get(dateStr) || [];
       const remaining = latestQueue.filter((m) => m.id > batchLastId);
@@ -843,7 +1762,7 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
 };
 
 /**
- * 跨设备串行原子每日任务更新（Firestore Transaction + 本地排队合并投影）：
+ * 跨设备串行原子每日任务更新（Firestore Transaction + 本地排队合并投影 + 按月永久归档镜像）：
  * 所有对 `daily_missions.<dateStr>` 的写入（清单勾选、区块日志、科目动作标签、计时器启停/完成/重置、步骤推进）
  * 统一经由此队列串行提交，本地 0ms 乐观生效且绝不被中途快照或前序请求回声冲回旧状态。
  */
@@ -875,7 +1794,6 @@ export const mutateMissionTimersAtomic = async (
   };
   pendingMissionMutationsByDate.set(dateStr, [...existingQueue, entry]);
 
-  // 立即在已确认基线上重放全部排队变更，0ms 同步写入 localStorage 与 UI
   const baseRec =
     confirmedMissionBaseByDate.get(dateStr) ||
     localBefore.daily_missions?.[dateStr] ||
@@ -896,9 +1814,7 @@ export const mutateMissionTimersAtomic = async (
 /**
  * 跨设备原子每日积分结算（Firestore Transaction）：
  * 在云端最新快照上核算尚未入账的每日里程碑与 Combo 倍率加奖，一次性原子写入 `score` 与
- * `daily_rewards_awarded`，彻底杜绝：
- * 1) 背单词打卡/计时停止/历史听完/刷题归来等路径未触发 `updateTodayMission` 导致漏发与次日 Combo 断连；
- * 2) MacBook 与 iPad 同时打开时重复加分。
+ * `daily_rewards_awarded`。
  */
 export const settleDailyXpRewardsAtomic = async (
   evaluator: (state: SharedState) => {
@@ -911,7 +1827,7 @@ export const settleDailyXpRewardsAtomic = async (
   nextScore: number;
   nextDailyRewardsAwarded: Record<string, boolean>;
 } | null> => {
-  const docRef = doc(db, "leon_greek_coach", "shared_state");
+  const docRef = doc(db, COLLECTION, "shared_state");
   try {
     const committed = await runTransaction(db, async (tx) => {
       const snap = await tx.get(docRef);
@@ -1009,7 +1925,6 @@ const mergeSingleModuleProgress = (
 ): PracticeModuleProgress | ModelGymSessionProgress | undefined => {
   if (!localEntry) return remoteEntry;
   if (!remoteEntry) return localEntry;
-  // ModelGymSessionProgress: 以更新时间戳较新者为准
   if ('roundQuestionIds' in localEntry || 'roundQuestionIds' in remoteEntry) {
     return (localEntry.updatedAt || 0) >= (remoteEntry.updatedAt || 0) ? localEntry : remoteEntry;
   }
@@ -1085,7 +2000,7 @@ export const savePracticeModuleProgress = (
     localStorage.setItem("leon_practice_progress", JSON.stringify(nextAll));
   } catch (e) {}
 
-  const docRef = doc(db, "leon_greek_coach", "shared_state");
+  const docRef = doc(db, COLLECTION, "shared_state");
   updateDoc(docRef, {
     [`practice_progress.${dateStr}.${moduleId}`]: clean,
   }).catch((err) => {
@@ -1110,7 +2025,7 @@ export const clearPracticeModuleProgress = (dateStr: string, moduleId: string) =
     } catch (e) {}
   }
 
-  const docRef = doc(db, "leon_greek_coach", "shared_state");
+  const docRef = doc(db, COLLECTION, "shared_state");
   updateDoc(docRef, {
     [`practice_progress.${dateStr}.${moduleId}`]: deleteField(),
   }).catch((err) => {
@@ -1134,7 +2049,7 @@ export const clearAllPracticeProgressForDate = (dateStr: string) => {
     } catch (e) {}
   }
 
-  const docRef = doc(db, "leon_greek_coach", "shared_state");
+  const docRef = doc(db, COLLECTION, "shared_state");
   updateDoc(docRef, {
     [`practice_progress.${dateStr}`]: deleteField(),
   }).catch((err) => {
