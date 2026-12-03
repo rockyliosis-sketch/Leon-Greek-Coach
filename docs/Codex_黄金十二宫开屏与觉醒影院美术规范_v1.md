@@ -15,7 +15,7 @@
 2. **第二步：定稿格式标准化与轻量化压缩**
    - 所有位图统一输出为 **WebP（质量 `85`）**；需要叠加到星空/粒子上的角色与特效图必须确保 **100% 纯净透明背景（Alpha 通道干净，无白边/棋盘格底纹）**。
    - 所有矢量图统一输出为 **纯净内联友好 SVG**（保留下文指定的 `id` 与 `class` 命名，不嵌入 base64 位图）。
-   - 检查单张体积是否全部达标（全套 32 个文件总计控制在 **`4–6 MB`** 以内）。
+   - 检查单张体积是否全部达标（以各单项上限与**全套 33 个文件总计 `≤ 6 MB`** 为验收标准，越轻量清晰越好，无下限要求）。
 3. **第三步：上传至指定中转目录并推送 GitHub**
    - 将全部**最终定稿文件**放入仓库根目录下的固定路径：
      ```text
@@ -190,13 +190,22 @@ generated_images/saint_splash/
       "particleCountDaily": 45,
       "particleCountAwaken": 110,
       "motionStyle": "swirl_float",
+      "camera": {
+        "zoomFrom": 1.08,
+        "zoomTo": 1.0,
+        "shakeIntensity": 0.2,
+        "flashColor": "rgba(251, 113, 133, 0.45)"
+      },
       "signaturePhraseZh": "魔宫玫瑰绽放 · 双鱼座圣衣觉醒！",
       "signaturePhraseEl": "Ιχθύες · Αφροδίτη — Ξύπνημα του Χρυσού Ιππότη!"
     }
   }
 }
 ```
-> 注：`particleShape` 支持枚举 `"petal" | "orb" | "spark" | "slash" | "crystal" | "needle" | "lightning" | "stardust" | "feather" | "dragon_mist" | "lotus" | "galaxy"`，共 12 宫请全部补齐。
+> 注：
+> - `particleShape` 枚举：`"petal" | "orb" | "spark" | "slash" | "crystal" | "needle" | "lightning" | "stardust" | "feather" | "dragon_mist" | "lotus" | "galaxy"`；
+> - `motionStyle` 枚举：`"swirl_float" | "rise_up" | "burst_out" | "diagonal_rain" | "orbit_spin"`；
+> - `camera` 字段：`zoomFrom`（`1.04–1.18`）、`zoomTo`（`1.0`）、`shakeIntensity`（`0–1`，如金牛/狮子/双子可偏高 `0.6–0.9`，双鱼/水瓶/处女偏轻 `0.15–0.3`）、`flashColor`（爆发闪光 RGBA）；共 12 宫请全部补齐。
 
 ---
 
