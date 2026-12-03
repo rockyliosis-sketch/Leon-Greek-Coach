@@ -34,7 +34,15 @@ import {
 } from '../../lib/pageProgress';
 import localAlternatives from '../../data/alternative_translations.json';
 import unitKnowledgeData from '../../data/unit_knowledge_drills.json';
-import { subscribeToSharedState, saveSharedState, type DbConnectionStatus, type DailyMissionRecord, type G3GlossaProgressState } from '../../dbService';
+import {
+  subscribeToSharedState,
+  saveSharedState,
+  loadHistoricalAnswerLogMonth,
+  monthKeyFromDate,
+  type DbConnectionStatus,
+  type DailyMissionRecord,
+  type G3GlossaProgressState,
+} from '../../dbService';
 import { createDefaultMissionRecord, getTodayStr } from '../../lib/dailyMissionHelpers';
 import { DailyStudyReport } from '../../components/DailyStudyReport';
 import { computeG3ChallengeSummary, getBookById } from '../../lib/textbookService';
@@ -595,6 +603,23 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [glossSearch, setGlossSearch] = useState('');
   const [answerLog, setAnswerLog] = useState<any[]>([]);
   const [reportWeekOffset, setReportWeekOffset] = useState(0);
+
+  // 家长翻阅往期周报时，自动按需从 Firestore 加载对应自然月的 answer_log_YYYY_MM 归档分片
+  useEffect(() => {
+    if (reportWeekOffset >= 0) return;
+    const base = parseLocalDate(getGreeceDateString()) || new Date();
+    const monday = new Date(base);
+    const dow = (monday.getDay() + 6) % 7;
+    monday.setDate(monday.getDate() - dow + reportWeekOffset * 7);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    const fmt = (dt: Date) =>
+      `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    const months = Array.from(new Set([monthKeyFromDate(fmt(monday)), monthKeyFromDate(fmt(sunday))])).filter(Boolean);
+    for (const mk of months) {
+      void loadHistoricalAnswerLogMonth(mk);
+    }
+  }, [reportWeekOffset]);
   const [editingDates, setEditingDates] = useState<Record<string, string>>({});
   const [alternativeTranslations, setAlternativeTranslations] = useState<Record<string, string[]>>({});
   const [userFeedbackList, setUserFeedbackList] = useState<any[]>([]);

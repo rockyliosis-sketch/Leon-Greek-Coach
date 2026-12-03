@@ -1,6 +1,7 @@
 import catalogData from '../data/school_textbooks_catalog.json';
 import historyCatalogData from '../data/history_catalog.json';
 import {
+  compactAiAssistCache,
   getInitialLocalState,
   saveSharedState,
   type G3GlossaProgressState,
@@ -570,25 +571,29 @@ export async function callTextbookAssist<T = any>(
     isWord ? 500 : 180
   );
 
-  // Build updated cloud textbook_preferences in a single atomic merge so cache + token usage never overwrite each other!
+  // Build updated cloud textbook_preferences (routed by dbService to dedicated ai_cache_current doc!)
+  // Skip temporary sub-chunks (:partA/:partB) and single-word lookups from cloud cache
+  const isTransientChunk = cacheKey.endsWith(':partA') || cacheKey.endsWith(':partB');
+  const shouldStoreInCloud = !isWord && !isTransientChunk;
+  const dateKey = getTodayStr();
   const curPrefs = getInitialLocalState().textbook_preferences || {};
   let nextAiCache = curPrefs.aiAssistCache || options?.cloudCache || {};
-  if (!isWord) {
-    nextAiCache = { ...nextAiCache };
-    delete nextAiCache[cacheKey];
-    nextAiCache[cacheKey] = json.data;
-    const cKeys = Object.keys(nextAiCache);
-    while (cKeys.length > 90) {
-      const oldest = cKeys.shift();
-      if (oldest) delete nextAiCache[oldest];
-    }
+  if (shouldStoreInCloud) {
+    nextAiCache = compactAiAssistCache(
+      {
+        ...nextAiCache,
+        [cacheKey]: json.data,
+      },
+      dateKey
+    );
+  } else {
+    nextAiCache = compactAiAssistCache(nextAiCache, dateKey);
   }
 
   const u = json?.usage;
   const totalT = Number(u?.totalTokens) || 0;
   const promptT = Number(u?.promptTokens) || 0;
   const outputT = Number(u?.outputTokens) || 0;
-  const dateKey = getTodayStr();
   const nextUsageMap = { ...(curPrefs.geminiUsageByDate || {}) };
   if (totalT > 0 || promptT > 0 || outputT > 0) {
     const prevDay: GeminiDailyUsage = nextUsageMap[dateKey] || {
@@ -612,13 +617,13 @@ export async function callTextbookAssist<T = any>(
     }
   }
 
-  if (!isWord || totalT > 0) {
+  if (shouldStoreInCloud || totalT > 0) {
     const mergedPrefs = {
       ...curPrefs,
       aiAssistCache: nextAiCache,
       geminiUsageByDate: nextUsageMap,
     };
-    if (!isWord && options?.onSaveCloudCache) {
+    if (shouldStoreInCloud && options?.onSaveCloudCache) {
       options.onSaveCloudCache(nextAiCache);
     }
     saveSharedState({ textbook_preferences: mergedPrefs });

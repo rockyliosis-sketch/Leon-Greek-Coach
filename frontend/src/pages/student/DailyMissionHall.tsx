@@ -80,6 +80,7 @@ import {
 } from '../../components/HolidayBlock3Panels';
 import { GeminiStarIcon } from '../../components/GeminiBadge';
 import { computeG3ChallengeSummary, getTutorBookId } from '../../lib/textbookService';
+import { LONG_AWAY_MS, reloadToBuild, watchForNewVersion } from '../../lib/autoUpdate';
 
 interface WizardStepDef {
   title: string;
@@ -1061,6 +1062,28 @@ const DailyMissionHall: React.FC = () => {
     }, 1000);
     return () => window.clearInterval(id);
   }, [hasAnyRunningTimer]);
+
+  // 首页自动无感检测并升级新版本（绝不打断正在运行的计时器、向导或录词弹窗；空闲或切回安全状态时自动换新版）
+  const [pendingHomeBuild, setPendingHomeBuild] = useState<string | null>(null);
+  useEffect(() => {
+    return watchForNewVersion((build, awayMs) => {
+      setPendingHomeBuild(build);
+      if (awayMs >= LONG_AWAY_MS && !hasAnyRunningTimer) {
+        reloadToBuild(build);
+      }
+    });
+  }, [hasAnyRunningTimer]);
+  useEffect(() => {
+    if (
+      pendingHomeBuild &&
+      !hasAnyRunningTimer &&
+      !activeBlockId &&
+      !showQuickRecorder &&
+      !activeFlashcardSlot
+    ) {
+      reloadToBuild(pendingHomeBuild);
+    }
+  }, [pendingHomeBuild, hasAnyRunningTimer, activeBlockId, showQuickRecorder, activeFlashcardSlot]);
 
   const handleToggleVocabTimer = (slot: 'morning' | 'afternoon' | 'night') => {
     const now = Date.now();
