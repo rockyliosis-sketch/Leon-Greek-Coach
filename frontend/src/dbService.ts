@@ -717,16 +717,35 @@ const confirmedMissionBaseByDate = new Map<string, DailyMissionRecord>();
 const inFlightCandidateByDate = new Map<string, { upToId: number; recJson: string }>();
 /** 当服务端异常同步拒绝写入时临时钉住本地最新任务记录，防止回滚快照打断孩子计时 */
 const unconfirmedRejectedMissionByDate = new Map<string, DailyMissionRecord>();
+/** 事务刚提交但服务端 onSnapshot 尚未送达的短暂窗口内，拦截提交前的旧状态回声，根治按钮亮→灭→亮闪跳 */
+const recentlyCommittedMissionByDate = new Map<
+  string,
+  { rec: DailyMissionRecord; recJson: string; prevServerJson: string; committedAtMs: number }
+>();
 /** 按日防抖异步镜像到 missions_YYYY_MM 月度永久归档仓 */
 const missionArchiveTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 const sanitizeMissionRecord = (rec: DailyMissionRecord): DailyMissionRecord =>
   JSON.parse(JSON.stringify(rec)) as DailyMissionRecord;
 
-const projectPendingMissionMutations = (
+export const projectPendingMissionMutations = (
   rawMissions: Record<string, DailyMissionRecord> | undefined
 ): Record<string, DailyMissionRecord> => {
   const baseMap: Record<string, DailyMissionRecord> = { ...(rawMissions || {}) };
+  const now = Date.now();
+  for (const [d, recent] of recentlyCommittedMissionByDate.entries()) {
+    const rawRec = baseMap[d];
+    const rawJson = rawRec ? JSON.stringify(rawRec) : '';
+    if (rawJson === recent.recJson || now - recent.committedAtMs > 4000) {
+      recentlyCommittedMissionByDate.delete(d);
+    } else if (rawJson === recent.prevServerJson) {
+      // 命中提交前的旧快照回声：保持刚提交的新值，绝不回跳闪烁
+      baseMap[d] = sanitizeMissionRecord(recent.rec);
+    } else {
+      // 另一台设备产生了全新变更：立即放行远端新状态
+      recentlyCommittedMissionByDate.delete(d);
+    }
+  }
   for (const [d, pinned] of unconfirmedRejectedMissionByDate.entries()) {
     if (!baseMap[d]) {
       baseMap[d] = sanitizeMissionRecord(pinned);
@@ -865,7 +884,53 @@ class ShardedStoreHub {
     return this.serverAnswerLogSigByMonth.get(monthKey);
   }
 
+  public applyCommittedMission(dateStr: string, committedRec: DailyMissionRecord) {
+    if (this.mainDoc) {
+      this.mainDoc = {
+        ...this.mainDoc,
+        daily_missions: {
+          ...(this.mainDoc.daily_missions || {}),
+          [dateStr]: sanitizeMissionRecord(committedRec),
+        },
+      };
+    }
+  }
+
   public setLocalShardOverride(updates: Partial<SharedState>) {
+    // 同步所有轻量主文档字段到内存 mainDoc，避免在 onSnapshot 到达前本地事件触发旧值短暂回弹
+    if (this.mainDoc) {
+      const nextMain: Partial<SharedState> = { ...this.mainDoc };
+      if (updates.score !== undefined) nextMain.score = updates.score;
+      if (updates.unit_study_dates !== undefined) nextMain.unit_study_dates = updates.unit_study_dates;
+      if (updates.page_progress !== undefined) nextMain.page_progress = updates.page_progress;
+      if (updates.disabled_words !== undefined) nextMain.disabled_words = updates.disabled_words;
+      if (updates.completed_date_modules !== undefined) {
+        nextMain.completed_date_modules = updates.completed_date_modules;
+      }
+      if (updates.skipped_date_modules !== undefined) {
+        nextMain.skipped_date_modules = updates.skipped_date_modules;
+      }
+      if (updates.daily_rewards_awarded !== undefined) {
+        nextMain.daily_rewards_awarded = updates.daily_rewards_awarded;
+      }
+      if (updates.alternative_translations !== undefined) {
+        nextMain.alternative_translations = updates.alternative_translations;
+      }
+      if (updates.g3_glossa_progress !== undefined) {
+        nextMain.g3_glossa_progress = updates.g3_glossa_progress;
+      }
+      if (updates.practice_progress !== undefined) {
+        nextMain.practice_progress = updates.practice_progress;
+      }
+      if (updates.daily_missions !== undefined) {
+        nextMain.daily_missions = {
+          ...(nextMain.daily_missions || {}),
+          ...updates.daily_missions,
+        };
+      }
+      this.mainDoc = nextMain;
+    }
+
     if (updates.custom_vocab !== undefined && this.isShardedMode()) {
       const chunks = splitVocabIntoShards(updates.custom_vocab);
       this.vocabByShard.clear();
@@ -1252,7 +1317,7 @@ class ShardedStoreHub {
       ...(m.daily_missions || {}),
     };
     const effectiveDailyMissions = projectPendingMissionMutations(
-      preferLocalForPending ? { ...baseMissions, ...(localFallback.daily_missions || {}), ...(m.daily_missions || {}) } : baseMissions
+      preferLocalForPending ? { ...baseMissions, ...(localFallback.daily_missions || {}) } : baseMissions
     );
 
     return {
@@ -1648,12 +1713,14 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
       const batchLastId = batch[batch.length - 1].id;
 
       let committedRec: DailyMissionRecord;
+      let prevServerJson = '';
       let writeConfirmedOrQueued = false;
       try {
         committedRec = await runTransaction(db, async (tx) => {
           const snap = await tx.get(docRef);
           const execNow = Date.now();
           if (!snap.exists()) {
+            prevServerJson = '';
             let cur = confirmedMissionBaseByDate.get(dateStr) || batch[0].createFallback(dateStr);
             for (const item of batch) {
               cur = sanitizeMissionRecord(item.mutator(cur, execNow));
@@ -1672,6 +1739,9 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
 
           const data = snap.data() as SharedState;
           const serverMissions = (data.daily_missions || {}) as Record<string, DailyMissionRecord>;
+          prevServerJson = serverMissions[dateStr]
+            ? JSON.stringify(sanitizeMissionRecord(serverMissions[dateStr]))
+            : '';
           let cur: DailyMissionRecord = serverMissions[dateStr]
             ? sanitizeMissionRecord(serverMissions[dateStr])
             : batch[0].createFallback(dateStr);
@@ -1727,6 +1797,16 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
 
       if (writeConfirmedOrQueued) {
         unconfirmedRejectedMissionByDate.delete(dateStr);
+        const recJson = JSON.stringify(committedRec);
+        if (recJson !== prevServerJson) {
+          recentlyCommittedMissionByDate.set(dateStr, {
+            rec: sanitizeMissionRecord(committedRec),
+            recJson,
+            prevServerJson,
+            committedAtMs: Date.now(),
+          });
+        }
+        storeHub.applyCommittedMission(dateStr, committedRec);
         scheduleMissionArchiveMirror(dateStr, committedRec);
       } else {
         unconfirmedRejectedMissionByDate.set(dateStr, committedRec);
@@ -1853,6 +1933,10 @@ export const settleDailyXpRewardsAtomic = async (
     });
 
     if (committed) {
+      storeHub.setLocalShardOverride({
+        score: committed.nextScore,
+        daily_rewards_awarded: committed.nextDailyRewardsAwarded,
+      });
       persistUpdatesToLocalStorage({
         score: committed.nextScore,
         daily_rewards_awarded: committed.nextDailyRewardsAwarded,
