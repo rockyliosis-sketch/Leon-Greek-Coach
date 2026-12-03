@@ -4,6 +4,25 @@
 
 ---
 
+## [2.37.0] - 2026-12-03
+
+> 完整专题档案见：`docs/v2.37.0_版本更新说明_2026-12-03.md` · PR：[#3](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/3)
+
+- **「导出高清 PNG 日报」设为当日满分与连胜必过关卡（基础满分仍为 `20 XP`）**（`dailyMissionHelpers.ts`、`DailyMissionHall.tsx`、`DailyStudyReport.tsx`、`LevelRulesModal.tsx`）：自 `2026-12-03` 起生效（不回溯影响前 9 天连胜），基础 5 项满 20 分后须导出高清 PNG 日报才解锁 `full_20` 与 Combo 连胜倍率加分，重复导出幂等。
+- **网页底部日报 + 高清 PNG + PDF + 文本复制四端统一全量数据**（新增 `dailyReportData.ts`，升级 `DailyStudyReport.tsx`、`exportStudyReport.ts`、`StudentApp.tsx`、`AdminDashboard.tsx`）：
+  - 3 次背单词与三大区块自动记录真实希腊时间（`Europe/Athens`）起止时段（`HH:MM–HH:MM`）与用时；
+  - 展示纸质 A2/B 词表当日新推进词与剩余未背词数，以及电子闪卡今日「已记住 / 忘了未背牢 / 今日新录尚未自测」词表；
+  - 补齐连连看（`matching`）与独立语法特训（`grammar_drill`）入 `answer_log` 并修复旧模块名映射，完整覆盖 `/practice` 全部 **9/9 模块**（题数、新旧拆分、正确率、净用时、做题时段、各题型明细与错题中文释义）。
+- **永久易错本 `answer_log_mistakes` + 7 天过程数据自动瘦身**（`dbService.ts`、`StudentApp.tsx`、`scripts/apply_7day_retention_cleanup.mjs`、`scripts/backup_firestore_all.mjs`）：
+  - 所有错题/提示/跳过永久归档至 `answer_log_mistakes` 并反哺 `/practice` 弱词优先加练队列；
+  - 常规答对刷题流水、7 天前计时分段/勾选/假日逐题明细自动清理，`ai_cache_current` 限 ≤30 条 / 180 KB，`user_feedback_0` 留全部待处理 + 最近 30 条已处理；云端 12 分片总占用降至 `1.33 MB / 1 GB (0.1301%)`。
+
+## [2.36.1] - 2026-12-03
+
+> PR：[#2](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/2)
+
+- **热修状态按钮点击 0.7 秒后闪回旧值的同步时序缺陷**（`dbService.ts`）：通过 `applyCommittedMission`、`recentlyCommittedMissionByDate` 与完整 `setLocalShardOverride`，根治轻享模式、平日/假日与私教课开关点击回弹问题。
+
 ## [2.36.0] - 2026-12-03
 
 > 完整专题档案见：`docs/v2.36.0_版本更新说明_2026-12-03.md` · PR：[#1](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/1)
