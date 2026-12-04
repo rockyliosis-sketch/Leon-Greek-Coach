@@ -44,6 +44,7 @@ import { ModelGymnasiumExamPanel } from '../../components/ModelGymnasiumExamPane
 import localAlternatives from '../../data/alternative_translations.json';
 import unitKnowledgeData from '../../data/unit_knowledge_drills.json';
 import bGrammarDrills from '../../data/b_grammar_drills.json';
+import schoolGlossaGrammarDrills from '../../data/school_glossa_grammar_drills.json';
 import a1UnitMap from '../../data/a1_unit_map.json';
 import {
   subscribeToSharedState,
@@ -439,15 +440,21 @@ const getUnitGrammarPoints = (bookId: string, unitNum: number): string => {
 /** 前几天出过的题, 今天要避开。三天足以满足「至少连续三次不重样」 */
 const LOOKBACK_DAYS = 3;
 
+const MATCHING_PER_DAY = 25;
+const TF_PER_DAY = 25;
+const TRANS_GR_ZH_PER_DAY = 25;
+const TRANS_ZH_GR_PER_DAY = 25;
+
 const MODULE_SPECS_CONST: Array<{ key: string; want: number; ok?: (w: any) => boolean }> = [
-  { key: 'matching', want: 40, ok: w => String(w.word_greek || '').length <= 25 },
+  { key: 'matching', want: MATCHING_PER_DAY, ok: w => String(w.word_greek || '').length <= 25 },
   { key: 'spelling', want: 40, ok: w => !String(w.word_greek || '').includes(' ') && String(w.word_greek || '').length <= 15 },
-  // quiz 总量 30 道中含 15 道课本原句填空 + 8 道语法选择题，真实单词槽位约 7 道（由 wantOverrides 动态精确对齐，不再分配 30 道再被截断丢弃）
-  { key: 'quiz',     want: 7  },
-  { key: 'grzh',     want: 20 },
-  // zhgr 总量 20 道中含 6 道语法填空/翻译题，真实单词槽位约 14 道
-  { key: 'zhgr',     want: 14 },
-  { key: 'tf',       want: 40 },
+  // 2026-12-04 升级：下线已形成肌肉记忆的 15 道私教老原句填空(92.4%正确率)，腾出名额消化 1,157+ 自录生词与课本圈词（22 道词汇四选一 + 8 道语法选择题 = 30 道）
+  { key: 'quiz',     want: 22 },
+  // 希译中升级为 25 道（含 4 道示范中学微阅读 + 21 道短句/自录词）
+  { key: 'grzh',     want: 21 },
+  // 中译希升级为 25 道（含 8 道句法/变位写句 + 17 道核心生词产出）
+  { key: 'zhgr',     want: 17 },
+  { key: 'tf',       want: TF_PER_DAY },
 ];
 
 /** 日期加减若干天, 返回 YYYY-MM-DD */
@@ -530,7 +537,6 @@ const partitionModules = (
   const dayCount = Math.floor(new Date(y, mo - 1, da).getTime() / 86400000);
 
   const totalWant = specs.reduce((s, m) => s + m.want, 0);
-  const maxPrioritySlots = Math.floor(totalWant * 0.5);
 
   // 1. 拆分「优先队列（错题/SRS加练 + 艾宾浩斯到期自定义词 + 顺延未考词）」与「常规课本/单元复习队列」
   const rawPriority: Array<{ w: any; rank: number; diff: number }> = [];
@@ -560,6 +566,9 @@ const partitionModules = (
   });
 
   const dedupPriorityAll = filterDuplicateTranslations(rawPriority.map(x => x.w));
+  // 2026-12-04 升级：当自录生词/圈词到期池较大(>80词)时自动上调优先消化配额至 72%，加速消化 1,157+ 词库积压，同时保留 ~28% 远期课本滚动复习
+  const priorityRatio = dedupPriorityAll.length > 80 ? 0.72 : 0.62;
+  const maxPrioritySlots = Math.floor(totalWant * priorityRatio);
   const cappedPriority = dedupPriorityAll.slice(0, maxPrioritySlots);
   const overflowPriority = dedupPriorityAll.slice(maxPrioritySlots);
 
@@ -628,8 +637,8 @@ const partitionModules = (
 };
 
 
-/** 选择题里每天掺多少道课本原句填空 */
-const CLOZE_PER_DAY = 15;
+/** 选择题里每天掺多少道课本原句填空（2026-12-04 下线已背熟的私教老原句完形，名额全数归还真词库考核） */
+const CLOZE_PER_DAY = 0;
 
 /**
  * 某一天该按什么顺序出「课本原句填空」。
@@ -723,6 +732,14 @@ const ALL_GRAMMAR_DRILLS: any[] = (() => {
     ...d, book_title: 'Ελληνικά Β΄', badge: '📘 B',
     _key: DRILL_KEY('b1', d.unit),
   }));
+  // 2026-12-04 接入：三/四年级公立学校《Γλώσσα》与模范中学核心语法特训题（变格、过去持续时、异相动词、同根词族、主宾句法、三音节重音律、比喻义）
+  ((schoolGlossaGrammarDrills as any).drills || []).forEach((d: any) => out.push({
+    ...d,
+    book_title: d.book_id === 'g3_glossa' ? 'Γλώσσα Γ΄ Δημοτικού' : 'Γλώσσα Δ΄ · Πρότυπα',
+    badge: '🏛️ 校内&升学',
+    _key: DRILL_KEY('school_glossa', 1),
+    isSchoolGlossa: true,
+  }));
   // 选择题成对生成的填空版里:
   //   1. 问「下面哪一句」的题没有选项根本无法作答;
   //   2. B 本无括号词根提示的开放式实词/口语套话填空题(如 #68 παίρνω、#73 Μα τι λέτε),
@@ -772,17 +789,26 @@ const orderDrillsForDay = (
   for (let i = 0; i < dateStr.length; i++) { hash = ((hash << 5) - hash + dateStr.charCodeAt(i)) | 0; }
   hash = Math.abs(hash) + 42;
   const taught = (d: any) =>
-    String(d.book_id || '').toLowerCase() !== 'b1' || !d.page || d.page <= bFrontier
-    ? !isDrillDisabled(d.question, disabledDrills)
-    : false;
+    d.isSchoolGlossa
+      ? !isDrillDisabled(d.question, disabledDrills)
+      : (String(d.book_id || '').toLowerCase() !== 'b1' || !d.page || d.page <= bFrontier
+          ? !isDrillDisabled(d.question, disabledDrills)
+          : false);
   const pool = unlockedKeys && unlockedKeys.size
-    ? ALL_GRAMMAR_DRILLS.filter(d => unlockedKeys.has(d._key) && taught(d))
+    ? ALL_GRAMMAR_DRILLS.filter(d => (d.isSchoolGlossa || unlockedKeys.has(d._key)) && taught(d))
     : ALL_GRAMMAR_DRILLS.filter(taught);
   const base = pool.length ? pool : ALL_GRAMMAR_DRILLS.filter(taught);
   const shuffled = [...base].sort((a, b) =>
     dailyHash(a.id, hash) - dailyHash(b.id, hash));
-  // 今天复习计划里的单元排最前, 和首页的任务分解对得上
-  return [...shuffled.filter(d => planKeys.has(d._key)), ...shuffled.filter(d => !planKeys.has(d._key))];
+  // 每日优先混合约 10 道学校《Γλώσσα》&模范中学核心语法题 + 当日复习单元语法题，告别纯私教老句型吃老本
+  const schoolCore = shuffled.filter(d => d.isSchoolGlossa).slice(0, 10);
+  const schoolCoreIds = new Set(schoolCore.map(d => d.id));
+  const rest = shuffled.filter(d => !schoolCoreIds.has(d.id));
+  return [
+    ...schoolCore,
+    ...rest.filter(d => planKeys.has(d._key)),
+    ...rest.filter(d => !planKeys.has(d._key)),
+  ];
 };
 
 /** 今天这批复习单元, 对应语法题库里的哪些「书#单元」 */
@@ -809,7 +835,7 @@ const DRILLS_PER_DAY = 30;
  * 掺进去的题占用原模块的名额, 每日总题量不变, 只是把单词题换成语法题。
  */
 const GRAMMAR_IN_QUIZ = 8;
-const GRAMMAR_IN_ZHGR = 6;
+const GRAMMAR_IN_ZHGR = 8;
 
 /**
  * 按「种子」洗牌 —— 同一道题永远洗出同一个顺序。
@@ -2381,7 +2407,7 @@ const WRITING_SPEAKING_CHALLENGES: WritingSpeakingChallenge[] = [
 export default function StudentApp() {
   const [activeModule, setActiveModule] = useState<'dashboard' | 'matching' | 'spelling' | 'quiz' | 'truefalse' | 'translation_gr_zh' | 'translation_zh_gr' | 'writing_speaking' | 'glossary_review' | 'grammar_drill'>('dashboard');
   
-  // Grammar & Dialogue Drill States (v2.0 单元核心技能与语法/情景日常特训 - 4大题型)
+  // Grammar & Dialogue Drill States (v2.0 单元核心技能与语法/情景日常特训 - 4大题型 + 错后平行追问防盲点)
   const [grammarDrillIndex, setGrammarDrillIndex] = useState(0);
   const [selectedGrammarOption, setSelectedGrammarOption] = useState<string | null>(null);
   const [userGrammarInput, setUserGrammarInput] = useState('');
@@ -2389,6 +2415,12 @@ export default function StudentApp() {
   const [isGrammarCorrect, setIsGrammarCorrect] = useState(false);
   const [showGrammarTip, setShowGrammarTip] = useState(false);
   const [grammarDrillScore, setGrammarDrillScore] = useState(0);
+  const [grammarFollowUpDrill, setGrammarFollowUpDrill] = useState<any | null>(null);
+  const [grammarWrongUnlockAt, setGrammarWrongUnlockAt] = useState<number>(0);
+  const [tfWrongUnlockAt, setTfWrongUnlockAt] = useState<number>(0);
+  const [isSemanticChecking, setIsSemanticChecking] = useState<boolean>(false);
+  const [semanticPassNote, setSemanticPassNote] = useState<string | null>(null);
+  const semanticJudgeCacheRef = React.useRef<Map<string, { equivalent: boolean; reasonZh: string }>>(new Map());
 
   // Glossary Review States (单词表每日必做复习)
   const [glossaryIndex, setGlossaryIndex] = useState(0);
@@ -2538,8 +2570,9 @@ export default function StudentApp() {
   const HINT_MIN_MS = 3000;
   /** 看完提示之后, 再等多少毫秒才给看答案 */
   const ANSWER_MIN_MS = 3000;
-  /** 自己打字的开放题(拼写/两种翻译/单词表): 要错满几次 */
+  /** 拼字题仍需试错；开放翻译与单词表允许思考 3 秒后直接点词根/语法线索，看完线索再试至少 1 次才给看答案（杜绝为凑 3 次错误乱敲联想词） */
   const OPEN_TRY_NEED = 3;
+  const OPEN_ANSWER_TRY_NEED = 1;
 
   /** 本题是什么时候出现在屏幕上的 —— 题号一变就重置(见下面那个统一 effect) */
   const [qStartAt, setQStartAt] = useState<number>(() => Date.now());
@@ -2685,10 +2718,22 @@ export default function StudentApp() {
   };
 
   /** 答对了: 这道题记一条(ok = 是不是一次就对) */
-  const logSolved = (moduleKey: string, qLabel: string, firstTry: boolean, hintUsed: boolean, typed: string) => {
+  const logSolved = (
+    moduleKey: string,
+    qLabel: string,
+    firstTry: boolean,
+    hintUsed: boolean,
+    typed: string,
+    extraMeta?: { ai?: boolean; ageDays?: number }
+  ) => {
     if (attemptLogRef.current.logged) return;
     attemptLogRef.current.logged = true;
-    logAnswer(moduleKey, qLabel, firstTry, hintUsed, { a: typed, w: attemptLogRef.current.wrong });
+    logAnswer(moduleKey, qLabel, firstTry, hintUsed, {
+      a: typed,
+      w: attemptLogRef.current.wrong,
+      ai: extraMeta?.ai,
+      ageDays: extraMeta?.ageDays,
+    });
   };
 
   /** 没答对就走了(看答案后下一题 / 跳过): 只要错过或跳过, 也记一条错 */
@@ -2934,6 +2979,35 @@ export default function StudentApp() {
         if (customVocab.length > 0) {
           mergedVocab = [...mergedVocab, ...customVocab];
         }
+        // 2026-12-04 升级：同步打通电子课本圈词仓（textbook_notes_0 / circledWordsByBookPage），确保课本上圈出的生词自动进入 /practice 滚动考核
+        const circledMap = state.textbook_preferences?.circledWordsByBookPage;
+        if (circledMap && typeof circledMap === 'object') {
+          const existingGrKeys = new Set(
+            mergedVocab.map(w => cleanGreekForComparison(w.word_greek || '')).filter(Boolean)
+          );
+          let circledSynthIdx = 0;
+          Object.entries(circledMap).forEach(([bookPageKey, arr]) => {
+            if (!Array.isArray(arr)) return;
+            arr.forEach((cw: any) => {
+              const gr = String(cw?.greek || cw?.word || '').trim();
+              const zh = String(cw?.chinese || cw?.meaning || '').trim();
+              const ck = cleanGreekForComparison(gr);
+              if (!ck || !zh || existingGrKeys.has(ck)) return;
+              existingGrKeys.add(ck);
+              circledSynthIdx += 1;
+              const addedDate = String(cw?.addedAt || cw?.date || '').slice(0, 10);
+              const validDate = /^\d{4}-\d{2}-\d{2}$/.test(addedDate) ? addedDate : getGreeceDateString();
+              mergedVocab.push({
+                id: 800000 + (textSeed(`${bookPageKey}:${ck}`) % 180000) + circledSynthIdx,
+                book_id: '今日生词笔记',
+                unit: 900,
+                word_greek: gr,
+                word_chinese: zh,
+                note_date: validDate,
+              });
+            });
+          });
+        }
         const validatedVocab = mergedVocab.filter(w => isValidExerciseWord(w));
         setAllVocab(validatedVocab);
         setUnitStudyDates(state.unit_study_dates || {});
@@ -3138,10 +3212,11 @@ export default function StudentApp() {
     const unresolvedGlossaryWrongKeys = new Set<string>();
     lastGlossaryOutcome.forEach((ok, k) => { if (!ok) unresolvedGlossaryWrongKeys.add(k); });
 
-    // 长期易错本（answer_log_mistakes）：即使 7 天前流水日志已清理，仍持续提升历史高频错词权重
+    // 长期易错本（answer_log_mistakes）：即使 7 天前流水日志已清理，仍持续提升历史高频错词权重；已跨日连续 2 次零提示答对(consecutiveOk>=2)则毕业移出紧急加练池
     Object.values(mistakeLedgerState || {}).forEach((entry: any) => {
       if (!entry || !entry.q) return;
       if ((Number(entry.wrongCount) || 0) < 2) return;
+      if ((Number(entry.consecutiveOk) || 0) >= 2) return;
       const ck = cleanGreekForComparison(String(entry.q));
       if (!ck) return;
       if (String(entry.m || '') === 'glossary') {
@@ -3964,12 +4039,12 @@ export default function StudentApp() {
     const grammarZhgrCount = grammarSpillover.cloze.length;
 
     const wantOverrides: Partial<Record<string, number>> = {
-      matching: Math.max(20, 40 - getDailyExams(level, 'matching', 1).length),
+      matching: Math.max(15, MATCHING_PER_DAY - getDailyExams(level, 'matching', 1).length),
       spelling: Math.max(20, 40 - getDailyExams(level, 'spelling', 1).length),
-      quiz: Math.max(5, 30 - clozeToday.length - grammarQuizCount - getDailyExams(level, 'quiz', 2).length),
-      grzh: Math.max(10, 20 - getDailyExams(level, 'translation_gr_zh', 1).length),
-      zhgr: Math.max(8, 20 - grammarZhgrCount - getDailyExams(level, 'translation_zh_gr', 1).length),
-      tf: Math.max(20, 40 - getDailyExams(level, 'truefalse', 1).length),
+      quiz: Math.max(15, 30 - clozeToday.length - grammarQuizCount - getDailyExams(level, 'quiz', 2).length),
+      grzh: Math.max(15, TRANS_GR_ZH_PER_DAY - 4 - getDailyExams(level, 'translation_gr_zh', 1).length),
+      zhgr: Math.max(12, TRANS_ZH_GR_PER_DAY - grammarZhgrCount - getDailyExams(level, 'translation_zh_gr', 1).length),
+      tf: Math.max(15, TF_PER_DAY - getDailyExams(level, 'truefalse', 1).length),
     };
 
     return partitionModules(dailyDeck, unlockedVocab, selectedDateStr, recentlyUsedWordIds, {
@@ -4103,31 +4178,43 @@ export default function StudentApp() {
 
   const translationGrZhPool = useMemo(() => {
     const pool = modulePartition.grzh || [];
+    let promotedSentenceCount = 0;
     const transItems = pool.map(word => {
-      const isSentence = isSentenceItem(word);
+      // 优先利用自带课本例句或短语升级为「语境句子翻译」，告别纯孤立单词死记
+      const hasExamplePair =
+        promotedSentenceCount < 6 &&
+        !!word.example_greek &&
+        word.example_greek.trim().length >= 8 &&
+        !!word.example_chinese &&
+        word.example_chinese.trim().length >= 3;
+      if (hasExamplePair) promotedSentenceCount += 1;
+      const useExample = hasExamplePair;
+      const greekPrompt = useExample ? word.example_greek!.trim() : word.word_greek;
+      const chineseTarget = useExample ? word.example_chinese!.trim() : word.word_chinese;
+      const isSentence = useExample || isSentenceItem(word);
       return {
         id: word.id,
         isExam: false,
         type: isSentence ? 'sentence' : 'word',
-        greek: word.word_greek,
-        chinese: word.word_chinese,
+        greek: greekPrompt,
+        chinese: chineseTarget,
         wordGreek: word.word_greek,
         wordChinese: word.word_chinese,
         word_greek: word.word_greek,
         word_chinese: word.word_chinese,
-        pronunciation: word.pronunciation || '',
+        pronunciation: useExample ? '' : (word.pronunciation || ''),
         detailed_tip: ''
       };
     });
 
-    // 每日翻译大类固定混入 3 道「示范中学热身 · 2–3 句微阅读理解与分析题」（80 题轮换零重复）
+    // 每日翻译大类固定混入 4 道「示范中学热身 · 2–3 句微阅读理解与分析题」（80 题轮换零重复）
     const mrList = (microReadingWarmupData as any[]) || [];
     const dateParts = selectedDateStr.split('-').map((x) => parseInt(x, 10) || 0);
     const dayNumber = dateParts[0] * 372 + dateParts[1] * 31 + dateParts[2];
     const mrPicked: any[] = [];
     if (mrList.length > 0) {
-      const startIdx = (dayNumber * 3) % mrList.length;
-      for (let k = 0; k < Math.min(3, mrList.length); k++) {
+      const startIdx = (dayNumber * 4) % mrList.length;
+      for (let k = 0; k < Math.min(4, mrList.length); k++) {
         const m = mrList[(startIdx + k) % mrList.length];
         mrPicked.push({
           id: m.id,
@@ -4147,9 +4234,9 @@ export default function StudentApp() {
       }
     }
 
-    const baseTrans = filterDuplicateTranslations(transItems).slice(0, 17);
+    const baseTrans = filterDuplicateTranslations(transItems).slice(0, TRANS_GR_ZH_PER_DAY - mrPicked.length);
     const combined = [...baseTrans, ...mrPicked];
-    return applyMakeup('translation_gr_zh', combined.slice(0, 20), (x: any) => String(x.id));
+    return applyMakeup('translation_gr_zh', combined.slice(0, TRANS_GR_ZH_PER_DAY), (x: any) => String(x.id));
   }, [modulePartition, unlockedVocab, activeExamLevel, selectedDateStr, makeupSnapshot]);
 
   const translationZhGrPool = useMemo(() => {
@@ -4210,7 +4297,7 @@ export default function StudentApp() {
     }));
 
     const combined = [...grammarItems, ...transItems, ...examItems];
-    return applyMakeup('translation_zh_gr', filterDuplicateTranslations(combined).slice(0, 20), (x: any) => String(x.id));
+    return applyMakeup('translation_zh_gr', filterDuplicateTranslations(combined).slice(0, TRANS_ZH_GR_PER_DAY), (x: any) => String(x.id));
   }, [modulePartition, unlockedVocab, activeExamLevel, selectedDateStr, grammarSpillover, makeupSnapshot]);
 
   // Glossary Review Pool（单词表每日必做复习 40 词：接入 3 天真实防重 + 错题次日加练 + 艾宾浩斯 50% 新批次配额封顶与顺延）
@@ -4318,16 +4405,68 @@ export default function StudentApp() {
    *   从前只记对错, 孩子报「我的答案也对」时根本没法回头查他当时写了什么,
    *   「是题错还是孩子错」只能靠猜。
    */
-  const logAnswer = (moduleKey: string, qLabel: string, ok: boolean, hintUsed: boolean,
-                     extra?: { a?: string; w?: string[]; s?: boolean }) => {
+  /** 计算词条距首次入库/解锁的天数，供周报「隔期冷启动裸测留存率」探针使用 */
+  const resolveItemAgeDays = (qLabel: string): number | undefined => {
+    const ck = cleanGreekForComparison(qLabel || '');
+    if (!ck) return undefined;
+    const today = getGreeceDateString();
+    const hit = allVocab.find(w => cleanGreekForComparison(w.word_greek || '') === ck);
+    if (!hit) return undefined;
+    const act = hit.note_date || activatedDates[hit.id];
+    if (!act || act === 'LOCKED') return undefined;
+    const diff = daysBetween(act, today);
+    return diff >= 0 ? diff : undefined;
+  };
+
+  const logAnswer = (
+    moduleKey: string,
+    qLabel: string,
+    ok: boolean,
+    hintUsed: boolean,
+    extra?: {
+      a?: string;
+      w?: string[];
+      s?: boolean;
+      fu?: boolean;
+      ai?: boolean;
+      ageDays?: number;
+      msOverride?: number;
+      csOverride?: boolean;
+    }
+  ) => {
     const now = Date.now();
-    const ms = Math.max(0, Math.min(now - (questionStartRef.current || now), 10 * 60 * 1000));
+    const ms =
+      typeof extra?.msOverride === 'number'
+        ? Math.max(0, Math.min(extra.msOverride, 10 * 60 * 1000))
+        : Math.max(0, Math.min(now - (questionStartRef.current || now), 10 * 60 * 1000));
     questionStartRef.current = now;
-    const entry: any = { d: getGreeceDateString(), m: moduleKey, q: String(qLabel || '').slice(0, 40), ok, h: !!hintUsed, ms, t: now, v: APP_VERSION };   // t = 完成时间戳(日报起止希腊时间), v = 版本号
+    const today = getGreeceDateString();
+    const entry: any = {
+      d: today,
+      m: moduleKey,
+      q: String(qLabel || '').slice(0, 40),
+      ok,
+      h: !!hintUsed,
+      ms,
+      t: now,
+      v: APP_VERSION,
+    };
     if (extra?.a) entry.a = String(extra.a).trim().slice(0, 40);
     if (extra?.w && extra.w.length) entry.w = extra.w.slice(0, 8);
     if (extra?.s) entry.s = true;
-    const next = [...answerLogRef.current, entry].slice(-12000);   // 云端已按自然月自动分仓 answer_log_YYYY_MM，本地仅作内存防膨胀保护
+    if (extra?.fu) entry.fu = true;
+    if (extra?.ai) entry.ai = true;
+    const ageDays = extra?.ageDays !== undefined ? extra.ageDays : resolveItemAgeDays(qLabel);
+    if (!extra?.fu && (extra?.csOverride || (typeof ageDays === 'number' && ageDays >= 3))) {
+      entry.cs = true;
+      if (typeof ageDays === 'number' && ageDays >= 1) entry.age = ageDays;
+    } else if (!extra?.fu && typeof ageDays === 'number' && ageDays >= 1) {
+      entry.age = ageDays;
+    }
+    if (!ok && !extra?.s && moduleKey !== 'matching' && ms > 0 && ms < 2500) {
+      entry.bc = true;
+    }
+    const next = [...answerLogRef.current, entry].slice(-12000);
     answerLogRef.current = next;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
@@ -4669,11 +4808,32 @@ export default function StudentApp() {
     }));
 
     const combined = [...tfItems, ...examItems];
-    return applyMakeup('truefalse', filterDuplicateTranslations(combined).slice(0, 40), (x: any) => String(x.id));
+    return applyMakeup('truefalse', filterDuplicateTranslations(combined).slice(0, TF_PER_DAY), (x: any) => String(x.id));
   }, [modulePartition, unlockedVocab, activeExamLevel, selectedDateStr, makeupSnapshot]);
 
 
   const currentGrammarDrill = grammarDrillPool[grammarDrillIndex] || null;
+  const activeGrammarDrill = grammarFollowUpDrill || currentGrammarDrill;
+
+  /** 错后同类平行追问题挑选器：从同 skill_type 中抽一道不在今日池内的平行题，检验看完解析是否当场一点就透 */
+  const pickParallelGrammarFollowUp = (failedDrill: any): any | null => {
+    if (!failedDrill) return null;
+    const todayIds = new Set(grammarDrillPool.map((d: any) => d.id));
+    todayIds.add(failedDrill.id);
+    const bFrontier = getBookFrontier(pageMarksState, 'b1');
+    const cands = ALL_GRAMMAR_DRILLS.filter((d: any) => {
+      if (todayIds.has(d.id)) return false;
+      if (d.skill_type !== failedDrill.skill_type) return false;
+      if (isDrillDisabled(d.question, disabledDrillSet)) return false;
+      if (!d.isSchoolGlossa && String(d.book_id || '').toLowerCase() === 'b1' && d.page && d.page > bFrontier) {
+        return false;
+      }
+      return true;
+    });
+    if (cands.length === 0) return null;
+    const seed = textSeed(`${selectedDateStr}:fu:${failedDrill.id}:${grammarDrillIndex}`);
+    return cands[seed % cands.length];
+  };
 
   /**
    * 今天一共要做多少道题。
@@ -4681,7 +4841,7 @@ export default function StudentApp() {
    * 家长看着 26 却要做 260, 对不上。这里按各题池的真实长度加总。
    */
   const todayQuestionCount = useMemo(() =>
-    (modulePartition.matching || []).slice(0, 40).length +
+    (modulePartition.matching || []).slice(0, MATCHING_PER_DAY).length +
     spellingPool.length + quizPool.length + tfPool.length +
     translationGrZhPool.length + translationZhGrPool.length +
     glossaryReviewPool.length + grammarDrillPool.length,
@@ -4690,15 +4850,15 @@ export default function StudentApp() {
 
   // Randomized Options for choice questions (guarantees option 0 is NEVER predictable)
   const currentGrammarOptions = useMemo(() => {
-    if (!currentGrammarDrill || !currentGrammarDrill.options) return [];
-    const opts = [...currentGrammarDrill.options];
-    const seed = currentGrammarDrill.id * 37 + grammarDrillIndex * 13;
+    if (!activeGrammarDrill || !activeGrammarDrill.options) return [];
+    const opts = [...activeGrammarDrill.options];
+    const seed = activeGrammarDrill.id * 37 + grammarDrillIndex * 13 + (grammarFollowUpDrill ? 101 : 0);
     for (let i = opts.length - 1; i > 0; i--) {
       const j = (seed + i * 7) % (i + 1);
       [opts[i], opts[j]] = [opts[j], opts[i]];
     }
     return opts;
-  }, [currentGrammarDrill, grammarDrillIndex]);
+  }, [activeGrammarDrill, grammarDrillIndex, grammarFollowUpDrill]);
 
   const currentTfWord = tfPool[tfIndex] || null;
 
@@ -4728,8 +4888,11 @@ export default function StudentApp() {
     const nextScore = correct ? tfScore + 5 : tfScore;
     if (correct) {
       setTfScore(nextScore);
+      setTfWrongUnlockAt(0);
     } else {
       setShowTip(true);
+      setTfWrongUnlockAt(Date.now() + 2500);
+      setGateTick(Date.now());
     }
     noteQuestionDone('truefalse', currentTfWord?.id, false);
     recordPracticeProgress('truefalse', {
@@ -4793,6 +4956,8 @@ export default function StudentApp() {
     setGateTick(Date.now());
     // 答错提示、「同一个答案」记忆、本题作答记录, 也跟着题号走
     setAttemptNote(null);
+    setSemanticPassNote(null);
+    setIsSemanticChecking(false);
     lastWrongKeyRef.current = '';
     attemptLogRef.current = { logged: false, wrong: [] };
   }, [activeModule, spellingIndex, quizIndex, tfIndex,
@@ -4800,17 +4965,70 @@ export default function StudentApp() {
 
   const currentTransGrZh = translationGrZhPool[transGrZhIndex] || null;
   const currentTransZhGr = translationZhGrPool[transZhGrIndex] || null;
-  const handleCheckTransGrZh = () => {
+
+  const judgeTranslationSemanticApi = async (
+    direction: 'gr_to_zh' | 'zh_to_gr',
+    sourceText: string,
+    expectedTarget: string,
+    studentAnswer: string
+  ): Promise<{ equivalent: boolean; reasonZh: string } | null> => {
+    const cacheKey = `${direction}|${sourceText}|${expectedTarget}|${studentAnswer.trim()}`;
+    const cached = semanticJudgeCacheRef.current.get(cacheKey);
+    if (cached) return cached;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    try {
+      const resp = await fetch('/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'semantic_judge',
+          direction,
+          sourceText,
+          expectedTarget,
+          studentAnswer: studentAnswer.trim(),
+        }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      const out = {
+        equivalent: Boolean(data?.equivalent),
+        reasonZh: String(data?.reasonZh || '').trim(),
+      };
+      semanticJudgeCacheRef.current.set(cacheKey, out);
+      return out;
+    } catch {
+      clearTimeout(timer);
+      return null;
+    }
+  };
+
+  const persistAcceptedAlternative = (greekRaw: string, acceptedAnswer: string) => {
+    const ck = cleanGreekForComparison(greekRaw || '');
+    const cleanAns = String(acceptedAnswer || '').trim().slice(0, 60);
+    if (!ck || !cleanAns) return;
+    const prevList = alternativeTranslations[ck] || [];
+    if (prevList.includes(cleanAns)) return;
+    const nextMap = {
+      ...alternativeTranslations,
+      [ck]: [...prevList, cleanAns].slice(-12),
+    };
+    setAlternativeTranslations(nextMap);
+    saveSharedState({ alternative_translations: nextMap });
+  };
+
+  const handleCheckTransGrZh = async () => {
+    if (!currentTransGrZh || isSemanticChecking || transGrZhChecked) return;
     let correct = isChineseAnswerCorrect(userTransGrZhInput, currentTransGrZh.chinese)
       || (isSentenceItem(currentTransGrZh) && isChineseSentenceClose(userTransGrZhInput, currentTransGrZh.chinese));
 
-    // 家长后台审核通过的备选译法，以及内置的一词多义表
     if (!correct) {
       const cleanGreekKey = cleanGreekForComparison(currentTransGrZh.greek);
       const alternatives = [
         ...(GREEK_ALTERNATIVE_TRANSLATIONS[cleanGreekKey] || []),
         ...(alternativeTranslations[cleanGreekKey] || []),
-        // 同一个词在别的词表/笔记里的中文 + 逐词审过的其他常见说法(男孩/水银/丢…)
         ...(currentTransGrZh.isExam ? []
             : getExtraChineseAnswers(currentTransGrZh.greek, allVocab.filter((w: any) => w.note_date)))
       ];
@@ -4822,9 +5040,41 @@ export default function StudentApp() {
       }
     }
 
+    let usedSemanticAi = false;
+    let semanticWrongReason = '';
+    if (!correct) {
+      const rawTrim = userTransGrZhInput.trim();
+      const normKey = normalizeChineseString(rawTrim);
+      const looksReal = /[㐀-鿿\d]/.test(rawTrim) && normKey && normKey !== lastWrongKeyRef.current;
+      if (looksReal) {
+        setIsSemanticChecking(true);
+        const aiRes = await judgeTranslationSemanticApi(
+          'gr_to_zh',
+          currentTransGrZh.greek,
+          currentTransGrZh.chinese,
+          rawTrim
+        );
+        setIsSemanticChecking(false);
+        if (aiRes?.equivalent) {
+          correct = true;
+          usedSemanticAi = true;
+          setSemanticPassNote(aiRes.reasonZh || '同义中文表达准确，已自动纳入正确白名单！');
+          persistAcceptedAlternative(currentTransGrZh.greek, rawTrim);
+        } else if (aiRes?.reasonZh) {
+          semanticWrongReason = aiRes.reasonZh;
+        }
+      }
+    }
+
     if (correct) {
-      // 一道题只记一条。从前每交一次错答案就记一条, 周报里「希→中一天 122 题」其实是同几道题反复按出来的
-      logSolved('grzh', currentTransGrZh?.greek || '', transGrZhMistakes === 0, showTip || showAnswer, userTransGrZhInput);
+      logSolved(
+        'grzh',
+        currentTransGrZh?.wordGreek || currentTransGrZh?.greek || '',
+        transGrZhMistakes === 0,
+        showTip || showAnswer,
+        userTransGrZhInput,
+        { ai: usedSemanticAi }
+      );
       setAttemptNote(null);
       setTransGrZhChecked(true);
       setIsCorrectTransGrZh(true);
@@ -4840,11 +5090,14 @@ export default function StudentApp() {
     } else {
       if (!registerWrongAttempt(userTransGrZhInput, 'toChinese', currentTransGrZh.greek,
                                 !isSentenceItem(currentTransGrZh), transGrZhMistakes)) return;
+      if (semanticWrongReason) {
+        setAttemptNote({
+          kind: 'other',
+          text: `✨ 智能点评：${semanticWrongReason}`,
+        });
+      }
       setTransGrZhWrongAttempt(true);
-      setTransGrZhMistakes(prev => {
-        const next = prev + 1;
-        return next;
-      });
+      setTransGrZhMistakes(prev => prev + 1);
     }
   };
 
@@ -5017,22 +5270,20 @@ export default function StudentApp() {
     return Array.from(new Set(list));
   };
 
-  const handleCheckTransZhGr = () => {
+  const handleCheckTransZhGr = async () => {
+    if (!currentTransZhGr || isSemanticChecking || transZhGrChecked) return;
     const isGrammarItem = !!(currentTransZhGr as any).isGrammar;
     const drillType = (currentTransZhGr as any).drillType || '';
     const isTranslateOrQaDrill = isGrammarItem && (drillType === 'translate' || drillType === 'qa' || !currentTransZhGr.chinese?.includes('____'));
-    // 纯语法填空题(cloze)考的是词尾, 用 isGrammarClozeMatch 比对(词尾严格一致的前提下允许长词词干 1 字母手误);
-    // 整句翻译题(translate)和开放问答题(qa)考的是句子表达, 允许同义句、语序调整与拼写容错!
     const acceptable = isGrammarItem
       ? [currentTransZhGr.greek, ...((currentTransZhGr as any).acceptableAnswers || [])]
       : getAcceptableGreekTranslations(currentTransZhGr.greek, currentTransZhGr.chinese);
-    // 家长后台批准过的备选答案(同时查答案键和题面键, 兼容不同模块提交的报错记录)
     const approvedAlts = [
       ...(alternativeTranslations[cleanGreekForComparison(currentTransZhGr.greek)] || []),
       ...(alternativeTranslations[cleanGreekForComparison(currentTransZhGr.chinese)] || []),
     ];
     const allTargets = [...acceptable, ...approvedAlts];
-    const correct = (isGrammarItem && !isTranslateOrQaDrill)
+    let correct = (isGrammarItem && !isTranslateOrQaDrill)
       ? allTargets.some((ans: string) => isGrammarClozeMatch(userTransZhGrInput, ans))
       : (allTargets.some((ans: string) =>
            isGrammarClozeMatch(userTransZhGrInput, ans)
@@ -5041,12 +5292,39 @@ export default function StudentApp() {
          )
          || isFuzzyGreekMatch(userTransZhGrInput, currentTransZhGr.greek)
          || ((isTranslateOrQaDrill || isSentenceItem(currentTransZhGr)) && isGreekSentenceClose(userTransZhGrInput, currentTransZhGr.greek)));
+
+    let usedSemanticAi = false;
+    let semanticWrongReason = '';
+    if (!correct && !(isGrammarItem && !isTranslateOrQaDrill)) {
+      const rawTrim = userTransZhGrInput.trim();
+      const normKey = cleanGreekForComparison(rawTrim);
+      const looksReal = /[Ͱ-Ͽἀ-῿]/.test(rawTrim) && normKey && normKey !== lastWrongKeyRef.current;
+      if (looksReal) {
+        setIsSemanticChecking(true);
+        const aiRes = await judgeTranslationSemanticApi(
+          'zh_to_gr',
+          currentTransZhGr.chinese,
+          currentTransZhGr.greek,
+          rawTrim
+        );
+        setIsSemanticChecking(false);
+        if (aiRes?.equivalent) {
+          correct = true;
+          usedSemanticAi = true;
+          setSemanticPassNote(aiRes.reasonZh || '同义希腊语表达准确，已自动纳入正确白名单！');
+          persistAcceptedAlternative(currentTransZhGr.greek, rawTrim);
+        } else if (aiRes?.reasonZh) {
+          semanticWrongReason = aiRes.reasonZh;
+        }
+      }
+    }
+
     if (correct) {
       const zhgrLogLabel = isGrammarItem
         ? String(currentTransZhGr.word_greek || currentTransZhGr.greek || '').split('\n')[0]
         : String(currentTransZhGr.greek || '').split('\n')[0];
       logSolved('zhgr', zhgrLogLabel, transZhGrMistakes === 0,
-                showTip || showAnswer, userTransZhGrInput);
+                showTip || showAnswer, userTransZhGrInput, { ai: usedSemanticAi });
       setAttemptNote(null);
       setTransZhGrChecked(true);
       setIsCorrectTransZhGrInput(true);
@@ -5063,11 +5341,14 @@ export default function StudentApp() {
       if (!registerWrongAttempt(userTransZhGrInput, 'toGreek', currentTransZhGr.greek,
                                 !isGrammarItem && !isSentenceItem(currentTransZhGr), transZhGrMistakes,
                                 currentTransZhGr.chinese)) return;
+      if (semanticWrongReason) {
+        setAttemptNote({
+          kind: 'other',
+          text: `✨ 智能点评：${semanticWrongReason}`,
+        });
+      }
       setTransZhGrWrongAttempt(true);
-      setTransZhGrMistakes(prev => {
-        const next = prev + 1;
-        return next;
-      });
+      setTransZhGrMistakes(prev => prev + 1);
     }
   };
 
@@ -5293,6 +5574,31 @@ export default function StudentApp() {
   };
 
   const handleSkipGrammarDrill = () => {
+    if (grammarFollowUpDrill) {
+      logAnswer(
+        'grammar_drill',
+        String(grammarFollowUpDrill.question || grammarFollowUpDrill.id || '').slice(0, 40),
+        false,
+        showGrammarTip,
+        { s: true, fu: true }
+      );
+      setGrammarFollowUpDrill(null);
+      setGrammarWrongUnlockAt(0);
+      if (grammarDrillIndex + 1 < grammarDrillPool.length) {
+        setGrammarDrillIndex(prev => prev + 1);
+        setSelectedGrammarOption(null);
+        setUserGrammarInput('');
+        setIsGrammarChecked(false);
+        setIsGrammarCorrect(false);
+        setShowGrammarTip(false);
+        setShowGrammarAnswer(false);
+      } else {
+        handleGameComplete(grammarDrillScore * 15, grammarDrillPool.length);
+        setActiveModule('dashboard');
+      }
+      return;
+    }
+
     bumpModuleStep('grammar_drill');
     noteQuestionDone('grammar_drill', currentGrammarDrill?.id, true);
     if (currentGrammarDrill) {
@@ -5386,7 +5692,7 @@ export default function StudentApp() {
       }));
 
       let combined = [...examItems, ...matchingItems];
-      combined = filterDuplicateTranslations(combined).slice(0, 40);
+      combined = filterDuplicateTranslations(combined).slice(0, MATCHING_PER_DAY);
 
       const owedRounds = enterMakeup
         ? owedIds
@@ -5488,6 +5794,8 @@ export default function StudentApp() {
     else if (module === 'grammar_drill') {
       const resumeIdx = hasSavedProgress ? findResumeIndex(grammarDrillPool, (x: any) => String(x.id), saved) : 0;
       setGrammarDrillIndex(resumeIdx);
+      setGrammarFollowUpDrill(null);
+      setGrammarWrongUnlockAt(0);
       setSelectedGrammarOption(null);
       setUserGrammarInput('');
       setIsGrammarChecked(false);
@@ -6752,7 +7060,7 @@ export default function StudentApp() {
                 </span>
               </p>
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
-                题量：8 组对碰 (共 40 词)
+                题量：5 组对碰 (共 25 词 · 精选热身)
               </div>
               <button 
                 onClick={() => startModule('matching')} 
@@ -6839,7 +7147,7 @@ export default function StudentApp() {
                 </span>
               </p>
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
-                题量：40 道题 (包含单词与句子)
+                题量：25 道题 (防盲点 · 词义与句子辨析)
               </div>
               <button 
                 onClick={() => startModule('truefalse')} 
@@ -6868,7 +7176,7 @@ export default function StudentApp() {
                 </span>
               </p>
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
-                题量：20 道题 (包含单词与句子)
+                题量：25 道题 (短句语境 + 4 道微阅读 + AI 宽容判分)
               </div>
               <button 
                 onClick={() => startModule('translation_gr_zh')} 
@@ -6897,7 +7205,7 @@ export default function StudentApp() {
                 </span>
               </p>
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
-                题量：20 道题 (包含单词与句子)
+                题量：25 道题 (含 8 道句法写句 + AI 语义宽容判分)
               </div>
               <button 
                 onClick={() => startModule('translation_zh_gr')} 
@@ -6957,7 +7265,7 @@ export default function StudentApp() {
                 </span>
               </p>
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
-                题库：数学 120 题 + 希腊语 120 题（每轮 5 题冲 Combo）
+                每日必做：6 题双科锁单（四年级 2数+2语 · 三年级 1数+1语）
               </div>
               <button 
                 onClick={() => {
@@ -8033,9 +8341,32 @@ export default function StudentApp() {
                     </div>
                   </div>
 
-                  <button data-primary-action onClick={() => nextTf()} className="btn-premium btn-blue-filled" style={{ width: 'auto', padding: '12px 48px', margin: '0 auto', fontWeight: 700 }}>
-                    {tfIndex === tfPool.length - 1 ? '完成测试 / Ολοκλήρωση' : '下一题 / Επόμενο →'}
-                  </button>
+                  {(() => {
+                    const tfWaitSec = !tfIsCorrect ? Math.max(0, Math.ceil((tfWrongUnlockAt - gateTick) / 1000)) : 0;
+                    const tfLocked = tfWaitSec > 0;
+                    return (
+                      <button
+                        data-primary-action
+                        disabled={tfLocked}
+                        onClick={() => nextTf()}
+                        className="btn-premium btn-blue-filled"
+                        style={{
+                          width: 'auto',
+                          padding: '12px 48px',
+                          margin: '0 auto',
+                          fontWeight: 700,
+                          opacity: tfLocked ? 0.6 : 1,
+                          cursor: tfLocked ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        {tfLocked
+                          ? `📖 先看清正确释义 (${tfWaitSec}s)`
+                          : tfIndex === tfPool.length - 1
+                            ? '完成测试 / Ολοκλήρωση'
+                            : '下一题 / Επόμενο →'}
+                      </button>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -8337,6 +8668,11 @@ export default function StudentApp() {
                   <p style={{ margin: 0, fontSize: '16px' }}>
                     {isCorrectTransGrZh ? '🎉 回答正确！' : '❌ 回答错误'}
                   </p>
+                  {isCorrectTransGrZh && semanticPassNote && (
+                    <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: '#15803d', fontWeight: 700 }}>
+                      ✨ AI 语义宽容判分通过：{semanticPassNote}
+                    </p>
+                  )}
                   <p style={{ fontSize: '11px', textTransform: 'uppercase', margin: '2px 0 6px 0', opacity: 0.9 }}>
                     {isCorrectTransGrZh ? 'ΣΩΣΤΗ ΑΠΑΝΤΗΣΗ!' : 'ΛΑΘΟΣ ΑΠΑΝΤΗΣΗ'}
                   </p>
@@ -8381,14 +8717,13 @@ export default function StudentApp() {
                 {!transGrZhChecked ? (
                   <>
                     {(() => {
-                      const gate = hintGate(transGrZhMistakes, OPEN_TRY_NEED);
+                      const gate = hintGate(0, 0);
                       const tried = gate.unlocked || transGrZhChecked;
-                      const lockLabel = gateLabel(gate, '提示');
+                      const lockLabel = gateLabel(gate, '线索');
                       return (
                         <button
                           onClick={() => {
                           if (!tried) return;
-                          // 点开提示的这一刻要记下来: 「看答案」的 3 秒从这里才开始数
                           if (showTip) setShowTip(false); else openHint(transGrZhMistakes, setShowTip);
                         }}
                           disabled={!tried}
@@ -8399,7 +8734,7 @@ export default function StudentApp() {
                                    color: tried ? '#FF9500' : '#AEAEB2', fontWeight: 700,
                                    cursor: tried ? 'pointer' : 'not-allowed' }}
                         >
-                          {!tried ? lockLabel : (showTip ? '收起提示 / Απόκρυψη' : '💡 查看提示 / Συμβουλή')}
+                          {!tried ? lockLabel : (showTip ? '收起线索 / Απόκρυψη' : '💡 查看词根/语法线索')}
                         </button>
                       );
                     })()}
@@ -8436,13 +8771,13 @@ export default function StudentApp() {
                       ⏭️ 跳过此题
                     </button>
                     <button 
-                      disabled={!userTransGrZhInput.trim()} 
+                      disabled={!userTransGrZhInput.trim() || isSemanticChecking} 
                       onClick={handleCheckTransGrZh} 
                       data-primary-action
                       className="btn-premium btn-blue-filled"
-                      style={{ width: 'auto', padding: '12px 32px', opacity: userTransGrZhInput.trim() ? 1 : 0.5, fontWeight: 700 }}
+                      style={{ width: 'auto', padding: '12px 32px', opacity: (userTransGrZhInput.trim() && !isSemanticChecking) ? 1 : 0.5, fontWeight: 700 }}
                     >
-                      验证答案 / Επαλήθευση
+                      {isSemanticChecking ? '✨ 智能判分中...' : '验证答案 / Επαλήθευση'}
                     </button>
                   </>
                 ) : (
@@ -8461,7 +8796,7 @@ export default function StudentApp() {
                     getAnswerReveal(currentTransGrZh, 'chinese'),
                     showAnswer || transGrZhChecked,
                     () => setShowAnswer(true),
-                    answerGate(transGrZhMistakes, OPEN_TRY_NEED)
+                    answerGate(transGrZhMistakes, OPEN_ANSWER_TRY_NEED)
                   )}
                 </div>
               )}
@@ -8546,6 +8881,11 @@ export default function StudentApp() {
                   <p style={{ margin: 0, fontSize: '16px' }}>
                     {isCorrectTransZhGrInput ? '🎉 回答正确！' : '❌ 回答错误'}
                   </p>
+                  {isCorrectTransZhGrInput && semanticPassNote && (
+                    <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: '#15803d', fontWeight: 700 }}>
+                      ✨ AI 语义宽容判分通过：{semanticPassNote}
+                    </p>
+                  )}
                   <p style={{ fontSize: '11px', textTransform: 'uppercase', margin: '2px 0 6px 0', opacity: 0.9 }}>
                     {isCorrectTransZhGrInput ? 'ΣΩΣΤΗ ΑΠΑΝΤΗΣΗ!' : 'ΛΑΘΟΣ ΑΠΑΝΤΗΣΗ'}
                   </p>
@@ -8597,14 +8937,13 @@ export default function StudentApp() {
                 {!transZhGrChecked ? (
                   <>
                     {(() => {
-                      const gate = hintGate(transZhGrMistakes, OPEN_TRY_NEED);
+                      const gate = hintGate(0, 0);
                       const tried = gate.unlocked || transZhGrChecked;
-                      const lockLabel = gateLabel(gate, '提示');
+                      const lockLabel = gateLabel(gate, '线索');
                       return (
                         <button
                           onClick={() => {
                           if (!tried) return;
-                          // 点开提示的这一刻要记下来: 「看答案」的 3 秒从这里才开始数
                           if (showTip) setShowTip(false); else openHint(transZhGrMistakes, setShowTip);
                         }}
                           disabled={!tried}
@@ -8615,7 +8954,7 @@ export default function StudentApp() {
                                    color: tried ? '#FF9500' : '#AEAEB2', fontWeight: 700,
                                    cursor: tried ? 'pointer' : 'not-allowed' }}
                         >
-                          {!tried ? lockLabel : (showTip ? '收起提示 / Απόκρυψη' : '💡 查看提示 / Συμβουλή')}
+                          {!tried ? lockLabel : (showTip ? '收起线索 / Απόκρυψη' : '💡 查看词根/语法线索')}
                         </button>
                       );
                     })()}
@@ -8652,13 +8991,13 @@ export default function StudentApp() {
                       ⏭️ 跳过此题
                     </button>
                     <button 
-                      disabled={!userTransZhGrInput.trim()} 
+                      disabled={!userTransZhGrInput.trim() || isSemanticChecking} 
                       onClick={handleCheckTransZhGr} 
                       data-primary-action
                       className="btn-premium btn-blue-filled"
-                      style={{ width: 'auto', padding: '12px 32px', opacity: userTransZhGrInput.trim() ? 1 : 0.5, fontWeight: 700 }}
+                      style={{ width: 'auto', padding: '12px 32px', opacity: (userTransZhGrInput.trim() && !isSemanticChecking) ? 1 : 0.5, fontWeight: 700 }}
                     >
-                      验证答案 / Επαλήθευση
+                      {isSemanticChecking ? '✨ 智能判分中...' : '验证答案 / Επαλήθευση'}
                     </button>
                   </>
                 ) : (
@@ -8677,7 +9016,7 @@ export default function StudentApp() {
                     getAnswerReveal(currentTransZhGr, 'greek'),
                     showAnswer || transZhGrChecked,
                     () => setShowAnswer(true),
-                    answerGate(transZhGrMistakes, OPEN_TRY_NEED)
+                    answerGate(transZhGrMistakes, OPEN_ANSWER_TRY_NEED)
                   )}
                 </div>
               )}
@@ -8685,31 +9024,25 @@ export default function StudentApp() {
           </div>
         )}
 
-        {/* 7. Model Gymnasium Dual-Subject Exam Module (示范中学双主科专项：数学思维 120 题 + 现代希腊语 120 题) */}
+        {/* 7. Model Gymnasium Dual-Subject Exam Module (示范中学双主科专项：每日锁定 4+2 双科 6 题 + 自由加练区) */}
         {activeModule === 'writing_speaking' && (
           <ModelGymnasiumExamPanel
             onBack={() => setActiveModule('dashboard')}
-            onAwardPoints={(_delta, isCorrect, qId, subj) => {
-              const dateStr = getGreeceDateString();
-              let prevArr: any[] = [];
-              try {
-                const raw = JSON.parse(localStorage.getItem('leon_answer_log') || '[]');
-                prevArr = Array.isArray(raw) ? raw : [];
-              } catch {
-                prevArr = [];
-              }
-              const nextArr = [
-                ...prevArr,
-                { d: dateStr, m: `mg_${subj}`, q: qId, ok: isCorrect, h: false, ms: 8000, t: Date.now(), v: APP_VERSION },
-              ].slice(-12000);
-              localStorage.setItem('leon_answer_log', JSON.stringify(nextArr));
-              saveSharedState({ answer_log: nextArr } as any);
+            isDailyCompleted={completedModulesForDate.includes('writing_speaking')}
+            onAwardPoints={(_delta, isCorrect, qId, subj, meta) => {
+              logAnswer(`mg_${subj}`, qId, isCorrect, Boolean(meta?.hintUsed), {
+                s: meta?.skipped,
+                msOverride: meta?.ms,
+                csOverride: meta?.coldStart,
+              });
             }}
-            onRoundComplete={() => {
-              finalizeModuleCompletion('writing_speaking', { stayInModule: true });
+            onRoundComplete={(_rc, _tot, isMandatoryRound) => {
+              if (isMandatoryRound || !completedModulesForDate.includes('writing_speaking')) {
+                finalizeModuleCompletion('writing_speaking', { stayInModule: true });
+              }
             }}
             onReportQuestion={(qId, prompt, detail) => {
-              handleReportFeedback(qId, prompt, '', detail);
+              handleReportFeedback(qId, prompt, '示范中学专项题', detail);
             }}
           />
         )}
@@ -8948,8 +9281,7 @@ export default function StudentApp() {
                       {!glossaryChecked ? (
                         <>
                           {(() => {
-                            // 和别的模块一个规矩: 本题至少认真试过一次才给看提示
-                            const gate = hintGate(glossaryMistakes, OPEN_TRY_NEED);
+                            const gate = hintGate(0, 0);
                             const tried = gate.unlocked || glossaryChecked;
                             const lockLabel = gateLabel(gate, '提示');
                             return (
@@ -9043,7 +9375,7 @@ export default function StudentApp() {
                         </div>
                         {(() => {
                           // 单词表的「查看答案」也走第二道闸门: 看完提示后再错满 3 次、再等 3 秒
-                          const aGate = answerGate(glossaryMistakes, OPEN_TRY_NEED);
+                          const aGate = answerGate(glossaryMistakes, OPEN_ANSWER_TRY_NEED);
                           const locked = !aGate.unlocked;
                           return (
                             <button
@@ -9097,8 +9429,8 @@ export default function StudentApp() {
           </div>
         )}
 
-        {/* 9. Daily Grammar & Communicative Drills Screen (v2.0 单元多题型语法与情景特训) */}
-        {activeModule === 'grammar_drill' && currentGrammarDrill && (
+        {/* 9. Daily Grammar & Communicative Drills Screen (v3.0 校内&模范中学语法 + 错后平行追问防盲点) */}
+        {activeModule === 'grammar_drill' && activeGrammarDrill && (
           <div className="game-module animate-fade-in" style={{ maxWidth: '680px', width: '100%' }}>
             <h2 className="module-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -9106,11 +9438,15 @@ export default function StudentApp() {
                 <span style={{
                   fontSize: '11px',
                   fontWeight: 850,
-                  background: 'linear-gradient(135deg, #0071E3 0%, #00C7BE 100%)',
+                  background: grammarFollowUpDrill
+                    ? 'linear-gradient(135deg, #7C3AED 0%, #DB2777 100%)'
+                    : 'linear-gradient(135deg, #0071E3 0%, #00C7BE 100%)',
                   color: '#FFFFFF',
                   padding: '2px 8px',
                   borderRadius: '6px'
-                }}>v2.0 核心突破 (30题)</span>
+                }}>
+                  {grammarFollowUpDrill ? '🔄 错后同类巩固追问' : '校内 & 升学核心语法 (30题)'}
+                </span>
               </span>
               <span style={{ fontSize: '15px', color: '#86868B', fontWeight: 600 }}>
                 当前进度: {grammarDrillIndex + 1} / {grammarDrillPool.length}
@@ -9121,6 +9457,22 @@ export default function StudentApp() {
             </div>
 
             <div className="game-container-card" style={{ padding: '32px' }}>
+              {grammarFollowUpDrill && (
+                <div style={{
+                  background: 'linear-gradient(135deg, #F5F3FF 0%, #FDF2F8 100%)',
+                  border: '1.5px solid #C4B5FD',
+                  color: '#5B21B6',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  marginBottom: '18px',
+                  fontSize: '13px',
+                  fontWeight: 800,
+                  textAlign: 'center'
+                }}>
+                  🎯 平行变式验证（检验刚才的语法解析是否真看懂 · 本题不额外增加总题数）
+                </div>
+              )}
+
               {/* Drill Header with Badges */}
               <div style={{ textAlign: 'center', marginBottom: '24px' }}>
                 <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
@@ -9132,7 +9484,7 @@ export default function StudentApp() {
                     padding: '4px 10px',
                     borderRadius: '6px'
                   }}>
-                    {currentGrammarDrill.book_title} · 第 {currentGrammarDrill.unit} 单元
+                    {activeGrammarDrill.book_title} · 第 {activeGrammarDrill.unit} 单元
                   </span>
                   <span style={{
                     fontSize: '11.5px',
@@ -9142,7 +9494,7 @@ export default function StudentApp() {
                     padding: '4px 10px',
                     borderRadius: '6px'
                   }}>
-                    {currentGrammarDrill.badge}
+                    {activeGrammarDrill.badge}
                   </span>
                   <span style={{
                     fontSize: '11.5px',
@@ -9152,9 +9504,9 @@ export default function StudentApp() {
                     padding: '4px 10px',
                     borderRadius: '6px'
                   }}>
-                    {currentGrammarDrill.drill_type === 'choice' ? '📝 【选择题】' :
-                     currentGrammarDrill.drill_type === 'cloze' ? '✏️ 【填空题】' :
-                     currentGrammarDrill.drill_type === 'qa' ? '💬 【情景问答】' : '🌐 【句子翻译】'}
+                    {activeGrammarDrill.drill_type === 'choice' ? '📝 【选择题】' :
+                     activeGrammarDrill.drill_type === 'cloze' ? '✏️ 【填空题】' :
+                     activeGrammarDrill.drill_type === 'qa' ? '💬 【情景问答】' : '🌐 【句子翻译】'}
                   </span>
                   <span style={{
                     fontSize: '11.5px',
@@ -9164,15 +9516,15 @@ export default function StudentApp() {
                     padding: '4px 10px',
                     borderRadius: '6px'
                   }}>
-                    {currentGrammarDrill.skill_type === 'conjugation' ? '动词变位与时态' :
-                     currentGrammarDrill.skill_type === 'declension' ? '名词/形容词变格' :
-                     currentGrammarDrill.skill_type === 'dialogue' ? '情境交际金句' :
-                     currentGrammarDrill.skill_type === 'syntax' ? '句式从句结构' :
-                     currentGrammarDrill.skill_type === 'article' ? '冠词的性数格' :
-                     currentGrammarDrill.skill_type === 'contraction' ? '介词+冠词缩合' :
-                     currentGrammarDrill.skill_type === 'pronoun' ? '人称代词强式与弱式' :
-                     currentGrammarDrill.skill_type === 'fem_os' ? '-ος 结尾的阴性名词' :
-                     currentGrammarDrill.skill_type === 'u1_exercise' ? '课本原题精练' : '微阅读理解'}
+                    {activeGrammarDrill.skill_type === 'conjugation' ? '动词变位与时态' :
+                     activeGrammarDrill.skill_type === 'declension' ? '名词/形容词变格' :
+                     activeGrammarDrill.skill_type === 'dialogue' ? '情境交际金句' :
+                     activeGrammarDrill.skill_type === 'syntax' ? '句式与同根词族' :
+                     activeGrammarDrill.skill_type === 'article' ? '冠词的性数格' :
+                     activeGrammarDrill.skill_type === 'contraction' ? '介词+冠词缩合' :
+                     activeGrammarDrill.skill_type === 'pronoun' ? '人称代词强式与弱式' :
+                     activeGrammarDrill.skill_type === 'fem_os' ? '-ος 结尾的阴性名词' :
+                     activeGrammarDrill.skill_type === 'u1_exercise' ? '修辞与课本精练' : '微阅读理解'}
                   </span>
                 </div>
 
@@ -9184,23 +9536,20 @@ export default function StudentApp() {
                   marginBottom: '10px',
                   whiteSpace: 'pre-line'
                 }}>
-                  {currentGrammarDrill.question}
+                  {activeGrammarDrill.question}
                 </div>
-                {/* 这一行装的是「考点名 · 课本页码」, 从前写成「中文：」,
-                    学生以为是这句话的意思, 结果什么信息也没得到。句子的中文意思
-                    在题面里(题面第二行的括号), 没有中文的那批题已在题库里补齐。 */}
                 <div style={{ fontSize: '14.5px', color: '#86868B', fontWeight: 550 }}>
-                  考点：{currentGrammarDrill.translation}
+                  考点：{activeGrammarDrill.translation}
                 </div>
               </div>
 
               {/* Multi-Type Interaction Area */}
               {/* Type 1: Choice Question */}
-              {currentGrammarDrill.drill_type === 'choice' && currentGrammarOptions.length > 0 && (
+              {activeGrammarDrill.drill_type === 'choice' && currentGrammarOptions.length > 0 && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
                   {currentGrammarOptions.map((opt: string, idx: number) => {
                     const isSelected = selectedGrammarOption === opt;
-                    const isCorrect = opt === currentGrammarDrill.answer;
+                    const isCorrect = opt === activeGrammarDrill.answer;
                     
                     let btnBg = '#F2F2F7';
                     let btnColor = '#1D1D1F';
@@ -9254,11 +9603,11 @@ export default function StudentApp() {
               )}
 
               {/* Type 2: QA with Options */}
-              {currentGrammarDrill.drill_type === 'qa' && currentGrammarOptions.length > 0 && (
+              {activeGrammarDrill.drill_type === 'qa' && currentGrammarOptions.length > 0 && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px', marginBottom: '24px' }}>
                   {currentGrammarOptions.map((opt: string, idx: number) => {
                     const isSelected = selectedGrammarOption === opt;
-                    const isCorrect = opt === currentGrammarDrill.answer;
+                    const isCorrect = opt === activeGrammarDrill.answer;
                     
                     let btnBg = '#F2F2F7';
                     let btnColor = '#1D1D1F';
@@ -9312,12 +9661,12 @@ export default function StudentApp() {
               )}
 
               {/* Type 3 & 4: Text Input for Cloze, Translate, or open QA */}
-              {(currentGrammarDrill.drill_type === 'cloze' || currentGrammarDrill.drill_type === 'translate' || (currentGrammarDrill.drill_type === 'qa' && currentGrammarOptions.length === 0)) && (
+              {(activeGrammarDrill.drill_type === 'cloze' || activeGrammarDrill.drill_type === 'translate' || (activeGrammarDrill.drill_type === 'qa' && currentGrammarOptions.length === 0)) && (
                 <div style={{ marginBottom: '24px' }}>
                   <div className="admin-input-group" style={{ marginBottom: '12px' }}>
                     <input
                       type="text"
-                      placeholder={currentGrammarDrill.drill_type === 'cloze' ? '在此输入缺失的希腊语词汇/变位形式...' : '在此输入希腊语回答或翻译...'}
+                      placeholder={activeGrammarDrill.drill_type === 'cloze' ? '在此输入缺失的希腊语词汇/变位形式...' : '在此输入希腊语回答或翻译...'}
                       value={userGrammarInput}
                       onChange={e => setUserGrammarInput(e.target.value)}
                       className="admin-input"
@@ -9368,10 +9717,12 @@ export default function StudentApp() {
                   border: isGrammarCorrect ? '1px solid rgba(52,199,89,0.25)' : '1px solid rgba(255,59,48,0.25)'
                 }}>
                   <p style={{ margin: 0, fontSize: '16px' }}>
-                    {isGrammarCorrect ? '🎉 回答正确！' : '❌ 回答错误'}
+                    {isGrammarCorrect
+                      ? (grammarFollowUpDrill ? '🎉 同类追问一次攻克！你已经真正吃透这条语法啦！' : '🎉 回答正确！')
+                      : (grammarFollowUpDrill ? '❌ 这道平行题也选错了，请再细看一遍下方规律总结' : '❌ 回答错误 · 请先看懂下方解析，再做 1 道同类题过关')}
                   </p>
                   <p style={{ color: '#1D1D1F', fontSize: '14.5px', marginTop: '6px', fontWeight: 650 }}>
-                    标准答案 / Σωστή Απάντηση: <span style={{ color: '#0071E3' }}>{currentGrammarDrill.answer}</span>
+                    标准答案 / Σωστή Απάντηση: <span style={{ color: '#0071E3' }}>{activeGrammarDrill.answer}</span>
                   </p>
                 </div>
               )}
@@ -9392,34 +9743,33 @@ export default function StudentApp() {
                         color: '#515154',
                         fontWeight: 700
                       }}
-                      title="跳过就不算做完：这个模块今天拿不到绿对勾，首页会挂一个红圈，得回来把它补上"
+                      title={grammarFollowUpDrill ? '跳过这道同类巩固追问，继续下一题' : '跳过就不算做完：这个模块今天拿不到绿对勾，首页会挂一个红圈，得回来把它补上'}
                     >
-                      ⏭️ 跳过此题
+                      {grammarFollowUpDrill ? '⏭️ 跳过追问' : '⏭️ 跳过此题'}
                     </button>
                     <button
                       disabled={
-                        (currentGrammarDrill.drill_type === 'choice' || (currentGrammarDrill.drill_type === 'qa' && currentGrammarOptions.length > 0))
+                        (activeGrammarDrill.drill_type === 'choice' || (activeGrammarDrill.drill_type === 'qa' && currentGrammarOptions.length > 0))
                           ? !selectedGrammarOption
                           : !userGrammarInput.trim()
                       }
                       onClick={() => {
                         let correct = false;
-                        if (currentGrammarDrill.drill_type === 'choice' || (currentGrammarDrill.drill_type === 'qa' && currentGrammarOptions.length > 0)) {
-                          correct = (selectedGrammarOption === currentGrammarDrill.answer);
+                        if (activeGrammarDrill.drill_type === 'choice' || (activeGrammarDrill.drill_type === 'qa' && currentGrammarOptions.length > 0)) {
+                          correct = (selectedGrammarOption === activeGrammarDrill.answer);
                         } else {
                           const normUser = grammarNormKey(userGrammarInput);
                           const isTranslateOrQa =
-                            currentGrammarDrill.drill_type === 'translate' ||
-                            currentGrammarDrill.drill_type === 'qa' ||
-                            !String(currentGrammarDrill.question || '').includes('____');
-                          // 家长后台批准过的备选答案(同时查答案键和题面键)
+                            activeGrammarDrill.drill_type === 'translate' ||
+                            activeGrammarDrill.drill_type === 'qa' ||
+                            !String(activeGrammarDrill.question || '').includes('____');
                           const approved = [
-                            ...(alternativeTranslations[cleanGreekForComparison(currentGrammarDrill.answer || '')] || []),
-                            ...(alternativeTranslations[cleanGreekForComparison(currentGrammarDrill.question || '')] || []),
+                            ...(alternativeTranslations[cleanGreekForComparison(activeGrammarDrill.answer || '')] || []),
+                            ...(alternativeTranslations[cleanGreekForComparison(activeGrammarDrill.question || '')] || []),
                           ];
                           const allTargets = [
-                            currentGrammarDrill.answer || '',
-                            ...(currentGrammarDrill.acceptable_answers || []),
+                            activeGrammarDrill.answer || '',
+                            ...(activeGrammarDrill.acceptable_answers || []),
                             ...approved,
                           ].filter(Boolean);
                           for (const alt of allTargets) {
@@ -9437,25 +9787,50 @@ export default function StudentApp() {
 
                         setIsGrammarChecked(true);
                         setIsGrammarCorrect(correct);
-                        const nextScore = correct ? grammarDrillScore + 1 : grammarDrillScore;
-                        if (correct) {
-                          setGrammarDrillScore(nextScore);
+                        if (!grammarFollowUpDrill) {
+                          const nextScore = correct ? grammarDrillScore + 1 : grammarDrillScore;
+                          if (correct) {
+                            setGrammarDrillScore(nextScore);
+                            setGrammarWrongUnlockAt(0);
+                          } else {
+                            setShowGrammarTip(true);
+                            setShowGrammarAnswer(true);
+                            setGrammarWrongUnlockAt(Date.now() + 3000);
+                            setGateTick(Date.now());
+                          }
+                          noteQuestionDone('grammar_drill', currentGrammarDrill?.id, false);
+                          logAnswer(
+                            'grammar_drill',
+                            String(activeGrammarDrill.question || activeGrammarDrill.id || '').slice(0, 40),
+                            correct,
+                            showGrammarTip,
+                            { a: correct ? (selectedGrammarOption || userGrammarInput.trim()) : undefined }
+                          );
+                          recordPracticeProgress('grammar_drill', {
+                            doneId: currentGrammarDrill?.id,
+                            index: grammarDrillIndex + 1,
+                            score: nextScore,
+                          });
                         } else {
-                          setShowGrammarTip(true);
+                          if (!correct) {
+                            setShowGrammarTip(true);
+                            setShowGrammarAnswer(true);
+                            setGrammarWrongUnlockAt(Date.now() + 2500);
+                            setGateTick(Date.now());
+                          } else {
+                            setGrammarWrongUnlockAt(0);
+                          }
+                          logAnswer(
+                            'grammar_drill',
+                            String(activeGrammarDrill.question || activeGrammarDrill.id || '').slice(0, 40),
+                            correct,
+                            showGrammarTip,
+                            {
+                              a: correct ? (selectedGrammarOption || userGrammarInput.trim()) : undefined,
+                              fu: true,
+                            }
+                          );
                         }
-                        noteQuestionDone('grammar_drill', currentGrammarDrill?.id, false);
-                        logAnswer(
-                          'grammar_drill',
-                          String(currentGrammarDrill.question || currentGrammarDrill.id || '').slice(0, 40),
-                          correct,
-                          showGrammarTip,
-                          { a: correct ? (selectedGrammarOption || userGrammarInput.trim()) : undefined }
-                        );
-                        recordPracticeProgress('grammar_drill', {
-                          doneId: currentGrammarDrill?.id,
-                          index: grammarDrillIndex + 1,
-                          score: nextScore,
-                        });
                       }}
                       data-primary-action
                       className="btn-premium btn-blue-filled"
@@ -9464,12 +9839,12 @@ export default function StudentApp() {
                         fontSize: '16px',
                         fontWeight: 700,
                         opacity: (
-                          (currentGrammarDrill.drill_type === 'choice' || (currentGrammarDrill.drill_type === 'qa' && currentGrammarOptions.length > 0))
+                          (activeGrammarDrill.drill_type === 'choice' || (activeGrammarDrill.drill_type === 'qa' && currentGrammarOptions.length > 0))
                             ? selectedGrammarOption
                             : userGrammarInput.trim()
                         ) ? 1 : 0.5,
                         cursor: (
-                          (currentGrammarDrill.drill_type === 'choice' || (currentGrammarDrill.drill_type === 'qa' && currentGrammarOptions.length > 0))
+                          (activeGrammarDrill.drill_type === 'choice' || (activeGrammarDrill.drill_type === 'qa' && currentGrammarOptions.length > 0))
                             ? selectedGrammarOption
                             : userGrammarInput.trim()
                         ) ? 'pointer' : 'not-allowed'
@@ -9479,47 +9854,81 @@ export default function StudentApp() {
                     </button>
                   </>
                 ) : (
-                  <button
-                    onClick={() => {
-                      bumpModuleStep('grammar_drill');
-                      noteQuestionDone('grammar_drill', currentGrammarDrill?.id, false);
-                      if (grammarDrillIndex + 1 < grammarDrillPool.length) {
-                        recordPracticeProgress('grammar_drill', {
-                          doneId: currentGrammarDrill?.id,
-                          index: grammarDrillIndex + 1,
-                          score: grammarDrillScore,
-                        });
-                        setGrammarDrillIndex(prev => prev + 1);
-                        setSelectedGrammarOption(null);
-                        setUserGrammarInput('');
-                        setIsGrammarChecked(false);
-                        setIsGrammarCorrect(false);
-                        setShowGrammarTip(false);
-                      } else {
-                        handleGameComplete(grammarDrillScore * 15, grammarDrillPool.length);
-                        setActiveModule('dashboard');
-                      }
-                    }}
-                    data-primary-action
-                    className="btn-premium btn-blue-filled"
-                    style={{
-                      background: isGrammarCorrect ? '#34C759' : '#0071E3',
-                      borderColor: isGrammarCorrect ? '#34C759' : '#0071E3',
-                      padding: '12px 36px',
-                      fontSize: '16px',
-                      fontWeight: 700
-                    }}
-                  >
-                    {grammarDrillIndex + 1 < grammarDrillPool.length ? '下一题 / Επόμενο →' : '完成特训 / Τέλος 🎉'}
-                  </button>
+                  (() => {
+                    const waitSec = !isGrammarCorrect ? Math.max(0, Math.ceil((grammarWrongUnlockAt - gateTick) / 1000)) : 0;
+                    const locked = waitSec > 0;
+                    const needFollowUp = !isGrammarCorrect && !grammarFollowUpDrill && !!pickParallelGrammarFollowUp(currentGrammarDrill);
+                    return (
+                      <button
+                        disabled={locked}
+                        onClick={() => {
+                          if (locked) return;
+                          if (needFollowUp) {
+                            const fu = pickParallelGrammarFollowUp(currentGrammarDrill);
+                            if (fu) {
+                              setGrammarFollowUpDrill(fu);
+                              setSelectedGrammarOption(null);
+                              setUserGrammarInput('');
+                              setIsGrammarChecked(false);
+                              setIsGrammarCorrect(false);
+                              setShowGrammarTip(false);
+                              setShowGrammarAnswer(false);
+                              setQStartAt(Date.now());
+                              questionStartRef.current = Date.now();
+                              return;
+                            }
+                          }
+                          setGrammarFollowUpDrill(null);
+                          setGrammarWrongUnlockAt(0);
+                          bumpModuleStep('grammar_drill');
+                          noteQuestionDone('grammar_drill', currentGrammarDrill?.id, false);
+                          if (grammarDrillIndex + 1 < grammarDrillPool.length) {
+                            recordPracticeProgress('grammar_drill', {
+                              doneId: currentGrammarDrill?.id,
+                              index: grammarDrillIndex + 1,
+                              score: grammarDrillScore,
+                            });
+                            setGrammarDrillIndex(prev => prev + 1);
+                            setSelectedGrammarOption(null);
+                            setUserGrammarInput('');
+                            setIsGrammarChecked(false);
+                            setIsGrammarCorrect(false);
+                            setShowGrammarTip(false);
+                            setShowGrammarAnswer(false);
+                          } else {
+                            handleGameComplete(grammarDrillScore * 15, grammarDrillPool.length);
+                            setActiveModule('dashboard');
+                          }
+                        }}
+                        data-primary-action
+                        className="btn-premium btn-blue-filled"
+                        style={{
+                          background: locked
+                            ? '#94A3B8'
+                            : needFollowUp
+                              ? 'linear-gradient(135deg, #7C3AED 0%, #2563EB 100%)'
+                              : (isGrammarCorrect ? '#34C759' : '#0071E3'),
+                          borderColor: locked ? '#94A3B8' : (isGrammarCorrect ? '#34C759' : '#0071E3'),
+                          padding: '12px 32px',
+                          fontSize: '15.5px',
+                          fontWeight: 750,
+                          cursor: locked ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        {locked
+                          ? `📖 请先细读下方语法解析 (${waitSec}s)`
+                          : needFollowUp
+                            ? '🎯 看懂解析了，做 1 道同类题验证过关 →'
+                            : (grammarDrillIndex + 1 < grammarDrillPool.length ? '下一题 / Επόμενο →' : '完成特训 / Τέλος 🎉')}
+                      </button>
+                    );
+                  })()
                 )}
               </div>
 
               {/* Detailed Grammar Tip & Error Report */}
               <div style={{ marginTop: '20px', borderTop: '1px solid #E5E5EA', paddingTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 {(() => {
-                  // 解析里写着【课本原句】(答案已经填好), 一进题就点开等于抄答案。
-                  // 语法题提交一次就定生死, 没有「再试」可数 -> 只用 3 秒的时间锁。
                   const gate = hintGate(0, 0);
                   const tried = gate.unlocked || isGrammarChecked;
                   const lockLabel = gateLabel(gate, '提示');
@@ -9552,24 +9961,24 @@ export default function StudentApp() {
 
                 <button
                   onClick={() => handleReportFeedback(
-                    currentGrammarDrill.id,
-                    currentGrammarDrill.question,
-                    currentGrammarDrill.answer,
+                    activeGrammarDrill.id,
+                    activeGrammarDrill.question,
+                    activeGrammarDrill.answer,
                     selectedGrammarOption || userGrammarInput || '未作答'
                   )}
-                  disabled={isFeedbackSubmitted(currentGrammarDrill?.id)}
+                  disabled={isFeedbackSubmitted(activeGrammarDrill?.id)}
                   style={{
-                    background: isFeedbackSubmitted(currentGrammarDrill?.id) ? 'rgba(0,0,0,0.05)' : 'rgba(255,149,0,0.08)',
+                    background: isFeedbackSubmitted(activeGrammarDrill?.id) ? 'rgba(0,0,0,0.05)' : 'rgba(255,149,0,0.08)',
                     border: '1px solid rgba(255,149,0,0.2)',
-                    color: isFeedbackSubmitted(currentGrammarDrill?.id) ? '#86868B' : '#D97706',
+                    color: isFeedbackSubmitted(activeGrammarDrill?.id) ? '#86868B' : '#D97706',
                     fontSize: '12px',
                     fontWeight: 650,
                     padding: '4px 10px',
                     borderRadius: '6px',
-                    cursor: isFeedbackSubmitted(currentGrammarDrill?.id) ? 'default' : 'pointer'
+                    cursor: isFeedbackSubmitted(activeGrammarDrill?.id) ? 'default' : 'pointer'
                   }}
                 >
-                  {isFeedbackSubmitted(currentGrammarDrill?.id) ? '✓ 已上报' : '💡 错题反馈 / 报错'}
+                  {isFeedbackSubmitted(activeGrammarDrill?.id) ? '✓ 已上报' : '💡 错题反馈 / 报错'}
                 </button>
               </div>
 
@@ -9586,14 +9995,14 @@ export default function StudentApp() {
                 }}>
                   {renderHintWithAnswer(
                     getGuidingHint({
-                      greek: currentGrammarDrill.answer,
-                      chinese: currentGrammarDrill.translation,
+                      greek: activeGrammarDrill.answer,
+                      chinese: activeGrammarDrill.translation,
                       isGrammar: true,
-                      hideLetterHint: currentGrammarDrill.drill_type === 'choice',
-                      detailed_tip: currentGrammarDrill.detailed_tip,
-                      answer: currentGrammarDrill.answer,
+                      hideLetterHint: activeGrammarDrill.drill_type === 'choice',
+                      detailed_tip: activeGrammarDrill.detailed_tip,
+                      answer: activeGrammarDrill.answer,
                     }, 'greek'),
-                    `标准答案：${currentGrammarDrill.answer}\n\n${currentGrammarDrill.detailed_tip || ''}`.trim(),
+                    `标准答案：${activeGrammarDrill.answer}\n\n${activeGrammarDrill.detailed_tip || ''}`.trim(),
                     showGrammarAnswer || isGrammarChecked,
                     () => setShowGrammarAnswer(true),
                     answerGate(0, 0)
@@ -9605,7 +10014,7 @@ export default function StudentApp() {
         )}
 
         {/* 9.1 Fallback / Completion Screen for Grammar Drills */}
-        {activeModule === 'grammar_drill' && (!currentGrammarDrill || grammarDrillIndex >= grammarDrillPool.length) && (
+        {activeModule === 'grammar_drill' && (!activeGrammarDrill || grammarDrillIndex >= grammarDrillPool.length) && (
           <div className="game-module animate-fade-in" style={{ maxWidth: '680px', width: '100%', textAlign: 'center', padding: '40px 20px' }}>
             <div className="game-container-card" style={{ padding: '40px 24px' }}>
               <div style={{ fontSize: '48px', marginBottom: '16px' }}>🏛️</div>

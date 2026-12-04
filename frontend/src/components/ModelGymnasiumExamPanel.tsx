@@ -3,9 +3,11 @@ import {
   ArrowLeft,
   CheckCircle2,
   Flag,
+  Lock,
   RotateCw,
   SkipForward,
   Sparkles,
+  Unlock,
   Volume2,
   XCircle,
 } from 'lucide-react';
@@ -54,13 +56,38 @@ export interface ModelGymQuestion {
 
 const MATH_BANK = mathBankRaw as ModelGymQuestion[];
 const GREEK_BANK = greekBankRaw as ModelGymQuestion[];
+const ALL_MG_BANK = [...MATH_BANK, ...GREEK_BANK];
 const ROUND_SIZE = 5;
+const DAILY_LOCKED_ROUND_SIZE = 6; // 2道四年级数学 + 1道三年级数学 + 2道四年级希腊语 + 1道三年级希腊语
+
+export interface ModelGymAttemptMeta {
+  ms: number;
+  hintUsed: boolean;
+  skipped?: boolean;
+  coldStart?: boolean;
+}
 
 interface ModelGymnasiumExamPanelProps {
   onBack: () => void;
-  onAwardPoints: (delta: number, isCorrect: boolean, qId: string, subject: 'math' | 'greek') => void;
-  onRoundComplete?: (roundCorrect: number, totalQuestions: number) => void;
+  isDailyCompleted?: boolean;
+  onAwardPoints: (
+    delta: number,
+    isCorrect: boolean,
+    qId: string,
+    subject: 'math' | 'greek',
+    meta?: ModelGymAttemptMeta
+  ) => void;
+  onRoundComplete?: (roundCorrect: number, totalQuestions: number, isMandatoryRound?: boolean) => void;
   onReportQuestion: (qId: string, prompt: string, detail: string) => void;
+}
+
+function mgDailyHash(str: string, seed: number): number {
+  let h = seed ^ 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
 }
 
 /** 从云端 daily_missions 与 textbook_preferences 提取 Leon 当前数学与语文的真实最高页码 */
@@ -164,8 +191,61 @@ function selectAdaptiveRound(
   return sorted.slice(0, ROUND_SIZE);
 }
 
+/**
+ * 每日必做双主科锁单选题器（6 题固定结构，杜绝挑简单单科/低年级题混过关）：
+ * - 数学思维 3 题：2 道四年级 + 1 道三年级
+ * - 现代希腊语 3 题：2 道四年级 + 1 道三年级
+ * 每个槽位内优先：1) 历史错题重考 -> 2) 当前进度内未做新题 -> 3) 同年级未做题 -> 4) 按日期哈希轮换复习
+ */
+function selectLockedDaily6Round(
+  progressInfo: ReturnType<typeof detectLeonSubjectProgress>,
+  doneIds: Set<string>,
+  wrongIds: Set<string>,
+  todayStr: string,
+  seedBump: number
+): ModelGymQuestion[] {
+  const dateSeed = mgDailyHash(todayStr, 20261204 + seedBump * 97);
+  const pickedIds = new Set<string>();
+
+  const pickBucket = (
+    bank: ModelGymQuestion[],
+    grade: 3 | 4,
+    count: number,
+    curMaxPage: number
+  ): ModelGymQuestion[] => {
+    const candidates = bank.filter((q) => q.grade === grade && !pickedIds.has(q.id));
+    const rankOf = (q: ModelGymQuestion) => {
+      if (wrongIds.has(q.id)) return 0; // 错题优先清剿
+      const inFrontier = grade === 3 || q.pageRange[0] <= curMaxPage + 25;
+      if (!doneIds.has(q.id) && inFrontier) return 1;
+      if (!doneIds.has(q.id)) return 2;
+      return 3;
+    };
+    const sorted = candidates
+      .map((q) => ({
+        q,
+        rank: rankOf(q),
+        h: mgDailyHash(q.id, dateSeed + grade * 31),
+      }))
+      .sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.h - b.h))
+      .map((x) => x.q);
+
+    const chosen = sorted.slice(0, count);
+    chosen.forEach((c) => pickedIds.add(c.id));
+    return chosen;
+  };
+
+  const mathG4 = pickBucket(MATH_BANK, 4, 2, progressInfo.mathMaxPage);
+  const mathG3 = pickBucket(MATH_BANK, 3, 1, 999);
+  const greekG4 = pickBucket(GREEK_BANK, 4, 2, progressInfo.greekMaxPage);
+  const greekG3 = pickBucket(GREEK_BANK, 3, 1, 999);
+
+  return [...mathG4, ...mathG3, ...greekG4, ...greekG3].slice(0, DAILY_LOCKED_ROUND_SIZE);
+}
+
 export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = ({
   onBack,
+  isDailyCompleted = false,
   onAwardPoints,
   onRoundComplete,
   onReportQuestion,
@@ -184,6 +264,10 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
     return null;
   }, []);
 
+  const [mode, setMode] = useState<'locked_daily' | 'free'>(() => {
+    if (initialSaved?.mode) return initialSaved.mode;
+    return isDailyCompleted ? 'free' : 'locked_daily';
+  });
   const [subject, setSubject] = useState<'math' | 'greek'>(() => initialSaved?.subject || 'math');
   const [syncMode, setSyncMode] = useState<'progress' | 'all'>(() => initialSaved?.syncMode || 'progress');
   const [gradeFilter, setGradeFilter] = useState<'all' | 3 | 4>(() => initialSaved?.gradeFilter ?? 'all');
@@ -192,6 +276,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
   const [pinnedQuestionIds, setPinnedQuestionIds] = useState<string[] | null>(() =>
     initialSaved ? initialSaved.roundQuestionIds : null
   );
+  const [skippedIds, setSkippedIds] = useState<string[]>(() => initialSaved?.skippedIds || []);
 
   const [qIdx, setQIdx] = useState(() => initialSaved?.qIdx ?? 0);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(() => initialSaved?.selectedOpt ?? null);
@@ -201,8 +286,18 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
   const [showZhHint, setShowZhHint] = useState(false);
   const [savedTerms, setSavedTerms] = useState<Record<string, boolean>>({});
   const [reportedIds, setReportedIds] = useState<Record<string, boolean>>({});
+  const [makeupNotice, setMakeupNotice] = useState<string | null>(null);
+  const [wrongReadUnlockAt, setWrongReadUnlockAt] = useState<number>(0);
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+  const qShownAtRef = React.useRef<number>(Date.now());
 
-  const sharedState = useMemo(() => getInitialLocalState(), [seedBump, subject]);
+  useEffect(() => {
+    if (wrongReadUnlockAt <= Date.now()) return;
+    const t = setInterval(() => setNowTick(Date.now()), 300);
+    return () => clearInterval(t);
+  }, [wrongReadUnlockAt]);
+
+  const sharedState = useMemo(() => getInitialLocalState(), [seedBump, subject, mode]);
   const progressInfo = useMemo(() => detectLeonSubjectProgress(sharedState), [sharedState]);
 
   const { doneIds, wrongIds } = useMemo(() => {
@@ -228,12 +323,15 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
   }, [sharedState]);
 
   const roundQuestions = useMemo(() => {
-    const bank = subject === 'math' ? MATH_BANK : GREEK_BANK;
     if (pinnedQuestionIds && pinnedQuestionIds.length > 0) {
-      const byId = new Map(bank.map((q) => [q.id, q]));
+      const byId = new Map(ALL_MG_BANK.map((q) => [q.id, q]));
       const restored = pinnedQuestionIds.map((id) => byId.get(id)).filter(Boolean) as ModelGymQuestion[];
       if (restored.length > 0) return restored;
     }
+    if (mode === 'locked_daily') {
+      return selectLockedDaily6Round(progressInfo, doneIds, wrongIds, getTodayStr(), seedBump);
+    }
+    const bank = subject === 'math' ? MATH_BANK : GREEK_BANK;
     return selectAdaptiveRound(
       bank,
       subject,
@@ -245,9 +343,14 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
       wrongIds,
       seedBump
     );
-  }, [subject, syncMode, gradeFilter, tierFilter, progressInfo, doneIds, wrongIds, seedBump, pinnedQuestionIds]);
+  }, [mode, subject, syncMode, gradeFilter, tierFilter, progressInfo, doneIds, wrongIds, seedBump, pinnedQuestionIds]);
 
   const curQ = roundQuestions[qIdx];
+
+  useEffect(() => {
+    qShownAtRef.current = Date.now();
+    setWrongReadUnlockAt(0);
+  }, [curQ?.id, qIdx]);
 
   useEffect(() => {
     const today = getTodayStr();
@@ -255,14 +358,16 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
       clearPracticeModuleProgress(today, 'model_gymnasium');
       return;
     }
-    if (roundQuestions.length > 0 && (qIdx > 0 || selectedOpt !== null)) {
+    if (roundQuestions.length > 0 && (qIdx > 0 || selectedOpt !== null || skippedIds.length > 0)) {
       savePracticeModuleProgress(today, 'model_gymnasium', {
+        mode,
         subject,
         syncMode,
         gradeFilter,
         tierFilter,
         seedBump,
         roundQuestionIds: roundQuestions.map((q) => q.id),
+        skippedIds,
         qIdx,
         selectedOpt,
         combo,
@@ -271,39 +376,71 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         updatedAt: Date.now(),
       });
     }
-  }, [subject, syncMode, gradeFilter, tierFilter, seedBump, roundQuestions, qIdx, selectedOpt, combo, roundCorrect, roundDone]);
+  }, [mode, subject, syncMode, gradeFilter, tierFilter, seedBump, roundQuestions, skippedIds, qIdx, selectedOpt, combo, roundCorrect, roundDone]);
 
-  const resetRound = (nextSeed = seedBump + 1) => {
+  const resetRound = (nextSeed = seedBump + 1, nextMode: 'locked_daily' | 'free' = mode) => {
+    setMode(nextMode);
     setPinnedQuestionIds(null);
+    setSkippedIds([]);
+    setMakeupNotice(null);
     setSeedBump(nextSeed);
     setQIdx(0);
     setSelectedOpt(null);
     setRoundCorrect(0);
     setRoundDone(false);
     setShowZhHint(false);
+    setWrongReadUnlockAt(0);
     clearPracticeModuleProgress(getTodayStr(), 'model_gymnasium');
   };
 
   const handleSelectOption = (optIdx: number) => {
     if (!curQ || selectedOpt !== null) return;
     setSelectedOpt(optIdx);
+    const elapsedMs = Math.max(200, Math.min(Date.now() - (qShownAtRef.current || Date.now()), 600000));
+    const wasColdStart = doneIds.has(curQ.id) || wrongIds.has(curQ.id);
     const ok = optIdx === curQ.answerIndex;
+    // 若本题是此前暂跳后回来作答的，作答后即销掉跳过欠账
+    setSkippedIds((prev) => prev.filter((id) => id !== curQ.id));
     if (ok) {
       const nextCombo = combo + 1;
       setCombo(nextCombo);
       setRoundCorrect((c) => c + 1);
       const pts = (curQ.tier === 'B' ? 15 : 10) + (nextCombo >= 3 ? 5 : 0);
-      onAwardPoints(pts, true, curQ.id, curQ.subject);
+      onAwardPoints(pts, true, curQ.id, curQ.subject, {
+        ms: elapsedMs,
+        hintUsed: showZhHint,
+        coldStart: wasColdStart,
+      });
     } else {
       setCombo(0);
-      onAwardPoints(0, false, curQ.id, curQ.subject);
+      setWrongReadUnlockAt(Date.now() + 3000);
+      setNowTick(Date.now());
+      onAwardPoints(0, false, curQ.id, curQ.subject, {
+        ms: elapsedMs,
+        hintUsed: showZhHint,
+        coldStart: wasColdStart,
+      });
     }
   };
 
   const handleNext = () => {
     if (qIdx + 1 >= roundQuestions.length) {
+      // 若在今日必做锁单轮中仍有未作答且未报错的暂跳题，自动排到本轮末尾补完再给通关绿勾
+      const pendingSkipped =
+        mode === 'locked_daily' ? skippedIds.filter((id) => !reportedIds[id]) : [];
+      if (pendingSkipped.length > 0) {
+        const nextIds = [...roundQuestions.map((q) => q.id), ...pendingSkipped];
+        setPinnedQuestionIds(nextIds);
+        setSkippedIds([]);
+        setMakeupNotice(`📌 还有 ${pendingSkipped.length} 道刚才暂跳的必做题，认真答完即可点亮今日双主科通关章！`);
+        setQIdx(roundQuestions.length);
+        setSelectedOpt(null);
+        setShowZhHint(false);
+        return;
+      }
       setRoundDone(true);
-      onRoundComplete?.(roundCorrect, roundQuestions.length);
+      setMakeupNotice(null);
+      onRoundComplete?.(roundCorrect, roundQuestions.length, mode === 'locked_daily');
     } else {
       setQIdx((i) => i + 1);
       setSelectedOpt(null);
@@ -312,7 +449,32 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
   };
 
   const handleSkip = () => {
+    if (curQ) {
+      const elapsedMs = Math.max(200, Math.min(Date.now() - (qShownAtRef.current || Date.now()), 600000));
+      onAwardPoints(0, false, curQ.id, curQ.subject, {
+        ms: elapsedMs,
+        hintUsed: showZhHint,
+        skipped: true,
+      });
+      if (mode === 'locked_daily' && !reportedIds[curQ.id]) {
+        setSkippedIds((prev) => (prev.includes(curQ.id) ? prev : [...prev, curQ.id]));
+      }
+    }
     setCombo(0);
+    // 跳过时直接调用下一题推进，但在最后一题时若刚加入 skippedIds 需同步检查
+    if (curQ && qIdx + 1 >= roundQuestions.length && mode === 'locked_daily' && !reportedIds[curQ.id]) {
+      const pending = Array.from(new Set([...skippedIds, curQ.id])).filter((id) => !reportedIds[id]);
+      if (pending.length > 0) {
+        const nextIds = [...roundQuestions.map((q) => q.id), ...pending];
+        setPinnedQuestionIds(nextIds);
+        setSkippedIds([]);
+        setMakeupNotice(`📌 刚才暂跳的 ${pending.length} 道必做题已排回队尾，答完即可完成今日必做轮（如有题错可点左下角报错放行）！`);
+        setQIdx(roundQuestions.length);
+        setSelectedOpt(null);
+        setShowZhHint(false);
+        return;
+      }
+    }
     handleNext();
   };
 
@@ -332,7 +494,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         book_id: '今日生词笔记',
         unit: getWeeklyNoteUnit(getTodayStr()),
         date_added: getTodayStr(),
-        source: subject === 'math' ? '示范中学数学词' : '示范中学语文词',
+        source: (curQ?.subject || subject) === 'math' ? '示范中学数学词' : '示范中学语文词',
       });
       saveSharedState({ custom_vocab: list });
     }
@@ -412,141 +574,205 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         </div>
       </div>
 
-      {/* Subject Switcher + Progress Sync Bar */}
-      <div
-        style={{
-          background: '#fff',
-          borderRadius: 16,
-          padding: 16,
-          border: '1.5px solid #e2e8f0',
-          marginBottom: 16,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 12,
-        }}
-      >
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <button
-            type="button"
-            onClick={() => {
-              setSubject('math');
-              resetRound(seedBump + 1);
-            }}
-            style={{
-              padding: '12px 14px',
-              borderRadius: 12,
-              border: subject === 'math' ? '2px solid #d97706' : '1.5px solid #e2e8f0',
-              background: subject === 'math' ? '#fffbeb' : '#f8fafc',
-              color: subject === 'math' ? '#92400e' : '#475569',
-              fontWeight: 900,
-              fontSize: 14.5,
-              cursor: 'pointer',
-              textAlign: 'left',
-            }}
-          >
-            <div>📐 数学思维专项（Μαθηματικά）</div>
-            <div style={{ fontSize: 11.5, fontWeight: 700, marginTop: 3, opacity: 0.85 }}>
-              已掌握 {masteredMath} / {MATH_BANK.length} 题 · 三/四年级全单元 + SVG图示
+      {/* Locked Daily Banner OR Unlocked Free Practice Switcher */}
+      {mode === 'locked_daily' ? (
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%)',
+            borderRadius: 16,
+            padding: 16,
+            border: '1.5px solid #bfdbfe',
+            marginBottom: 16,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 900, fontSize: 15, color: '#1e3a8a' }}>
+              <Lock size={16} color="#2563eb" />
+              今日必做双主科锁单（共 6 题：四年级 2数+2语 · 三年级 1数+1语）
             </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSubject('greek');
-              resetRound(seedBump + 1);
-            }}
-            style={{
-              padding: '12px 14px',
-              borderRadius: 12,
-              border: subject === 'greek' ? '2px solid #2563eb' : '1.5px solid #e2e8f0',
-              background: subject === 'greek' ? '#eff6ff' : '#f8fafc',
-              color: subject === 'greek' ? '#1e40af' : '#475569',
-              fontWeight: 900,
-              fontSize: 14.5,
-              cursor: 'pointer',
-              textAlign: 'left',
-            }}
-          >
-            <div>📘 现代希腊语专项（Νεοελληνική Γλώσσα）</div>
-            <div style={{ fontSize: 11.5, fontWeight: 700, marginTop: 3, opacity: 0.85 }}>
-              已掌握 {masteredGreek} / {GREEK_BANK.length} 题 · 词族/变位/句法/修辞
-            </div>
-          </button>
-        </div>
-
-        {/* Sync & Filter Controls */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0f766e', background: '#f0fdfa', padding: '5px 10px', borderRadius: 8, border: '1px solid #99f6e4' }}>
-            🎯 {progressInfo.summaryText}
+            <span style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>
+              完成本轮 6 题自动点亮今日通关章并解锁自由加练区
+            </span>
           </div>
+
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {roundQuestions.map((rq, idx) => {
+              const isCurrent = !roundDone && idx === qIdx;
+              const isPast = roundDone || idx < qIdx;
+              const tag = `${rq.subject === 'math' ? '📐数学' : '📘语文'}·${rq.grade}年级`;
+              return (
+                <span
+                  key={`${rq.id}_${idx}`}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    fontSize: 12,
+                    fontWeight: 800,
+                    background: isCurrent ? '#2563eb' : isPast ? '#dcfce7' : '#fff',
+                    color: isCurrent ? '#fff' : isPast ? '#15803d' : '#64748b',
+                    border: isCurrent ? '1.5px solid #1d4ed8' : isPast ? '1px solid #86efac' : '1px solid #cbd5e1',
+                  }}
+                >
+                  {idx + 1}. {tag} {isPast ? '✓' : ''}
+                </span>
+              );
+            })}
+          </div>
+
+          {makeupNotice && (
+            <div style={{ fontSize: 12.5, fontWeight: 800, color: '#b45309', background: '#fffbeb', padding: '6px 10px', borderRadius: 8, border: '1px solid #fde68a' }}>
+              {makeupNotice}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div
+          style={{
+            background: '#fff',
+            borderRadius: 16,
+            padding: 16,
+            border: '1.5px solid #e2e8f0',
+            marginBottom: 16,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 900, color: '#15803d' }}>
+              <Unlock size={15} /> 今日双主科必做轮已达标 · 自由选科/选难度加练区已开启
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>
+              已掌握：数学 {masteredMath}/{MATH_BANK.length} · 希腊语 {masteredGreek}/{GREEK_BANK.length}
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <button
               type="button"
               onClick={() => {
-                setSyncMode((m) => (m === 'progress' ? 'all' : 'progress'));
-                resetRound(seedBump + 1);
+                setSubject('math');
+                resetRound(seedBump + 1, 'free');
               }}
               style={{
-                padding: '5px 10px',
-                borderRadius: 8,
-                border: '1px solid #cbd5e1',
-                background: syncMode === 'progress' ? '#0f766e' : '#fff',
-                color: syncMode === 'progress' ? '#fff' : '#334155',
-                fontSize: 12,
-                fontWeight: 800,
+                padding: '12px 14px',
+                borderRadius: 12,
+                border: subject === 'math' ? '2px solid #d97706' : '1.5px solid #e2e8f0',
+                background: subject === 'math' ? '#fffbeb' : '#f8fafc',
+                color: subject === 'math' ? '#92400e' : '#475569',
+                fontWeight: 900,
+                fontSize: 14.5,
                 cursor: 'pointer',
+                textAlign: 'left',
               }}
             >
-              {syncMode === 'progress' ? '✓ 跟随当前进度' : '自由全库练习'}
+              <div>📐 数学思维专项（Μαθηματικά）</div>
+              <div style={{ fontSize: 11.5, fontWeight: 700, marginTop: 3, opacity: 0.85 }}>
+                已掌握 {masteredMath} / {MATH_BANK.length} 题 · 三/四年级全单元 + SVG图示
+              </div>
             </button>
-            {(['all', 3, 4] as const).map((g) => (
+
+            <button
+              type="button"
+              onClick={() => {
+                setSubject('greek');
+                resetRound(seedBump + 1, 'free');
+              }}
+              style={{
+                padding: '12px 14px',
+                borderRadius: 12,
+                border: subject === 'greek' ? '2px solid #2563eb' : '1.5px solid #e2e8f0',
+                background: subject === 'greek' ? '#eff6ff' : '#f8fafc',
+                color: subject === 'greek' ? '#1e40af' : '#475569',
+                fontWeight: 900,
+                fontSize: 14.5,
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <div>📘 现代希腊语专项（Νεοελληνική Γλώσσα）</div>
+              <div style={{ fontSize: 11.5, fontWeight: 700, marginTop: 3, opacity: 0.85 }}>
+                已掌握 {masteredGreek} / {GREEK_BANK.length} 题 · 词族/变位/句法/修辞
+              </div>
+            </button>
+          </div>
+
+          {/* Sync & Filter Controls */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0f766e', background: '#f0fdfa', padding: '5px 10px', borderRadius: 8, border: '1px solid #99f6e4' }}>
+              🎯 {progressInfo.summaryText}
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               <button
-                key={String(g)}
                 type="button"
                 onClick={() => {
-                  setGradeFilter(g);
-                  resetRound(seedBump + 1);
+                  setSyncMode((m) => (m === 'progress' ? 'all' : 'progress'));
+                  resetRound(seedBump + 1, 'free');
                 }}
                 style={{
                   padding: '5px 10px',
                   borderRadius: 8,
                   border: '1px solid #cbd5e1',
-                  background: gradeFilter === g ? '#1e293b' : '#fff',
-                  color: gradeFilter === g ? '#fff' : '#334155',
+                  background: syncMode === 'progress' ? '#0f766e' : '#fff',
+                  color: syncMode === 'progress' ? '#fff' : '#334155',
                   fontSize: 12,
-                  fontWeight: 700,
+                  fontWeight: 800,
                   cursor: 'pointer',
                 }}
               >
-                {g === 'all' ? '全部年级' : `${g} 年级`}
+                {syncMode === 'progress' ? '✓ 跟随当前进度' : '自由全库练习'}
               </button>
-            ))}
-            {(['all', 'A', 'B'] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => {
-                  setTierFilter(t);
-                  resetRound(seedBump + 1);
-                }}
-                style={{
-                  padding: '5px 10px',
-                  borderRadius: 8,
-                  border: '1px solid #cbd5e1',
-                  background: tierFilter === t ? '#7c3aed' : '#fff',
-                  color: tierFilter === t ? '#fff' : '#334155',
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                {t === 'all' ? 'Α+Β全档' : t === 'A' ? 'Α΄ 基础(2分)' : 'Β΄ 拔高(3分)'}
-              </button>
-            ))}
+              {(['all', 3, 4] as const).map((g) => (
+                <button
+                  key={String(g)}
+                  type="button"
+                  onClick={() => {
+                    setGradeFilter(g);
+                    resetRound(seedBump + 1, 'free');
+                  }}
+                  style={{
+                    padding: '5px 10px',
+                    borderRadius: 8,
+                    border: '1px solid #cbd5e1',
+                    background: gradeFilter === g ? '#1e293b' : '#fff',
+                    color: gradeFilter === g ? '#fff' : '#334155',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {g === 'all' ? '全部年级' : `${g} 年级`}
+                </button>
+              ))}
+              {(['all', 'A', 'B'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    setTierFilter(t);
+                    resetRound(seedBump + 1, 'free');
+                  }}
+                  style={{
+                    padding: '5px 10px',
+                    borderRadius: 8,
+                    border: '1px solid #cbd5e1',
+                    background: tierFilter === t ? '#7c3aed' : '#fff',
+                    color: tierFilter === t ? '#fff' : '#334155',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {t === 'all' ? 'Α+Β全档' : t === 'A' ? 'Α΄ 基础(2分)' : 'Β΄ 拔高(3分)'}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Round Complete Summary */}
       {roundDone ? (
@@ -565,7 +791,9 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         >
           <Sparkles size={42} color="#16a34a" />
           <h2 style={{ margin: 0, fontSize: 22, color: '#0f172a' }}>
-            🎉 本轮示范中学{subject === 'math' ? '数学思维' : '现代希腊语'}冲刺完成！
+            {mode === 'locked_daily'
+              ? '🎉 今日示范中学双主科必做 6 题（4+2 锁单）全部通关！'
+              : `🎉 本轮示范中学${subject === 'math' ? '数学思维' : '现代希腊语'}加练完成！`}
           </h2>
           <div style={{ fontSize: 16, fontWeight: 800, color: '#15803d' }}>
             答对 {roundCorrect} / {roundQuestions.length} 题 · 错题已自动排入下次优先复练
@@ -573,7 +801,10 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
             <button
               type="button"
-              onClick={() => resetRound(seedBump + 1)}
+              onClick={() => {
+                setSubject('math');
+                resetRound(seedBump + 1, 'free');
+              }}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -588,13 +819,13 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
                 cursor: 'pointer',
               }}
             >
-              <RotateCw size={16} /> 再来 5 题新题冲连击！
+              <RotateCw size={16} /> 进入自由加练区（📐 数学 5 题）
             </button>
             <button
               type="button"
               onClick={() => {
-                setSubject(subject === 'math' ? 'greek' : 'math');
-                resetRound(seedBump + 1);
+                setSubject('greek');
+                resetRound(seedBump + 1, 'free');
               }}
               style={{
                 padding: '11px 20px',
@@ -607,7 +838,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
                 cursor: 'pointer',
               }}
             >
-              切换到{subject === 'math' ? '📘 现代希腊语专项' : '📐 数学思维专项'}
+              进入自由加练区（📘 现代希腊语 5 题）
             </button>
           </div>
         </div>
@@ -629,6 +860,18 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
               <span style={{ padding: '3px 9px', borderRadius: 999, background: '#0f172a', color: '#fff', fontSize: 12, fontWeight: 900 }}>
                 第 {qIdx + 1} / {roundQuestions.length} 题
+              </span>
+              <span
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: 999,
+                  background: curQ.subject === 'math' ? '#fef3c7' : '#dbeafe',
+                  color: curQ.subject === 'math' ? '#92400e' : '#1e40af',
+                  fontSize: 12,
+                  fontWeight: 800,
+                }}
+              >
+                {curQ.subject === 'math' ? '📐 数学思维' : '📘 现代希腊语'} · {curQ.grade}年级
               </span>
               <span
                 style={{
@@ -901,22 +1144,40 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  style={{
-                    padding: '10px 22px',
-                    borderRadius: 12,
-                    border: 'none',
-                    background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                    color: '#fff',
-                    fontWeight: 900,
-                    fontSize: 14.5,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {qIdx + 1 >= roundQuestions.length ? '查看本轮成绩 →' : '下一题 →'}
-                </button>
+                {(() => {
+                  const waitSec =
+                    selectedOpt !== curQ.answerIndex
+                      ? Math.max(0, Math.ceil((wrongReadUnlockAt - nowTick) / 1000))
+                      : 0;
+                  const locked = waitSec > 0;
+                  return (
+                    <button
+                      type="button"
+                      disabled={locked}
+                      onClick={handleNext}
+                      style={{
+                        padding: '10px 22px',
+                        borderRadius: 12,
+                        border: 'none',
+                        background: locked
+                          ? '#94a3b8'
+                          : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                        color: '#fff',
+                        fontWeight: 900,
+                        fontSize: 14.5,
+                        cursor: locked ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {locked
+                        ? `📖 请先细读上方错因拆解（${waitSec}s）`
+                        : qIdx + 1 >= roundQuestions.length
+                          ? '查看本轮成绩 →'
+                          : selectedOpt !== curQ.answerIndex
+                            ? '✓ 我已看懂错因，下一题 →'
+                            : '下一题 →'}
+                    </button>
+                  );
+                })()}
               </div>
             </div>
           )}

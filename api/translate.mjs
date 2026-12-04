@@ -34,6 +34,80 @@ const RESPONSE_SCHEMA = {
   },
 };
 
+const SEMANTIC_JUDGE_INSTRUCTION = `你是希腊公立小学四年级双语教学的严谨而宽容的判卷老师。
+任务：判断学生的翻译作答（studentAnswer）在语义和核心语法上是否与原题（sourceText）及参考答案（expectedTarget）等价。
+
+判分铁律：
+1. 【希译中 gr_to_zh】：
+   - 凡是意思准确、符合现代汉语习惯的同义词、近义表达、古今/书面口语等价词，一律判为正确（equivalent: true）！例如：ως 写「至」与「到/直到」等价；ταβέρνα 写「希腊餐厅/小酒馆/餐馆」均正确；动词带不带「我/他/们」只要符合原词人称或词典原形习惯均算对；句子语序自然调整但核心实词与逻辑完整算对。
+   - 若核心词义错误（如把「衬衫 πουκάμισο」写成「夹克」，把「秘书 γραμματέας」写成「邮票」）、漏掉句子关键成分、或明显乱敲无关词（如「嫉妒是种」「我的小伙伴」），必须判错（equivalent: false）。
+2. 【中译希 zh_to_gr】：
+   - 忽略大小写、标点与重音符号差异；接受现代希腊语合法同义词、自由语序及 -άω/-ώ 双形式；长词若有 1 个字母明显手误但词根与词尾变格/变位意识正确可判对。
+   - 若用错核心词、人称/时态/格明显违背题干要求、或只写了残缺词头，判错（equivalent: false）。
+3. 返回简洁温和的一句话中文点评 reasonZh（不超过 55 字）：判对时简短肯定；判错时精准点破学生写的词是什么意思、和正确意思差在哪（绝不直接辱骂或说废话）。`;
+
+const SEMANTIC_JUDGE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    equivalent: { type: 'BOOLEAN' },
+    reasonZh: { type: 'STRING' },
+  },
+  required: ['equivalent', 'reasonZh'],
+};
+
+async function callSemanticJudgeModel(apiKey, model, payload) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const prompt = [
+    `方向: ${payload.direction === 'zh_to_gr' ? '中译希 (zh_to_gr)' : '希译中 (gr_to_zh)'}`,
+    `原题 (sourceText): ${payload.sourceText}`,
+    `参考标准答案 (expectedTarget): ${payload.expectedTarget}`,
+    `学生实际输入 (studentAnswer): ${payload.studentAnswer}`,
+  ].join('\n');
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SEMANTIC_JUDGE_INSTRUCTION }] },
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0.0,
+        maxOutputTokens: 220,
+        responseMimeType: 'application/json',
+        responseSchema: SEMANTIC_JUDGE_SCHEMA,
+        ...(model.startsWith('gemini-3.')
+          ? {
+              thinkingConfig: {
+                thinkingLevel: 'minimal',
+              },
+            }
+          : {}),
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    const err = new Error(`Gemini ${model} HTTP ${res.status}: ${errText.slice(0, 200)}`);
+    err.status = res.status;
+    throw err;
+  }
+
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error(`Gemini ${model} returned empty judge content`);
+  const parsed = JSON.parse(text);
+  const meta = data?.usageMetadata || {};
+  const promptTokens = Number(meta.promptTokenCount) || 0;
+  const outputTokens = (Number(meta.candidatesTokenCount) || 0) + (Number(meta.thoughtsTokenCount) || 0);
+  const totalTokens = Number(meta.totalTokenCount) || promptTokens + outputTokens;
+  return {
+    equivalent: Boolean(parsed?.equivalent),
+    reasonZh: String(parsed?.reasonZh || '').trim().slice(0, 90),
+    usage: { promptTokens, outputTokens, totalTokens },
+  };
+}
+
 function sanitizeChinese(raw) {
   return String(raw || '')
     .replace(/\([^)]*\)|（[^）]*）|\[[^\]]*\]|【[^】]*】/g, '')
@@ -151,6 +225,47 @@ export default async function handler(req, res) {
     return sendJson(res, 400, { error: '请求体不是合法的 JSON' });
   }
 
+  const modelsToTry = Array.from(
+    new Set([
+      process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-3.6-flash',
+      'gemini-flash-latest',
+    ].filter(Boolean))
+  );
+
+  // 模式 B：翻译模块轻量语义等价宽容判分（消除死板字面比对误判）
+  if (body?.mode === 'semantic_judge') {
+    const direction = body?.direction === 'zh_to_gr' ? 'zh_to_gr' : 'gr_to_zh';
+    const sourceText = String(body?.sourceText || '').trim().slice(0, 320);
+    const expectedTarget = String(body?.expectedTarget || '').trim().slice(0, 320);
+    const studentAnswer = String(body?.studentAnswer || '').trim().slice(0, 320);
+
+    if (!sourceText || !expectedTarget || !studentAnswer) {
+      return sendJson(res, 400, { error: '缺少判分必要字段' });
+    }
+
+    let judgeErr = null;
+    for (const model of modelsToTry) {
+      try {
+        const out = await callSemanticJudgeModel(apiKey, model, {
+          direction,
+          sourceText,
+          expectedTarget,
+          studentAnswer,
+        });
+        return sendJson(res, 200, { ...out, model });
+      } catch (err) {
+        judgeErr = err;
+        if (err?.status === 401 || err?.status === 403) break;
+      }
+    }
+    return sendJson(res, 502, {
+      error: `语义判分暂不可用（${judgeErr?.message || '未知错误'}）`,
+      code: 'JUDGE_ERROR',
+    });
+  }
+
   const rawWords = Array.isArray(body?.words) ? body.words : [];
   const words = rawWords
     .map((w) => String(w || '').trim().slice(0, MAX_WORD_LEN))
@@ -160,15 +275,6 @@ export default async function handler(req, res) {
   if (words.length === 0) {
     return sendJson(res, 400, { error: '请先输入至少 1 个希腊语单词' });
   }
-
-  const modelsToTry = Array.from(
-    new Set([
-      process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
-      'gemini-3.8-flash',
-      'gemini-3.6-flash',
-      'gemini-flash-latest',
-    ].filter(Boolean))
-  );
 
   let lastErr = null;
   for (const model of modelsToTry) {
