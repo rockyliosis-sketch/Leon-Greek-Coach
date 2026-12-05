@@ -53,6 +53,8 @@ export interface StaticWorkbookBankFile {
 export const STATIC_WORKBOOK_BANK_IDS = new Set<string>([
   'g4-glossa-wb-a',
   'g4-glossa-wb-b',
+  'g4-math-wb-a',
+  'g4-math-wb-b',
 ]);
 
 const bankCache = new Map<string, Promise<StaticWorkbookBankFile | null>>();

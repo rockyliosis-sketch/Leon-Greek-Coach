@@ -1309,23 +1309,41 @@ export async function loadOrTopUpMasteryQueue(params: {
   };
 }
 
-/** 宽容数学数值/分数/带单位判分器 */
+/** 宽容数学数值/分数/带分数/带单位判分器 */
 export function isLenientMathMatch(
   userRaw: string,
   expectedRaw: string,
   acceptableList: string[] = []
 ): boolean {
+  const UNIT_PATTERN =
+    '(?:τετραγωνικά\\s*μέτρα|τετραγωνικά\\s*εκατοστά|γραμμάρια|χιλιόμετρα|χιλιοστά|δεκατόμετρα|εκατοστά|λεπτά|λεπτα|μέτρα|μετρα|κιλά|κιλα|λίτρα|ωρες|ώρες|τόνοι|τόνους|μοίρες|μοιρες|ευρώ|ευρω|γραμμ\\.?|χλμ\\.?|τ\\.μ\\.?|τ\\.εκ\\.?|χιλ\\.?|δεκ\\.?|εκ\\.?|γρ\\.?|μ\\.?|€|°|平方厘米|平方米|分米|毫米|千米|公里|千克|小时|分钟|厘米|米|吨|克|元|欧|度|个|只|人|页|天|%)';
+  const LEADING_CUR_RE = /^\s*€\s*/i;
+  const TRAILING_UNITS_RE = new RegExp(`(?:\\s*${UNIT_PATTERN})+\\s*$`, 'i');
+
   const cleanMathStr = (s: string) =>
     String(s || '')
       .trim()
       .toLowerCase()
-      // 剥离常见希腊语/中文单位与符号
-      .replace(/(ευρώ|ευρω|€|λεπτά|λεπτα|μέτρα|μετρα|εκ\.?|χλμ\.?|κιλά|κιλα|γραμμάρια|λίτρα|ωρες|ώρες|米|厘米|千米|公里|千克|克|元|欧|个|只|人|页|天|小时|分钟|%)/gi, '')
-      .replace(/\s+/g, '');
+      // 先将带分数中的希腊连词 "1 και 1/2" 统一为 "1 1/2" 以便保留空格解析
+      .replace(/(\d+)\s+και\s+(\d+\/\d+)/gi, '$1 $2')
+      .replace(LEADING_CUR_RE, '')
+      .replace(TRAILING_UNITS_RE, '')
+      .trim();
 
   const parseNumeric = (s: string): number | null => {
-    const c = cleanMathStr(s);
-    if (!c) return null;
+    const cleanedWithSpaces = cleanMathStr(s);
+    if (!cleanedWithSpaces) return null;
+    // 带分数如 "1 1/2" 或 "-2 3/4"
+    const mixedMatch = cleanedWithSpaces.match(/^(-?\d+)\s+(\d+)\/(\d+)$/);
+    if (mixedMatch) {
+      const whole = parseInt(mixedMatch[1], 10);
+      const num = parseInt(mixedMatch[2], 10);
+      const den = parseInt(mixedMatch[3], 10);
+      if (Number.isFinite(whole) && Number.isFinite(num) && Number.isFinite(den) && den !== 0) {
+        return whole >= 0 ? whole + num / den : whole - num / den;
+      }
+    }
+    const c = cleanedWithSpaces.replace(/\s+/g, '');
     // 分数如 3/4
     const fracMatch = c.match(/^(-?\d+(?:[.,]\d+)?)\/(-?\d+(?:[.,]\d+)?)$/);
     if (fracMatch) {
@@ -1333,9 +1351,11 @@ export function isLenientMathMatch(
       const den = parseFloat(fracMatch[2].replace(',', '.'));
       if (Number.isFinite(num) && Number.isFinite(den) && den !== 0) return num / den;
     }
-    // 希腊语中 1.250 常表示 1250（千分位点），而 1,25 表示 1.25（小数逗号）
+    // 希腊语中 1.250 常表示 1250（千分位点），1.250,50 表示 1250.5，而 1,25 表示 1.25（小数逗号）
     let norm = c;
-    if (/^-?\d{1,3}(\.\d{3})+$/.test(norm)) {
+    if (/^-?[1-9]\d{0,2}(\.\d{3})+,\d+$/.test(norm)) {
+      norm = norm.replace(/\./g, '').replace(',', '.');
+    } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(norm)) {
       norm = norm.replace(/\./g, '');
     } else if (/^-?\d+,\d+$/.test(norm)) {
       norm = norm.replace(',', '.');
@@ -1348,17 +1368,18 @@ export function isLenientMathMatch(
   };
 
   const candidates = [expectedRaw, ...(acceptableList || [])].filter(Boolean);
-  const uClean = cleanMathStr(userRaw);
+  const uClean = cleanMathStr(userRaw).replace(/\s+/g, '');
   if (!uClean) return false;
-  const uNum = parseNumeric(userRaw);
 
   for (const cand of candidates) {
-    const cClean = cleanMathStr(cand);
+    const cClean = cleanMathStr(cand).replace(/\s+/g, '');
     if (uClean === cClean) return true;
-    const cNum = parseNumeric(cand);
-    if (uNum !== null && cNum !== null && Math.abs(uNum - cNum) <= 1e-4) {
-      return true;
-    }
+  }
+
+  const uNum = parseNumeric(userRaw);
+  const expectedNum = parseNumeric(expectedRaw);
+  if (uNum !== null && expectedNum !== null && Math.abs(uNum - expectedNum) <= 1e-4) {
+    return true;
   }
   return false;
 }

@@ -23,14 +23,28 @@ POLYTONIC_RE = re.compile(r"[\u1F00-\u1FFF]")
 
 EXPECTED_SPECS = {
     "g4-glossa-wb-a": {
+        "subject": "glossa",
         "minTotal": 490,
         "expectedUnits": [1, 2, 4, 5, 6, 7],
         "minPerUnit": 60,
     },
     "g4-glossa-wb-b": {
+        "subject": "glossa",
         "minTotal": 450,
         "expectedUnits": [9, 10, 11, 13, 14, 16],
         "minPerUnit": 60,
+    },
+    "g4-math-wb-a": {
+        "subject": "math",
+        "minTotal": 320,
+        "expectedUnits": list(range(1, 17)),
+        "minPerUnit": 18,
+    },
+    "g4-math-wb-b": {
+        "subject": "math",
+        "minTotal": 300,
+        "expectedUnits": list(range(15, 30)),
+        "minPerUnit": 18,
     },
 }
 
@@ -48,7 +62,7 @@ def check_subq(
     answer_idx_counter: Counter[int],
 ) -> None:
     qt = sub.get("qType")
-    if qt not in {"choice", "short_el", "short_zh"}:
+    if qt not in {"choice", "short_el", "short_zh", "math_input"}:
         errors.append(f"[{qid}.{role}] invalid qType: {qt!r}")
         return
 
@@ -109,6 +123,9 @@ def check_subq(
                 errors.append(f"[{qid}.{role}] short_zh expectedAnswer missing Chinese: {exp!r}")
             if len(exp) > 24:
                 errors.append(f"[{qid}.{role}] short_zh expectedAnswer too long (>24 chars): {exp!r}")
+        elif qt == "math_input":
+            if not re.search(r"\d", exp):
+                errors.append(f"[{qid}.{role}] math_input expectedAnswer has no digit: {exp!r}")
 
 
 def verify_book(book_id: str, allow_partial: bool = False) -> tuple[dict[str, Any], list[str], list[str]]:
@@ -143,7 +160,7 @@ def verify_book(book_id: str, allow_partial: bool = False) -> tuple[dict[str, An
             errors.append(f"[{qid}] duplicate id")
         seen_ids.add(qid)
 
-        if q.get("bookId") != book_id or q.get("grade") != 4 or q.get("subject") != "glossa":
+        if q.get("bookId") != book_id or q.get("grade") != 4 or q.get("subject") != spec["subject"]:
             errors.append(f"[{qid}] invalid bookId/grade/subject metadata")
 
         tier = str(q.get("tier") or "")
@@ -308,7 +325,11 @@ def export_markdown(book_id: str, stats: dict[str, Any]) -> Path:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--books", nargs="+", default=["g4-glossa-wb-a", "g4-glossa-wb-b"])
+    parser.add_argument(
+        "--books",
+        nargs="+",
+        default=["g4-glossa-wb-a", "g4-glossa-wb-b", "g4-math-wb-a", "g4-math-wb-b"],
+    )
     parser.add_argument("--allow-partial", action="store_true")
     parser.add_argument("--no-export", action="store_true")
     args = parser.parse_args()
@@ -337,7 +358,9 @@ def main() -> int:
                 md_p = export_markdown(book_id, stats)
                 print(f"     -> Exported Markdown: {md_p.relative_to(REPO_ROOT)} ({md_p.stat().st_size/1024:.1f}KB)")
 
-    if not args.allow_partial and len(args.books) == 2 and total_main < 960:
+    if not args.allow_partial and len(args.books) == 4 and total_main < 1700:
+        all_errors.append(f"Combined Batch 1+2 total={total_main} < required 1700")
+    elif not args.allow_partial and set(args.books) == {"g4-glossa-wb-a", "g4-glossa-wb-b"} and total_main < 960:
         all_errors.append(f"Combined Batch 1 total={total_main} < required 960")
 
     if not args.no_export and manifest_books:

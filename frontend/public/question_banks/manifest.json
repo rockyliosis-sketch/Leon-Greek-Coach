@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-05T09:52:07.004004+00:00",
-  "totalMainQuestions": 1086,
-  "totalFaces": 2172,
+  "updatedAt": "2026-12-05T10:34:36.368693+00:00",
+  "totalMainQuestions": 1767,
+  "totalFaces": 3534,
   "books": {
     "g4-glossa-wb-a": {
       "bookId": "g4-glossa-wb-a",
@@ -137,6 +137,252 @@
         }
       ],
       "jsonBytes": 1595720
+    },
+    "g4-math-wb-a": {
+      "bookId": "g4-math-wb-a",
+      "subject": "math",
+      "grade": 4,
+      "shortTitle": "四年级数学 · 练习册 Α册",
+      "zhTitle": "希腊小学四年级数学练习册（第1册 · Α΄ Τεύχος）",
+      "totalQuestions": 352,
+      "totalFaces": 704,
+      "baseCount": 176,
+      "extensionCount": 176,
+      "qTypes": {
+        "choice": 224,
+        "math_input": 128
+      },
+      "mainChoiceDist": {
+        "0": 56,
+        "1": 56,
+        "2": 56,
+        "3": 56
+      },
+      "followUpChoiceDist": {
+        "0": 53,
+        "1": 54,
+        "2": 53,
+        "3": 53
+      },
+      "units": [
+        {
+          "unit": 1,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 2,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 3,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 4,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 5,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 6,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 7,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 8,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 9,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 10,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 11,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 12,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 13,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 14,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 15,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 16,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        }
+      ],
+      "jsonBytes": 884256
+    },
+    "g4-math-wb-b": {
+      "bookId": "g4-math-wb-b",
+      "subject": "math",
+      "grade": 4,
+      "shortTitle": "四年级数学 · 练习册 Β册",
+      "zhTitle": "希腊小学四年级数学练习册（第2册 · Β΄ Τεύχος）",
+      "totalQuestions": 329,
+      "totalFaces": 658,
+      "baseCount": 165,
+      "extensionCount": 164,
+      "qTypes": {
+        "math_input": 120,
+        "choice": 209
+      },
+      "mainChoiceDist": {
+        "0": 52,
+        "1": 52,
+        "2": 53,
+        "3": 52
+      },
+      "followUpChoiceDist": {
+        "0": 46,
+        "1": 47,
+        "2": 46,
+        "3": 46
+      },
+      "units": [
+        {
+          "unit": 15,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 16,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 17,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 18,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 19,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 20,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 21,
+          "total": 21,
+          "base": 11,
+          "extension": 10
+        },
+        {
+          "unit": 22,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 23,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 24,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 25,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 26,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 27,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 28,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 29,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        }
+      ],
+      "jsonBytes": 812365
     }
   }
 }
