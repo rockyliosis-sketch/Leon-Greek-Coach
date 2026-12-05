@@ -4,6 +4,17 @@
 
 ---
 
+## [2.41.0] - 2026-12-05
+
+> 完整专题档案见：`docs/v2.41.0_版本更新说明_2026-12-05.md` · 全局顶层定案：`docs/方案定案_以题代学与Practice重构及双维学情感知体系_v2_2026-12-04.md` · PR：[#7](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/7) & [#8](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/8)
+
+- **Step 4 全套 8 批次 16 册 2 倍静态练习册大题库 100% 收官（6,005 主干题 / 12,010 题面）**（`frontend/public/question_banks/*.json`、`materials/question_banks/*.md`）：
+  - **四年级全 9 册（3,587 主干题 / 7,174 题面）**：希腊语 Α/Β（`1,086` 题）、数学 Α/Β/Γ/Δ（`1,495` 题）、历史全 47 节（`386` 题）、英语课本 & 活动手册（`620` 题）；
+  - **三年级全 7 册（2,418 主干题 / 4,836 题面）**：希腊语 Α/Β（`858` 题）、数学 Α/Β/Γ/Δ（`1,140` 题）、历史全 51 节（`420` 题）；
+  - 每题均配 1 道独立变式追问 `followUp`（`50% base` 校内基石 + `50% extension` 示范校拔高，A/B/C/D 选项均衡 ~25%），同步归档 10.19 MB 可读 Markdown 知识库镜像，全 16 册经 8 轮 Carbon 终审与 `verify_static_question_bank.py` 校验 **0 errors**。
+- **零主包膨胀按需懒加载 + 全套课本精准配对 + 周末「四带三」全科静态螺旋池**（`staticWorkbookBankLoader.ts`、`school_textbooks_catalog.json`、`adaptiveMasteryService.ts`）：15.60 MB 题库按 `bookId` 运行时按需加载不计入首屏 JS；补齐四年级数学 68 对页、历史 47 节、英语 21 组及三年级数学 57 对页、历史 51 节的精确 `workbookLinks`；打通周末清账三年级 **4 语文 + 4 数学 + 2 历史** 全科静态螺旋拓展池。
+- **英语第 4 超前主线与多语言高宽容判分引擎升级**（`AdaptiveMasteryArena.tsx`、`holidayService.ts`、`dbService.ts`、`weeklyReportEngine.ts`）：新增 `agglika` 独立超前轨道、`'short_en'` 题型、`en-GB` 朗读与 `isLenientEnglishMatch`（支持缩写展开、英美拼写互认、标点连字符归一与非语法核心词 1 字母容错）；升级 `isLenientMathMatch`（支持带分数、希腊小数与全量单位）及希/中同义词与逆序容错网。
+
 ## [2.40.1] - 2026-12-05
 
 > 完整专题档案见：`docs/v2.40.1_版本更新说明_2026-12-05.md`
