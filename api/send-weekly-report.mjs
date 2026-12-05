@@ -598,11 +598,14 @@ export async function handleWeeklyReportRequest(req, res, deps = {}) {
       const weekKey = `${mondayStr}_to_${sundayStr}`;
       const months = getWeekMonthKeys(mondayStr, sundayStr);
 
-      if (!dryRun && !force && cfg.lastSentWeekKey === weekKey) {
+      const lastSentGreeceDate = cfg.lastSentAt
+        ? getGreeceTodayStr(new Date(cfg.lastSentAt))
+        : '';
+      if (!dryRun && !force && cfg.lastSentWeekKey === weekKey && lastSentGreeceDate === sundayStr) {
         return sendJson(res, 200, {
           ok: true,
           skipped: true,
-          reason: `Week ${weekKey} already sent`,
+          reason: `Week ${weekKey} already sent on ${sundayStr}`,
           week: weekKey,
         });
       }

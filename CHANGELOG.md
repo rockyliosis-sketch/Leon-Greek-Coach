@@ -4,6 +4,14 @@
 
 ---
 
+## [2.40.1] - 2026-12-05
+
+> 完整专题档案见：`docs/v2.40.1_版本更新说明_2026-12-05.md`
+
+- **热修自动周报服务端月度分片命名与历史任务字段对齐**（`api/send-weekly-report.mjs`）：将月度分片键由 `YYYY-MM` 统一修正为与 `dbService.ts` / `firestore.rules` 一致的 `YYYY_MM`（解决跨月及当月读取 403 失败问题）；修正月度归档分片 `missions_YYYY_MM` 的 `missions` 字段读取并以 `shared_state.daily_missions` 实时数据优先覆盖；补齐 `model_gym_state`、背词时长统计、HTML 转义、公开 `FIREBASE_API_KEY` 默认回退及认证后 `?dryRun=1` 演练模式；优化周日防重发逻辑，确保周中/周六手动测发不会拦截周日晚 20:00 的完整自动周报。
+- **补齐邮件接口 Fail-Closed 服务端防盗刷校验**（`api/send-weekly-report.mjs`、`WeeklyDiagnosticReportPanel.tsx`）：`GET` 强制校验 Vercel 官方 `CRON_SECRET`，`POST` 强制校验 `WEEKLY_REPORT_SECRET || CRON_SECRET` 并收紧 CORS 白名单与 HTML 体积上限，未配置密钥时默认返回 `503` 锁定；家长后台新增仅存本机浏览器 `localStorage`（不上云）的「发信口令」输入框，填一次自动记住。
+- **新增 11 项跨月模拟与安全回归测试**（`scripts/tests/test_weekly_report_api.mjs`）：严格模拟 `firestore.rules` 正则校验与 `2026-12-06` 跨月周全链路读取，11/11 全部通过并已完成线上实测发信。
+
 ## [2.40.0] - 2026-12-05
 
 > 完整专题档案见：`docs/v2.40.0_版本更新说明_2026-12-05.md` · 全局顶层定案：`docs/方案定案_以题代学与Practice重构及双维学情感知体系_v2_2026-12-04.md` · PR：[#6](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/6)

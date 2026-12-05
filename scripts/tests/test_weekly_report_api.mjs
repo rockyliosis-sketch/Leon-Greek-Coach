@@ -363,9 +363,9 @@ const crossMonthDocs = {
   assert.ok(html.includes('nov30_q2 &lt;tag&gt;'), 'Stubborn mistake HTML must be escaped');
 }
 
-// 4c. Deduplication: skip if lastSentWeekKey matches current week
+// 4c. Deduplication: skip if lastSentWeekKey matches AND was already sent on Sunday itself
 {
-  const alreadySentDocs = {
+  const alreadySentSundayDocs = {
     ...crossMonthDocs,
     shared_state: {
       ...crossMonthDocs.shared_state,
@@ -373,10 +373,11 @@ const crossMonthDocs = {
         recipientEmail: 'parent@example.com',
         autoSendSunday: true,
         lastSentWeekKey: '2026-11-30_to_2026-12-06',
+        lastSentAt: '2026-12-06T12:00:00.000Z',
       },
     },
   };
-  const { mockFetch, resendCalls } = createMockFetch(alreadySentDocs);
+  const { mockFetch, resendCalls } = createMockFetch(alreadySentSundayDocs);
   const res = makeRes();
   await handleWeeklyReportRequest(
     {
@@ -396,4 +397,38 @@ const crossMonthDocs = {
   assert.equal(resendCalls.length, 0);
 }
 
-console.log('✅ All 10 weekly report API security & cross-month tests passed!');
+// 4d. Saturday manual test MUST NOT suppress Sunday 20:00 final auto report
+{
+  const sentSaturdayDocs = {
+    ...crossMonthDocs,
+    shared_state: {
+      ...crossMonthDocs.shared_state,
+      weekly_report_config: {
+        recipientEmail: 'parent@example.com',
+        autoSendSunday: true,
+        lastSentWeekKey: '2026-11-30_to_2026-12-06',
+        lastSentAt: '2026-12-05T13:20:00.000Z',
+      },
+    },
+  };
+  const { mockFetch, resendCalls } = createMockFetch(sentSaturdayDocs);
+  const res = makeRes();
+  await handleWeeklyReportRequest(
+    {
+      method: 'GET',
+      headers: { authorization: 'Bearer super-secret-123' },
+      url: '/api/send-weekly-report',
+    },
+    res,
+    {
+      fetch: mockFetch,
+      env: { RESEND_API_KEY: 're_test', CRON_SECRET: 'super-secret-123' },
+      now: new Date('2026-12-06T18:00:00Z'),
+    }
+  );
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.ok, true);
+  assert.equal(resendCalls.length, 1);
+}
+
+console.log('✅ All 11 weekly report API security & cross-month tests passed!');
