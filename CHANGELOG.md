@@ -4,6 +4,18 @@
 
 ---
 
+## [2.42.0] - 2026-12-05
+
+> 完整专题档案见：`docs/v2.42.0_版本更新说明_2026-12-05.md` · 全局 v3.0 定案：`docs/方案定案_三四年级分家与阶梯毕业超前引擎及三次背词融合_v3_2026-12-05.md` · PR：[#9](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/9)
+
+- **三/四年级彻底分家（办法 B）+ 三年级毕业预测与四年级超前领跑双仪表盘**（新增 `static_sections_index.json` 346 小节索引、`tieredGraduationEngine.ts`、`G4GlossaWarmupPanel.tsx`，升级 `DailyMissionHall.tsx`、`AdaptiveMasteryArena.tsx`）：
+  - **区块一 Step 4（及假日区块一）** 专管**三年级 7 册（希腊语 + 数学 + 历史，共 147 小节）阶梯补课毕业**，严禁混入四年级题凑数，顶部按近 7 天真实题速实时推算预计三年级全部毕业日期；
+  - **区块三** 100% 纯四年级：原 Step 1 升级为「四年级《希腊语》前沿课文认词 & 3 道 Base 热身闯关」（与 Step 4 共享进度零重复），Step 4 主攻四年级**希腊语 + 数学**双主科（支持切换历史/英语），实时对比学校进度展示领先页数与通关预测。
+- **两级阶梯硬核毕业引擎（`Base` 85%/80% → 解锁 `Extension` 85%/80%）+ 答错强制 5 秒精读讲解锁**（`tieredGraduationEngine.ts`、`adaptiveMasteryService.ts`、`AdaptiveMasteryArena.tsx`）：
+  - 每小节须先完成 `base` 总题量的 **≥85% 且正确率 ≥80%** 才解锁 `extension`；`extension` 同样完成 **≥85% 且正确率 ≥80%** 方可毕业（不足 80% 自动派发错题重测拉回达标）；三年级语文/历史零免修逐节刷透，仅三年级数学支持 `4 base + 4 ext = 8 题` 100% 满分免修（错 ≥1 题立即回退标准全刷）；
+  - 四年级每进新小节先弹 **「📖 新课前哨认词卡」**（展开原版电子课本页 + 认重点词一键入库）再开题；任何题答错强制启动 **5 秒精读三步中文拆解讲解锁** + 当场完成 `followUp` 同难度变式追问，未做完进度精准顺延次日。
+- **每日 3 次背单词融合线上自录词与课本圈词**（新增 `InlineOnlineVocabDeck.tsx`，升级 `DailyMissionHall.tsx`）：在早/午、下午、睡前背词区直接内嵌 12 张线上自录 & 圈词精选卡，点「❌ 没背熟」自动在下一时段背词置顶并挂载至 `/practice` 次日第 0 优先级必考默写。
+
 ## [2.41.0] - 2026-12-05
 
 > 完整专题档案见：`docs/v2.41.0_版本更新说明_2026-12-05.md` · 全局顶层定案：`docs/方案定案_以题代学与Practice重构及双维学情感知体系_v2_2026-12-04.md` · PR：[#7](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/7) & [#8](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/8)
