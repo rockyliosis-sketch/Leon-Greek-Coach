@@ -42,8 +42,11 @@ import {
   type DbConnectionStatus,
   type DailyMissionRecord,
   type G3GlossaProgressState,
+  type SharedState,
   type VocabSrsEntry,
+  type WeeklyReportConfig,
 } from '../../dbService';
+import { WeeklyDiagnosticReportPanel } from '../../components/WeeklyDiagnosticReportPanel';
 import { calculateMissionStreak, createDefaultMissionRecord, getTodayStr } from '../../lib/dailyMissionHelpers';
 import { DailyStudyReport } from '../../components/DailyStudyReport';
 import { computeG3ChallengeSummary, getBookById } from '../../lib/textbookService';
@@ -649,6 +652,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [cloudScore, setCloudScore] = useState<number>(0);
   const [completedDateModules, setCompletedDateModules] = useState<Record<string, string[]>>({});
   const [g3GlossaProgress, setG3GlossaProgress] = useState<G3GlossaProgressState | undefined>(undefined);
+  const [latestSharedState, setLatestSharedState] = useState<SharedState | null>(null);
 
   // Load vocabulary & activation dates from Firestore
   useEffect(() => {
@@ -703,6 +707,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         setCloudScore(typeof state.score === 'number' ? state.score : 0);
         setCompletedDateModules(state.completed_date_modules || {});
         setG3GlossaProgress(state.g3_glossa_progress);
+        setLatestSharedState(state);
       },
       (status, error) => {
         setDbStatus(status);
@@ -1935,125 +1940,40 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     grzh: '希→中翻译', zhgr: '中→希翻译', matching: '连连看', glossary: '单词表',
   };
 
+  const handleSaveWeeklyReportConfig = (nextCfg: WeeklyReportConfig) => {
+    setLatestSharedState((prev) =>
+      prev ? { ...prev, weekly_report_config: nextCfg } : prev
+    );
+    void saveSharedState({ weekly_report_config: nextCfg });
+  };
+
   const renderWeeklyReport = () => {
     const base = parseLocalDate(getGreeceDateString()) || new Date();
     const monday = new Date(base);
-    const dow = (monday.getDay() + 6) % 7;                   // 周一=0
+    const dow = (monday.getDay() + 6) % 7; // 周一=0
     monday.setDate(monday.getDate() - dow + reportWeekOffset * 7);
-    const days: string[] = [];
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(monday); d.setDate(monday.getDate() + i);
-      days.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
-    }
-    const inWeek = answerLog.filter(r => days.includes(r.d));
-    const pct = (a: number, b: number) => b > 0 ? Math.round(a / b * 100) : 0;
-    const fmtSec = (ms: number) => ms > 0 ? `${(ms / 1000).toFixed(1)} 秒` : '—';
-
-    const total = inWeek.length;
-    const right = inWeek.filter(r => r.ok).length;
-    const hinted = inWeek.filter(r => r.h).length;
-    const avgMs = total ? Math.round(inWeek.reduce((s, r) => s + (r.ms || 0), 0) / total) : 0;
-
-    const byModule: Record<string, any[]> = {};
-    inWeek.forEach(r => { (byModule[r.m] = byModule[r.m] || []).push(r); });
-
-    const wrongCount: Record<string, number> = {};
-    inWeek.filter(r => !r.ok).forEach(r => { wrongCount[r.q] = (wrongCount[r.q] || 0) + 1; });
-    const topWrong = Object.entries(wrongCount).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    const weekStartDate = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`;
+    const effectiveState: SharedState = latestSharedState || {
+      unit_study_dates: unitStudyDates,
+      custom_vocab: cloudCustomVocab,
+      score: cloudScore,
+      completed_date_modules: completedDateModules,
+      daily_rewards_awarded: {},
+      daily_missions: dailyMissions,
+      vocab_srs: vocabSrs,
+      g3_glossa_progress: g3GlossaProgress,
+      answer_log: answerLog,
+    };
 
     return (
-      <div className="admin-panel mb-8">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
-          <div>
-            <h3 className="admin-panel-title" style={{ marginBottom: '2px' }}>📊 每周做题报告</h3>
-            <div style={{ fontSize: '12px', color: '#86868B' }}>{days[0]} ~ {days[6]}</div>
-          </div>
-          <div style={{ display: 'flex', gap: '6px' }}>
-            <button onClick={() => setReportWeekOffset(v => v - 1)} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #D2D2D7', background: '#FFF', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>← 上一周</button>
-            <button onClick={() => setReportWeekOffset(0)} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #D2D2D7', background: reportWeekOffset === 0 ? '#F5F5F7' : '#FFF', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>本周</button>
-            <button onClick={() => setReportWeekOffset(v => Math.min(0, v + 1))} disabled={reportWeekOffset >= 0} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #D2D2D7', background: '#FFF', cursor: reportWeekOffset >= 0 ? 'not-allowed' : 'pointer', fontSize: '12px', fontWeight: 700, opacity: reportWeekOffset >= 0 ? 0.4 : 1 }}>下一周 →</button>
-          </div>
-        </div>
-
-        {total === 0 ? (
-          <div style={{ fontSize: '13px', color: '#86868B', background: '#F5F5F7', borderRadius: '10px', padding: '16px', lineHeight: 1.7 }}>
-            这一周还没有做题记录。
-            <br /><b style={{ color: '#1D1D1F' }}>说明：</b>逐题记录是本次新加的功能，<b>以前的答题过程系统从未保存过</b>，
-            所以历史数据补不出来。从现在起 Leon 每做一题都会记下「对错 / 有没有看提示 / 用了多久」，攒满一周这里就有完整报告。
-          </div>
-        ) : (
-          <>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: '10px', marginBottom: '18px' }}>
-              {[
-                { l: '做题总数', v: `${total} 题`, c: '#0071E3' },
-                { l: '正确率', v: `${pct(right, total)}%`, c: right / total >= 0.8 ? '#34C759' : '#FF9500' },
-                { l: '看提示的题', v: `${hinted} 题（${pct(hinted, total)}%）`, c: '#AF52DE' },
-                { l: '平均每题用时', v: fmtSec(avgMs), c: '#1D1D1F' },
-              ].map(k => (
-                <div key={k.l} style={{ border: '1px solid #E5E5EA', borderRadius: '12px', padding: '12px' }}>
-                  <div style={{ fontSize: '11px', color: '#86868B', fontWeight: 700 }}>{k.l}</div>
-                  <div style={{ fontSize: '20px', fontWeight: 800, color: k.c, marginTop: '2px' }}>{k.v}</div>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#1D1D1F', marginBottom: '8px' }}>每天的情况</div>
-            <div style={{ overflowX: 'auto', marginBottom: '18px' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '520px' }}>
-                <thead><tr style={{ background: '#F5F5F7' }}>
-                  {['日期', '做题', '正确率', '看提示', '平均用时'].map(h => (
-                    <th key={h} style={{ padding: '8px', textAlign: 'left', fontSize: '12px', color: '#86868B' }}>{h}</th>))}
-                </tr></thead>
-                <tbody>
-                  {days.map(d => {
-                    const rs = inWeek.filter(r => r.d === d);
-                    const rt = rs.filter(r => r.ok).length;
-                    const av = rs.length ? Math.round(rs.reduce((s, r) => s + (r.ms || 0), 0) / rs.length) : 0;
-                    return (
-                      <tr key={d} style={{ borderBottom: '1px solid #F0F0F3', opacity: rs.length ? 1 : 0.45 }}>
-                        <td style={{ padding: '8px', fontWeight: 600 }}>{d.slice(5)}</td>
-                        <td style={{ padding: '8px' }}>{rs.length || '—'}</td>
-                        <td style={{ padding: '8px', fontWeight: 700, color: rs.length ? (pct(rt, rs.length) >= 80 ? '#34C759' : '#FF9500') : '#AEAEB2' }}>
-                          {rs.length ? `${pct(rt, rs.length)}%` : '—'}</td>
-                        <td style={{ padding: '8px' }}>{rs.length ? `${rs.filter(r => r.h).length} 题` : '—'}</td>
-                        <td style={{ padding: '8px' }}>{rs.length ? fmtSec(av) : '—'}</td>
-                      </tr>);
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#1D1D1F', marginBottom: '8px' }}>分题型</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '18px' }}>
-              {Object.entries(byModule).sort((a, b) => b[1].length - a[1].length).map(([m, rs]) => (
-                <div key={m} style={{ border: '1px solid #E5E5EA', borderRadius: '10px', padding: '9px 13px', fontSize: '12px' }}>
-                  <b style={{ color: '#1D1D1F' }}>{MODULE_CN[m] || m}</b>
-                  <span style={{ color: '#86868B' }}> · {rs.length} 题 · </span>
-                  <b style={{ color: pct(rs.filter((r: any) => r.ok).length, rs.length) >= 80 ? '#34C759' : '#FF9500' }}>
-                    {pct(rs.filter((r: any) => r.ok).length, rs.length)}%
-                  </b>
-                  <span style={{ color: '#86868B' }}> · 提示 {rs.filter((r: any) => r.h).length}</span>
-                </div>
-              ))}
-            </div>
-
-            {topWrong.length > 0 && (
-              <>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#1D1D1F', marginBottom: '8px' }}>这周错得最多的</div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
-                  {topWrong.map(([q, n]) => (
-                    <span key={q} style={{ background: 'rgba(255,59,48,0.07)', border: '1px solid rgba(255,59,48,0.2)',
-                      borderRadius: '99px', padding: '5px 12px', fontSize: '13px' }}>
-                      <b style={{ color: '#1D1D1F' }}>{q}</b>
-                      <span style={{ color: '#FF3B30', fontWeight: 700 }}> ×{n}</span>
-                    </span>
-                  ))}
-                </div>
-              </>
-            )}
-          </>
-        )}
-      </div>
+      <WeeklyDiagnosticReportPanel
+        sharedState={effectiveState}
+        answerLog={answerLog}
+        weekStartDate={weekStartDate}
+        reportWeekOffset={reportWeekOffset}
+        onChangeWeekOffset={(updater) => setReportWeekOffset(updater)}
+        onSaveReportConfig={handleSaveWeeklyReportConfig}
+      />
     );
   };
 
