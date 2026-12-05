@@ -85,6 +85,34 @@ EXPECTED_SPECS = {
         "expectedUnits": [1, 2, 3, 4, 6, 7],
         "minPerUnit": 40,
     },
+    "g3-math-wb-a": {
+        "subject": "math",
+        "grade": 3,
+        "minTotal": 250,
+        "expectedUnits": list(range(1, 14)),
+        "minPerUnit": 18,
+    },
+    "g3-math-wb-b": {
+        "subject": "math",
+        "grade": 3,
+        "minTotal": 230,
+        "expectedUnits": [*range(14, 21), *range(22, 27)],
+        "minPerUnit": 18,
+    },
+    "g3-math-wb-g": {
+        "subject": "math",
+        "grade": 3,
+        "minTotal": 350,
+        "expectedUnits": [*range(27, 39), *range(40, 46)],
+        "minPerUnit": 18,
+    },
+    "g3-math-wb-d": {
+        "subject": "math",
+        "grade": 3,
+        "minTotal": 270,
+        "expectedUnits": list(range(46, 60)),
+        "minPerUnit": 18,
+    },
     "g3-glossa-wb-b": {
         "subject": "glossa",
         "grade": 3,
@@ -406,6 +434,10 @@ def main() -> int:
             "g4-agglika-wb",
             "g3-glossa-wb-a",
             "g3-glossa-wb-b",
+            "g3-math-wb-a",
+            "g3-math-wb-b",
+            "g3-math-wb-g",
+            "g3-math-wb-d",
         ],
     )
     parser.add_argument("--allow-partial", action="store_true")
@@ -436,7 +468,9 @@ def main() -> int:
                 md_p = export_markdown(book_id, stats)
                 print(f"     -> Exported Markdown: {md_p.relative_to(REPO_ROOT)} ({md_p.stat().st_size/1024:.1f}KB)")
 
-    if not args.allow_partial and len(args.books) == 11 and total_main < 4400:
+    if not args.allow_partial and len(args.books) == 15 and total_main < 5540:
+        all_errors.append(f"Combined Batch 1-7 total={total_main} < required 5540")
+    elif not args.allow_partial and len(args.books) == 11 and total_main < 4400:
         all_errors.append(f"Combined Batch 1-6 total={total_main} < required 4400")
     elif not args.allow_partial and len(args.books) == 9 and total_main < 3560:
         all_errors.append(f"Combined Batch 1-5 total={total_main} < required 3560")

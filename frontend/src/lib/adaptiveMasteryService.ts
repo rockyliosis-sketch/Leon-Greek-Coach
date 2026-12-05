@@ -1289,7 +1289,7 @@ export async function loadOrTopUpMasteryQueue(params: {
       count: 10,
     });
     const excludeSpiral = buildStaticExcludeIds();
-    const [g3PoolA, g3PoolB] = await Promise.all([
+    const [g3PoolA, g3PoolB, g3MathA, g3MathB, g3MathG, g3MathD] = await Promise.all([
       pullStaticMasteryQuestions({
         bookId: 'g3-glossa-wb-a',
         fromPage: 6,
@@ -1310,12 +1310,57 @@ export async function loadOrTopUpMasteryQueue(params: {
         excludeIds: excludeSpiral,
         preferExtensionFirst: true,
       }),
+      pullStaticMasteryQuestions({
+        bookId: 'g3-math-wb-a',
+        fromPage: 10,
+        toPage: 35,
+        sourceKind: 'cycle_review',
+        createdDate: todayStr,
+        count: 1,
+        excludeIds: excludeSpiral,
+        preferExtensionFirst: true,
+      }),
+      pullStaticMasteryQuestions({
+        bookId: 'g3-math-wb-b',
+        fromPage: 10,
+        toPage: 33,
+        sourceKind: 'cycle_review',
+        createdDate: todayStr,
+        count: 1,
+        excludeIds: excludeSpiral,
+        preferExtensionFirst: true,
+      }),
+      pullStaticMasteryQuestions({
+        bookId: 'g3-math-wb-g',
+        fromPage: 10,
+        toPage: 45,
+        sourceKind: 'cycle_review',
+        createdDate: todayStr,
+        count: 1,
+        excludeIds: excludeSpiral,
+        preferExtensionFirst: true,
+      }),
+      pullStaticMasteryQuestions({
+        bookId: 'g3-math-wb-d',
+        fromPage: 10,
+        toPage: 37,
+        sourceKind: 'cycle_review',
+        createdDate: todayStr,
+        count: 1,
+        excludeIds: excludeSpiral,
+        preferExtensionFirst: true,
+      }),
     ]);
     const g3StaticSpiral = [...g3PoolA, ...g3PoolB].slice(0, 4);
+    const g3MathSpiral = [...g3MathA, ...g3MathB, ...g3MathG, ...g3MathD].slice(0, 4);
     let spiralIdx = 0;
+    let mathSpiralIdx = 0;
     const mergedFb = fb.map((q) => {
       if (q.subject === 'glossa' && spiralIdx < g3StaticSpiral.length) {
         return g3StaticSpiral[spiralIdx++];
+      }
+      if (q.subject === 'math' && mathSpiralIdx < g3MathSpiral.length) {
+        return g3MathSpiral[mathSpiralIdx++];
       }
       return q;
     });
