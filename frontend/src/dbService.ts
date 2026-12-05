@@ -420,6 +420,13 @@ export interface AdaptiveMasteryState {
   updatedAt?: string;
 }
 
+export interface WeeklyReportConfig {
+  recipientEmail?: string;
+  autoSendSunday?: boolean;
+  lastSentWeekKey?: string;
+  lastSentAt?: string;
+}
+
 export interface SharedState {
   shard_manifest?: ShardManifest;
   unit_study_dates: Record<string, string>;
@@ -497,6 +504,8 @@ export interface SharedState {
   practice_progress?: Record<string, DailyPracticeProgressMap>;
   /** 以题代学顺延池、系统统筹超前指针、48h 回访与 /practice 错题回流状态（独立存于 model_gym_mastery 分片） */
   adaptive_mastery_state?: AdaptiveMasteryState;
+  /** 每周综合学情报告邮件推送配置（家长邮箱与自动发信开关） */
+  weekly_report_config?: WeeklyReportConfig;
 }
 
 export const getInitialLocalState = (): SharedState => {
