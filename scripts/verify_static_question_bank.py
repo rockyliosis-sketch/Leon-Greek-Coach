@@ -73,9 +73,24 @@ EXPECTED_SPECS = {
     },
     "g4-agglika-wb": {
         "subject": "agglika",
+        "grade": 4,
         "minTotal": 310,
         "expectedUnits": list(range(1, 12)),
         "minPerUnit": 14,
+    },
+    "g3-glossa-wb-a": {
+        "subject": "glossa",
+        "grade": 3,
+        "minTotal": 430,
+        "expectedUnits": [1, 2, 3, 4, 6, 7],
+        "minPerUnit": 40,
+    },
+    "g3-glossa-wb-b": {
+        "subject": "glossa",
+        "grade": 3,
+        "minTotal": 410,
+        "expectedUnits": [8, 9, 11, 12, 13],
+        "minPerUnit": 60,
     },
 }
 
@@ -210,7 +225,7 @@ def verify_book(book_id: str, allow_partial: bool = False) -> tuple[dict[str, An
             errors.append(f"[{qid}] duplicate id")
         seen_ids.add(qid)
 
-        if q.get("bookId") != book_id or q.get("grade") != 4 or q.get("subject") != spec["subject"]:
+        if q.get("bookId") != book_id or q.get("grade") != spec.get("grade", 4) or q.get("subject") != spec["subject"]:
             errors.append(f"[{qid}] invalid bookId/grade/subject metadata")
 
         tier = str(q.get("tier") or "")
@@ -389,6 +404,8 @@ def main() -> int:
             "g4-istoria-wb",
             "g4-agglika",
             "g4-agglika-wb",
+            "g3-glossa-wb-a",
+            "g3-glossa-wb-b",
         ],
     )
     parser.add_argument("--allow-partial", action="store_true")
@@ -419,7 +436,9 @@ def main() -> int:
                 md_p = export_markdown(book_id, stats)
                 print(f"     -> Exported Markdown: {md_p.relative_to(REPO_ROOT)} ({md_p.stat().st_size/1024:.1f}KB)")
 
-    if not args.allow_partial and len(args.books) == 9 and total_main < 3560:
+    if not args.allow_partial and len(args.books) == 11 and total_main < 4400:
+        all_errors.append(f"Combined Batch 1-6 total={total_main} < required 4400")
+    elif not args.allow_partial and len(args.books) == 9 and total_main < 3560:
         all_errors.append(f"Combined Batch 1-5 total={total_main} < required 3560")
     elif not args.allow_partial and len(args.books) == 7 and total_main < 2960:
         all_errors.append(f"Combined Batch 1+2+3+4 total={total_main} < required 2960")

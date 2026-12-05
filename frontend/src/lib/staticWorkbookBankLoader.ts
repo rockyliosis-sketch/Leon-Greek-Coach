@@ -51,6 +51,8 @@ export interface StaticWorkbookBankFile {
 }
 
 export const STATIC_WORKBOOK_BANK_IDS = new Set<string>([
+  'g3-glossa-wb-a',
+  'g3-glossa-wb-b',
   'g4-glossa-wb-a',
   'g4-glossa-wb-b',
   'g4-math-wb-a',

@@ -59,7 +59,7 @@ export interface GuidedPreviewRecommendation {
 
 /** 三大核心主科的超前自学书册阶梯（先夯实三年级关键卡点，再一路推完四年级全册） */
 const SUBJECT_BOOK_LADDERS: Record<'glossa' | 'math' | 'istoria' | 'agglika', string[]> = {
-  glossa: ['g3-glossa-b', 'g3-glossa-g', 'g4-glossa-a', 'g4-glossa-b', 'g4-glossa-g'],
+  glossa: ['g3-glossa-a', 'g3-glossa-b', 'g3-glossa-g', 'g4-glossa-a', 'g4-glossa-b', 'g4-glossa-g'],
   math: ['g3-math', 'g4-math'],
   istoria: ['g3-istoria', 'g4-istoria'],
   agglika: ['g4-agglika'],
@@ -1281,14 +1281,45 @@ export async function loadOrTopUpMasteryQueue(params: {
       } catch {}
     }
 
-    // 额外固定叠加 10 道双主科四带三拓展变式题 + 一批超前主线题，确保单次储备达 18-24 题！
+    // 额外固定叠加 10 道双主科四带三拓展变式题 + 三年级静态复习螺旋题，确保单次储备达 18-24 题！
     const fb = buildLocalFallbackMasteryPack({
       scene: 'cycle_clearing',
       todayStr,
       sharedState,
       count: 10,
     });
-    generated = [...generated, ...fb];
+    const excludeSpiral = buildStaticExcludeIds();
+    const [g3PoolA, g3PoolB] = await Promise.all([
+      pullStaticMasteryQuestions({
+        bookId: 'g3-glossa-wb-a',
+        fromPage: 6,
+        toPage: 71,
+        sourceKind: 'cycle_review',
+        createdDate: todayStr,
+        count: 2,
+        excludeIds: excludeSpiral,
+        preferExtensionFirst: true,
+      }),
+      pullStaticMasteryQuestions({
+        bookId: 'g3-glossa-wb-b',
+        fromPage: 8,
+        toPage: 70,
+        sourceKind: 'cycle_review',
+        createdDate: todayStr,
+        count: 2,
+        excludeIds: excludeSpiral,
+        preferExtensionFirst: true,
+      }),
+    ]);
+    const g3StaticSpiral = [...g3PoolA, ...g3PoolB].slice(0, 4);
+    let spiralIdx = 0;
+    const mergedFb = fb.map((q) => {
+      if (q.subject === 'glossa' && spiralIdx < g3StaticSpiral.length) {
+        return g3StaticSpiral[spiralIdx++];
+      }
+      return q;
+    });
+    generated = [...generated, ...mergedFb];
     bannerText = `🔄 周末滚动清账（${cycleWin.label}）+ 双主科变式拓展池`;
   } else if (scene === 'weekday_recent') {
     // 平日区块一尾部：

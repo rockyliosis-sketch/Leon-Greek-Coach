@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-05T12:40:17.991561+00:00",
-  "totalMainQuestions": 3587,
-  "totalFaces": 7174,
+  "updatedAt": "2026-12-05T13:09:21.407241+00:00",
+  "totalMainQuestions": 4445,
+  "totalFaces": 8890,
   "books": {
     "g4-glossa-wb-a": {
       "bookId": "g4-glossa-wb-a",
@@ -1172,6 +1172,134 @@
         }
       ],
       "jsonBytes": 700027
+    },
+    "g3-glossa-wb-a": {
+      "bookId": "g3-glossa-wb-a",
+      "subject": "glossa",
+      "grade": 3,
+      "shortTitle": "三年级语言 · 练习册 Α册",
+      "zhTitle": "希腊小学三年级语言练习册（第1册 · Α΄ Τεύχος）",
+      "totalQuestions": 440,
+      "totalFaces": 880,
+      "baseCount": 220,
+      "extensionCount": 220,
+      "qTypes": {
+        "choice": 280,
+        "short_el": 120,
+        "short_zh": 40
+      },
+      "mainChoiceDist": {
+        "0": 70,
+        "1": 70,
+        "2": 70,
+        "3": 70
+      },
+      "followUpChoiceDist": {
+        "0": 57,
+        "1": 57,
+        "2": 57,
+        "3": 57
+      },
+      "units": [
+        {
+          "unit": 1,
+          "total": 88,
+          "base": 44,
+          "extension": 44
+        },
+        {
+          "unit": 2,
+          "total": 88,
+          "base": 44,
+          "extension": 44
+        },
+        {
+          "unit": 3,
+          "total": 88,
+          "base": 44,
+          "extension": 44
+        },
+        {
+          "unit": 4,
+          "total": 66,
+          "base": 33,
+          "extension": 33
+        },
+        {
+          "unit": 6,
+          "total": 66,
+          "base": 33,
+          "extension": 33
+        },
+        {
+          "unit": 7,
+          "total": 44,
+          "base": 22,
+          "extension": 22
+        }
+      ],
+      "jsonBytes": 1285620
+    },
+    "g3-glossa-wb-b": {
+      "bookId": "g3-glossa-wb-b",
+      "subject": "glossa",
+      "grade": 3,
+      "shortTitle": "三年级语言 · 练习册 Β册",
+      "zhTitle": "希腊小学三年级语言练习册（第2册 · Β΄ Τεύχος）",
+      "totalQuestions": 418,
+      "totalFaces": 836,
+      "baseCount": 209,
+      "extensionCount": 209,
+      "qTypes": {
+        "choice": 266,
+        "short_el": 114,
+        "short_zh": 38
+      },
+      "mainChoiceDist": {
+        "0": 67,
+        "1": 67,
+        "2": 66,
+        "3": 66
+      },
+      "followUpChoiceDist": {
+        "0": 51,
+        "1": 51,
+        "2": 51,
+        "3": 51
+      },
+      "units": [
+        {
+          "unit": 8,
+          "total": 88,
+          "base": 44,
+          "extension": 44
+        },
+        {
+          "unit": 9,
+          "total": 88,
+          "base": 44,
+          "extension": 44
+        },
+        {
+          "unit": 11,
+          "total": 88,
+          "base": 44,
+          "extension": 44
+        },
+        {
+          "unit": 12,
+          "total": 88,
+          "base": 44,
+          "extension": 44
+        },
+        {
+          "unit": 13,
+          "total": 66,
+          "base": 33,
+          "extension": 33
+        }
+      ],
+      "jsonBytes": 1253367
     }
   }
 }
