@@ -15,18 +15,27 @@ from zoneinfo import ZoneInfo
 repo = "rockyliosis-sketch/Leon-Greek-Coach"
 out_path = "docs/GitHub发布记录备份.md"
 
+import shutil
+
 all_releases = []
+use_gh = shutil.which("gh") is not None
 for page in range(1, 5):
-    raw = subprocess.check_output(
-        [
-            "curl",
-            "-fsSL",
-            "-H",
-            "Accept: application/vnd.github+json",
-            f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}",
-        ],
-        text=True,
-    )
+    if use_gh:
+        raw = subprocess.check_output(
+            ["gh", "api", f"repos/{repo}/releases?per_page=100&page={page}"],
+            text=True,
+        )
+    else:
+        raw = subprocess.check_output(
+            [
+                "curl",
+                "-fsSL",
+                "-H",
+                "Accept: application/vnd.github+json",
+                f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}",
+            ],
+            text=True,
+        )
     items = json.loads(raw)
     if not items:
         break
