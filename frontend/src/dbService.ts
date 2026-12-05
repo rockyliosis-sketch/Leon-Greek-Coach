@@ -323,7 +323,7 @@ export interface MistakeLedgerEntry {
 
 /** 系统统筹自动驾驶超前指针单科状态 */
 export interface CurriculumFrontierTrack {
-  subject: 'glossa' | 'math' | 'istoria';
+  subject: 'glossa' | 'math' | 'istoria' | 'agglika';
   grade: 3 | 4;
   bookId: string;
   currentPage: number;
@@ -338,7 +338,7 @@ export interface CurriculumFrontierTrack {
 export interface AdaptiveMasteryQuestion {
   id: string;
   sourceKind: 'weekday_recent' | 'cycle_review' | 'frontier_probe' | 'due_48h' | 'mini_mock';
-  subject: 'glossa' | 'math' | 'istoria';
+  subject: 'glossa' | 'math' | 'istoria' | 'agglika';
   grade: 3 | 4;
   bookId: string;
   fromPage: number;
@@ -378,7 +378,7 @@ export interface AdaptiveMasteryQuestion {
 export interface PracticeBackflowItem {
   id: string;
   addedDate: string;
-  subject: 'glossa' | 'math' | 'istoria';
+  subject: 'glossa' | 'math' | 'istoria' | 'agglika';
   conceptSlug: string;
   bookCode: string;
   qType: 'choice' | 'short_el' | 'short_zh';

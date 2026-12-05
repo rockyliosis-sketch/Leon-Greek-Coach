@@ -28,6 +28,10 @@ import {
   isMathBook,
   loadBookPages,
 } from './textbookService';
+import {
+  pullStaticMasteryQuestions,
+  STATIC_WORKBOOK_BANK_IDS,
+} from './staticWorkbookBankLoader';
 import modelGymMathData from '../data/model_gymnasium_math.json';
 import modelGymGreekData from '../data/model_gymnasium_greek.json';
 import schoolGlossaDrillsData from '../data/school_glossa_grammar_drills.json';
@@ -53,16 +57,18 @@ export interface GuidedPreviewRecommendation {
 }
 
 /** 三大核心主科的超前自学书册阶梯（先夯实三年级关键卡点，再一路推完四年级全册） */
-const SUBJECT_BOOK_LADDERS: Record<'glossa' | 'math' | 'istoria', string[]> = {
+const SUBJECT_BOOK_LADDERS: Record<'glossa' | 'math' | 'istoria' | 'agglika', string[]> = {
   glossa: ['g3-glossa-b', 'g3-glossa-g', 'g4-glossa-a', 'g4-glossa-b', 'g4-glossa-g'],
   math: ['g3-math', 'g4-math'],
   istoria: ['g3-istoria', 'g4-istoria'],
+  agglika: [],
 };
 
-const SUBJECT_DISPLAY_MAP: Record<'glossa' | 'math' | 'istoria', string> = {
+const SUBJECT_DISPLAY_MAP: Record<'glossa' | 'math' | 'istoria' | 'agglika', string> = {
   glossa: '希腊语 (Γλώσσα)',
   math: '数学 (Μαθηματικά)',
   istoria: '历史 (Ιστορία)',
+  agglika: '英语 (Αγγλικά)',
 };
 
 function makeConceptSlug(subject: string, bookId: string, topic: string): string {
@@ -965,6 +971,53 @@ export async function loadOrTopUpMasteryQueue(params: {
     return false;
   };
 
+  const buildStaticExcludeIds = (): Set<string> => {
+    const out = new Set<string>();
+    for (const q of workingOverflow) out.add(String(q.id));
+    for (const q of mastery.due48hQueue || []) out.add(String(q.id));
+    for (const l of sharedState.answer_log || []) {
+      if (l?.q) out.add(String(l.q));
+    }
+    return out;
+  };
+
+  const tryPullStaticForRange = async (opts: {
+    bookId: string;
+    fromPage: number;
+    toPage: number;
+    sourceKind: AdaptiveMasteryQuestion['sourceKind'];
+    count: number;
+    preferExtensionFirst?: boolean;
+  }): Promise<AdaptiveMasteryQuestion[]> => {
+    const excludeIds = buildStaticExcludeIds();
+    if (STATIC_WORKBOOK_BANK_IDS.has(opts.bookId)) {
+      return pullStaticMasteryQuestions({
+        bookId: opts.bookId,
+        fromPage: opts.fromPage,
+        toPage: opts.toPage,
+        sourceKind: opts.sourceKind,
+        createdDate: todayStr,
+        count: opts.count,
+        excludeIds,
+        preferExtensionFirst: opts.preferExtensionFirst,
+      });
+    }
+    const pairedWb = findPairedWorkbook(opts.bookId, opts.fromPage, opts.toPage);
+    if (pairedWb && STATIC_WORKBOOK_BANK_IDS.has(pairedWb.wbBook.id)) {
+      return pullStaticMasteryQuestions({
+        bookId: pairedWb.wbBook.id,
+        fromPage: pairedWb.wbFrom,
+        toPage: pairedWb.wbTo,
+        sourceKind: opts.sourceKind,
+        createdDate: todayStr,
+        count: opts.count,
+        excludeIds,
+        preferExtensionFirst: opts.preferExtensionFirst,
+      });
+    }
+    return [];
+  };
+
   // 辅助函数：生成一批「超前主线（curriculumFrontier）」先测后教题
   const generateFrontierBatch = async (wantCount: number): Promise<{
     items: AdaptiveMasteryQuestion[];
@@ -989,68 +1042,80 @@ export async function loadOrTopUpMasteryQueue(params: {
     const bookMeta = getBookById(track.bookId) || getBookById('g4-glossa-a')!;
     const fp = Math.max(bookMeta.minPage, Math.min(bookMeta.maxPage, track.currentPage));
     const tp = Math.min(bookMeta.maxPage, fp + 2);
-    const extr = await extractBookRangeSnippet(bookMeta.id, fp, tp, 4200);
     const paired = findPairedWorkbook(bookMeta.id, fp, tp);
-    let wbText = '';
-    if (paired) {
-      const wbExtr = await extractBookRangeSnippet(
-        paired.wbBook.id,
-        paired.wbFrom,
-        paired.wbTo,
-        2600
-      );
-      wbText = wbExtr.text;
-    }
 
-    const pageImages: Array<{ pageNo: number; mimeType: string; data: string }> = [];
-    if (isMathBook(bookMeta)) {
-      const imgUrl = getMathPageImageUrl(bookMeta, fp);
-      if (imgUrl) {
-        const b64 = await fetchPageImageBase64(imgUrl);
-        if (b64) pageImages.push({ pageNo: fp, ...b64 });
-      }
-    }
+    let items: AdaptiveMasteryQuestion[] = await tryPullStaticForRange({
+      bookId: bookMeta.id,
+      fromPage: fp,
+      toPage: tp,
+      sourceKind: 'frontier_probe',
+      count: wantCount,
+      preferExtensionFirst: Boolean(track.needsReinforcement),
+    });
 
-    let items: AdaptiveMasteryQuestion[] = [];
-    const fullText = [extr.text, wbText].filter(Boolean).join('\n\n---\n\n');
-    if (fullText.length >= 60) {
-      try {
-        const cacheKey = `mastery:frontier:${bookMeta.id}:${fp}-${tp}:${track.needsReinforcement ? 'reinf' : 'probe'}:${forceMore ? Date.now() : 'v1'}`;
-        const apiData = await callTextbookAssist<{
-          batchSummaryZh?: string;
-          questions?: any[];
-        }>(
-          cacheKey,
-          {
-            mode: 'adaptive_mastery_pack',
-            packKind: 'frontier_advance',
-            bookTitle: `${bookMeta.shortTitle}${paired ? ` + ${paired.wbBook.shortTitle}` : ''}`,
-            subject: SUBJECT_DISPLAY_MAP[pickKey],
-            grade: bookMeta.grade,
-            isWorkbook: false,
-            pageRange: `P.${fp}-${tp}`,
-            pagesText: fullText,
-            pageImages,
-            desiredCount: Math.min(10, Math.max(7, wantCount)),
-          },
-          {
-            forceRefresh: forceMore,
-            cloudCache: sharedState.textbook_preferences?.aiAssistCache,
-            onSaveCloudCache,
-          }
+    if (items.length < 4) {
+      const extr = await extractBookRangeSnippet(bookMeta.id, fp, tp, 4200);
+      let wbText = '';
+      if (paired) {
+        const wbExtr = await extractBookRangeSnippet(
+          paired.wbBook.id,
+          paired.wbFrom,
+          paired.wbTo,
+          2600
         );
-        items = mapApiPackToMasteryQuestions({
-          apiQuestions: apiData?.questions || [],
-          sourceKind: 'frontier_probe',
-          defaultSubject: pickKey,
-          defaultGrade: bookMeta.grade === 3 ? 3 : 4,
-          defaultBookId: bookMeta.id,
-          fromPage: fp,
-          toPage: tp,
-          todayStr,
-        });
-      } catch {
-        // Fallback below
+        wbText = wbExtr.text;
+      }
+
+      const pageImages: Array<{ pageNo: number; mimeType: string; data: string }> = [];
+      if (isMathBook(bookMeta)) {
+        const imgUrl = getMathPageImageUrl(bookMeta, fp);
+        if (imgUrl) {
+          const b64 = await fetchPageImageBase64(imgUrl);
+          if (b64) pageImages.push({ pageNo: fp, ...b64 });
+        }
+      }
+
+      const fullText = [extr.text, wbText].filter(Boolean).join('\n\n---\n\n');
+      if (fullText.length >= 60) {
+        try {
+          const cacheKey = `mastery:frontier:${bookMeta.id}:${fp}-${tp}:${track.needsReinforcement ? 'reinf' : 'probe'}:${forceMore ? Date.now() : 'v1'}`;
+          const apiData = await callTextbookAssist<{
+            batchSummaryZh?: string;
+            questions?: any[];
+          }>(
+            cacheKey,
+            {
+              mode: 'adaptive_mastery_pack',
+              packKind: 'frontier_advance',
+              bookTitle: `${bookMeta.shortTitle}${paired ? ` + ${paired.wbBook.shortTitle}` : ''}`,
+              subject: SUBJECT_DISPLAY_MAP[pickKey],
+              grade: bookMeta.grade,
+              isWorkbook: false,
+              pageRange: `P.${fp}-${tp}`,
+              pagesText: fullText,
+              pageImages,
+              desiredCount: Math.min(10, Math.max(7, wantCount)),
+            },
+            {
+              forceRefresh: forceMore,
+              cloudCache: sharedState.textbook_preferences?.aiAssistCache,
+              onSaveCloudCache,
+            }
+          );
+          const apiMapped = mapApiPackToMasteryQuestions({
+            apiQuestions: apiData?.questions || [],
+            sourceKind: 'frontier_probe',
+            defaultSubject: pickKey,
+            defaultGrade: bookMeta.grade === 3 ? 3 : 4,
+            defaultBookId: bookMeta.id,
+            fromPage: fp,
+            toPage: tp,
+            todayStr,
+          });
+          items = [...items, ...apiMapped];
+        } catch {
+          // Fallback below
+        }
       }
     }
 
@@ -1091,7 +1156,15 @@ export async function loadOrTopUpMasteryQueue(params: {
       cycleWin.cycleDates
     );
 
-    if (ctx.combinedText.length >= 80) {
+    generated = await tryPullStaticForRange({
+      bookId: ctx.primaryBookId,
+      fromPage: ctx.fromPage,
+      toPage: ctx.toPage,
+      sourceKind: 'cycle_review',
+      count: 10,
+    });
+
+    if (generated.length < 4 && ctx.combinedText.length >= 80) {
       try {
         const cacheKey = `mastery:cycle:${ctx.primaryBookId}:${ctx.fromPage}-${ctx.toPage}:${todayStr}:${forceMore ? Date.now() : 'v1'}`;
         const apiData = await callTextbookAssist<{ questions?: any[] }>(
@@ -1116,7 +1189,7 @@ export async function loadOrTopUpMasteryQueue(params: {
             onSaveCloudCache,
           }
         );
-        generated = mapApiPackToMasteryQuestions({
+        const apiMapped = mapApiPackToMasteryQuestions({
           apiQuestions: apiData?.questions || [],
           sourceKind: 'cycle_review',
           defaultSubject: ctx.primarySubject,
@@ -1126,6 +1199,7 @@ export async function loadOrTopUpMasteryQueue(params: {
           toPage: ctx.toPage,
           todayStr,
         });
+        generated = [...generated, ...apiMapped];
       } catch {}
     }
 
@@ -1158,41 +1232,53 @@ export async function loadOrTopUpMasteryQueue(params: {
         ctx.toPage
       );
       const spotCount = alreadyAhead ? 2 : 5;
-      try {
-        const cacheKey = `mastery:school_spot:${schoolRangeKey}:${todayStr}`;
-        const apiData = await callTextbookAssist<{ questions?: any[] }>(
-          cacheKey,
-          {
-            mode: 'adaptive_mastery_pack',
-            packKind: 'weekday_recent',
-            bookTitle: ctx.sourceSummaryZh,
-            subject: SUBJECT_DISPLAY_MAP[ctx.primarySubject],
-            grade: ctx.primaryGrade,
-            isWorkbook: ctx.primaryBookId.includes('-wb'),
-            pageRange: `P.${ctx.fromPage}-${ctx.toPage}`,
-            pagesText: ctx.combinedText,
-            pageImages: ctx.pageImages,
-            desiredCount: 6,
-          },
-          {
-            forceRefresh: false,
-            cloudCache: sharedState.textbook_preferences?.aiAssistCache,
-            onSaveCloudCache,
-          }
-        );
-        const mapped = mapApiPackToMasteryQuestions({
-          apiQuestions: apiData?.questions || [],
-          sourceKind: 'weekday_recent',
-          defaultSubject: ctx.primarySubject,
-          defaultGrade: ctx.primaryGrade,
-          defaultBookId: ctx.primaryBookId,
-          fromPage: ctx.fromPage,
-          toPage: ctx.toPage,
-          todayStr,
-        }).slice(0, spotCount);
-        generated.push(...mapped);
+      const staticSpot = await tryPullStaticForRange({
+        bookId: ctx.primaryBookId,
+        fromPage: ctx.fromPage,
+        toPage: ctx.toPage,
+        sourceKind: 'weekday_recent',
+        count: spotCount,
+      });
+      if (staticSpot.length > 0) {
+        generated.push(...staticSpot.slice(0, spotCount));
         nextCheckedSchoolKeys.push(schoolRangeKey);
-      } catch {}
+      } else {
+        try {
+          const cacheKey = `mastery:school_spot:${schoolRangeKey}:${todayStr}`;
+          const apiData = await callTextbookAssist<{ questions?: any[] }>(
+            cacheKey,
+            {
+              mode: 'adaptive_mastery_pack',
+              packKind: 'weekday_recent',
+              bookTitle: ctx.sourceSummaryZh,
+              subject: SUBJECT_DISPLAY_MAP[ctx.primarySubject],
+              grade: ctx.primaryGrade,
+              isWorkbook: ctx.primaryBookId.includes('-wb'),
+              pageRange: `P.${ctx.fromPage}-${ctx.toPage}`,
+              pagesText: ctx.combinedText,
+              pageImages: ctx.pageImages,
+              desiredCount: 6,
+            },
+            {
+              forceRefresh: false,
+              cloudCache: sharedState.textbook_preferences?.aiAssistCache,
+              onSaveCloudCache,
+            }
+          );
+          const mapped = mapApiPackToMasteryQuestions({
+            apiQuestions: apiData?.questions || [],
+            sourceKind: 'weekday_recent',
+            defaultSubject: ctx.primarySubject,
+            defaultGrade: ctx.primaryGrade,
+            defaultBookId: ctx.primaryBookId,
+            fromPage: ctx.fromPage,
+            toPage: ctx.toPage,
+            todayStr,
+          }).slice(0, spotCount);
+          generated.push(...mapped);
+          nextCheckedSchoolKeys.push(schoolRangeKey);
+        } catch {}
+      }
     }
 
     // 主力直接拉取超前主线题池，实现「区块一剩余时间直接推进超前主线，没做完顺延区块三」！
@@ -1223,23 +1309,41 @@ export async function loadOrTopUpMasteryQueue(params: {
   };
 }
 
-/** 宽容数学数值/分数/带单位判分器 */
+/** 宽容数学数值/分数/带分数/带单位判分器 */
 export function isLenientMathMatch(
   userRaw: string,
   expectedRaw: string,
   acceptableList: string[] = []
 ): boolean {
+  const UNIT_PATTERN =
+    '(?:τετραγωνικά\\s*χιλιόμετρα|τετραγωνικά\\s*μέτρα|τετραγωνικά\\s*εκατοστά|χιλιοστόλιτρα|δευτερόλεπτα|γραμμάρια|χιλιόμετρα|εβδομάδες|χιλιοστά|δεκατόμετρα|εκατοστά|ημέρες|μέρες|μήνες|χρόνια|αιώνες|αιώνας|λεπτά|λεπτα|μέτρα|μετρα|κιλά|κιλα|λίτρα|λίτρο|ωρες|ώρες|τόνοι|τόνους|μοίρες|μοιρες|ευρώ|ευρω|έτη|γραμμ\\.?|τ\\.χλμ\\.?|χλμ\\.?|τ\\.μ\\.?|τ\\.εκ\\.?|δευτ\\.?|χιλ\\.?|δεκ\\.?|εκ\\.?|γρ\\.?|χρ\\.?|μ\\.?|λ\\.?|cm²|m²|km²|ml|€|°|平方厘米|平方米|平方千米|分米|毫米|毫升|千米|公里|千克|小时|分钟|厘米|世纪|星期|米|升|吨|克|元|欧|度|个|只|人|页|天|周|年|月|秒|%)';
+  const LEADING_CUR_RE = /^\s*€\s*/i;
+  const TRAILING_UNITS_RE = new RegExp(`(?:\\s*${UNIT_PATTERN})+\\s*$`, 'i');
+
   const cleanMathStr = (s: string) =>
     String(s || '')
       .trim()
       .toLowerCase()
-      // 剥离常见希腊语/中文单位与符号
-      .replace(/(ευρώ|ευρω|€|λεπτά|λεπτα|μέτρα|μετρα|εκ\.?|χλμ\.?|κιλά|κιλα|γραμμάρια|λίτρα|ωρες|ώρες|米|厘米|千米|公里|千克|克|元|欧|个|只|人|页|天|小时|分钟|%)/gi, '')
-      .replace(/\s+/g, '');
+      // 先将带分数中的希腊连词 "1 και 1/2" 统一为 "1 1/2" 以便保留空格解析
+      .replace(/(\d+)\s+και\s+(\d+\/\d+)/gi, '$1 $2')
+      .replace(LEADING_CUR_RE, '')
+      .replace(TRAILING_UNITS_RE, '')
+      .trim();
 
   const parseNumeric = (s: string): number | null => {
-    const c = cleanMathStr(s);
-    if (!c) return null;
+    const cleanedWithSpaces = cleanMathStr(s);
+    if (!cleanedWithSpaces) return null;
+    // 带分数如 "1 1/2" 或 "-2 3/4"
+    const mixedMatch = cleanedWithSpaces.match(/^(-?\d+)\s+(\d+)\/(\d+)$/);
+    if (mixedMatch) {
+      const whole = parseInt(mixedMatch[1], 10);
+      const num = parseInt(mixedMatch[2], 10);
+      const den = parseInt(mixedMatch[3], 10);
+      if (Number.isFinite(whole) && Number.isFinite(num) && Number.isFinite(den) && den !== 0) {
+        return whole >= 0 ? whole + num / den : whole - num / den;
+      }
+    }
+    const c = cleanedWithSpaces.replace(/\s+/g, '');
     // 分数如 3/4
     const fracMatch = c.match(/^(-?\d+(?:[.,]\d+)?)\/(-?\d+(?:[.,]\d+)?)$/);
     if (fracMatch) {
@@ -1247,9 +1351,11 @@ export function isLenientMathMatch(
       const den = parseFloat(fracMatch[2].replace(',', '.'));
       if (Number.isFinite(num) && Number.isFinite(den) && den !== 0) return num / den;
     }
-    // 希腊语中 1.250 常表示 1250（千分位点），而 1,25 表示 1.25（小数逗号）
+    // 希腊语中 1.250 常表示 1250（千分位点），1.250,50 表示 1250.5，而 1,25 表示 1.25（小数逗号）
     let norm = c;
-    if (/^-?\d{1,3}(\.\d{3})+$/.test(norm)) {
+    if (/^-?[1-9]\d{0,2}(\.\d{3})+,\d+$/.test(norm)) {
+      norm = norm.replace(/\./g, '').replace(',', '.');
+    } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(norm)) {
       norm = norm.replace(/\./g, '');
     } else if (/^-?\d+,\d+$/.test(norm)) {
       norm = norm.replace(',', '.');
@@ -1262,17 +1368,18 @@ export function isLenientMathMatch(
   };
 
   const candidates = [expectedRaw, ...(acceptableList || [])].filter(Boolean);
-  const uClean = cleanMathStr(userRaw);
+  const uClean = cleanMathStr(userRaw).replace(/\s+/g, '');
   if (!uClean) return false;
-  const uNum = parseNumeric(userRaw);
 
   for (const cand of candidates) {
-    const cClean = cleanMathStr(cand);
+    const cClean = cleanMathStr(cand).replace(/\s+/g, '');
     if (uClean === cClean) return true;
-    const cNum = parseNumeric(cand);
-    if (uNum !== null && cNum !== null && Math.abs(uNum - cNum) <= 1e-4) {
-      return true;
-    }
+  }
+
+  const uNum = parseNumeric(userRaw);
+  const expectedNum = parseNumeric(expectedRaw);
+  if (uNum !== null && expectedNum !== null && Math.abs(uNum - expectedNum) <= 1e-4) {
+    return true;
   }
   return false;
 }
@@ -1529,7 +1636,13 @@ export function settleMasteryQuestionOutcome(params: {
     if (sameRangeLeft.length === 0) {
       const trackKey = question.subject;
       const prevTrack = nextFrontier[trackKey];
-      if (prevTrack && prevTrack.bookId === question.bookId) {
+      const isDirectBook = Boolean(prevTrack && prevTrack.bookId === question.bookId);
+      const pairedForTrack =
+        prevTrack && !isDirectBook
+          ? findPairedWorkbook(prevTrack.bookId, prevTrack.currentPage, prevTrack.currentPage + 2)
+          : null;
+      const isPairedWb = Boolean(pairedForTrack && pairedForTrack.wbBook.id === question.bookId);
+      if (prevTrack && (isDirectBook || isPairedWb)) {
         // 统计本节历史回答表现
         const allLogs = [...(sharedState.answer_log || []), ...newLogs];
         const rangeLogs = allLogs.filter(
@@ -1543,7 +1656,7 @@ export function settleMasteryQuestionOutcome(params: {
 
         if (acc >= 0.85) {
           // 首次探底 >=85%：已掌握快进（+3 页），同时留 1 道 48h 抽检题防假会
-          let nextPage = question.toPage + 1;
+          let nextPage = isDirectBook ? question.toPage + 1 : prevTrack.currentPage + 3;
           let nextBookId = prevTrack.bookId;
           let nextGrade = prevTrack.grade;
           if (nextPage > maxP) {
@@ -1571,7 +1684,7 @@ export function settleMasteryQuestionOutcome(params: {
           frontierAdvanceBanner = `⚡ 探底正确率 ${Math.round(acc * 100)}%（≥85%）！本节已掌握快进，系统领航指针自动推进至 P.${nextPage}！`;
         } else if (followUpOk !== false) {
           // 有错题但已完成拆解精讲与同类追问：稳步推进至下一页，48h 留存题已在上方入列
-          let nextPage = question.toPage + 1;
+          let nextPage = isDirectBook ? question.toPage + 1 : prevTrack.currentPage + 3;
           let nextBookId = prevTrack.bookId;
           let nextGrade = prevTrack.grade;
           if (nextPage > maxP) {

@@ -52,12 +52,13 @@ interface AdaptiveMasteryArenaProps {
 }
 
 const SUBJECT_BADGE_MAP: Record<
-  'glossa' | 'math' | 'istoria',
+  'glossa' | 'math' | 'istoria' | 'agglika',
   { label: string; bg: string; color: string; border: string }
 > = {
   glossa: { label: '希腊语 Γλώσσα', bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
   math: { label: '数学 Μαθηματικά', bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' },
   istoria: { label: '历史 Ιστορία', bg: '#fef3c7', color: '#b45309', border: '#fde68a' },
+  agglika: { label: '英语 Αγγλικά', bg: '#fdf2f8', color: '#be185d', border: '#fbcfe8' },
 };
 
 export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
