@@ -105,6 +105,7 @@ const shardIds = Array.from(
     'answer_log_mistakes',
     ...(mf.activeAnswerMonths || []).map((m) => `answer_log_${m}`),
     'model_gym_state',
+    'model_gym_mastery',
     ...(mf.activeMissionMonths || []).map((m) => `missions_${m}`),
     'user_feedback_0',
   ])

@@ -10,6 +10,7 @@
  *   - mode = "holiday_block1_partB"    : 假日板块一（下卷）：基于近期新词与新语法生成「中译希 10 题 + 语法变形与写句 10 题」（含逐题详解）
  *   - mode = "holiday_reading_history" : 假日板块三核心：简易希腊语阅读理解（5题）+ 希腊历史专题（5题），全希腊语出题、希腊语作答、逐题深度讲解
  *   - mode = "holiday_preview_drills"  : 假日板块三下周新课预习：导读 + 重点新词 + 6 道非选择题网页预习探路题（含逐题讲解）
+ *   - mode = "adaptive_mastery_pack"   : 「先测后教 / 以题代学」自适应题包生成器（支持平日课本练习册即时诊断、周末上一周期滚动清账、长假超前推进；每题自带错后难点精讲 + 1 道平行变式追问题）
  *   - mode = "grade_greek_answer"      : 网页开放式希腊语造句/阅读与历史希腊语简答题智能宽容批改与语法点拨
  */
 
@@ -420,6 +421,73 @@ const SCHEMAS = {
     },
     required: ['isAcceptable', 'feedbackZh', 'polishedEl'],
   },
+  adaptive_mastery_pack: {
+    type: 'OBJECT',
+    properties: {
+      batchSummaryZh: { type: 'STRING' },
+      questions: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            qType: { type: 'STRING' },
+            subjectTag: { type: 'STRING' },
+            sourceRef: { type: 'STRING' },
+            topicZh: { type: 'STRING' },
+            promptEl: { type: 'STRING' },
+            promptZh: { type: 'STRING' },
+            options: { type: 'ARRAY', items: { type: 'STRING' } },
+            expected: { type: 'STRING' },
+            accept: { type: 'ARRAY', items: { type: 'STRING' } },
+            keyTerms: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  el: { type: 'STRING' },
+                  zh: { type: 'STRING' },
+                },
+                required: ['el', 'zh'],
+              },
+            },
+            coreRuleZh: { type: 'STRING' },
+            stepByStepZh: { type: 'STRING' },
+            trapTipZh: { type: 'STRING' },
+            followUpQType: { type: 'STRING' },
+            followUpPromptEl: { type: 'STRING' },
+            followUpPromptZh: { type: 'STRING' },
+            followUpOptions: { type: 'ARRAY', items: { type: 'STRING' } },
+            followUpExpected: { type: 'STRING' },
+            followUpAccept: { type: 'ARRAY', items: { type: 'STRING' } },
+            followUpNoteZh: { type: 'STRING' },
+          },
+          required: [
+            'qType',
+            'subjectTag',
+            'sourceRef',
+            'topicZh',
+            'promptEl',
+            'promptZh',
+            'options',
+            'expected',
+            'accept',
+            'keyTerms',
+            'coreRuleZh',
+            'stepByStepZh',
+            'trapTipZh',
+            'followUpQType',
+            'followUpPromptEl',
+            'followUpPromptZh',
+            'followUpOptions',
+            'followUpExpected',
+            'followUpAccept',
+            'followUpNoteZh',
+          ],
+        },
+      },
+    },
+    required: ['batchSummaryZh', 'questions'],
+  },
 };
 
 function sanitizeCleanChinese(raw) {
@@ -643,6 +711,50 @@ B. history（希腊历史专题问答）：
     return { sys, user };
   }
 
+  if (mode === 'adaptive_mastery_pack') {
+    const scene = String(payload?.scene || payload?.packKind || 'weekday_recent').slice(0, 40);
+    const sourceDigest = String(payload?.sourceDigest || payload?.pagesText || '').slice(0, 7500);
+    const mistakeDigest = String(
+      payload?.mistakeDigest || payload?.recentMistakesSummary || ''
+    ).slice(0, 2200);
+    const vocabDigest = String(payload?.recentVocabSummary || '').slice(0, 1200);
+    const avoidDigest = String(payload?.avoidDigest || '').slice(0, 1500);
+    const targetCount = Math.min(10, Math.max(6, Number(payload?.targetCount || payload?.desiredCount) || 8));
+
+    const sys = `你是服务于希腊公立小学四年级 11 岁华裔学生 Leon 的「模范中学（Πρότυπα Γυμνάσια）升学首席命题与查漏补缺专家」。
+我们的核心教学模式是【先测后教 / 以题代学】：
+- 不做冗长前置说教，直接基于下方提供的【原版希腊公立学校课本/练习册内容（及近期错题）】生成严格 ${targetCount} 道高质量诊断与变式训练题（questions）。
+- 如果学生做对了直接快速过关；只有当学生做错了，前端才会展开你编写的【难点精讲（coreRuleZh + stepByStepZh + trapTipZh）】，并立刻当场弹出你为该题配对的【1 道同考点平行变式追问题（followUp*）】检验他是否当场一点就透！
+
+命题硬性规范（严防幻觉，数学计算与希腊语变格必须 100% 精确验算！）：
+1. 场景定位（scene = "${scene}"）：
+   - weekday_recent：紧贴昨天/今日学校刚学的课本与练习册原页内容，出「原题同源改编 + 同知识点变式题」，检验课堂消化度；
+   - cycle_clearing：针对上一单日假/周末以来的整周所学课本练习册页码与周期错题，出综合交叉测验题与易错变式题；
+   - frontier_advance：针对系统统筹超前推进的新单元原文/数学页，按由浅入深阶梯出题（前 3 题测核心基础概念，后几题对标 2021–2025 模范中学真题思维拔高）。
+2. 题型混合与字段规则（qType 仅限 "choice" | "short_el" | "short_zh" | "math_input"）：
+   - 数学题（subjectTag = "math"）：题干 promptEl 用地道现代希腊语数学表述（对标模范中学数学卷），promptZh 给出准确中文题意辅助（不泄答案！）。若适合直接输入数值答案，设 qType = "math_input"（options 传 []，expected 填纯数字如 "24"，accept 包含带单位写法如 ["24", "24 εκ.", "24 εκατοστά"]）；若涉及图形/逻辑推理辨析，设 qType = "choice"（options 严格 4 个不重复选项，expected 必须与其中一个选项逐字完全一致！）。**所有算术、分数、周长面积、余数逆推必须先在内部逐步验算无误再填入 expected**！
+   - 希腊语/历史题（subjectTag = "glossa" 或 "istoria"）：覆盖课文核心词义、词族派生（Οικογένεια λέξεων）、名词形容词三性变格、动词时态语态（Αόριστος/Παρατατικός/被动）、主宾句法与细节理解。混合使用 "choice"（4 选 1，expected 必须在 options 中）、"short_el"（填缺失希腊语词形或简短希腊语回答，options 为 []，accept 给出所有合法拼写/简答）与 "short_zh"（把重点短句/核心词译为中文，options 为 []，accept 给出 3–4 个常见中文同义表达）。
+3. 错后难点精讲（必须清晰透彻，面向 11 岁孩子）：
+   - coreRuleZh：一句话点破本题背后的核心语法规律、数学模型或史实（30–60 字）；
+   - stepByStepZh：分 ①②③ 步讲清楚怎么从题干推出答案（60–140 字）；
+   - trapTipZh：点出最容易掉进去的坑与记忆口诀（25–60 字）。
+4. 每题必配 1 道【平行变式追问题】（followUp*）：
+   - 考查与主干题【完全相同的规则/数学模型】，但必须更换数字、主语或同族词汇（绝不能照抄原题！）；
+   - 若 followUpOptions 长度为 4，则作为四选一追问（followUpExpected 必须在 followUpOptions 中）；若 followUpOptions 为 []，则作为填空输入追问（followUpAccept 给出宽容等价答案）；
+   - followUpNoteZh 用一句话解释这道平行题是如何套用刚才那条规律算出来的。`;
+
+    const user = [
+      `当前训练模式：${scene}（请生成 ${targetCount} 道高质量题目）`,
+      `【课本与练习册真实页码内容】：\n${sourceDigest || '四年级现代希腊语（Γλώσσα）与数学思维（Μαθηματικά）核心单元'}`,
+      mistakeDigest ? `【近期错题与薄弱点（请重点针对这些薄弱点设计同源变式题）】：\n${mistakeDigest}` : '',
+      vocabDigest ? `【近期新增生词（可自然融入语境）】：\n${vocabDigest}` : '',
+      avoidDigest ? `【近期已出题干（请勿重复）】：\n${avoidDigest}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+    return { sys, user };
+  }
+
   // explain_exercise
   const exerciseText = String(payload?.exerciseText || '').slice(0, 7500);
   const sys = `你是希腊小学 11 岁华裔学生 Leon 的练习册讲题老师。
@@ -661,6 +773,7 @@ function getMaxOutputTokensForMode(mode) {
   if (mode === 'math_understand') return 3200;
   if (mode === 'math_method') return 1400;
   if (mode === 'holiday_reading_history') return 6144;
+  if (mode === 'adaptive_mastery_pack') return 6144;
   if (mode === 'holiday_block1_partB') return 5120;
   if (mode === 'holiday_block1_partA') return 4608;
   if (mode === 'holiday_preview_drills') return 4096;
@@ -688,6 +801,18 @@ async function callGemini(apiKey, model, mode, payload) {
         data: String(payload.pageImage.data),
       },
     });
+  }
+  if (mode === 'adaptive_mastery_pack' && Array.isArray(payload?.pageImages)) {
+    for (const img of payload.pageImages.slice(0, 2)) {
+      if (img?.data && img?.mimeType) {
+        userParts.push({
+          inlineData: {
+            mimeType: String(img.mimeType),
+            data: String(img.data),
+          },
+        });
+      }
+    }
   }
 
   const res = await fetch(endpoint, {
@@ -780,7 +905,8 @@ export default async function handler(req, res) {
   }
 
   const isLightweightMode = mode === 'word' || mode === 'grade_greek_answer';
-  const isMathReasoningMode = mode === 'math_understand' || mode === 'math_method';
+  const isMathReasoningMode =
+    mode === 'math_understand' || mode === 'math_method' || mode === 'adaptive_mastery_pack';
   const modelsToTry = Array.from(
     new Set(
       (isLightweightMode

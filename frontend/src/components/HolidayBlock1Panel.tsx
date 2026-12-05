@@ -19,7 +19,7 @@ import {
   isLenientChineseMatch,
   isLenientGreekMatch,
   isSingleGreekWordMatch,
-  isValidScriptInput,
+  validateSeriousAttempt,
   loadOrGenerateHolidayBlock1Pack,
   type HolidayBlock1Pack,
 } from '../lib/holidayService';
@@ -108,6 +108,19 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
   const [retryWarn, setRetryWarn] = useState<string | null>(null);
   const [gradingOnline, setGradingOnline] = useState(false);
   const [reportedToast, setReportedToast] = useState<string | null>(null);
+  const [retypeInput, setRetypeInput] = useState('');
+  const [retypedOkMap, setRetypedOkMap] = useState<Record<string, boolean>>({});
+  const [tfCalmSec, setTfCalmSec] = useState(0);
+
+  useEffect(() => {
+    setRetypeInput('');
+  }, [activeStage, cursorByStage]);
+
+  useEffect(() => {
+    if (tfCalmSec <= 0) return;
+    const t = window.setTimeout(() => setTfCalmSec((s) => Math.max(0, s - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [tfCalmSec]);
 
   const answeredMap = holidayLog?.answeredMap || {};
 
@@ -443,7 +456,13 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
     outcome: HolidayItemAnswerRecord | undefined,
     standardAnswerLabel: string,
     standardGreekToSpeak: string | null,
-    explanationText: string
+    explanationText: string,
+    retypeCheck?: {
+      itemId: string;
+      lang: 'el' | 'zh';
+      target: string;
+      accept?: string[];
+    }
   ) => {
     if (!outcome) return null;
     if (outcome.skipped) {
@@ -528,6 +547,84 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
           <strong>📖 题目讲解：</strong>
           {explanationText}
         </div>
+
+        {!outcome.ok && retypeCheck && !retypedOkMap[retypeCheck.itemId] && (
+          <div
+            style={{
+              marginTop: 12,
+              padding: '12px 14px',
+              borderRadius: 12,
+              background: '#ffffff',
+              border: '2px solid #f59e0b',
+            }}
+          >
+            <div style={{ fontSize: 13, fontWeight: 900, color: '#b45309', marginBottom: 6 }}>
+              ✍️ 错题当场订正（防滑过保护）：请对照上方参考答案「{retypeCheck.target}」亲手输入正确一遍，立即解锁下一题！
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                type="text"
+                value={retypeInput}
+                onChange={(e) => setRetypeInput(e.target.value)}
+                placeholder={`请在此照着输入：${retypeCheck.target}`}
+                style={{
+                  flex: 1,
+                  padding: '9px 12px',
+                  borderRadius: 10,
+                  border: '1.5px solid #fcd34d',
+                  fontSize: 15,
+                  fontWeight: 700,
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const matched =
+                      retypeCheck.lang === 'zh'
+                        ? isLenientChineseMatch(retypeInput, retypeCheck.target, retypeCheck.accept || [])
+                        : isLenientGreekMatch(retypeInput, retypeCheck.target, retypeCheck.accept || []);
+                    if (matched) {
+                      if (retypeCheck.lang === 'el') speakTextbookWord(retypeCheck.target);
+                      setRetypedOkMap((m) => ({ ...m, [retypeCheck.itemId]: true }));
+                      setRetypeInput('');
+                    }
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const matched =
+                    retypeCheck.lang === 'zh'
+                      ? isLenientChineseMatch(retypeInput, retypeCheck.target, retypeCheck.accept || [])
+                      : isLenientGreekMatch(retypeInput, retypeCheck.target, retypeCheck.accept || []);
+                  if (matched) {
+                    if (retypeCheck.lang === 'el') speakTextbookWord(retypeCheck.target);
+                    setRetypedOkMap((m) => ({ ...m, [retypeCheck.itemId]: true }));
+                    setRetypeInput('');
+                  }
+                }}
+                style={{
+                  padding: '9px 16px',
+                  borderRadius: 10,
+                  border: 'none',
+                  background: '#d97706',
+                  color: '#fff',
+                  fontWeight: 800,
+                  fontSize: 13.5,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                确认订正
+              </button>
+            </div>
+          </div>
+        )}
+        {!outcome.ok && retypeCheck && retypedOkMap[retypeCheck.itemId] && (
+          <div style={{ marginTop: 10, fontSize: 13, fontWeight: 800, color: '#047857' }}>
+            ✅ 订正通过！可以进入下一题啦！
+          </div>
+        )}
       </div>
     );
   };
@@ -1068,8 +1165,9 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      if (!isValidScriptInput(spelledString, 'el')) {
-                        setRetryWarn('请先点击字母块拼出希腊语单词再提交哦！');
+                      const check = validateSeriousAttempt(spelledString, 'el', currentSpellingItem.greek);
+                      if (!check.ok) {
+                        setRetryWarn(check.reason);
                         return;
                       }
                       const ok = isSingleGreekWordMatch(spelledString, currentSpellingItem.greek);
@@ -1110,7 +1208,12 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
               answeredMap[currentSpellingItem.id],
               `${currentSpellingItem.greek}（${currentSpellingItem.chinese}）`,
               currentSpellingItem.greek,
-              currentSpellingItem.note || `新词拼写巩固：${currentSpellingItem.greek} = ${currentSpellingItem.chinese}`
+              currentSpellingItem.note || `新词拼写巩固：${currentSpellingItem.greek} = ${currentSpellingItem.chinese}`,
+              {
+                itemId: currentSpellingItem.id,
+                lang: 'el',
+                target: currentSpellingItem.greek,
+              }
             )}
 
             {answeredMap[currentSpellingItem.id] && (
@@ -1130,28 +1233,39 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                     重做本题
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (cursorByStage.spelling + 1 < pack.spelling.length) {
-                      setCursorByStage((prev) => ({ ...prev, spelling: prev.spelling + 1 }));
-                    } else {
-                      setActiveStage('truefalse');
-                    }
-                  }}
-                  style={{
-                    padding: '10px 22px',
-                    borderRadius: 12,
-                    border: 'none',
-                    background: '#0f766e',
-                    color: '#fff',
-                    fontWeight: 800,
-                    fontSize: 14.5,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {cursorByStage.spelling + 1 < pack.spelling.length ? '下一题 →' : '进入 ③ 判断对错 →'}
-                </button>
+                {(() => {
+                  const st = answeredMap[currentSpellingItem.id];
+                  const locked = Boolean(st && !st.ok && !st.skipped && !retypedOkMap[currentSpellingItem.id]);
+                  return (
+                    <button
+                      type="button"
+                      disabled={locked}
+                      onClick={() => {
+                        if (cursorByStage.spelling + 1 < pack.spelling.length) {
+                          setCursorByStage((prev) => ({ ...prev, spelling: prev.spelling + 1 }));
+                        } else {
+                          setActiveStage('truefalse');
+                        }
+                      }}
+                      style={{
+                        padding: '10px 22px',
+                        borderRadius: 12,
+                        border: 'none',
+                        background: locked ? '#94a3b8' : '#0f766e',
+                        color: '#fff',
+                        fontWeight: 800,
+                        fontSize: 14.5,
+                        cursor: locked ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {locked
+                        ? '请先在上方敲对一遍订正 ↑'
+                        : cursorByStage.spelling + 1 < pack.spelling.length
+                          ? '下一题 →'
+                          : '进入 ③ 判断对错 →'}
+                    </button>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -1206,12 +1320,14 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        const ok = item.isTrue === true;
+                        if (!ok) setTfCalmSec(3);
                         recordItemOutcome(item.id, {
-                          ok: item.isTrue === true,
+                          ok,
                           userText: 'Σωστό (对)',
-                        })
-                      }
+                        });
+                      }}
                       style={{
                         padding: '15px 18px',
                         borderRadius: 14,
@@ -1227,12 +1343,14 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        const ok = item.isTrue === false;
+                        if (!ok) setTfCalmSec(3);
                         recordItemOutcome(item.id, {
-                          ok: item.isTrue === false,
+                          ok,
                           userText: 'Λάθος (错)',
-                        })
-                      }
+                        });
+                      }}
                       style={{
                         padding: '15px 18px',
                         borderRadius: 14,
@@ -1274,6 +1392,7 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                 <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
                   <button
                     type="button"
+                    disabled={!outcome.ok && !outcome.skipped && tfCalmSec > 0}
                     onClick={() => {
                       if (cursorByStage.truefalse + 1 < pack.trueFalse.length) {
                         setCursorByStage((prev) => ({ ...prev, truefalse: prev.truefalse + 1 }));
@@ -1285,14 +1404,18 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                       padding: '10px 22px',
                       borderRadius: 12,
                       border: 'none',
-                      background: '#0f766e',
+                      background: !outcome.ok && !outcome.skipped && tfCalmSec > 0 ? '#94a3b8' : '#0f766e',
                       color: '#fff',
                       fontWeight: 800,
                       fontSize: 14.5,
-                      cursor: 'pointer',
+                      cursor: !outcome.ok && !outcome.skipped && tfCalmSec > 0 ? 'not-allowed' : 'pointer',
                     }}
                   >
-                    {cursorByStage.truefalse + 1 < pack.trueFalse.length ? '下一题 →' : '进入 ④ 希译中 →'}
+                    {!outcome.ok && !outcome.skipped && tfCalmSec > 0
+                      ? `先看懂解析 (${tfCalmSec}s)…`
+                      : cursorByStage.truefalse + 1 < pack.trueFalse.length
+                        ? '下一题 →'
+                        : '进入 ④ 希译中 →'}
                   </button>
                 </div>
               )}
@@ -1395,8 +1518,9 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                       id="btn-submit-grzh"
                       type="button"
                       onClick={() => {
-                        if (!isValidScriptInput(textInput, 'zh')) {
-                          setRetryWarn('请输入中文汉字（纯字母或空白不计作答次数哦）！');
+                        const check = validateSeriousAttempt(textInput, 'zh', item.expectedZh);
+                        if (!check.ok) {
+                          setRetryWarn(check.reason);
                           return;
                         }
                         const ok = isLenientChineseMatch(
@@ -1436,32 +1560,47 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                 </div>
               )}
 
-              {renderExplanationBox(outcome, item.expectedZh, item.greek, item.explanation)}
+              {renderExplanationBox(outcome, item.expectedZh, item.greek, item.explanation, {
+                itemId: item.id,
+                lang: 'zh',
+                target: item.expectedZh,
+                accept: item.acceptZh,
+              })}
 
               {outcome && (
                 <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (cursorByStage.gr_to_zh + 1 < pack.grToZh.length) {
-                        setCursorByStage((prev) => ({ ...prev, gr_to_zh: prev.gr_to_zh + 1 }));
-                      } else {
-                        setActiveStage('zh_to_gr');
-                      }
-                    }}
-                    style={{
-                      padding: '10px 22px',
-                      borderRadius: 12,
-                      border: 'none',
-                      background: '#0f766e',
-                      color: '#fff',
-                      fontWeight: 800,
-                      fontSize: 14.5,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {cursorByStage.gr_to_zh + 1 < pack.grToZh.length ? '下一题 →' : '进入 ⑤ 中译希 →'}
-                  </button>
+                  {(() => {
+                    const locked = Boolean(!outcome.ok && !outcome.skipped && !retypedOkMap[item.id]);
+                    return (
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() => {
+                          if (cursorByStage.gr_to_zh + 1 < pack.grToZh.length) {
+                            setCursorByStage((prev) => ({ ...prev, gr_to_zh: prev.gr_to_zh + 1 }));
+                          } else {
+                            setActiveStage('zh_to_gr');
+                          }
+                        }}
+                        style={{
+                          padding: '10px 22px',
+                          borderRadius: 12,
+                          border: 'none',
+                          background: locked ? '#94a3b8' : '#0f766e',
+                          color: '#fff',
+                          fontWeight: 800,
+                          fontSize: 14.5,
+                          cursor: locked ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        {locked
+                          ? '请先在上方输入正确中文订正 ↑'
+                          : cursorByStage.gr_to_zh + 1 < pack.grToZh.length
+                            ? '下一题 →'
+                            : '进入 ⑤ 中译希 →'}
+                      </button>
+                    );
+                  })()}
                 </div>
               )}
             </div>
@@ -1544,8 +1683,9 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                       type="button"
                       disabled={gradingOnline}
                       onClick={async () => {
-                        if (!isValidScriptInput(textInput, 'el')) {
-                          setRetryWarn('请切换到希腊语键盘输入希腊字母哦！');
+                        const check = validateSeriousAttempt(textInput, 'el', item.expectedEl);
+                        if (!check.ok) {
+                          setRetryWarn(check.reason);
                           return;
                         }
                         const localOk = isLenientGreekMatch(textInput, item.expectedEl, item.acceptEl);
@@ -1618,32 +1758,47 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                 </div>
               )}
 
-              {renderExplanationBox(outcome, item.expectedEl, item.expectedEl, item.explanation)}
+              {renderExplanationBox(outcome, item.expectedEl, item.expectedEl, item.explanation, {
+                itemId: item.id,
+                lang: 'el',
+                target: item.expectedEl,
+                accept: item.acceptEl,
+              })}
 
               {outcome && (
                 <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (cursorByStage.zh_to_gr + 1 < pack.zhToGr.length) {
-                        setCursorByStage((prev) => ({ ...prev, zh_to_gr: prev.zh_to_gr + 1 }));
-                      } else {
-                        setActiveStage('grammar_sentence');
-                      }
-                    }}
-                    style={{
-                      padding: '10px 22px',
-                      borderRadius: 12,
-                      border: 'none',
-                      background: '#0f766e',
-                      color: '#fff',
-                      fontWeight: 800,
-                      fontSize: 14.5,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {cursorByStage.zh_to_gr + 1 < pack.zhToGr.length ? '下一题 →' : '进入 ⑥ 新语法与写句 →'}
-                  </button>
+                  {(() => {
+                    const locked = Boolean(!outcome.ok && !outcome.skipped && !retypedOkMap[item.id]);
+                    return (
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() => {
+                          if (cursorByStage.zh_to_gr + 1 < pack.zhToGr.length) {
+                            setCursorByStage((prev) => ({ ...prev, zh_to_gr: prev.zh_to_gr + 1 }));
+                          } else {
+                            setActiveStage('grammar_sentence');
+                          }
+                        }}
+                        style={{
+                          padding: '10px 22px',
+                          borderRadius: 12,
+                          border: 'none',
+                          background: locked ? '#94a3b8' : '#0f766e',
+                          color: '#fff',
+                          fontWeight: 800,
+                          fontSize: 14.5,
+                          cursor: locked ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        {locked
+                          ? '请先在上方敲对一遍希腊语订正 ↑'
+                          : cursorByStage.zh_to_gr + 1 < pack.zhToGr.length
+                            ? '下一题 →'
+                            : '进入 ⑥ 新语法与写句 →'}
+                      </button>
+                    );
+                  })()}
                 </div>
               )}
             </div>
@@ -1772,8 +1927,9 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                       type="button"
                       disabled={gradingOnline}
                       onClick={async () => {
-                        if (!isValidScriptInput(textInput, 'el')) {
-                          setRetryWarn('请用希腊字母作答哦！');
+                        const check = validateSeriousAttempt(textInput, 'el', item.expectedEl);
+                        if (!check.ok) {
+                          setRetryWarn(check.reason);
                           return;
                         }
                         const fullFilled = item.promptEl.includes('___')
@@ -1844,31 +2000,42 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                 </div>
               )}
 
-              {renderExplanationBox(outcome, item.expectedEl, item.expectedEl, item.explanation)}
+              {renderExplanationBox(outcome, item.expectedEl, item.expectedEl, item.explanation, {
+                itemId: item.id,
+                lang: 'el',
+                target: item.expectedEl,
+                accept: item.acceptEl,
+              })}
 
               {outcome && cursorByStage.grammar_sentence + 1 < pack.grammarSentence.length && (
                 <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCursorByStage((prev) => ({
-                        ...prev,
-                        grammar_sentence: prev.grammar_sentence + 1,
-                      }))
-                    }
-                    style={{
-                      padding: '10px 22px',
-                      borderRadius: 12,
-                      border: 'none',
-                      background: '#0f766e',
-                      color: '#fff',
-                      fontWeight: 800,
-                      fontSize: 14.5,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    下一题 →
-                  </button>
+                  {(() => {
+                    const locked = Boolean(!outcome.ok && !outcome.skipped && !retypedOkMap[item.id]);
+                    return (
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() =>
+                          setCursorByStage((prev) => ({
+                            ...prev,
+                            grammar_sentence: prev.grammar_sentence + 1,
+                          }))
+                        }
+                        style={{
+                          padding: '10px 22px',
+                          borderRadius: 12,
+                          border: 'none',
+                          background: locked ? '#94a3b8' : '#0f766e',
+                          color: '#fff',
+                          fontWeight: 800,
+                          fontSize: 14.5,
+                          cursor: locked ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        {locked ? '请先在上方敲对一遍订正 ↑' : '下一题 →'}
+                      </button>
+                    );
+                  })()}
                 </div>
               )}
             </div>

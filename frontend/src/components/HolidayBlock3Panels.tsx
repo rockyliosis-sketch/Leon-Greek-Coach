@@ -27,7 +27,7 @@ import {
   inferHolidayPreviewTarget,
   isLenientChineseMatch,
   isLenientGreekMatch,
-  isValidScriptInput,
+  validateSeriousAttempt,
   loadOrGenerateHolidayPreviewPack,
   loadOrGenerateHolidayReadingHistory,
   type HolidayGreekQaItem,
@@ -89,6 +89,12 @@ export const HolidayReadingHistoryPanel: React.FC<HolidayReadingHistoryPanelProp
   const [retryMsg, setRetryMsg] = useState<string | null>(null);
   const [gradingOnline, setGradingOnline] = useState(false);
   const [reportedToast, setReportedToast] = useState<string | null>(null);
+  const [retypeEl, setRetypeEl] = useState('');
+  const [retypedOkMap, setRetypedOkMap] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setRetypeEl('');
+  }, [subTab, readingCursor, historyCursor]);
 
   const answeredMap = holidayLog?.readingHistoryAnswered || {};
 
@@ -177,8 +183,9 @@ export const HolidayReadingHistoryPanel: React.FC<HolidayReadingHistoryPanelProp
   };
 
   const handleSubmitGreekQa = async (item: HolidayGreekQaItem, contextPassage: string) => {
-    if (!isValidScriptInput(answerInput, 'el')) {
-      setRetryMsg('本题要求用希腊语作答（Στα ελληνικά），请切换希腊语键盘输入希腊字母哦！');
+    const check = validateSeriousAttempt(answerInput, 'el', item.expectedEl);
+    if (!check.ok) {
+      setRetryMsg(check.reason);
       return;
     }
 
@@ -1050,6 +1057,70 @@ export const HolidayReadingHistoryPanel: React.FC<HolidayReadingHistoryPanelProp
                       {currentQ.explanation}
                     </div>
                   </div>
+
+                  {!currentOutcome.ok && !retypedOkMap[currentQ.id] && (
+                    <div
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: 12,
+                        background: '#ffffff',
+                        border: '2px solid #f59e0b',
+                      }}
+                    >
+                      <div style={{ fontSize: 13, fontWeight: 900, color: '#b45309', marginBottom: 6 }}>
+                        ✍️ 错题当场订正：请对照上方「② 标准希腊语答案」亲手敲对一遍，立即解锁下一题！
+                      </div>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <input
+                          type="text"
+                          value={retypeEl}
+                          onChange={(e) => setRetypeEl(e.target.value)}
+                          placeholder={`请照着输入：${currentQ.expectedEl}`}
+                          style={{
+                            flex: 1,
+                            padding: '9px 12px',
+                            borderRadius: 10,
+                            border: '1.5px solid #fcd34d',
+                            fontSize: 15,
+                            fontWeight: 700,
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              if (isLenientGreekMatch(retypeEl, currentQ.expectedEl, currentQ.acceptEl)) {
+                                speakTextbookWord(currentQ.expectedEl);
+                                setRetypedOkMap((m) => ({ ...m, [currentQ.id]: true }));
+                                setRetypeEl('');
+                              }
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isLenientGreekMatch(retypeEl, currentQ.expectedEl, currentQ.acceptEl)) {
+                              speakTextbookWord(currentQ.expectedEl);
+                              setRetypedOkMap((m) => ({ ...m, [currentQ.id]: true }));
+                              setRetypeEl('');
+                            }
+                          }}
+                          style={{
+                            padding: '9px 16px',
+                            borderRadius: 10,
+                            border: 'none',
+                            background: '#d97706',
+                            color: '#fff',
+                            fontWeight: 800,
+                            fontSize: 13.5,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          确认订正
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1069,32 +1140,40 @@ export const HolidayReadingHistoryPanel: React.FC<HolidayReadingHistoryPanelProp
                     重做本题
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (activeCursor + 1 < activeQuestions.length) {
-                      setActiveCursor(activeCursor + 1);
-                    } else if (subTab === 'reading') {
-                      setSubTab('history');
-                    }
-                  }}
-                  style={{
-                    padding: '10px 22px',
-                    borderRadius: 12,
-                    border: 'none',
-                    background: subTab === 'reading' ? '#6d28d9' : '#0f766e',
-                    color: '#fff',
-                    fontWeight: 800,
-                    fontSize: 14.5,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {activeCursor + 1 < activeQuestions.length
-                    ? '下一道希腊语题 →'
-                    : subTab === 'reading'
-                      ? '阅读理解完成！进入 🏛️ 希腊历史专题 →'
-                      : '✓ 阅读与历史全部作答完毕'}
-                </button>
+                {(() => {
+                  const locked = Boolean(!currentOutcome.ok && !currentOutcome.skipped && !retypedOkMap[currentQ.id]);
+                  return (
+                    <button
+                      type="button"
+                      disabled={locked}
+                      onClick={() => {
+                        if (activeCursor + 1 < activeQuestions.length) {
+                          setActiveCursor(activeCursor + 1);
+                        } else if (subTab === 'reading') {
+                          setSubTab('history');
+                        }
+                      }}
+                      style={{
+                        padding: '10px 22px',
+                        borderRadius: 12,
+                        border: 'none',
+                        background: locked ? '#94a3b8' : subTab === 'reading' ? '#6d28d9' : '#0f766e',
+                        color: '#fff',
+                        fontWeight: 800,
+                        fontSize: 14.5,
+                        cursor: locked ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {locked
+                        ? '请先在上方敲对一遍希腊语订正 ↑'
+                        : activeCursor + 1 < activeQuestions.length
+                          ? '下一道希腊语题 →'
+                          : subTab === 'reading'
+                            ? '阅读理解完成！进入 🏛️ 希腊历史专题 →'
+                            : '✓ 阅读与历史全部作答完毕'}
+                    </button>
+                  );
+                })()}
               </div>
             </div>
           )}
@@ -1153,6 +1232,12 @@ export const HolidayPreviewDrillsPanel: React.FC<HolidayPreviewDrillsPanelProps>
   const [retryWarn, setRetryWarn] = useState<string | null>(null);
   const [gradingOnline, setGradingOnline] = useState(false);
   const [addedToast, setAddedToast] = useState<string | null>(null);
+  const [pvRetype, setPvRetype] = useState('');
+  const [pvRetypedOk, setPvRetypedOk] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setPvRetype('');
+  }, [cursor]);
 
   const previewAnswered = holidayLog?.previewAnswered || {};
 
@@ -1666,8 +1751,9 @@ export const HolidayPreviewDrillsPanel: React.FC<HolidayPreviewDrillsPanelProps>
                         disabled={gradingOnline}
                         onClick={async () => {
                           const lang = currentQ.answerLang === 'zh' ? 'zh' : 'el';
-                          if (!isValidScriptInput(inputVal, lang)) {
-                            setRetryWarn(lang === 'zh' ? '请输入中文哦！' : '请输入希腊字母作答哦！');
+                          const check = validateSeriousAttempt(inputVal, lang, currentQ.expected);
+                          if (!check.ok) {
+                            setRetryWarn(check.reason);
                             return;
                           }
                           const ok =
@@ -1754,23 +1840,98 @@ export const HolidayPreviewDrillsPanel: React.FC<HolidayPreviewDrillsPanelProps>
                       <div style={{ fontSize: 13.5, color: '#334155', lineHeight: 1.6 }}>
                         <strong>📖 题目讲解：</strong>{currentQ.explanation}
                       </div>
+
+                      {!currentOutcome.ok &&
+                        currentQ.answerLang !== 'bool' &&
+                        !pvRetypedOk[currentQ.id] && (
+                          <div
+                            style={{
+                              marginTop: 10,
+                              padding: '10px 12px',
+                              borderRadius: 10,
+                              background: '#fff',
+                              border: '2px solid #f59e0b',
+                            }}
+                          >
+                            <div style={{ fontSize: 12.5, fontWeight: 900, color: '#b45309', marginBottom: 6 }}>
+                              ✍️ 错题当场订正：请照着上方正确答案「{currentQ.expected}」输入一遍解锁下一题！
+                            </div>
+                            <div style={{ display: 'flex', gap: 8 }}>
+                              <input
+                                type="text"
+                                value={pvRetype}
+                                onChange={(e) => setPvRetype(e.target.value)}
+                                placeholder={`请输入：${currentQ.expected}`}
+                                style={{ flex: 1, padding: '8px 10px', borderRadius: 8, border: '1.5px solid #fcd34d', fontWeight: 700 }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    const ok =
+                                      currentQ.answerLang === 'zh'
+                                        ? isLenientChineseMatch(pvRetype, currentQ.expected, currentQ.accept)
+                                        : isLenientGreekMatch(pvRetype, currentQ.expected, currentQ.accept);
+                                    if (ok) {
+                                      setPvRetypedOk((m) => ({ ...m, [currentQ.id]: true }));
+                                      setPvRetype('');
+                                    }
+                                  }
+                                }}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const ok =
+                                    currentQ.answerLang === 'zh'
+                                      ? isLenientChineseMatch(pvRetype, currentQ.expected, currentQ.accept)
+                                      : isLenientGreekMatch(pvRetype, currentQ.expected, currentQ.accept);
+                                  if (ok) {
+                                    setPvRetypedOk((m) => ({ ...m, [currentQ.id]: true }));
+                                    setPvRetype('');
+                                  }
+                                }}
+                                style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: '#d97706', color: '#fff', fontWeight: 800, cursor: 'pointer' }}
+                              >
+                                确认订正
+                              </button>
+                            </div>
+                          </div>
+                        )}
                     </div>
                   )}
 
                   {cursor + 1 < pack.questions.length ? (
                     <div style={{ marginTop: 10, display: 'flex', justifyContent: 'flex-end' }}>
-                      <button
-                        type="button"
-                        onClick={() => setCursor(cursor + 1)}
-                        style={{ padding: '9px 20px', borderRadius: 10, border: 'none', background: '#6d28d9', color: '#fff', fontWeight: 800, cursor: 'pointer' }}
-                      >
-                        下一道预习题 →
-                      </button>
+                      {(() => {
+                        const locked = Boolean(
+                          !currentOutcome.ok &&
+                            !currentOutcome.skipped &&
+                            currentQ.answerLang !== 'bool' &&
+                            !pvRetypedOk[currentQ.id]
+                        );
+                        return (
+                          <button
+                            type="button"
+                            disabled={locked}
+                            onClick={() => setCursor(cursor + 1)}
+                            style={{
+                              padding: '9px 20px',
+                              borderRadius: 10,
+                              border: 'none',
+                              background: locked ? '#94a3b8' : '#6d28d9',
+                              color: '#fff',
+                              fontWeight: 800,
+                              cursor: locked ? 'not-allowed' : 'pointer',
+                            }}
+                          >
+                            {locked ? '请先在上方输入订正 ↑' : '下一道预习题 →'}
+                          </button>
+                        );
+                      })()}
                     </div>
                   ) : (
                     <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 12, background: '#ecfdf5', border: '1px solid #6ee7b7', color: '#065f46', fontWeight: 800, fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
                       <CheckCircle2 size={18} color="#10b981" />
-                      下周新课预习探路已完成！点下方右下角大按钮即可完成板块三通关！
+                      下周新课预习探路已完成！点下方右下角大按钮进入「系统统筹超前先测后教充能池」继续挑战！
                     </div>
                   )}
                 </div>

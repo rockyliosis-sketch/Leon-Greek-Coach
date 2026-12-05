@@ -4,6 +4,14 @@
 
 ---
 
+## [2.39.0] - 2026-12-05
+
+> 完整专题档案见：`docs/v2.39.0_版本更新说明_2026-12-05.md` · 全局顶层定案：`docs/方案定案_以题代学与Practice重构及双维学情感知体系_v2_2026-12-04.md` · PR：[#5](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/5)
+
+- **打通平日区块一 ↔ 区块三 ↔ 假日共用的「超前主线顺延总池」**（`adaptiveMasteryService.ts`、`AdaptiveMasteryArena.tsx`、`DailyMissionHall.tsx`、`dbService.ts`）：严守平日区块一/三原有 Steps 1–3 100% 原封不动，在尾部追加 Step 4 充能池并独立分片存储于 `model_gym_mastery`；对已被超前进度覆盖的学校慢进度页仅做 2 题 1 分钟抽检（记录 `checkedSchoolRangeKeys` 绝不炒冷饭），剩余全部时间直推四年级超前主线，跨区块/跨日无缝接力顺延；作业繁重已满 40 分钟时支持在 Step 3 一键直接通关。
+- **系统统筹预习页码领航 + 单休周期滚动清账 + 长假纯先测后教远征**（`dailyMissionHelpers.ts`、`api/textbook-assist.mjs`、`DailyMissionHall.tsx`）：平日区块三 Step 2 新增一键套用双主科推荐下一页与联动练习册；单休/周末自动锁定上一单休/周末以来的课本、练习册与错题生成常备 `16-24` 题自动续杯清账池并加防空转时间锁；`≥3` 天长假执行「先测探底（`≥85%` 快进）→ 错题三步拆解 + 0ms 同类变式追问（`fu: true`）→ 48h 跨日留存核验（`ret48h: true`）」，支持一键出游顺延与结营示范中学双主科 12 题迷你模拟考。
+- **焊死假日面板防乱敲 `αψφ` 漏洞与错题强制重敲订正锁 + 263 个课本圈词全覆盖**（`holidayService.ts`、`HolidayBlock1Panel.tsx`、`HolidayBlock3Panels.tsx`、`StudentApp.tsx`）：新增 `validateSeriousAttempt` 拦截左手区乱码（`αψφ`/`ψαφ`）、单字母与语气词（`啊1`）凑数；假日各主观题型答错后须对照正解亲手敲对一遍订正才解锁下一题；修复 `lemma`/`raw` 提取使云端 `textbook_notes_0` 全部 **263 个电子书圈词**入池，并打通 `practiceBackflowItems` 艾宾浩斯回流 `/practice` 连对 2 次销账。
+
 ## [2.38.0] - 2026-12-05
 
 > 完整专题档案见：`docs/v2.38.0_版本更新说明_2026-12-05.md` · 全局顶层定案：`docs/方案定案_以题代学与Practice重构及双维学情感知体系_v2_2026-12-04.md` · PR：[#4](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/4)
