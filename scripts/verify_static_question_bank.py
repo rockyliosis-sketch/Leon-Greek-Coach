@@ -58,6 +58,12 @@ EXPECTED_SPECS = {
         "expectedUnits": list(range(47, 67)),
         "minPerUnit": 18,
     },
+    "g4-istoria-wb": {
+        "subject": "istoria",
+        "minTotal": 380,
+        "expectedUnits": list(range(1, 48)),
+        "minPerUnit": 8,
+    },
 }
 
 
@@ -349,6 +355,7 @@ def main() -> int:
             "g4-math-wb-b",
             "g4-math-wb-g",
             "g4-math-wb-d",
+            "g4-istoria-wb",
         ],
     )
     parser.add_argument("--allow-partial", action="store_true")
@@ -379,7 +386,9 @@ def main() -> int:
                 md_p = export_markdown(book_id, stats)
                 print(f"     -> Exported Markdown: {md_p.relative_to(REPO_ROOT)} ({md_p.stat().st_size/1024:.1f}KB)")
 
-    if not args.allow_partial and len(args.books) == 6 and total_main < 2480:
+    if not args.allow_partial and len(args.books) == 7 and total_main < 2960:
+        all_errors.append(f"Combined Batch 1+2+3+4 total={total_main} < required 2960")
+    elif not args.allow_partial and len(args.books) == 6 and total_main < 2480:
         all_errors.append(f"Combined Batch 1+2+3 total={total_main} < required 2480")
     elif not args.allow_partial and len(args.books) == 4 and total_main < 1700:
         all_errors.append(f"Combined Batch 1+2 total={total_main} < required 1700")
