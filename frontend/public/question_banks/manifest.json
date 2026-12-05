@@ -1,0 +1,142 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-12-05T09:52:07.004004+00:00",
+  "totalMainQuestions": 1086,
+  "totalFaces": 2172,
+  "books": {
+    "g4-glossa-wb-a": {
+      "bookId": "g4-glossa-wb-a",
+      "subject": "glossa",
+      "grade": 4,
+      "shortTitle": "四年级语言 · 练习册 Α册",
+      "zhTitle": "希腊小学四年级语言练习册（第1册 · Α΄ Τεύχος）",
+      "totalQuestions": 554,
+      "totalFaces": 1108,
+      "baseCount": 278,
+      "extensionCount": 276,
+      "qTypes": {
+        "choice": 367,
+        "short_el": 130,
+        "short_zh": 57
+      },
+      "mainChoiceDist": {
+        "0": 91,
+        "1": 92,
+        "2": 92,
+        "3": 92
+      },
+      "followUpChoiceDist": {
+        "0": 97,
+        "1": 97,
+        "2": 97,
+        "3": 97
+      },
+      "units": [
+        {
+          "unit": 1,
+          "total": 98,
+          "base": 49,
+          "extension": 49
+        },
+        {
+          "unit": 2,
+          "total": 96,
+          "base": 48,
+          "extension": 48
+        },
+        {
+          "unit": 4,
+          "total": 100,
+          "base": 51,
+          "extension": 49
+        },
+        {
+          "unit": 5,
+          "total": 78,
+          "base": 39,
+          "extension": 39
+        },
+        {
+          "unit": 6,
+          "total": 78,
+          "base": 39,
+          "extension": 39
+        },
+        {
+          "unit": 7,
+          "total": 104,
+          "base": 52,
+          "extension": 52
+        }
+      ],
+      "jsonBytes": 1622347
+    },
+    "g4-glossa-wb-b": {
+      "bookId": "g4-glossa-wb-b",
+      "subject": "glossa",
+      "grade": 4,
+      "shortTitle": "四年级语言 · 练习册 Β册",
+      "zhTitle": "希腊小学四年级语言练习册（第2册 · Β΄ Τεύχος）",
+      "totalQuestions": 532,
+      "totalFaces": 1064,
+      "baseCount": 266,
+      "extensionCount": 266,
+      "qTypes": {
+        "choice": 342,
+        "short_el": 114,
+        "short_zh": 76
+      },
+      "mainChoiceDist": {
+        "0": 85,
+        "1": 85,
+        "2": 86,
+        "3": 86
+      },
+      "followUpChoiceDist": {
+        "0": 91,
+        "1": 92,
+        "2": 92,
+        "3": 91
+      },
+      "units": [
+        {
+          "unit": 9,
+          "total": 112,
+          "base": 56,
+          "extension": 56
+        },
+        {
+          "unit": 10,
+          "total": 84,
+          "base": 42,
+          "extension": 42
+        },
+        {
+          "unit": 11,
+          "total": 84,
+          "base": 42,
+          "extension": 42
+        },
+        {
+          "unit": 13,
+          "total": 84,
+          "base": 42,
+          "extension": 42
+        },
+        {
+          "unit": 14,
+          "total": 84,
+          "base": 42,
+          "extension": 42
+        },
+        {
+          "unit": 16,
+          "total": 84,
+          "base": 42,
+          "extension": 42
+        }
+      ],
+      "jsonBytes": 1595720
+    }
+  }
+}
