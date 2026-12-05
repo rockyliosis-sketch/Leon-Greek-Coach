@@ -46,6 +46,18 @@ EXPECTED_SPECS = {
         "expectedUnits": list(range(15, 30)),
         "minPerUnit": 18,
     },
+    "g4-math-wb-g": {
+        "subject": "math",
+        "minTotal": 340,
+        "expectedUnits": list(range(30, 47)),
+        "minPerUnit": 18,
+    },
+    "g4-math-wb-d": {
+        "subject": "math",
+        "minTotal": 400,
+        "expectedUnits": list(range(47, 67)),
+        "minPerUnit": 18,
+    },
 }
 
 
@@ -77,6 +89,8 @@ def check_subq(
         errors.append(f"[{qid}.{role}] promptEl missing Greek text: {p_el!r}")
     if not p_zh or not ZH_RE.search(p_zh):
         errors.append(f"[{qid}.{role}] promptZh missing Chinese text: {p_zh!r}")
+    if "|−" in p_el or "|-" in p_el or "|−" in p_zh or "|-" in p_zh:
+        errors.append(f"[{qid}.{role}] absolute-value notation leak inappropriate for G3-4: {p_el!r}")
     if not exp:
         errors.append(f"[{qid}.{role}] empty expectedAnswer")
         return
@@ -328,7 +342,14 @@ def main() -> int:
     parser.add_argument(
         "--books",
         nargs="+",
-        default=["g4-glossa-wb-a", "g4-glossa-wb-b", "g4-math-wb-a", "g4-math-wb-b"],
+        default=[
+            "g4-glossa-wb-a",
+            "g4-glossa-wb-b",
+            "g4-math-wb-a",
+            "g4-math-wb-b",
+            "g4-math-wb-g",
+            "g4-math-wb-d",
+        ],
     )
     parser.add_argument("--allow-partial", action="store_true")
     parser.add_argument("--no-export", action="store_true")
@@ -358,7 +379,9 @@ def main() -> int:
                 md_p = export_markdown(book_id, stats)
                 print(f"     -> Exported Markdown: {md_p.relative_to(REPO_ROOT)} ({md_p.stat().st_size/1024:.1f}KB)")
 
-    if not args.allow_partial and len(args.books) == 4 and total_main < 1700:
+    if not args.allow_partial and len(args.books) == 6 and total_main < 2480:
+        all_errors.append(f"Combined Batch 1+2+3 total={total_main} < required 2480")
+    elif not args.allow_partial and len(args.books) == 4 and total_main < 1700:
         all_errors.append(f"Combined Batch 1+2 total={total_main} < required 1700")
     elif not args.allow_partial and set(args.books) == {"g4-glossa-wb-a", "g4-glossa-wb-b"} and total_main < 960:
         all_errors.append(f"Combined Batch 1 total={total_main} < required 960")

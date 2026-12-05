@@ -22,9 +22,22 @@ import sys
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-CKPT_DIR = Path(
-    "/Users/johnsmacbook/.gemini/antigravity/brain/feb66c3e-69b4-4785-a728-5f5ef33cac3e/scratch/batch2_ckpt"
+CKPT_ROOT = Path(
+    "/Users/johnsmacbook/.gemini/antigravity/brain/feb66c3e-69b4-4785-a728-5f5ef33cac3e/scratch"
 )
+CKPT_DIR_MAP: dict[str, Path] = {
+    "g4-math-wb-a": CKPT_ROOT / "batch2_ckpt",
+    "g4-math-wb-b": CKPT_ROOT / "batch2_ckpt",
+    "g4-math-wb-g": CKPT_ROOT / "batch3_ckpt",
+    "g4-math-wb-d": CKPT_ROOT / "batch3_ckpt",
+}
+CKPT_DIR = CKPT_ROOT / "batch3_ckpt"
+
+
+def get_ckpt_dir(book_id: str) -> Path:
+    d = CKPT_DIR_MAP.get(book_id, CKPT_DIR)
+    d.mkdir(parents=True, exist_ok=True)
+    return d
 TEXTBOOK_DIR = REPO_ROOT / "frontend" / "public" / "textbooks"
 IMAGE_DIR = REPO_ROOT / "frontend" / "public" / "images" / "math_pages"
 CATALOG_PATH = REPO_ROOT / "frontend" / "src" / "data" / "school_textbooks_catalog.json"
@@ -73,12 +86,54 @@ SPREADS_BY_BOOK: dict[str, list[dict[str, Any]]] = {
         {"unit": 28, "unitTitle": "Κεφ. 26 · Διαχειρίζομαι δεκαδικούς αριθμούς", "fromPage": 32, "toPage": 33, "tbFrom": 66, "tbTo": 67, "targetPerTier": 10},
         {"unit": 29, "unitTitle": "4η Επανάληψη (Κεφ. 21–26)", "fromPage": 34, "toPage": 35, "tbFrom": 68, "tbTo": 69, "targetPerTier": 10},
     ],
+    "g4-math-wb-g": [
+        {"unit": 30, "unitTitle": "Κεφ. 27 · Γνωρίζω τις παράλληλες και τις τεμνόμενες ευθείες", "fromPage": 6, "toPage": 7, "tbFrom": 70, "tbTo": 71, "targetPerTier": 10},
+        {"unit": 31, "unitTitle": "Κεφ. 28 · Σχεδιάζω κάθετες μεταξύ τους ευθείες", "fromPage": 8, "toPage": 9, "tbFrom": 72, "tbTo": 73, "targetPerTier": 10},
+        {"unit": 32, "unitTitle": "Κεφ. 29 · Σχεδιάζω παράλληλες μεταξύ τους ευθείες", "fromPage": 10, "toPage": 11, "tbFrom": 74, "tbTo": 75, "targetPerTier": 10},
+        {"unit": 33, "unitTitle": "Κεφ. 30 · Διακρίνω το περίγραμμα από την επιφάνεια", "fromPage": 12, "toPage": 13, "tbFrom": 76, "tbTo": 77, "targetPerTier": 10},
+        {"unit": 34, "unitTitle": "Κεφ. 31 · Μετρώ την επιφάνεια, βρίσκω το εμβαδόν", "fromPage": 14, "toPage": 15, "tbFrom": 78, "tbTo": 79, "targetPerTier": 10},
+        {"unit": 35, "unitTitle": "Κεφ. 32 · Μαθαίνω για τα παραλληλόγραμμα", "fromPage": 16, "toPage": 17, "tbFrom": 80, "tbTo": 81, "targetPerTier": 10},
+        {"unit": 36, "unitTitle": "Κεφ. 33 · Υπολογίζω περιμέτρους και εμβαδά", "fromPage": 18, "toPage": 19, "tbFrom": 82, "tbTo": 83, "targetPerTier": 10},
+        {"unit": 37, "unitTitle": "Κεφ. 34 · Επεξεργάζομαι συμμετρικά σχήματα", "fromPage": 20, "toPage": 21, "tbFrom": 84, "tbTo": 85, "targetPerTier": 10},
+        {"unit": 38, "unitTitle": "5η Επανάληψη (Κεφ. 27–34)", "fromPage": 22, "toPage": 23, "tbFrom": 86, "tbTo": 87, "targetPerTier": 10},
+        {"unit": 39, "unitTitle": "Κεφ. 35 · Διαχειρίζομαι αριθμούς ως το 20.000", "fromPage": 24, "toPage": 25, "tbFrom": 88, "tbTo": 89, "targetPerTier": 10},
+        {"unit": 40, "unitTitle": "Κεφ. 36 · Γνωρίζω τους αριθμούς ως το 100.000", "fromPage": 26, "toPage": 27, "tbFrom": 90, "tbTo": 91, "targetPerTier": 10},
+        {"unit": 41, "unitTitle": "Κεφ. 37 · Γνωρίζω τους αριθμούς ως το 200.000", "fromPage": 28, "toPage": 29, "tbFrom": 92, "tbTo": 93, "targetPerTier": 10},
+        {"unit": 42, "unitTitle": "Κεφ. 38 · Διαχειρίζομαι προβλήματα", "fromPage": 30, "toPage": 31, "tbFrom": 94, "tbTo": 95, "targetPerTier": 10},
+        {"unit": 43, "unitTitle": "Κεφ. 39 · Εκτιμώ και υπολογίζω με τον νου", "fromPage": 32, "toPage": 33, "tbFrom": 96, "tbTo": 97, "targetPerTier": 10},
+        {"unit": 44, "unitTitle": "Κεφ. 40 · Πολλαπλασιάζω και διαιρώ", "fromPage": 34, "toPage": 35, "tbFrom": 98, "tbTo": 99, "targetPerTier": 10},
+        {"unit": 45, "unitTitle": "6η Επανάληψη (Κεφ. 35–40)", "fromPage": 36, "toPage": 37, "tbFrom": 100, "tbTo": 101, "targetPerTier": 10},
+        {"unit": 46, "unitTitle": "Συνοπτικό Β΄ Περιόδου", "fromPage": 38, "toPage": 39, "tbFrom": 102, "tbTo": 103, "targetPerTier": 10},
+    ],
+    "g4-math-wb-d": [
+        {"unit": 47, "unitTitle": "Κεφ. 41 · Πολλαπλασιάζω με τριψήφιο πολλαπλασιαστή", "fromPage": 6, "toPage": 7, "tbFrom": 104, "tbTo": 105, "targetPerTier": 10},
+        {"unit": 48, "unitTitle": "Κεφ. 42 · Διαιρώ με διψήφιο διαιρέτη", "fromPage": 8, "toPage": 9, "tbFrom": 106, "tbTo": 107, "targetPerTier": 10},
+        {"unit": 49, "unitTitle": "Κεφ. 43 · Αντίστροφα προβλήματα", "fromPage": 10, "toPage": 11, "tbFrom": 108, "tbTo": 109, "targetPerTier": 10},
+        {"unit": 50, "unitTitle": "Κεφ. 44 · Μαθαίνω για την αναγωγή στη μονάδα", "fromPage": 12, "toPage": 13, "tbFrom": 110, "tbTo": 111, "targetPerTier": 10},
+        {"unit": 51, "unitTitle": "Κεφ. 45 · Διαχειρίζομαι σύνθετα προβλήματα", "fromPage": 14, "toPage": 15, "tbFrom": 112, "tbTo": 113, "targetPerTier": 10},
+        {"unit": 52, "unitTitle": "Κεφ. 46 · Διατυπώνω και επιλύω προβλήματα", "fromPage": 16, "toPage": 17, "tbFrom": 114, "tbTo": 115, "targetPerTier": 10},
+        {"unit": 53, "unitTitle": "7η Επανάληψη (Κεφ. 41–46)", "fromPage": 18, "toPage": 19, "tbFrom": 116, "tbTo": 117, "targetPerTier": 10},
+        {"unit": 54, "unitTitle": "Κεφ. 47 · Γνωρίζω τους αριθμούς ως το 1.000.000", "fromPage": 20, "toPage": 21, "tbFrom": 118, "tbTo": 119, "targetPerTier": 10},
+        {"unit": 55, "unitTitle": "Κεφ. 48 · Διαχειρίζομαι αριθμούς ως το 1.000.000", "fromPage": 22, "toPage": 23, "tbFrom": 120, "tbTo": 121, "targetPerTier": 10},
+        {"unit": 56, "unitTitle": "Κεφ. 49 · Διαχειρίζομαι προβλήματα με μεγάλους αριθμούς", "fromPage": 24, "toPage": 25, "tbFrom": 122, "tbTo": 123, "targetPerTier": 10},
+        {"unit": 57, "unitTitle": "Κεφ. 50 · Μετρώ τον χρόνο (1)", "fromPage": 26, "toPage": 27, "tbFrom": 124, "tbTo": 125, "targetPerTier": 10},
+        {"unit": 58, "unitTitle": "Κεφ. 51 · Μετρώ τον χρόνο (2)", "fromPage": 28, "toPage": 29, "tbFrom": 126, "tbTo": 127, "targetPerTier": 10},
+        {"unit": 59, "unitTitle": "8η Επανάληψη (Κεφ. 47–51)", "fromPage": 30, "toPage": 31, "tbFrom": 128, "tbTo": 129, "targetPerTier": 10},
+        {"unit": 60, "unitTitle": "Κεφ. 52 · Μαθαίνω για τα στερεά σώματα", "fromPage": 32, "toPage": 33, "tbFrom": 130, "tbTo": 131, "targetPerTier": 10},
+        {"unit": 61, "unitTitle": "Κεφ. 53 · Κατασκευάζω στερεά", "fromPage": 34, "toPage": 35, "tbFrom": 132, "tbTo": 133, "targetPerTier": 10},
+        {"unit": 62, "unitTitle": "Κεφ. 54 · Μαθαίνω για τη χωρητικότητα", "fromPage": 36, "toPage": 37, "tbFrom": 134, "tbTo": 135, "targetPerTier": 10},
+        {"unit": 63, "unitTitle": "Κεφ. 55 · Μοτίβα", "fromPage": 38, "toPage": 39, "tbFrom": 136, "tbTo": 137, "targetPerTier": 10},
+        {"unit": 64, "unitTitle": "Κεφ. 56 · Διαχειρίζομαι πληροφορίες", "fromPage": 40, "toPage": 41, "tbFrom": 138, "tbTo": 139, "targetPerTier": 10},
+        {"unit": 65, "unitTitle": "9η Επανάληψη (Κεφ. 52–56)", "fromPage": 42, "toPage": 43, "tbFrom": 140, "tbTo": 141, "targetPerTier": 10},
+        {"unit": 66, "unitTitle": "Συνοπτικό Γ΄ Περιόδου", "fromPage": 44, "toPage": 45, "tbFrom": 142, "tbTo": 143, "targetPerTier": 10},
+    ],
 }
 
-UNIT_SUFFIX_RE = re.compile(
-    r"(ευρώ|ευρω|€|λεπτά|λεπτα|μέτρα|μετρα|γραμμ\.?|γρ\.?|δεκ\.?|χιλ\.?|τόνοι|τόνους|τ\.μ\.?|τ\.εκ\.?|εκ\.?|χλμ\.?|κιλά|κιλα|γραμμάρια|λίτρα|ωρες|ώρες|μ\.?|°|μοίρες|μοιρες|分米|毫米|吨|平方厘米|平方米|度|米|厘米|千米|公里|千克|克|元|欧|个|只|人|页|天|小时|分钟|%)",
-    re.IGNORECASE,
+UNIT_PATTERN = (
+    r"(?:τετραγωνικά\s*χιλιόμετρα|τετραγωνικά\s*μέτρα|τετραγωνικά\s*εκατοστά|χιλιοστόλιτρα|δευτερόλεπτα|γραμμάρια|χιλιόμετρα|εβδομάδες|χιλιοστά|δεκατόμετρα|εκατοστά|ημέρες|μέρες|μήνες|χρόνια|αιώνες|αιώνας|λεπτά|λεπτα|μέτρα|μετρα|κιλά|κιλα|λίτρα|λίτρο|ωρες|ώρες|τόνοι|τόνους|μοίρες|μοιρες|ευρώ|ευρω|έτη|γραμμ\.?|τ\.χλμ\.?|χλμ\.?|τ\.μ\.?|τ\.εκ\.?|δευτ\.?|χιλ\.?|δεκ\.?|εκ\.?|γρ\.?|χρ\.?|μ\.?|λ\.?|cm²|m²|km²|ml|€|°|平方厘米|平方米|平方千米|分米|毫米|毫升|千米|公里|千克|小时|分钟|厘米|世纪|星期|米|升|吨|克|元|欧|度|个|只|人|页|天|周|年|月|秒|%)"
 )
+UNIT_SUFFIX_RE = re.compile(rf"(?:\s*{UNIT_PATTERN})+\s*$", re.IGNORECASE)
+LEADING_CUR_RE = re.compile(r"^\s*€\s*", re.IGNORECASE)
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -107,7 +162,8 @@ def clean_str_list(items: Any) -> list[str]:
 
 
 def parse_math_number(raw: str) -> float | None:
-    s = UNIT_SUFFIX_RE.sub("", str(raw or "").strip())
+    s = LEADING_CUR_RE.sub("", str(raw or "").strip())
+    s = UNIT_SUFFIX_RE.sub("", s).strip()
     s = re.sub(r"(\d+)\s+και\s+(\d+\/\d+)", r"\1 \2", s, flags=re.IGNORECASE).strip()
     if not s:
         return None
@@ -294,6 +350,12 @@ def validate_and_normalize_subq(raw: dict[str, Any], role: str) -> tuple[dict[st
                 return None, f"{role}:choice_verifyExpr_err({exc})"
             if abs(computed - parsed_exp) > 1e-6:
                 return None, f"{role}:choice_math_mismatch({computed} != {parsed_exp})"
+        # Auto-reject mathematically equal numerical distractors in choice options
+        if not any(re.search(r"\d\s+[^\d\s]+\s+\d", o) or "," in re.sub(r"\d,\d", "", o) for o in opts):
+            parsed_opts = [parse_math_number(o) for o in opts]
+            if all(v is not None for v in parsed_opts):
+                if len({round(v, 6) for v in parsed_opts}) < 4:
+                    return None, f"{role}:choice_duplicate_numeric_value({opts})"
         out_sub: dict[str, Any] = {
             "qType": "choice",
             "promptEl": p_el,
@@ -454,9 +516,10 @@ def dump_spreads_mode(book_id: str, from_unit: int, to_unit: int) -> int:
         print(f"\n====================================================")
         print(f"SPREAD unit={s['unit']} | {s['unitTitle']} | wb p.{a}-{b} (targetPerTier={s['targetPerTier']})")
         u_num = s["unit"]
+        ckpt_dir = get_ckpt_dir(book_id)
         print(f"CHECKPOINT FILES TO AUTHOR:")
-        print(f"  - {CKPT_DIR / f'{book_id}_u{u_num}_p{a}_{b}_base.json'}")
-        print(f"  - {CKPT_DIR / f'{book_id}_u{u_num}_p{a}_{b}_extension.json'}")
+        print(f"  - {ckpt_dir / f'{book_id}_u{u_num}_p{a}_{b}_base.json'}")
+        print(f"  - {ckpt_dir / f'{book_id}_u{u_num}_p{a}_{b}_extension.json'}")
         print(f"MANDATORY VISUAL SCAN IMAGES (call read_file):")
         print(f"  WB: {img_a} (exists={img_a.exists()}), {img_b} (exists={img_b.exists()})")
         print(f"  TB: {tb_img_a} (exists={tb_img_a.exists()}), {tb_img_b} (exists={tb_img_b.exists()})")
@@ -591,12 +654,13 @@ def assemble_only_mode(books: list[str]) -> int:
             print(f"Unknown book: {book_id}", file=sys.stderr)
             return 2
         spreads = SPREADS_BY_BOOK[book_id]
+        ckpt_dir = get_ckpt_dir(book_id)
         missing: list[str] = []
         raw_results: dict[tuple[int, int, int, str], list[dict[str, Any]]] = {}
         for s in spreads:
             u, a, b = s["unit"], s["fromPage"], s["toPage"]
             for tier in ("base", "extension"):
-                ckpt_file = CKPT_DIR / f"{book_id}_u{u}_p{a}_{b}_{tier}.json"
+                ckpt_file = ckpt_dir / f"{book_id}_u{u}_p{a}_{b}_{tier}.json"
                 if not ckpt_file.exists():
                     missing.append(ckpt_file.name)
                     continue

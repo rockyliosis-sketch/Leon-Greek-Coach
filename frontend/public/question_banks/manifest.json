@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-05T10:34:36.368693+00:00",
-  "totalMainQuestions": 1767,
-  "totalFaces": 3534,
+  "updatedAt": "2026-12-05T11:48:47.298845+00:00",
+  "totalMainQuestions": 2581,
+  "totalFaces": 5162,
   "books": {
     "g4-glossa-wb-a": {
       "bookId": "g4-glossa-wb-a",
@@ -383,6 +383,288 @@
         }
       ],
       "jsonBytes": 812365
+    },
+    "g4-math-wb-g": {
+      "bookId": "g4-math-wb-g",
+      "subject": "math",
+      "grade": 4,
+      "shortTitle": "四年级数学 · 练习册 Γ册",
+      "zhTitle": "希腊小学四年级数学练习册（第3册 · Γ΄ Τεύχος）",
+      "totalQuestions": 374,
+      "totalFaces": 748,
+      "baseCount": 187,
+      "extensionCount": 187,
+      "qTypes": {
+        "choice": 238,
+        "math_input": 136
+      },
+      "mainChoiceDist": {
+        "0": 60,
+        "1": 59,
+        "2": 59,
+        "3": 60
+      },
+      "followUpChoiceDist": {
+        "0": 51,
+        "1": 52,
+        "2": 52,
+        "3": 52
+      },
+      "units": [
+        {
+          "unit": 30,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 31,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 32,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 33,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 34,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 35,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 36,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 37,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 38,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 39,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 40,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 41,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 42,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 43,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 44,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 45,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 46,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        }
+      ],
+      "jsonBytes": 1031633
+    },
+    "g4-math-wb-d": {
+      "bookId": "g4-math-wb-d",
+      "subject": "math",
+      "grade": 4,
+      "shortTitle": "四年级数学 · 练习册 Δ册",
+      "zhTitle": "希腊小学四年级数学练习册（第4册 · Δ΄ Τεύχος）",
+      "totalQuestions": 440,
+      "totalFaces": 880,
+      "baseCount": 220,
+      "extensionCount": 220,
+      "qTypes": {
+        "choice": 280,
+        "math_input": 160
+      },
+      "mainChoiceDist": {
+        "0": 70,
+        "1": 70,
+        "2": 70,
+        "3": 70
+      },
+      "followUpChoiceDist": {
+        "0": 61,
+        "1": 62,
+        "2": 61,
+        "3": 62
+      },
+      "units": [
+        {
+          "unit": 47,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 48,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 49,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 50,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 51,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 52,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 53,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 54,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 55,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 56,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 57,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 58,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 59,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 60,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 61,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 62,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 63,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 64,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 65,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        },
+        {
+          "unit": 66,
+          "total": 22,
+          "base": 11,
+          "extension": 11
+        }
+      ],
+      "jsonBytes": 1174771
     }
   }
 }
