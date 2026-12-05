@@ -158,33 +158,109 @@ function buildServerCronEmail({ mondayStr, sundayStr, logs, mistakes, mastery, m
     })
     .filter(Boolean);
 
+  const cs3to6 = csLogs.filter((e) => (e.age || 3) >= 3 && (e.age || 3) <= 6);
+  const cs7to14 = csLogs.filter((e) => (e.age || 0) >= 7 && (e.age || 0) <= 14);
+  const cs15p = csLogs.filter((e) => (e.age || 0) >= 15);
+  const hintCount = inWeek.filter((e) => e.h).length;
+
+  const MOD_LABELS = {
+    matching: '连连看',
+    spelling: '拼字大作战',
+    quiz: '词义选择题',
+    tf: '判断对错',
+    grzh: '希→中翻译',
+    zhgr: '中→希翻译',
+    glossary: '纸质词表自测',
+    grammar_drill: '核心语法特训',
+    mg_math: '示范中学 · 数学',
+    mg_greek: '示范中学 · 希腊语',
+    adaptive_b1: '区块一 · 以题代学池',
+    adaptive_cycle: '单休/周末 · 周期清账池',
+    adaptive_frontier: '区块三/长假 · 超前先测后教',
+    adaptive_mock: '示范中学 · 结营迷你模考',
+  };
+  const byMod = new Map();
+  for (const e of inWeek) {
+    const k = e.m || 'other';
+    if (!byMod.has(k)) byMod.set(k, []);
+    byMod.get(k).push(e);
+  }
+  const modRowsHtml = Array.from(byMod.entries())
+    .sort((a, b) => b[1].length - a[1].length)
+    .map(([m, arr]) => {
+      const ok = arr.filter((x) => x.ok).length;
+      const avgS = arr.length ? (arr.reduce((s, x) => s + (x.ms || 0), 0) / arr.length / 1000).toFixed(1) : '0.0';
+      const hCnt = arr.filter((x) => x.h).length;
+      const bcCnt = arr.filter((x) => x.bc).length;
+      return `<tr>
+        <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;">${MOD_LABELS[m] || m}</td>
+        <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;">${arr.length} 题</td>
+        <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:${ok / Math.max(1, arr.length) >= 0.8 ? '#047857' : '#b45309'};">${pct(ok, arr.length)}</td>
+        <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;">${avgS}s</td>
+        <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;">提示 ${hCnt} · 盲点 ${bcCnt}</td>
+      </tr>`;
+    })
+    .join('');
+
+  const wdCn = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const dailyRowsHtml = days
+    .map((d) => {
+      const [yy, mm, dd] = d.split('-').map(Number);
+      const wd = wdCn[new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay()] || '';
+      const dLogs = inWeek.filter((x) => x.d === d);
+      const dOk = dLogs.filter((x) => x.ok).length;
+      const dBc = dLogs.filter((x) => x.bc).length;
+      const m = missions?.[d];
+      let bMin = 0;
+      let bDone = 0;
+      if (m?.blocks) {
+        for (const b of Object.values(m.blocks)) {
+          bMin += Math.round((Number(b?.elapsedSec) || 0) / 60);
+          if (b?.status === 'done') bDone += 1;
+        }
+      }
+      return `<tr>
+        <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;">${d.slice(5)} (${wd})</td>
+        <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;">${dLogs.length} 题 (${pct(dOk, dLogs.length)})</td>
+        <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;">${bMin} 分 (${bDone}块)</td>
+        <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;color:${dBc > 0 ? '#dc2626' : '#047857'};font-weight:700;">${dBc}</td>
+      </tr>`;
+    })
+    .join('');
+
   const subject = `📊 Leon 每周双维学情深度报告（${mondayStr} ~ ${sundayStr}）`;
   const html = `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8" /></head>
-<body style="margin:0;padding:20px;background:#f1f5f9;font-family:'Microsoft YaHei',-apple-system,sans-serif;color:#0f172a;">
-  <div style="max-width:700px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #cbd5e1;">
+<body style="margin:0;padding:16px;background:#f1f5f9;font-family:'Microsoft YaHei',-apple-system,sans-serif;color:#0f172a;">
+  <div style="max-width:720px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #cbd5e1;">
     <div style="background:linear-gradient(120deg,#0b4f9c 0%,#1e3a8a 100%);padding:22px 26px;color:#fff;">
       <div style="font-size:12px;opacity:0.85;">LEON GREEK COACH · SUNDAY AUTO REPORT</div>
       <h1 style="margin:6px 0 4px;font-size:21px;">Leon 每周综合双维学情深度报告</h1>
-      <div style="font-size:13px;opacity:0.92;">统计周期：${mondayStr} 至 ${sundayStr}</div>
+      <div style="font-size:13px;opacity:0.92;">统计周期：${mondayStr} 至 ${sundayStr}（/practice 全模块 + 三大区块）</div>
     </div>
     <div style="padding:20px 24px;font-size:13.5px;line-height:1.7;">
       <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:12px 14px;margin-bottom:16px;">
-        <strong>本周总览：</strong>全站共完成 <strong>${totalQ}</strong> 题（整体正确率 <strong>${pct(okQ, totalQ)}</strong>），三大区块累计专注 <strong>${totalBlockMin}</strong> 分钟。
+        <strong>本周总览：</strong>全站共完成 <strong>${totalQ}</strong> 题（整体正确率 <strong>${pct(okQ, totalQ)}</strong>），三大区块累计专注 <strong>${totalBlockMin}</strong> 分钟，提示使用 ${hintCount} 次，&lt;2.5s 盲点秒错 ${blindClicks} 次。
       </div>
       <h2 style="font-size:15px;color:#0b4f9c;border-left:4px solid #0b4f9c;padding-left:8px;">一、旧知留存与易错销账</h2>
       <ul>
-        <li>隔期冷启动裸测留存率（≥3天零提示）：<strong>${pct(csOk, csLogs.length)}</strong>（${csOk}/${csLogs.length}）</li>
+        <li>隔期冷启动裸测留存率（≥3天零提示）：<strong>${pct(csOk, csLogs.length)}</strong>（${csOk}/${csLogs.length}）｜ 3–6天 ${pct(cs3to6.filter((x) => x.ok && !x.h).length, cs3to6.length)} · 7–14天 ${pct(cs7to14.filter((x) => x.ok && !x.h).length, cs7to14.length)} · 15天+ ${pct(cs15p.filter((x) => x.ok && !x.h).length, cs15p.length)}</li>
         <li>永久易错本：真销账 <strong>${graduated}</strong> 项 ｜ 假懂复发 <strong>${relapsed}</strong> 项 ｜ &lt;2.5s 盲点秒错 <strong>${blindClicks}</strong> 次</li>
         <li>示范中学双主科：数学 ${mgMath.length} 题（${pct(mgMath.filter((x) => x.ok).length, mgMath.length)}）｜ 现代希腊语 ${mgGreek.length} 题（${pct(mgGreek.filter((x) => x.ok).length, mgGreek.length)}）</li>
         ${stubbornTop.length ? `<li>高频未销账错题：${stubbornTop.map((s) => `${s.q}(×${s.wrongCount})`).join('、')}</li>` : ''}
       </ul>
+      ${modRowsHtml ? `<table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:16px;"><thead><tr style="background:#f1f5f9;text-align:left;color:#475569;"><th style="padding:7px 10px;">模块</th><th style="padding:7px 10px;">题量</th><th style="padding:7px 10px;">正确率</th><th style="padding:7px 10px;">均时</th><th style="padding:7px 10px;">提示与盲点</th></tr></thead><tbody>${modRowsHtml}</tbody></table>` : ''}
       <h2 style="font-size:15px;color:#6d28d9;border-left:4px solid #6d28d9;padding-left:8px;">二、超前预习进度与接受能力</h2>
       <ul>
         <li>当场一点就透率（错后平行追问）：<strong>${pct(fuOk, fuLogs.length)}</strong>（${fuOk}/${fuLogs.length}）</li>
         <li>48 小时跨日留存核验率：<strong>${pct(ret48Ok, ret48Logs.length)}</strong>（${ret48Ok}/${ret48Logs.length}）</li>
         ${frontierLines.map((l) => `<li>${l}</li>`).join('')}
       </ul>
+      <h2 style="font-size:15px;color:#0f766e;border-left:4px solid #0f766e;padding-left:8px;">三、本周每日出勤与执行明细</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:16px;">
+        <thead><tr style="background:#f1f5f9;text-align:left;color:#475569;"><th style="padding:7px 10px;">日期</th><th style="padding:7px 10px;">全站做题</th><th style="padding:7px 10px;">三大区块</th><th style="padding:7px 10px;">盲点</th></tr></thead>
+        <tbody>${dailyRowsHtml}</tbody>
+      </table>
       <div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;text-align:center;font-size:12px;color:#64748b;">
         登录家长后台查看完整交互图表与历史周对比：<a href="https://leon-greek-coach.vercel.app/admin" style="color:#0b4f9c;">https://leon-greek-coach.vercel.app/admin</a>
       </div>

@@ -4,6 +4,14 @@
 
 ---
 
+## [2.40.0] - 2026-12-05
+
+> 完整专题档案见：`docs/v2.40.0_版本更新说明_2026-12-05.md` · 全局顶层定案：`docs/方案定案_以题代学与Practice重构及双维学情感知体系_v2_2026-12-04.md` · PR：[#6](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/6)
+
+- **全站双维周学情计算引擎**（新增 `weeklyReportEngine.ts`）：横跨 `/practice` 全 9 大模块与三大日常区块（含先测后教池与假日考场），精准量化**标准一（隔期冷启动 3–6d/7–14d/15d+ 留存梯队、永久易错本真销账 vs. 假懂复发、示范中学双主科拆解、`<2.5s` 盲点与提示率）**与**标准二（三年级夯底 + 四年级三科前沿页码与快进/加固进度、初见裸测免修率、错后平行追问一点就透率 `fu`、48h 跨日留存核验率 `ret48h` 及自动节奏判定）**，并内置手机/电脑自适应 HTML 邮件正文与 Markdown 归档生成器。
+- **家长后台双维周报大盘与一键发信控制台**（新增 `WeeklyDiagnosticReportPanel.tsx`，升级 `AdminDashboard.tsx`、`dbService.ts`）：支持历史周翻阅、云端保存家长收件邮箱与「每周日 20:00（希腊时间）自动发邮件」开关，提供一键发邮件、实时邮件排版预览、复制 Markdown 与下载离线 HTML 报告。
+- **Vercel Serverless 邮件推送与周日定时任务**（新增 `api/send-weekly-report.mjs`，更新 `vercel.json`）：接入 Resend HTTP API 支持家长后台即时发信与每周日 18:00 UTC（希腊时间 20:00）全自动汇总投递。
+
 ## [2.39.0] - 2026-12-05
 
 > 完整专题档案见：`docs/v2.39.0_版本更新说明_2026-12-05.md` · 全局顶层定案：`docs/方案定案_以题代学与Practice重构及双维学情感知体系_v2_2026-12-04.md` · PR：[#5](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/5)
