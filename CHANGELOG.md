@@ -4,6 +4,16 @@
 
 ---
 
+## [2.38.0] - 2026-12-05
+
+> 完整专题档案见：`docs/v2.38.0_版本更新说明_2026-12-05.md` · 全局顶层定案：`docs/方案定案_以题代学与Practice重构及双维学情感知体系_v2_2026-12-04.md` · PR：[#4](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/4)
+
+- **示范中学双主科专项 `4+2` 必做锁单**（`ModelGymnasiumExamPanel.tsx`、`dbService.ts`）：每日必做轮强制锁定 **6 题 = 数学 3 题（2 四年级 + 1 三年级）+ 现代希腊语 3 题（2 四年级 + 1 三年级）**，记录真实单题毫秒耗时与中文题意辅助标记，答错强制 3s 阅读五步精讲，暂跳题自动排回队尾补完才给通关绿勾；必做轮完成后解锁自由加练区。
+- **去水扩容消化 `1,157+` 自录词并打通电子课本圈词**（`StudentApp.tsx`）：下线已背熟的 15 道私教老原句完形（`CLOZE_PER_DAY = 0`），精简连连看与判断题至 `25` 题（判断错加 `2.5s` 防盲点阅读锁），选择题真词四选一从 `7` 题扩至 **`22` 题**，希译中/中译希各扩至 **`25` 题**，到期自定义词优先配额动态提至 **72%**，并桥接 `circledWordsByBookPage`。
+- **三/四年级校内&升学核心语法换血 + 错后同类平行追问**（新增 `school_glossa_grammar_drills.json` 32 题、`StudentApp.tsx`）：每日混入校内《Γλώσσα》与模范中学核心语法，答错强制 3s 看解析并紧跟 **1 道同考点平行追问题**（记 `fu: true` 量化一点就透率）。
+- **翻译短句语境升级 + `/api/translate` AI 语义宽容判分**（`api/translate.mjs`、`StudentApp.tsx`）：每日配 4 道微阅读并提升例句短语比重；本地未命中时自动走 `mode: 'semantic_judge'` 轻量语义判分（同义表达当场放行并永久写入 `alternative_translations` 白名单，判错返回 1 句话差异点评）；线索解锁改为思考满 3 秒即可查看（看答案仍需试答 1 次）。
+- **双维周报感知探针全量埋点**（`dbService.ts`、`StudentApp.tsx`）：`answer_log` 埋入 `cs`/`age`（≥3d 冷启动留存）、`fu`（错后平行追问吸收率）、`bc`（`<2.5s` 盲点）、`ai`（语义放行）；`answer_log_mistakes` 自动追踪跨日连对 `consecutiveOk >= 2`（真销账）与 `relapseCount`（假懂复发）。
+
 ## [2.37.0] - 2026-12-03
 
 > 完整专题档案见：`docs/v2.37.0_版本更新说明_2026-12-03.md` · PR：[#3](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/3)

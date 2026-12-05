@@ -275,12 +275,14 @@ export interface PracticeModuleProgress {
 }
 
 export interface ModelGymSessionProgress {
+  mode?: 'locked_daily' | 'free';
   subject: 'math' | 'greek';
   syncMode: 'progress' | 'all';
   gradeFilter: 'all' | 3 | 4;
   tierFilter: 'all' | 'A' | 'B';
   seedBump: number;
   roundQuestionIds: string[];
+  skippedIds?: string[];
   qIdx: number;
   selectedOpt: number | null;
   combo: number;
@@ -311,6 +313,12 @@ export interface MistakeLedgerEntry {
   hintCount: number;
   lastDate: string;
   lastWrong?: string;
+  /** 最近连续跨日零提示一次答对次数（>=2 视为顽固错题真销账） */
+  consecutiveOk?: number;
+  /** 最近一次零提示答对日期 */
+  lastOkDate?: string;
+  /** 曾销账(>=2次连对)后再次答错的假懂复发次数 */
+  relapseCount?: number;
 }
 
 export interface SharedState {
@@ -366,6 +374,11 @@ export interface SharedState {
     a?: string;       // 答对时输入
     w?: string[];     // 错答记录
     s?: boolean;      // 是否跳过
+    cs?: boolean;     // 探针1：隔期冷启动裸测（距离首次学习 >= 3 天）
+    age?: number;     // 探针1b：距离学习的天数间隔
+    fu?: boolean;     // 探针2：错后同类平行追问（测当场一点就透率/接受度）
+    bc?: boolean;     // 探针3：<2.5秒盲点异常标记
+    ai?: boolean;     // 语义等价宽容判分放行标记
     v?: string;       // 当时页面的版本号
   }>;
   /** 永久高频易错与不熟悉题账本（存于 answer_log_mistakes，跨月跨年永久保留） */
@@ -719,7 +732,8 @@ export const compactUserFeedbackList = (list: any[] | undefined): any[] => {
 /** 将刷题日志按 7 天窗口滚动过滤，并同时抽取所有易错/不熟悉题（永久留存于 answer_log_mistakes）及示范中学永久进度 */
 export const groupAnswerLogByMonth = (
   entries: any[] | undefined,
-  todayStr: string = greeceTodayStr()
+  todayStr: string = greeceTodayStr(),
+  existingLedger?: Record<string, MistakeLedgerEntry> | null
 ): {
   byMonth: Record<string, any[]>;
   mgOutcomes: Record<string, any>;
@@ -735,32 +749,65 @@ export const groupAnswerLogByMonth = (
     if (!e || !e.d) continue;
     const q = String(e.q || '').trim();
     const m = String(e.m || 'other');
-    if (q.startsWith('mg_')) {
+    if (q.startsWith('mg_') && !e.fu) {
       mgOutcomes[q] = e;
     }
+    const key = q ? `${m}:${q}`.replace(/[./$#[\]]/g, '_').slice(0, 80) : '';
     // 高频易错/看提示/跳过的题：永久沉淀进易错账本，绝不因 7 天流水清理而丢失
-    if (q && (!e.ok || e.h || e.s)) {
-      const key = `${m}:${q}`.replace(/[./$#[\]]/g, '_').slice(0, 80);
-      const prev = mistakesPatch[key];
+    if (key && (!e.ok || e.h || e.s)) {
+      const base = mistakesPatch[key] || (existingLedger && existingLedger[key] ? { ...existingLedger[key] } : undefined);
       const wrongInc = !e.ok || e.s ? 1 : 0;
       const hintInc = e.h ? 1 : 0;
       const lastWrong = Array.isArray(e.w) && e.w.length > 0 ? String(e.w[e.w.length - 1]) : undefined;
-      if (!prev) {
+      if (!base) {
         mistakesPatch[key] = {
           q,
           m,
           wrongCount: wrongInc,
           hintCount: hintInc,
           lastDate: String(e.d),
+          consecutiveOk: 0,
           ...(lastWrong ? { lastWrong } : {}),
         };
       } else {
-        prev.wrongCount += wrongInc;
-        prev.hintCount += hintInc;
-        if (String(e.d) >= prev.lastDate) {
-          prev.lastDate = String(e.d);
-          if (lastWrong) prev.lastWrong = lastWrong;
+        // 若此前已达标销账(consecutiveOk >= 2)却在新日期再次答错，记一次「假懂复发」
+        const isNewFailureAfterClear =
+          (base.consecutiveOk || 0) >= 2 && String(e.d) > (base.lastOkDate || base.lastDate || '');
+        if (!mistakesPatch[key]) {
+          // 仅对本批真正发生新变化的旧账累加，避免整段历史日志重复翻倍旧计数
+          if (String(e.d) > base.lastDate) {
+            mistakesPatch[key] = {
+              ...base,
+              wrongCount: (base.wrongCount || 0) + wrongInc,
+              hintCount: (base.hintCount || 0) + hintInc,
+              lastDate: String(e.d),
+              consecutiveOk: 0,
+              ...(isNewFailureAfterClear ? { relapseCount: (base.relapseCount || 0) + 1 } : {}),
+              ...(lastWrong ? { lastWrong } : {}),
+            };
+          }
+        } else {
+          mistakesPatch[key].wrongCount += wrongInc;
+          mistakesPatch[key].hintCount += hintInc;
+          mistakesPatch[key].consecutiveOk = 0;
+          if (isNewFailureAfterClear) {
+            mistakesPatch[key].relapseCount = (mistakesPatch[key].relapseCount || 0) + 1;
+          }
+          if (String(e.d) >= mistakesPatch[key].lastDate) {
+            mistakesPatch[key].lastDate = String(e.d);
+            if (lastWrong) mistakesPatch[key].lastWrong = lastWrong;
+          }
         }
+      }
+    } else if (key && e.ok && !e.h && !e.s && !e.fu) {
+      // 曾入易错本的题在后续日期零提示一次答对：累计跨日连续答对次数，满 2 天即标记为「真销账」
+      const base = mistakesPatch[key] || (existingLedger && existingLedger[key] ? { ...existingLedger[key] } : undefined);
+      if (base && String(e.d) > (base.lastOkDate || '') && String(e.d) >= (base.lastDate || '')) {
+        mistakesPatch[key] = {
+          ...base,
+          consecutiveOk: (base.consecutiveOk || 0) + 1,
+          lastOkDate: String(e.d),
+        };
       }
     }
     // 常规逐题流水只保留最近 7 天，过期自动淘汰不占空间
@@ -994,6 +1041,10 @@ class ShardedStoreHub {
     return this.serverAnswerLogSigByMonth.get(monthKey);
   }
 
+  public getMistakeLedger(): Record<string, MistakeLedgerEntry> | null {
+    return this.mistakeLedgerData;
+  }
+
   public applyCommittedMission(dateStr: string, committedRec: DailyMissionRecord) {
     if (this.mainDoc) {
       this.mainDoc = {
@@ -1053,7 +1104,11 @@ class ShardedStoreHub {
       this.feedbackData = updates.user_feedback;
     }
     if (updates.answer_log !== undefined && this.isShardedMode()) {
-      const { byMonth, mgOutcomes, mistakesPatch } = groupAnswerLogByMonth(updates.answer_log);
+      const { byMonth, mgOutcomes, mistakesPatch } = groupAnswerLogByMonth(
+        updates.answer_log,
+        greeceTodayStr(),
+        this.mistakeLedgerData
+      );
       for (const [mk, arr] of Object.entries(byMonth)) {
         this.answerLogByMonth.set(mk, arr);
       }
@@ -1652,7 +1707,11 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
           })
         );
       } else if (key === 'answer_log' && Array.isArray(val)) {
-        const { byMonth, mgOutcomes, mistakesPatch } = groupAnswerLogByMonth(val, today);
+        const { byMonth, mgOutcomes, mistakesPatch } = groupAnswerLogByMonth(
+          val,
+          today,
+          storeHub.getMistakeLedger()
+        );
         const curMonth = monthKeyFromDate(today);
         const prevMonth = prevMonthKey(curMonth);
         const nowIso = new Date().toISOString();
