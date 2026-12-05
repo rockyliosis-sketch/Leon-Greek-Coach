@@ -4,6 +4,7 @@ import {
   Copy,
   Download,
   Eye,
+  Lock,
   Mail,
   Send,
   Sparkles,
@@ -34,11 +35,29 @@ export const WeeklyDiagnosticReportPanel: React.FC<WeeklyDiagnosticReportPanelPr
 }) => {
   const savedCfg = sharedState.weekly_report_config || {};
   const [emailInput, setEmailInput] = useState(savedCfg.recipientEmail || '');
+  const [sendSecret, setSendSecret] = useState(() => {
+    try {
+      return localStorage.getItem('leon_weekly_report_secret') || '';
+    } catch {
+      return '';
+    }
+  });
   const [autoSendSunday, setAutoSendSunday] = useState(savedCfg.autoSendSunday !== false);
   const [sending, setSending] = useState(false);
   const [sendFeedback, setSendFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
   const [showEmailPreview, setShowEmailPreview] = useState(false);
   const [copiedToast, setCopiedToast] = useState(false);
+
+  const handleSecretChange = (val: string) => {
+    setSendSecret(val);
+    try {
+      if (val.trim()) {
+        localStorage.setItem('leon_weekly_report_secret', val.trim());
+      } else {
+        localStorage.removeItem('leon_weekly_report_secret');
+      }
+    } catch {}
+  };
 
   useEffect(() => {
     if (savedCfg.recipientEmail && !emailInput) {
@@ -81,6 +100,14 @@ export const WeeklyDiagnosticReportPanel: React.FC<WeeklyDiagnosticReportPanelPr
       setSendFeedback({ ok: false, msg: '请先填写有效的家长收件邮箱地址（如 name@example.com）' });
       return;
     }
+    const cleanSecret = sendSecret.trim();
+    if (!cleanSecret) {
+      setSendFeedback({
+        ok: false,
+        msg: '请先填写「发信口令」（与您在 Vercel 环境变量中设置的 CRON_SECRET 一致；仅保存在本机浏览器，不上云）。',
+      });
+      return;
+    }
     // 自动顺手保存邮箱
     if (targetEmail !== savedCfg.recipientEmail || autoSendSunday !== savedCfg.autoSendSunday) {
       onSaveReportConfig({
@@ -95,7 +122,10 @@ export const WeeklyDiagnosticReportPanel: React.FC<WeeklyDiagnosticReportPanelPr
     try {
       const resp = await fetch('/api/send-weekly-report', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${cleanSecret}`,
+        },
         body: JSON.stringify({
           toEmail: targetEmail,
           subject: `📊 Leon 每周双维学情深度分析报告（${report.startDate} ~ ${report.endDate}）`,
@@ -257,6 +287,33 @@ export const WeeklyDiagnosticReportPanel: React.FC<WeeklyDiagnosticReportPanelPr
           >
             保存配置
           </button>
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 800, color: '#0f172a' }}>
+            <Lock size={14} color="#047857" />
+            <span>发信口令：</span>
+          </div>
+          <input
+            type="password"
+            value={sendSecret}
+            onChange={(e) => handleSecretChange(e.target.value)}
+            placeholder="填入与 Vercel CRON_SECRET 一致的口令（仅存本机，不上云）…"
+            autoComplete="off"
+            style={{
+              flex: '1 1 260px',
+              minWidth: 220,
+              padding: '7px 12px',
+              borderRadius: 9,
+              border: '1.5px solid #cbd5e1',
+              fontSize: 13,
+              fontWeight: 600,
+              background: '#fff',
+            }}
+          />
+          <span style={{ fontSize: 11.5, color: '#475569', fontWeight: 600 }}>
+            🔒 服务端防盗刷校验 · 填一次自动记在本机浏览器
+          </span>
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
