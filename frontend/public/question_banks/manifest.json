@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-05T13:48:50.894055+00:00",
-  "totalMainQuestions": 5585,
-  "totalFaces": 11170,
+  "updatedAt": "2026-12-05T14:20:19.832764+00:00",
+  "totalMainQuestions": 6005,
+  "totalFaces": 12010,
   "books": {
     "g4-glossa-wb-a": {
       "bookId": "g4-glossa-wb-a",
@@ -1766,6 +1766,343 @@
         }
       ],
       "jsonBytes": 623458
+    },
+    "g3-istoria-wb": {
+      "bookId": "g3-istoria-wb",
+      "subject": "istoria",
+      "grade": 3,
+      "shortTitle": "三年级历史 · 练习册",
+      "zhTitle": "希腊小学三年级历史练习册（Από τη Μυθολογία στην Ιστορία）",
+      "totalQuestions": 420,
+      "totalFaces": 840,
+      "baseCount": 210,
+      "extensionCount": 210,
+      "qTypes": {
+        "choice": 236,
+        "short_el": 93,
+        "short_zh": 91
+      },
+      "mainChoiceDist": {
+        "0": 59,
+        "1": 59,
+        "2": 59,
+        "3": 59
+      },
+      "followUpChoiceDist": {
+        "0": 49,
+        "1": 49,
+        "2": 49,
+        "3": 48
+      },
+      "units": [
+        {
+          "unit": 1,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 2,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 3,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 4,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 5,
+          "total": 10,
+          "base": 5,
+          "extension": 5
+        },
+        {
+          "unit": 6,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 7,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 8,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 9,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 10,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 11,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 12,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 13,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 14,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 15,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 16,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 17,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 18,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 19,
+          "total": 10,
+          "base": 5,
+          "extension": 5
+        },
+        {
+          "unit": 20,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 21,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 22,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 23,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 24,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 25,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 26,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 27,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 28,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 29,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 30,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 31,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 32,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 33,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 34,
+          "total": 10,
+          "base": 5,
+          "extension": 5
+        },
+        {
+          "unit": 35,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 36,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 37,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 38,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 39,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 40,
+          "total": 10,
+          "base": 5,
+          "extension": 5
+        },
+        {
+          "unit": 41,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 42,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 43,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 44,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 45,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 46,
+          "total": 10,
+          "base": 5,
+          "extension": 5
+        },
+        {
+          "unit": 47,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 48,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 49,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 50,
+          "total": 8,
+          "base": 4,
+          "extension": 4
+        },
+        {
+          "unit": 51,
+          "total": 10,
+          "base": 5,
+          "extension": 5
+        }
+      ],
+      "jsonBytes": 1573378
     }
   }
 }

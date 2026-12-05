@@ -1289,7 +1289,7 @@ export async function loadOrTopUpMasteryQueue(params: {
       count: 10,
     });
     const excludeSpiral = buildStaticExcludeIds();
-    const [g3PoolA, g3PoolB, g3MathA, g3MathB, g3MathG, g3MathD] = await Promise.all([
+    const [g3PoolA, g3PoolB, g3MathA, g3MathB, g3MathG, g3MathD, g3Istoria] = await Promise.all([
       pullStaticMasteryQuestions({
         bookId: 'g3-glossa-wb-a',
         fromPage: 6,
@@ -1350,17 +1350,32 @@ export async function loadOrTopUpMasteryQueue(params: {
         excludeIds: excludeSpiral,
         preferExtensionFirst: true,
       }),
+      pullStaticMasteryQuestions({
+        bookId: 'g3-istoria-wb',
+        fromPage: 5,
+        toPage: 57,
+        sourceKind: 'cycle_review',
+        createdDate: todayStr,
+        count: 2,
+        excludeIds: excludeSpiral,
+        preferExtensionFirst: true,
+      }),
     ]);
     const g3StaticSpiral = [...g3PoolA, ...g3PoolB].slice(0, 4);
     const g3MathSpiral = [...g3MathA, ...g3MathB, ...g3MathG, ...g3MathD].slice(0, 4);
+    const g3IstoriaSpiral = g3Istoria.slice(0, 2);
     let spiralIdx = 0;
     let mathSpiralIdx = 0;
+    let histSpiralIdx = 0;
     const mergedFb = fb.map((q) => {
       if (q.subject === 'glossa' && spiralIdx < g3StaticSpiral.length) {
         return g3StaticSpiral[spiralIdx++];
       }
       if (q.subject === 'math' && mathSpiralIdx < g3MathSpiral.length) {
         return g3MathSpiral[mathSpiralIdx++];
+      }
+      if (histSpiralIdx < g3IstoriaSpiral.length) {
+        return g3IstoriaSpiral[histSpiralIdx++];
       }
       return q;
     });

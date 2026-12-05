@@ -64,6 +64,7 @@ export const STATIC_WORKBOOK_BANK_IDS = new Set<string>([
   'g4-math-wb-g',
   'g4-math-wb-d',
   'g4-istoria-wb',
+  'g3-istoria-wb',
   'g4-agglika',
   'g4-agglika-wb',
 ]);
