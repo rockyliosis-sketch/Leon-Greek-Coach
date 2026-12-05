@@ -345,7 +345,7 @@ export interface AdaptiveMasteryQuestion {
   toPage: number;
   conceptSlug: string;
   topicZh: string;
-  qType: 'choice' | 'short_el' | 'short_zh' | 'math_input';
+  qType: 'choice' | 'short_el' | 'short_zh' | 'short_en' | 'math_input';
   promptEl: string;
   promptZh: string;
   options: string[];
@@ -359,7 +359,7 @@ export interface AdaptiveMasteryQuestion {
     trapTipZh: string;
   };
   followUp: {
-    qType: 'choice' | 'short_el' | 'short_zh' | 'math_input';
+    qType: 'choice' | 'short_el' | 'short_zh' | 'short_en' | 'math_input';
     promptEl: string;
     promptZh: string;
     options: string[];

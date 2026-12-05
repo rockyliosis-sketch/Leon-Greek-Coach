@@ -74,7 +74,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   onSaveVocab,
   onUpdateTextbookPrefs,
 }) => {
-  const [preferredTrack, setPreferredTrack] = useState<'glossa' | 'math' | 'istoria' | undefined>(
+  const [preferredTrack, setPreferredTrack] = useState<'glossa' | 'math' | 'istoria' | 'agglika' | undefined>(
     undefined
   );
   const [loading, setLoading] = useState(false);
@@ -208,10 +208,10 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       setInputWarn('请先输入你的答案（若暂时不会可点下方「跳过此题」）');
       return;
     }
-    if (currentQuestion.qType === 'short_el' || currentQuestion.qType === 'short_zh') {
+    if (currentQuestion.qType === 'short_el' || currentQuestion.qType === 'short_zh' || currentQuestion.qType === 'short_en') {
       const check = validateSeriousAttempt(
         textAnswer,
-        currentQuestion.qType === 'short_el' ? 'el' : 'zh',
+        currentQuestion.qType === 'short_el' ? 'el' : currentQuestion.qType === 'short_en' ? 'en' : 'zh',
         currentQuestion.expectedAnswer
       );
       if (!check.ok) {
@@ -277,10 +277,10 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       setInputWarn('请先填写「同类变式追问」的答案！');
       return;
     }
-    if (fu.qType === 'short_el' || fu.qType === 'short_zh') {
+    if (fu.qType === 'short_el' || fu.qType === 'short_zh' || fu.qType === 'short_en') {
       const check = validateSeriousAttempt(
         fuTextAnswer,
-        fu.qType === 'short_el' ? 'el' : 'zh',
+        fu.qType === 'short_el' ? 'el' : fu.qType === 'short_en' ? 'en' : 'zh',
         fu.expectedAnswer
       );
       if (!check.ok) {
@@ -530,6 +530,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                   { k: 'glossa' as const, label: '主推希腊语' },
                   { k: 'math' as const, label: '主推数学' },
                   { k: 'istoria' as const, label: '主推历史' },
+                  { k: 'agglika' as const, label: '主推英语' },
                 ] as const
               ).map((tab) => {
                 const active = preferredTrack === tab.k;
@@ -556,8 +557,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 8 }}>
-            {(['glossa', 'math', 'istoria'] as const).map((tk) => {
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 8 }}>
+            {(['glossa', 'math', 'istoria', 'agglika'] as const).map((tk) => {
               const tr = masteryState.curriculumFrontier[tk];
               const bk = getBookById(tr?.bookId);
               const badge = SUBJECT_BADGE_MAP[tk];
@@ -818,7 +819,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                 <button
                   key={`${kt.el}_${idx}`}
                   type="button"
-                  onClick={() => speakTextbookWord(kt.el)}
+                  onClick={() => speakTextbookWord(kt.el, currentQuestion.subject === 'agglika')}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -855,8 +856,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             >
               <button
                 type="button"
-                onClick={() => speakTextbookWord(currentQuestion.promptEl)}
-                title="朗读希腊语题干"
+                onClick={() => speakTextbookWord(currentQuestion.promptEl, currentQuestion.subject === 'agglika')}
+                title={currentQuestion.subject === 'agglika' ? '朗读英语题干' : '朗读希腊语题干'}
                 style={{
                   marginTop: 3,
                   width: 30,
@@ -930,7 +931,9 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                         ? '输入计算结果（如 24、3/4、12,5，单位可省略）…'
                         : currentQuestion.qType === 'short_zh'
                           ? '输入中文意思…'
-                          : '输入希腊语答案（免标声调，兼容 -άω/-ώ）…'
+                          : currentQuestion.qType === 'short_en'
+                            ? "输入英语单词或短语（大小写不限，兼容缩写如 don't / do not）…"
+                            : '输入希腊语答案（免标声调，兼容 -άω/-ώ）…'
                     }
                     style={{
                       width: '100%',

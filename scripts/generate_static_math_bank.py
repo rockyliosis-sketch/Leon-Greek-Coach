@@ -30,6 +30,10 @@ CKPT_DIR_MAP: dict[str, Path] = {
     "g4-math-wb-b": CKPT_ROOT / "batch2_ckpt",
     "g4-math-wb-g": CKPT_ROOT / "batch3_ckpt",
     "g4-math-wb-d": CKPT_ROOT / "batch3_ckpt",
+    "g3-math-wb-a": CKPT_ROOT / "batch7_ckpt",
+    "g3-math-wb-b": CKPT_ROOT / "batch7_ckpt",
+    "g3-math-wb-g": CKPT_ROOT / "batch7_ckpt",
+    "g3-math-wb-d": CKPT_ROOT / "batch7_ckpt",
 }
 CKPT_DIR = CKPT_ROOT / "batch3_ckpt"
 
@@ -49,6 +53,11 @@ MIXED_SCRIPT_RE = re.compile(
     r"(?:[A-Za-z][\u0370-\u03FF\u1F00-\u1FFF]|[\u0370-\u03FF\u1F00-\u1FFF][A-Za-z])"
 )
 POLYTONIC_RE = re.compile(r"[\u1F00-\u1FFF]")
+FORBIDDEN_MATH_META_RE = re.compile(
+    r"(?:παρακάτω\s+εικόνα|διπλανή\s+εικόνα|παρατήρησε\s+το\s+σχήμα|βάλε\s+Χ\s+στο\s+κουτάκι|"
+    r"ένωσε\s+με\s+μια\s+γραμμή|χρωματίζω|σελίδα\s*\d+|σελ\.\s*\d*|\[✏️|\|−|\|-)",
+    re.I,
+)
 
 SPREADS_BY_BOOK: dict[str, list[dict[str, Any]]] = {
     "g4-math-wb-a": [
@@ -126,6 +135,71 @@ SPREADS_BY_BOOK: dict[str, list[dict[str, Any]]] = {
         {"unit": 64, "unitTitle": "Κεφ. 56 · Διαχειρίζομαι πληροφορίες", "fromPage": 40, "toPage": 41, "tbFrom": 138, "tbTo": 139, "targetPerTier": 10},
         {"unit": 65, "unitTitle": "9η Επανάληψη (Κεφ. 52–56)", "fromPage": 42, "toPage": 43, "tbFrom": 140, "tbTo": 141, "targetPerTier": 10},
         {"unit": 66, "unitTitle": "Συνοπτικό Γ΄ Περιόδου", "fromPage": 44, "toPage": 45, "tbFrom": 142, "tbTo": 143, "targetPerTier": 10},
+    ],
+    "g3-math-wb-a": [
+        {"unit": 1, "unitTitle": "Κεφ. 1 · Αριθμοί μέχρι το 1.000", "fromPage": 10, "toPage": 11, "tbFrom": 12, "tbTo": 13, "targetPerTier": 10},
+        {"unit": 2, "unitTitle": "Κεφ. 2 · Προσθέσεις διψήφιων και τριψήφιων αριθμών", "fromPage": 12, "toPage": 13, "tbFrom": 14, "tbTo": 15, "targetPerTier": 10},
+        {"unit": 3, "unitTitle": "Κεφ. 3 · Γεωμετρικά σχήματα και στερεά σώματα", "fromPage": 14, "toPage": 15, "tbFrom": 16, "tbTo": 17, "targetPerTier": 10},
+        {"unit": 4, "unitTitle": "Κεφ. 4 · Πολλαπλασιασμός, προπαίδεια (Ι)", "fromPage": 16, "toPage": 17, "tbFrom": 18, "tbTo": 19, "targetPerTier": 10},
+        {"unit": 5, "unitTitle": "Κεφ. 5 · Πολλαπλασιασμός, προπαίδεια (ΙΙ)", "fromPage": 18, "toPage": 19, "tbFrom": 20, "tbTo": 21, "targetPerTier": 10},
+        {"unit": 6, "unitTitle": "Κεφ. 6 · Πολλαπλασιασμός και διαίρεση", "fromPage": 20, "toPage": 21, "tbFrom": 22, "tbTo": 23, "targetPerTier": 10},
+        {"unit": 7, "unitTitle": "Κεφ. 7 · Επαναληπτικό μάθημα (Ενότητα 1)", "fromPage": 22, "toPage": 23, "tbFrom": 24, "tbTo": 25, "targetPerTier": 10},
+        {"unit": 8, "unitTitle": "Κεφ. 8 · Μέτρηση μηκών με εκατοστά και χιλιοστά", "fromPage": 24, "toPage": 25, "tbFrom": 28, "tbTo": 29, "targetPerTier": 10},
+        {"unit": 9, "unitTitle": "Κεφ. 9 · Στερεά σώματα – Αναπτύγματα", "fromPage": 26, "toPage": 27, "tbFrom": 30, "tbTo": 31, "targetPerTier": 10},
+        {"unit": 10, "unitTitle": "Κεφ. 10 · Αφαιρέσεις διψήφιων και τριψήφιων αριθμών", "fromPage": 28, "toPage": 29, "tbFrom": 32, "tbTo": 33, "targetPerTier": 10},
+        {"unit": 11, "unitTitle": "Κεφ. 11 · Πολλαπλασιασμός διψήφιου με μονοψήφιο αριθμό", "fromPage": 30, "toPage": 31, "tbFrom": 34, "tbTo": 35, "targetPerTier": 10},
+        {"unit": 12, "unitTitle": "Κεφ. 12 · Προβλήματα (Ενότητα 2)", "fromPage": 32, "toPage": 33, "tbFrom": 36, "tbTo": 37, "targetPerTier": 10},
+        {"unit": 13, "unitTitle": "Κεφ. 13 · Επαναληπτικό μάθημα (Ενότητα 2)", "fromPage": 34, "toPage": 35, "tbFrom": 38, "tbTo": 39, "targetPerTier": 10},
+    ],
+    "g3-math-wb-b": [
+        {"unit": 14, "unitTitle": "Κεφ. 14 · Αριθμοί μέχρι το 3.000", "fromPage": 10, "toPage": 11, "tbFrom": 42, "tbTo": 43, "targetPerTier": 10},
+        {"unit": 15, "unitTitle": "Κεφ. 15 · Προσθέσεις και αφαιρέσεις τριψήφιων αριθμών", "fromPage": 12, "toPage": 13, "tbFrom": 44, "tbTo": 45, "targetPerTier": 10},
+        {"unit": 16, "unitTitle": "Κεφ. 16 · Χαράξεις με διαβήτη και χάρακα – Ορθές γωνίες", "fromPage": 14, "toPage": 15, "tbFrom": 46, "tbTo": 47, "targetPerTier": 10},
+        {"unit": 17, "unitTitle": "Κεφ. 17 · Πολλαπλασιασμοί", "fromPage": 16, "toPage": 17, "tbFrom": 48, "tbTo": 49, "targetPerTier": 10},
+        {"unit": 18, "unitTitle": "Κεφ. 18 · Διαιρέσεις", "fromPage": 18, "toPage": 19, "tbFrom": 50, "tbTo": 51, "targetPerTier": 10},
+        {"unit": 19, "unitTitle": "Κεφ. 19 · Προβλήματα (Ενότητα 3)", "fromPage": 20, "toPage": 21, "tbFrom": 52, "tbTo": 53, "targetPerTier": 10},
+        {"unit": 20, "unitTitle": "Κεφ. 20 · Επαναληπτικό μάθημα (Ενότητα 3)", "fromPage": 22, "toPage": 23, "tbFrom": 54, "tbTo": 55, "targetPerTier": 10},
+        {"unit": 22, "unitTitle": "Κεφ. 22 · Εισαγωγή στα κλάσματα", "fromPage": 24, "toPage": 25, "tbFrom": 58, "tbTo": 59, "targetPerTier": 10},
+        {"unit": 23, "unitTitle": "Κεφ. 23 · Οι κλασματικές μονάδες", "fromPage": 26, "toPage": 27, "tbFrom": 60, "tbTo": 61, "targetPerTier": 10},
+        {"unit": 24, "unitTitle": "Κεφ. 24 · Οι κλασματικές μονάδες και οι απλοί κλασματικοί αριθμοί", "fromPage": 28, "toPage": 29, "tbFrom": 62, "tbTo": 63, "targetPerTier": 10},
+        {"unit": 25, "unitTitle": "Κεφ. 25 · Ισοδύναμα κλάσματα", "fromPage": 30, "toPage": 31, "tbFrom": 64, "tbTo": 65, "targetPerTier": 10},
+        {"unit": 26, "unitTitle": "Κεφ. 26 · Επαναληπτικό μάθημα (Ενότητα 4)", "fromPage": 32, "toPage": 33, "tbFrom": 66, "tbTo": 67, "targetPerTier": 10},
+    ],
+    "g3-math-wb-g": [
+        {"unit": 27, "unitTitle": "Κεφ. 27 · Προσθέσεις και αφαιρέσεις με τετραψήφιους αριθμούς", "fromPage": 10, "toPage": 11, "tbFrom": 70, "tbTo": 71, "targetPerTier": 10},
+        {"unit": 28, "unitTitle": "Κεφ. 28 · Προς τον πολλαπλασιασμό (Ι)", "fromPage": 12, "toPage": 13, "tbFrom": 72, "tbTo": 73, "targetPerTier": 10},
+        {"unit": 29, "unitTitle": "Κεφ. 29 · Προς τον πολλαπλασιασμό (ΙΙ)", "fromPage": 14, "toPage": 15, "tbFrom": 74, "tbTo": 75, "targetPerTier": 10},
+        {"unit": 30, "unitTitle": "Κεφ. 30 · Ο αλγόριθμος του πολλαπλασιασμού", "fromPage": 16, "toPage": 17, "tbFrom": 76, "tbTo": 77, "targetPerTier": 10},
+        {"unit": 31, "unitTitle": "Κεφ. 31 · Προβλήματα (Ενότητα 5)", "fromPage": 18, "toPage": 19, "tbFrom": 78, "tbTo": 79, "targetPerTier": 10},
+        {"unit": 32, "unitTitle": "Κεφ. 32 · Επαναληπτικό μάθημα (Ενότητα 5)", "fromPage": 20, "toPage": 21, "tbFrom": 80, "tbTo": 81, "targetPerTier": 10},
+        {"unit": 33, "unitTitle": "Κεφ. 33 · Πολλαπλασιασμός και διαίρεση με το 10, το 100 και το 1.000", "fromPage": 22, "toPage": 23, "tbFrom": 84, "tbTo": 85, "targetPerTier": 10},
+        {"unit": 34, "unitTitle": "Κεφ. 34 · Δεκαδικά κλάσματα", "fromPage": 24, "toPage": 25, "tbFrom": 86, "tbTo": 87, "targetPerTier": 10},
+        {"unit": 35, "unitTitle": "Κεφ. 35 · Δεκαδικά κλάσματα και δεκαδικοί αριθμοί", "fromPage": 26, "toPage": 27, "tbFrom": 88, "tbTo": 89, "targetPerTier": 10},
+        {"unit": 36, "unitTitle": "Κεφ. 36 · Δεκαδικοί αριθμοί", "fromPage": 28, "toPage": 29, "tbFrom": 90, "tbTo": 91, "targetPerTier": 10},
+        {"unit": 37, "unitTitle": "Κεφ. 37 · Πρόσθεση και αφαίρεση με δεκαδικούς αριθμούς", "fromPage": 30, "toPage": 31, "tbFrom": 92, "tbTo": 93, "targetPerTier": 10},
+        {"unit": 38, "unitTitle": "Κεφ. 38 · Επαναληπτικό μάθημα (Ενότητα 6)", "fromPage": 32, "toPage": 33, "tbFrom": 94, "tbTo": 95, "targetPerTier": 10},
+        {"unit": 40, "unitTitle": "Κεφ. 40 · Αριθμοί μέχρι το 7.000", "fromPage": 34, "toPage": 35, "tbFrom": 98, "tbTo": 99, "targetPerTier": 10},
+        {"unit": 41, "unitTitle": "Κεφ. 41 · Μέτρηση μάζας", "fromPage": 36, "toPage": 37, "tbFrom": 100, "tbTo": 101, "targetPerTier": 10},
+        {"unit": 42, "unitTitle": "Κεφ. 42 · Παζλ, πλακόστρωτα και μωσαϊκά", "fromPage": 38, "toPage": 39, "tbFrom": 102, "tbTo": 103, "targetPerTier": 10},
+        {"unit": 43, "unitTitle": "Κεφ. 43 · Η συμμετρία", "fromPage": 40, "toPage": 41, "tbFrom": 104, "tbTo": 105, "targetPerTier": 10},
+        {"unit": 44, "unitTitle": "Κεφ. 44 · Προβλήματα (Ενότητα 7)", "fromPage": 42, "toPage": 43, "tbFrom": 106, "tbTo": 107, "targetPerTier": 10},
+        {"unit": 45, "unitTitle": "Κεφ. 45 · Επαναληπτικό μάθημα (Ενότητα 7)", "fromPage": 44, "toPage": 45, "tbFrom": 108, "tbTo": 109, "targetPerTier": 10},
+    ],
+    "g3-math-wb-d": [
+        {"unit": 46, "unitTitle": "Κεφ. 46 · Πολλαπλασιασμοί", "fromPage": 10, "toPage": 11, "tbFrom": 112, "tbTo": 113, "targetPerTier": 10},
+        {"unit": 47, "unitTitle": "Κεφ. 47 · Διαιρέσεις", "fromPage": 12, "toPage": 13, "tbFrom": 114, "tbTo": 115, "targetPerTier": 10},
+        {"unit": 48, "unitTitle": "Κεφ. 48 · Μοτίβα", "fromPage": 14, "toPage": 15, "tbFrom": 116, "tbTo": 117, "targetPerTier": 10},
+        {"unit": 49, "unitTitle": "Κεφ. 49 · Μέτρηση του χρόνου", "fromPage": 16, "toPage": 17, "tbFrom": 118, "tbTo": 119, "targetPerTier": 10},
+        {"unit": 50, "unitTitle": "Κεφ. 50 · Μέτρηση της επιφάνειας", "fromPage": 18, "toPage": 19, "tbFrom": 120, "tbTo": 121, "targetPerTier": 10},
+        {"unit": 51, "unitTitle": "Κεφ. 51 · Προβλήματα (Ενότητα 8)", "fromPage": 20, "toPage": 21, "tbFrom": 122, "tbTo": 123, "targetPerTier": 10},
+        {"unit": 52, "unitTitle": "Κεφ. 52 · Επαναληπτικό μάθημα (Ενότητα 8)", "fromPage": 22, "toPage": 23, "tbFrom": 124, "tbTo": 125, "targetPerTier": 10},
+        {"unit": 53, "unitTitle": "Κεφ. 53 · Αριθμοί μέχρι το 10.000", "fromPage": 24, "toPage": 25, "tbFrom": 128, "tbTo": 129, "targetPerTier": 10},
+        {"unit": 54, "unitTitle": "Κεφ. 54 · Επαναληπτικό μάθημα στη γεωμετρία", "fromPage": 26, "toPage": 27, "tbFrom": 130, "tbTo": 131, "targetPerTier": 10},
+        {"unit": 55, "unitTitle": "Κεφ. 55 · Διαιρέσεις (Ι)", "fromPage": 28, "toPage": 29, "tbFrom": 132, "tbTo": 133, "targetPerTier": 10},
+        {"unit": 56, "unitTitle": "Κεφ. 56 · Διαιρέσεις (ΙΙ)", "fromPage": 30, "toPage": 31, "tbFrom": 134, "tbTo": 135, "targetPerTier": 10},
+        {"unit": 57, "unitTitle": "Κεφ. 57 · Κλάσματα και δεκαδικοί", "fromPage": 32, "toPage": 33, "tbFrom": 136, "tbTo": 137, "targetPerTier": 10},
+        {"unit": 58, "unitTitle": "Κεφ. 58 · Προβλήματα (Ενότητα 9)", "fromPage": 34, "toPage": 35, "tbFrom": 138, "tbTo": 139, "targetPerTier": 10},
+        {"unit": 59, "unitTitle": "Κεφ. 59 · Επαναληπτικό μάθημα (Ενότητα 9)", "fromPage": 36, "toPage": 37, "tbFrom": 140, "tbTo": 141, "targetPerTier": 10},
     ],
 }
 
@@ -288,6 +362,8 @@ def validate_and_normalize_subq(raw: dict[str, Any], role: str) -> tuple[dict[st
         return None, f"{role}:promptEl_no_greek"
     if not ZH_RE.search(p_zh):
         return None, f"{role}:promptZh_no_zh"
+    if FORBIDDEN_MATH_META_RE.search(p_el):
+        return None, f"{role}:forbidden_meta({FORBIDDEN_MATH_META_RE.findall(p_el)})"
     if len(exp) > 95:
         return None, f"{role}:expected_too_long"
 
@@ -434,9 +510,10 @@ def validate_item(
     if not (ZH_RE.search(core_zh) and ZH_RE.search(step_zh) and ZH_RE.search(trap_zh)):
         return None, "explanation_no_zh"
 
+    item_grade = 3 if book_id.startswith("g3-") else 4
     concept_slug = re.sub(r"[^a-z0-9-]+", "-", str(raw.get("conceptSlug") or "").lower()).strip("-")
     if len(concept_slug) < 4:
-        concept_slug = f"g4-math-u{unit}-{tier}"
+        concept_slug = f"g{item_grade}-math-u{unit}-{tier}"
     topic_zh = normalize_text(str(raw.get("topicZh") or ""))
     if len(topic_zh) < 3 or not ZH_RE.search(topic_zh):
         return None, "bad_topicZh"
@@ -455,7 +532,7 @@ def validate_item(
     out_item: dict[str, Any] = {
         "tier": tier,
         "subject": "math",
-        "grade": 4,
+        "grade": item_grade,
         "bookId": book_id,
         "unit": unit,
         "unitTitle": unit_title,
@@ -498,8 +575,9 @@ def dump_spreads_mode(book_id: str, from_unit: int, to_unit: int) -> int:
     if book_id not in SPREADS_BY_BOOK:
         print(f"Unknown book: {book_id}", file=sys.stderr)
         return 2
+    tb_book_id = "g3-math" if book_id.startswith("g3-") else "g4-math"
     wb_pages = load_json(TEXTBOOK_DIR / f"{book_id}.json").get("pages", {})
-    tb_pages = load_json(TEXTBOOK_DIR / "g4-math.json").get("pages", {})
+    tb_pages = load_json(TEXTBOOK_DIR / f"{tb_book_id}.json").get("pages", {})
     spreads = [s for s in SPREADS_BY_BOOK[book_id] if from_unit <= s["unit"] <= to_unit]
     if not spreads:
         print(f"No spreads for {book_id} units {from_unit}..{to_unit}", file=sys.stderr)
@@ -511,8 +589,8 @@ def dump_spreads_mode(book_id: str, from_unit: int, to_unit: int) -> int:
         ta, tb = s["tbFrom"], s["tbTo"]
         img_a = IMAGE_DIR / book_id / f"p{a}.webp"
         img_b = IMAGE_DIR / book_id / f"p{b}.webp"
-        tb_img_a = IMAGE_DIR / "g4-math" / f"p{ta}.webp"
-        tb_img_b = IMAGE_DIR / "g4-math" / f"p{tb}.webp"
+        tb_img_a = IMAGE_DIR / tb_book_id / f"p{ta}.webp"
+        tb_img_b = IMAGE_DIR / tb_book_id / f"p{tb}.webp"
         print(f"\n====================================================")
         print(f"SPREAD unit={s['unit']} | {s['unitTitle']} | wb p.{a}-{b} (targetPerTier={s['targetPerTier']})")
         u_num = s["unit"]
@@ -526,7 +604,7 @@ def dump_spreads_mode(book_id: str, from_unit: int, to_unit: int) -> int:
         for p in range(a, b + 1):
             print(f"\n--- WB {book_id} p.{p} ---\n{(wb_pages.get(str(p)) or '').strip()}")
         for p in range(ta, tb + 1):
-            print(f"\n--- Paired TB g4-math p.{p} ---\n{(tb_pages.get(str(p)) or '').strip()[:1500]}")
+            print(f"\n--- Paired TB {tb_book_id} p.{p} ---\n{(tb_pages.get(str(p)) or '').strip()[:1500]}")
     return 0
 
 
@@ -579,23 +657,6 @@ def validate_ckpt_mode(ckpt_path_str: str) -> int:
         for r in rejected:
             print(f"  REJECTED {r}")
 
-    ckpt_path.write_text(
-        json.dumps(
-            {
-                "bookId": book_id,
-                "unit": unit,
-                "fromPage": from_page,
-                "toPage": to_page,
-                "tier": tier,
-                "generatedAt": data.get("generatedAt") or datetime.now(timezone.utc).isoformat(),
-                "questions": valid_qs,
-            },
-            ensure_ascii=False,
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
-
     math_input_cnt = sum(1 for q in valid_qs if q["qType"] == "math_input")
     choice_cnt = sum(1 for q in valid_qs if q["qType"] == "choice")
     if len(valid_qs) < target:
@@ -605,7 +666,25 @@ def validate_ckpt_mode(ckpt_path_str: str) -> int:
         print(f"FAIL: qType mix math_input={math_input_cnt} (need >=3), choice={choice_cnt} (need >=5) ({ckpt_path.name})")
         return 1
 
-    print(f"VALIDATED OK: {len(valid_qs)}/{target} (choice={choice_cnt}, math_input={math_input_cnt}) ({ckpt_path.name})")
+    ckpt_path.write_text(
+        json.dumps(
+            {
+                "bookId": book_id,
+                "unit": unit,
+                "fromPage": from_page,
+                "toPage": to_page,
+                "tier": tier,
+                "generatedAt": data.get("generatedAt") or datetime.now(timezone.utc).isoformat(),
+                "questions": valid_qs[:target],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    print(f"VALIDATED OK: {target}/{target} (choice={choice_cnt}, math_input={math_input_cnt}) ({ckpt_path.name})")
     return 0
 
 
@@ -649,6 +728,8 @@ def strip_internal_keys(q: dict[str, Any]) -> dict[str, Any]:
 
 def assemble_only_mode(books: list[str]) -> int:
     catalog = load_json(CATALOG_PATH)
+    seen_prompts: set[str] = set()
+    seen_fu_prompts: set[str] = set()
     for book_id in books:
         if book_id not in SPREADS_BY_BOOK:
             print(f"Unknown book: {book_id}", file=sys.stderr)
@@ -670,15 +751,17 @@ def assemble_only_mode(books: list[str]) -> int:
             return 1
 
         final_questions: list[dict[str, Any]] = []
-        seen_prompts: set[str] = set()
-        seen_fu_prompts: set[str] = set()
 
         for s in spreads:
             u, a, b = s["unit"], s["fromPage"], s["toPage"]
+            target = int(s["targetPerTier"])
             for tier in ("base", "extension"):
                 tier_tag = "b" if tier == "base" else "e"
                 seq = 1
+                taken = 0
                 for q in raw_results[(u, a, b, tier)]:
+                    if taken >= target:
+                        break
                     pk = norm_key(q["promptEl"])
                     fuk = norm_key(q["followUp"]["promptEl"])
                     if pk in seen_prompts or fuk in seen_fu_prompts:
@@ -688,7 +771,14 @@ def assemble_only_mode(books: list[str]) -> int:
                     clean_q = strip_internal_keys(q)
                     clean_q["id"] = f"{book_id}-u{u}-p{a}_{b}-{tier_tag}-{seq:02d}"
                     seq += 1
+                    taken += 1
                     final_questions.append(clean_q)
+                if taken < target:
+                    print(
+                        f"FAIL: {book_id}_u{u}_p{a}_{b}_{tier}.json yielded only {taken}/{target} globally unique items",
+                        file=sys.stderr,
+                    )
+                    return 1
 
         balance_choice_options(final_questions)
 
@@ -718,7 +808,7 @@ def assemble_only_mode(books: list[str]) -> int:
             "schemaVersion": "1.0",
             "bookId": book_id,
             "subject": "math",
-            "grade": 4,
+            "grade": 3 if book_id.startswith("g3-") else 4,
             "shortTitle": book_meta.get("shortTitle", book_id),
             "zhTitle": book_meta.get("zhTitle", book_id),
             "origTitle": book_meta.get("origTitle", ""),

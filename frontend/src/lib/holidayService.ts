@@ -385,12 +385,23 @@ export function isLenientChineseMatch(
 /** 拦截乱敲键盘凑次数：不仅检查语种，还拦截单字母敷衍、无元音乱按及左手区 αψφ/啊1 凑次数 */
 export function validateSeriousAttempt(
   input: string,
-  lang: 'el' | 'zh',
+  lang: 'el' | 'zh' | 'en',
   expectedSample?: string
 ): { ok: true } | { ok: false; reason: string } {
   const s = String(input || '').trim();
   if (!s) {
     return { ok: false, reason: '请先输入答案再提交哦（实在不会可点提示或跳过）！' };
+  }
+  if (lang === 'en') {
+    if (!/[A-Za-z0-9]/.test(s)) {
+      return { ok: false, reason: '请切换英文键盘输入英语单词或短语哦！' };
+    }
+    const cleanEn = s.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const cleanExpEn = String(expectedSample || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (cleanExpEn.length >= 3 && cleanEn.length < 2 && cleanEn !== 'a' && cleanEn !== 'i') {
+      return { ok: false, reason: '只按 1 个字母不算作答哦，请试着拼出完整英语单词！' };
+    }
+    return { ok: true };
   }
   if (lang === 'el') {
     if (!/[\u0370-\u03FF\u1F00-\u1FFF]/.test(s)) {
@@ -435,7 +446,7 @@ export function validateSeriousAttempt(
   return { ok: true };
 }
 
-export function isValidScriptInput(input: string, lang: 'el' | 'zh', expectedSample?: string): boolean {
+export function isValidScriptInput(input: string, lang: 'el' | 'zh' | 'en', expectedSample?: string): boolean {
   return validateSeriousAttempt(input, lang, expectedSample).ok;
 }
 

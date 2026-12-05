@@ -12,7 +12,7 @@ export interface StaticWorkbookQuestion {
   toPage: number;
   conceptSlug: string;
   topicZh: string;
-  qType: 'choice' | 'short_el' | 'short_zh' | 'math_input';
+  qType: 'choice' | 'short_el' | 'short_zh' | 'short_en' | 'math_input';
   promptEl: string;
   promptZh: string;
   options: string[];
@@ -26,7 +26,7 @@ export interface StaticWorkbookQuestion {
     trapTipZh: string;
   };
   followUp: {
-    qType: 'choice' | 'short_el' | 'short_zh' | 'math_input';
+    qType: 'choice' | 'short_el' | 'short_zh' | 'short_en' | 'math_input';
     promptEl: string;
     promptZh: string;
     options: string[];
@@ -51,6 +51,12 @@ export interface StaticWorkbookBankFile {
 }
 
 export const STATIC_WORKBOOK_BANK_IDS = new Set<string>([
+  'g3-glossa-wb-a',
+  'g3-glossa-wb-b',
+  'g3-math-wb-a',
+  'g3-math-wb-b',
+  'g3-math-wb-g',
+  'g3-math-wb-d',
   'g4-glossa-wb-a',
   'g4-glossa-wb-b',
   'g4-math-wb-a',
@@ -58,6 +64,9 @@ export const STATIC_WORKBOOK_BANK_IDS = new Set<string>([
   'g4-math-wb-g',
   'g4-math-wb-d',
   'g4-istoria-wb',
+  'g3-istoria-wb',
+  'g4-agglika',
+  'g4-agglika-wb',
 ]);
 
 const bankCache = new Map<string, Promise<StaticWorkbookBankFile | null>>();
