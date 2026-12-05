@@ -382,12 +382,61 @@ export function isLenientChineseMatch(
   return false;
 }
 
-/** 拦截乱敲键盘凑次数：希腊语题必须含希腊字母，中文题必须含汉字或数字 */
-export function isValidScriptInput(input: string, lang: 'el' | 'zh'): boolean {
+/** 拦截乱敲键盘凑次数：不仅检查语种，还拦截单字母敷衍、无元音乱按及左手区 αψφ/啊1 凑次数 */
+export function validateSeriousAttempt(
+  input: string,
+  lang: 'el' | 'zh',
+  expectedSample?: string
+): { ok: true } | { ok: false; reason: string } {
   const s = String(input || '').trim();
-  if (!s) return false;
-  if (lang === 'el') return /[\u0370-\u03FF\u1F00-\u1FFF]/.test(s);
-  return /[\u4e00-\u9fa50-9]/.test(s);
+  if (!s) {
+    return { ok: false, reason: '请先输入答案再提交哦（实在不会可点提示或跳过）！' };
+  }
+  if (lang === 'el') {
+    if (!/[\u0370-\u03FF\u1F00-\u1FFF]/.test(s)) {
+      return { ok: false, reason: '请切换希腊语键盘输入希腊字母哦！' };
+    }
+    const cleanU = cleanGreekToken(s).replace(/[\s']/g, '');
+    const cleanExp = cleanGreekToken(expectedSample || '').replace(/[\s']/g, '');
+    if (cleanExp.length >= 3 && cleanU.length < 2) {
+      return { ok: false, reason: '只按 1 个字母不算作答哦，请试着拼出完整单词（不会可先看提示）！' };
+    }
+    const expWords = cleanGreekToken(expectedSample || '').split(' ').filter(Boolean);
+    if (expWords.length >= 3 && cleanExp.length >= 10 && cleanU.length < 4) {
+      return { ok: false, reason: '这是一道短句题，输入太短不算作答次数哦，请试着写出关键词或句子！' };
+    }
+    // 含元音检查（现代希腊语正常实词必含元音 αεηιουω，拦截 γβηκκ 等纯辅音乱敲）
+    if (cleanU.length >= 2 && /[αεηιουω]/.test(cleanExp || 'α') && !/[αεηιουω]/.test(cleanU)) {
+      return { ok: false, reason: '这串字母缺少希腊语元音，像是随手按到的乱码哦，请认真拼写试一试！' };
+    }
+    // 拦截左手键盘连排乱按（α, σ, δ, φ, ψ, ζ, ξ）如 αψφ / ψαφ / αψδφσ / αψφαψφασ
+    if (cleanU.length >= 2 && (!cleanExp || !cleanExp.includes(cleanU))) {
+      const leftMashChars = Array.from(cleanU).filter((ch) => 'ασδφψζξς'.includes(ch)).length;
+      if (leftMashChars === cleanU.length) {
+        return { ok: false, reason: '检测到键盘左手区连按乱码（如 αψφ），不计作答次数哦，请认真拼写或点提示！' };
+      }
+    }
+    // 拦截同一字母连按 >=3 次（如 ααα / σσσ）或现代希腊语绝不可能出现的词尾双辅音乱按（如 γβηκκ）
+    if (/(.)\1\1/.test(cleanU) || /[βγδζθκλμνξπρστφχψς]{2}$/.test(cleanU)) {
+      return { ok: false, reason: '检测到重复乱按字母或无效词尾乱码，请认真作答哦！' };
+    }
+    return { ok: true };
+  }
+
+  // 中文检验
+  if (!/[\u4e00-\u9fa50-9]/.test(s)) {
+    return { ok: false, reason: '请输入中文汉字作答（纯字母或空白不计次数哦）！' };
+  }
+  const cleanZh = normalizeZhText(s);
+  const cleanExpZh = normalizeZhText(expectedSample || '');
+  if (/^[啊哦噢喔额嗯唔哈呀啦唉喂欸1-9]+$/.test(cleanZh) && (!cleanExpZh || !cleanExpZh.includes(cleanZh))) {
+    return { ok: false, reason: '输入语气词（如“啊/嗯/啊1”）不算作答哦，请写出真实的中文意思！' };
+  }
+  return { ok: true };
+}
+
+export function isValidScriptInput(input: string, lang: 'el' | 'zh', expectedSample?: string): boolean {
+  return validateSeriousAttempt(input, lang, expectedSample).ok;
 }
 
 // ---------------------------------------------------------------------------

@@ -872,16 +872,42 @@ export async function loadOrTopUpMasteryQueue(params: {
     };
   }
 
-  // 2) 筛选当前场景对应的已顺延未做题池
+  // 2) 筛选当前场景对应的已顺延未做题池（平日区块一、区块三与单休清账彻底打通共用「超前主线顺延总池」！）
   const matchesScene = (q: AdaptiveMasteryQuestion) => {
-    if (scene === 'weekday_recent') return q.sourceKind === 'weekday_recent';
-    if (scene === 'cycle_clearing') return q.sourceKind === 'cycle_review' || q.sourceKind === 'weekday_recent';
-    if (scene === 'frontier_advance') {
-      if (q.sourceKind !== 'frontier_probe' && q.sourceKind !== 'due_48h') return false;
-      if (preferredTrack && q.subject !== preferredTrack && !q.is48hCheck) return false;
+    if (scene === 'cycle_clearing') {
+      return (
+        q.sourceKind === 'due_48h' ||
+        q.sourceKind === 'cycle_review' ||
+        q.sourceKind === 'weekday_recent' ||
+        q.sourceKind === 'frontier_probe'
+      );
+    }
+    if (scene === 'weekday_recent' || scene === 'frontier_advance') {
+      if (
+        q.sourceKind !== 'due_48h' &&
+        q.sourceKind !== 'weekday_recent' &&
+        q.sourceKind !== 'frontier_probe'
+      ) {
+        return false;
+      }
+      if (
+        preferredTrack &&
+        q.subject !== preferredTrack &&
+        !q.is48hCheck &&
+        q.sourceKind !== 'weekday_recent'
+      ) {
+        return false;
+      }
       return true;
     }
     return false;
+  };
+
+  const priorityWeight = (q: AdaptiveMasteryQuestion) => {
+    if (q.is48hCheck || q.sourceKind === 'due_48h') return 0; // 48h 防遗忘抽检最优先
+    if (scene === 'cycle_clearing' && q.sourceKind === 'cycle_review') return 1;
+    if (scene === 'weekday_recent' && q.sourceKind === 'weekday_recent') return 1; // 学校当天 1 分钟抽检
+    return 2; // 超前主线 frontier_probe 一路往前推
   };
 
   // 先把到期的 48h 跨日留存验证题推入队列最前面（Stage 3 闭环！）
@@ -891,16 +917,19 @@ export async function loadOrTopUpMasteryQueue(params: {
   const remainingFuture48h = mastery.due48hQueue.filter((q) => q.dueDate && q.dueDate > todayStr);
 
   let workingOverflow = [...due48hNow, ...mastery.recentOverflowQueue];
-  // 按 ID 去重
+  // 按 ID 去重并按优先级稳定排序
   const seenIds = new Set<string>();
-  workingOverflow = workingOverflow.filter((q) => {
-    if (seenIds.has(q.id)) return false;
-    seenIds.add(q.id);
-    return true;
-  });
+  workingOverflow = workingOverflow
+    .filter((q) => {
+      if (seenIds.has(q.id)) return false;
+      seenIds.add(q.id);
+      return true;
+    })
+    .sort((a, b) => priorityWeight(a) - priorityWeight(b));
 
   const currentSceneQueue = workingOverflow.filter(matchesScene);
-  const minBuffer = scene === 'cycle_clearing' ? 10 : 7;
+  // 储备水位翻倍（平日/超前常备 >=14 题，周末清账常备 >=16 题），杜绝做完干等！
+  const minBuffer = scene === 'cycle_clearing' ? 16 : 14;
 
   if (currentSceneQueue.length >= minBuffer && !forceMore) {
     const nextState = compactAdaptiveMasteryState({
@@ -911,10 +940,8 @@ export async function loadOrTopUpMasteryQueue(params: {
     });
     const banner =
       scene === 'cycle_clearing'
-        ? `🔄 上一周期滚动清账题池（尚有 ${currentSceneQueue.length} 题待攻克，含顺延题与错题变式）`
-        : scene === 'frontier_advance'
-          ? `🧭 系统领航超前先测后教池（尚有 ${currentSceneQueue.length} 题，含 ${due48hNow.length} 道 48h 留存核验）`
-          : `📚 今日/昨日课本与练习册诊断池（尚有 ${currentSceneQueue.length} 题，做不完自动顺延）`;
+        ? `🔄 周末/单休滚动清账 + 超前主线总池（已备妥 ${currentSceneQueue.length} 题，做不完自动顺延）`
+        : `🧭 超前主线顺延总池（区块一 ↔ 区块三跨块接力 · 已备妥 ${currentSceneQueue.length} 题）`;
     return {
       nextMasteryState: nextState,
       activeQueue: currentSceneQueue,
@@ -922,95 +949,27 @@ export async function loadOrTopUpMasteryQueue(params: {
     };
   }
 
-  // 3) 需要从真实教材页 + API 补充新一轮题目（宁多勿少！）
-  let generated: AdaptiveMasteryQuestion[] = [];
-  let bannerText = '';
+  // 辅助函数：判断学校刚讲的页码是否早已被我们的超前主线覆盖学透
+  const isSchoolBehindFrontier = (
+    subj: 'glossa' | 'math' | 'istoria',
+    bkId: string,
+    toP: number
+  ): boolean => {
+    const tr = mastery.curriculumFrontier[subj];
+    if (!tr) return false;
+    const ladder = SUBJECT_BOOK_LADDERS[subj];
+    const sIdx = ladder.indexOf(bkId);
+    const fIdx = ladder.indexOf(tr.bookId);
+    if (sIdx >= 0 && fIdx >= 0 && sIdx < fIdx) return true;
+    if (bkId === tr.bookId && toP < tr.currentPage) return true;
+    return false;
+  };
 
-  if (scene === 'weekday_recent' || scene === 'cycle_clearing') {
-    const missions = sharedState.daily_missions || {};
-    const cycleWin =
-      scene === 'cycle_clearing'
-        ? findLastCycleWindow(todayStr, missions)
-        : {
-            cycleDates: [addDaysStr(todayStr, -2), addDaysStr(todayStr, -1), todayStr],
-            label: '昨日与今日学校所学课本及练习册',
-          };
-
-    const ctx = await collectStudyPagesContext(
-      missions,
-      cycleWin.cycleDates,
-      sharedState.textbook_preferences?.selectedBookBySubject
-    );
-    const { recentMistakesSummary, recentVocabSummary } = collectMistakesAndVocabSummary(
-      sharedState,
-      cycleWin.cycleDates
-    );
-
-    if (ctx.combinedText.length >= 80) {
-      try {
-        const cacheKey = `mastery:${scene}:${ctx.primaryBookId}:${ctx.fromPage}-${ctx.toPage}:${todayStr}:${forceMore ? Date.now() : 'v1'}`;
-        const apiData = await callTextbookAssist<{
-          packSummaryZh?: string;
-          questions?: any[];
-        }>(
-          cacheKey,
-          {
-            mode: 'adaptive_mastery_pack',
-            packKind: scene === 'cycle_clearing' ? 'cycle_clearing' : 'weekday_recent',
-            bookTitle: ctx.sourceSummaryZh,
-            subject: SUBJECT_DISPLAY_MAP[ctx.primarySubject],
-            grade: ctx.primaryGrade,
-            isWorkbook: ctx.primaryBookId.includes('-wb'),
-            pageRange: `P.${ctx.fromPage}-${ctx.toPage}`,
-            pagesText: ctx.combinedText,
-            pageImages: ctx.pageImages,
-            recentMistakesSummary,
-            recentVocabSummary,
-            desiredCount: scene === 'cycle_clearing' ? 10 : 8,
-          },
-          {
-            forceRefresh: forceMore,
-            cloudCache: sharedState.textbook_preferences?.aiAssistCache,
-            onSaveCloudCache,
-          }
-        );
-        generated = mapApiPackToMasteryQuestions({
-          apiQuestions: apiData?.questions || [],
-          sourceKind: scene === 'cycle_clearing' ? 'cycle_review' : 'weekday_recent',
-          defaultSubject: ctx.primarySubject,
-          defaultGrade: ctx.primaryGrade,
-          defaultBookId: ctx.primaryBookId,
-          fromPage: ctx.fromPage,
-          toPage: ctx.toPage,
-          todayStr,
-        });
-        bannerText =
-          scene === 'cycle_clearing'
-            ? `🔄 周期清账（${cycleWin.label} · ${ctx.sourceSummaryZh}）`
-            : `📚 紧跟课堂与练习册以题代学（${ctx.sourceSummaryZh}）`;
-      } catch {
-        // Fallback handled below
-      }
-    }
-
-    // 无论 API 是否成功，在周期清账或题数偏少时，自动混入 4 道高质双主科本地变式题确保题池丰沛！
-    if (generated.length < 6) {
-      const fb = buildLocalFallbackMasteryPack({
-        scene,
-        todayStr,
-        sharedState,
-        count: scene === 'cycle_clearing' ? 10 : 8,
-      });
-      generated = [...generated, ...fb];
-      if (!bannerText) {
-        bannerText =
-          scene === 'cycle_clearing'
-            ? `🔄 周期清账综合强化池（${cycleWin.label} + 双主科核心变式）`
-            : `📚 近期课本语法与双主科以题代学充能池`;
-      }
-    }
-  } else if (scene === 'frontier_advance') {
-    // 选择今日推进的学科轨道（支持手动指定或按最少推进页自动轮转：希腊语 -> 数学 -> 历史）
+  // 辅助函数：生成一批「超前主线（curriculumFrontier）」先测后教题
+  const generateFrontierBatch = async (wantCount: number): Promise<{
+    items: AdaptiveMasteryQuestion[];
+    label: string;
+  }> => {
     const pickKey: 'glossa' | 'math' | 'istoria' =
       preferredTrack ||
       (['glossa', 'math', 'istoria'] as Array<'glossa' | 'math' | 'istoria'>).sort((a, b) => {
@@ -1019,7 +978,11 @@ export async function loadOrTopUpMasteryQueue(params: {
         if (ta?.needsReinforcement !== tb?.needsReinforcement) {
           return ta?.needsReinforcement ? -1 : 1;
         }
-        return (ta?.fastTrackedCount || 0) + (ta?.reinforcedCount || 0) - ((tb?.fastTrackedCount || 0) + (tb?.reinforcedCount || 0));
+        return (
+          (ta?.fastTrackedCount || 0) +
+          (ta?.reinforcedCount || 0) -
+          ((tb?.fastTrackedCount || 0) + (tb?.reinforcedCount || 0))
+        );
       })[0];
 
     const track = mastery.curriculumFrontier[pickKey];
@@ -1030,7 +993,12 @@ export async function loadOrTopUpMasteryQueue(params: {
     const paired = findPairedWorkbook(bookMeta.id, fp, tp);
     let wbText = '';
     if (paired) {
-      const wbExtr = await extractBookRangeSnippet(paired.wbBook.id, paired.wbFrom, paired.wbTo, 2600);
+      const wbExtr = await extractBookRangeSnippet(
+        paired.wbBook.id,
+        paired.wbFrom,
+        paired.wbTo,
+        2600
+      );
       wbText = wbExtr.text;
     }
 
@@ -1043,12 +1011,13 @@ export async function loadOrTopUpMasteryQueue(params: {
       }
     }
 
+    let items: AdaptiveMasteryQuestion[] = [];
     const fullText = [extr.text, wbText].filter(Boolean).join('\n\n---\n\n');
     if (fullText.length >= 60) {
       try {
         const cacheKey = `mastery:frontier:${bookMeta.id}:${fp}-${tp}:${track.needsReinforcement ? 'reinf' : 'probe'}:${forceMore ? Date.now() : 'v1'}`;
         const apiData = await callTextbookAssist<{
-          packSummaryZh?: string;
+          batchSummaryZh?: string;
           questions?: any[];
         }>(
           cacheKey,
@@ -1062,7 +1031,7 @@ export async function loadOrTopUpMasteryQueue(params: {
             pageRange: `P.${fp}-${tp}`,
             pagesText: fullText,
             pageImages,
-            desiredCount: 7,
+            desiredCount: Math.min(10, Math.max(7, wantCount)),
           },
           {
             forceRefresh: forceMore,
@@ -1070,7 +1039,7 @@ export async function loadOrTopUpMasteryQueue(params: {
             onSaveCloudCache,
           }
         );
-        generated = mapApiPackToMasteryQuestions({
+        items = mapApiPackToMasteryQuestions({
           apiQuestions: apiData?.questions || [],
           sourceKind: 'frontier_probe',
           defaultSubject: pickKey,
@@ -1081,31 +1050,169 @@ export async function loadOrTopUpMasteryQueue(params: {
           todayStr,
         });
       } catch {
-        // Fallback handled below
+        // Fallback below
       }
     }
 
-    if (generated.length < 5) {
+    if (items.length < wantCount) {
       const fb = buildLocalFallbackMasteryPack({
         scene: 'frontier_advance',
         todayStr,
         sharedState,
-        count: 7,
+        count: Math.max(6, wantCount - items.length + 4),
         preferredSubject: pickKey === 'istoria' ? 'glossa' : pickKey,
       });
-      generated = [...generated, ...fb];
+      items = [...items, ...fb];
     }
 
-    bannerText = `🧭 先测后教超前领航：《${bookMeta.shortTitle}》P.${fp}-${tp}${
-      paired ? `（联动练习册 P.${paired.wbFrom}-${paired.wbTo}）` : ''
-    }`;
+    return {
+      items,
+      label: `《${bookMeta.shortTitle}》P.${fp}-${tp}${
+        paired ? `（配练习册 P.${paired.wbFrom}-${paired.wbTo}）` : ''
+      }`,
+    };
+  };
+
+  // 3) 需要从真实教材页 + API 补充新一轮题目（宁多勿少！）
+  let generated: AdaptiveMasteryQuestion[] = [];
+  let bannerText = '';
+  let nextCheckedSchoolKeys = [...(mastery.checkedSchoolRangeKeys || [])];
+
+  if (scene === 'cycle_clearing') {
+    const missions = sharedState.daily_missions || {};
+    const cycleWin = findLastCycleWindow(todayStr, missions);
+    const ctx = await collectStudyPagesContext(
+      missions,
+      cycleWin.cycleDates,
+      sharedState.textbook_preferences?.selectedBookBySubject
+    );
+    const { recentMistakesSummary, recentVocabSummary } = collectMistakesAndVocabSummary(
+      sharedState,
+      cycleWin.cycleDates
+    );
+
+    if (ctx.combinedText.length >= 80) {
+      try {
+        const cacheKey = `mastery:cycle:${ctx.primaryBookId}:${ctx.fromPage}-${ctx.toPage}:${todayStr}:${forceMore ? Date.now() : 'v1'}`;
+        const apiData = await callTextbookAssist<{ questions?: any[] }>(
+          cacheKey,
+          {
+            mode: 'adaptive_mastery_pack',
+            packKind: 'cycle_clearing',
+            bookTitle: ctx.sourceSummaryZh,
+            subject: SUBJECT_DISPLAY_MAP[ctx.primarySubject],
+            grade: ctx.primaryGrade,
+            isWorkbook: ctx.primaryBookId.includes('-wb'),
+            pageRange: `P.${ctx.fromPage}-${ctx.toPage}`,
+            pagesText: ctx.combinedText,
+            pageImages: ctx.pageImages,
+            recentMistakesSummary,
+            recentVocabSummary,
+            desiredCount: 10,
+          },
+          {
+            forceRefresh: forceMore,
+            cloudCache: sharedState.textbook_preferences?.aiAssistCache,
+            onSaveCloudCache,
+          }
+        );
+        generated = mapApiPackToMasteryQuestions({
+          apiQuestions: apiData?.questions || [],
+          sourceKind: 'cycle_review',
+          defaultSubject: ctx.primarySubject,
+          defaultGrade: ctx.primaryGrade,
+          defaultBookId: ctx.primaryBookId,
+          fromPage: ctx.fromPage,
+          toPage: ctx.toPage,
+          todayStr,
+        });
+      } catch {}
+    }
+
+    // 额外固定叠加 10 道双主科四带三拓展变式题 + 一批超前主线题，确保单次储备达 18-24 题！
+    const fb = buildLocalFallbackMasteryPack({
+      scene: 'cycle_clearing',
+      todayStr,
+      sharedState,
+      count: 10,
+    });
+    generated = [...generated, ...fb];
+    bannerText = `🔄 周末滚动清账（${cycleWin.label}）+ 双主科变式拓展池`;
+  } else if (scene === 'weekday_recent') {
+    // 平日区块一尾部：
+    // ① 若学校当天讲的页码尚未抽检过：早已超前学过的只出 2 道题「1分钟回头验」，未超前的新页出 5 道排雷题，且标记已检绝不炒冷饭！
+    // ② 其余全部配额直接汇入「超前主线（frontier_probe）」，与区块三跨块接力一路往前推！
+    const missions = sharedState.daily_missions || {};
+    const ctx = await collectStudyPagesContext(
+      missions,
+      [addDaysStr(todayStr, -1), todayStr],
+      sharedState.textbook_preferences?.selectedBookBySubject
+    );
+    const schoolRangeKey = `${ctx.primaryBookId}:${ctx.fromPage}-${ctx.toPage}`;
+    const alreadyCheckedSchool = nextCheckedSchoolKeys.includes(schoolRangeKey);
+
+    if (!alreadyCheckedSchool && ctx.combinedText.length >= 80) {
+      const alreadyAhead = isSchoolBehindFrontier(
+        ctx.primarySubject,
+        ctx.primaryBookId,
+        ctx.toPage
+      );
+      const spotCount = alreadyAhead ? 2 : 5;
+      try {
+        const cacheKey = `mastery:school_spot:${schoolRangeKey}:${todayStr}`;
+        const apiData = await callTextbookAssist<{ questions?: any[] }>(
+          cacheKey,
+          {
+            mode: 'adaptive_mastery_pack',
+            packKind: 'weekday_recent',
+            bookTitle: ctx.sourceSummaryZh,
+            subject: SUBJECT_DISPLAY_MAP[ctx.primarySubject],
+            grade: ctx.primaryGrade,
+            isWorkbook: ctx.primaryBookId.includes('-wb'),
+            pageRange: `P.${ctx.fromPage}-${ctx.toPage}`,
+            pagesText: ctx.combinedText,
+            pageImages: ctx.pageImages,
+            desiredCount: 6,
+          },
+          {
+            forceRefresh: false,
+            cloudCache: sharedState.textbook_preferences?.aiAssistCache,
+            onSaveCloudCache,
+          }
+        );
+        const mapped = mapApiPackToMasteryQuestions({
+          apiQuestions: apiData?.questions || [],
+          sourceKind: 'weekday_recent',
+          defaultSubject: ctx.primarySubject,
+          defaultGrade: ctx.primaryGrade,
+          defaultBookId: ctx.primaryBookId,
+          fromPage: ctx.fromPage,
+          toPage: ctx.toPage,
+          todayStr,
+        }).slice(0, spotCount);
+        generated.push(...mapped);
+        nextCheckedSchoolKeys.push(schoolRangeKey);
+      } catch {}
+    }
+
+    // 主力直接拉取超前主线题池，实现「区块一剩余时间直接推进超前主线，没做完顺延区块三」！
+    const frontierRes = await generateFrontierBatch(12);
+    generated.push(...frontierRes.items);
+    bannerText = `🧭 超前主线接力总池（学校慢进度仅做 1 分钟极速抽检，主力直推 ${frontierRes.label}）`;
+  } else if (scene === 'frontier_advance') {
+    const frontierRes = await generateFrontierBatch(14);
+    generated = frontierRes.items;
+    bannerText = `🧭 先测后教超前领航：${frontierRes.label}（区块一 ↔ 区块三跨块接力）`;
   }
 
-  const nextOverflow = [...workingOverflow, ...generated];
+  const nextOverflow = [...workingOverflow, ...generated].sort(
+    (a, b) => priorityWeight(a) - priorityWeight(b)
+  );
   const nextState = compactAdaptiveMasteryState({
     ...mastery,
     recentOverflowQueue: nextOverflow,
     due48hQueue: remainingFuture48h,
+    checkedSchoolRangeKeys: nextCheckedSchoolKeys,
     updatedAt: todayStr,
   });
 

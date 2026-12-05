@@ -413,6 +413,8 @@ export interface AdaptiveMasteryState {
   practiceBackflowItems: PracticeBackflowItem[];
   /** 近 7 天已出过的题干哈希前缀（防重复生成） */
   recentPromptHashes?: string[];
+  /** 已完成学校同步抽检的页码段（防对学校慢进度旧页码反复炒冷饭） */
+  checkedSchoolRangeKeys?: string[];
   /** 长假远征配置 */
   longHolidayCamp?: LongHolidayCampConfig;
   updatedAt?: string;
@@ -838,12 +840,13 @@ export const compactAdaptiveMasteryState = (raw: AdaptiveMasteryState | undefine
   return {
     ...safe,
     curriculumFrontier: safe.curriculumFrontier || {},
-    recentOverflowQueue: Array.isArray(safe.recentOverflowQueue) ? safe.recentOverflowQueue.slice(0, 60) : [],
-    due48hQueue: Array.isArray(safe.due48hQueue) ? safe.due48hQueue.slice(0, 35) : [],
+    recentOverflowQueue: Array.isArray(safe.recentOverflowQueue) ? safe.recentOverflowQueue.slice(0, 100) : [],
+    due48hQueue: Array.isArray(safe.due48hQueue) ? safe.due48hQueue.slice(0, 50) : [],
     practiceBackflowItems: Array.isArray(safe.practiceBackflowItems)
-      ? safe.practiceBackflowItems.filter((it) => (it?.consecutiveOk || 0) < 2).slice(-75)
+      ? safe.practiceBackflowItems.filter((it) => (it?.consecutiveOk || 0) < 2).slice(-85)
       : [],
     recentPromptHashes: Array.isArray(safe.recentPromptHashes) ? safe.recentPromptHashes.slice(-120) : [],
+    checkedSchoolRangeKeys: Array.isArray(safe.checkedSchoolRangeKeys) ? safe.checkedSchoolRangeKeys.slice(-60) : [],
     updatedAt: new Date().toISOString(),
   };
 };

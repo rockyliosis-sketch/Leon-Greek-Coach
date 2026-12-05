@@ -18,6 +18,7 @@ import type {
   SharedState,
 } from '../dbService';
 import { formatDurationMinSec } from '../lib/dailyMissionHelpers';
+import { validateSeriousAttempt } from '../lib/holidayService';
 import {
   ensureAdaptiveMasteryState,
   gradeMasteryAnswer,
@@ -105,21 +106,37 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     [sharedState, todayStr]
   );
 
-  // Filter active queue for current scene
+  // Filter active queue for current scene (平日区块一、区块三与单休清账彻底打通共用「超前主线顺延总池」)
   const activeQueue = useMemo(() => {
     const all = masteryState.recentOverflowQueue || [];
     if (scene === 'mini_mock') {
       return all.filter((q) => q.sourceKind === 'mini_mock');
     }
-    if (scene === 'weekday_recent') {
-      return all.filter((q) => q.sourceKind === 'weekday_recent');
-    }
     if (scene === 'cycle_clearing') {
-      return all.filter((q) => q.sourceKind === 'cycle_review' || q.sourceKind === 'weekday_recent');
+      return all.filter(
+        (q) =>
+          q.sourceKind === 'due_48h' ||
+          q.sourceKind === 'cycle_review' ||
+          q.sourceKind === 'weekday_recent' ||
+          q.sourceKind === 'frontier_probe'
+      );
     }
     return all.filter((q) => {
-      if (q.sourceKind !== 'frontier_probe' && q.sourceKind !== 'due_48h') return false;
-      if (preferredTrack && q.subject !== preferredTrack && !q.is48hCheck) return false;
+      if (
+        q.sourceKind !== 'due_48h' &&
+        q.sourceKind !== 'weekday_recent' &&
+        q.sourceKind !== 'frontier_probe'
+      ) {
+        return false;
+      }
+      if (
+        preferredTrack &&
+        q.subject !== preferredTrack &&
+        !q.is48hCheck &&
+        q.sourceKind !== 'weekday_recent'
+      ) {
+        return false;
+      }
       return true;
     });
   }, [masteryState.recentOverflowQueue, scene, preferredTrack]);
@@ -150,9 +167,9 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, todayStr, preferredTrack]);
 
-  // Auto-replenish if queue drops low (<= 2 items) while not already loading ("宁多勿少")
+  // Auto-replenish early when queue drops <= 5 items ("题只能多不能少"，后台无感续杯)
   useEffect(() => {
-    if (!loading && activeQueue.length > 0 && activeQueue.length <= 2 && scene !== 'mini_mock') {
+    if (!loading && activeQueue.length > 0 && activeQueue.length <= 5 && scene !== 'mini_mock') {
       void triggerTopUp(true, preferredTrack);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -190,12 +207,16 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       setInputWarn('请先输入你的答案（若暂时不会可点下方「跳过此题」）');
       return;
     }
-    if (
-      currentQuestion.qType === 'short_el' &&
-      !/[\u0370-\u03FF\u1F00-\u1FFF]/.test(textAnswer)
-    ) {
-      setInputWarn('本题需用希腊字母作答哦（无需标重音符号，系统自动宽容识别）');
-      return;
+    if (currentQuestion.qType === 'short_el' || currentQuestion.qType === 'short_zh') {
+      const check = validateSeriousAttempt(
+        textAnswer,
+        currentQuestion.qType === 'short_el' ? 'el' : 'zh',
+        currentQuestion.expectedAnswer
+      );
+      if (!check.ok) {
+        setInputWarn(check.reason);
+        return;
+      }
     }
 
     setInputWarn(null);
@@ -255,9 +276,16 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       setInputWarn('请先填写「同类变式追问」的答案！');
       return;
     }
-    if (fu.qType === 'short_el' && !/[\u0370-\u03FF\u1F00-\u1FFF]/.test(fuTextAnswer)) {
-      setInputWarn('追问需用希腊字母输入哦（可不加声调）');
-      return;
+    if (fu.qType === 'short_el' || fu.qType === 'short_zh') {
+      const check = validateSeriousAttempt(
+        fuTextAnswer,
+        fu.qType === 'short_el' ? 'el' : 'zh',
+        fu.expectedAnswer
+      );
+      if (!check.ok) {
+        setInputWarn(check.reason);
+        return;
+      }
     }
 
     setInputWarn(null);
@@ -454,8 +482,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         </div>
       </div>
 
-      {/* System Autopilot Frontier Bar for frontier_advance */}
-      {scene === 'frontier_advance' && (
+      {/* System Autopilot Frontier Bar for unified ahead-of-school pipeline (frontier_advance & weekday_recent) */}
+      {(scene === 'frontier_advance' || scene === 'weekday_recent') && (
         <div
           style={{
             padding: '12px 14px',
