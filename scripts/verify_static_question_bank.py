@@ -17,6 +17,7 @@ BANK_DIR = REPO_ROOT / "frontend" / "public" / "question_banks"
 MD_DIR = REPO_ROOT / "materials" / "question_banks"
 
 GREEK_RE = re.compile(r"[\u0370-\u03FF\u1F00-\u1FFF]")
+EN_RE = re.compile(r"[A-Za-z]{2,}")
 ZH_RE = re.compile(r"[\u4e00-\u9fff]")
 MIXED_SCRIPT_RE = re.compile(r"(?:[A-Za-z][\u0370-\u03FF\u1F00-\u1FFF]|[\u0370-\u03FF\u1F00-\u1FFF][A-Za-z])")
 POLYTONIC_RE = re.compile(r"[\u1F00-\u1FFF]")
@@ -64,6 +65,18 @@ EXPECTED_SPECS = {
         "expectedUnits": list(range(1, 48)),
         "minPerUnit": 8,
     },
+    "g4-agglika": {
+        "subject": "agglika",
+        "minTotal": 290,
+        "expectedUnits": list(range(1, 12)),
+        "minPerUnit": 14,
+    },
+    "g4-agglika-wb": {
+        "subject": "agglika",
+        "minTotal": 310,
+        "expectedUnits": list(range(1, 12)),
+        "minPerUnit": 14,
+    },
 }
 
 
@@ -75,12 +88,13 @@ def check_subq(
     sub: dict[str, Any],
     qid: str,
     role: str,
+    subject: str,
     errors: list[str],
     warnings: list[str],
     answer_idx_counter: Counter[int],
 ) -> None:
     qt = sub.get("qType")
-    if qt not in {"choice", "short_el", "short_zh", "math_input"}:
+    if qt not in {"choice", "short_el", "short_zh", "short_en", "math_input"}:
         errors.append(f"[{qid}.{role}] invalid qType: {qt!r}")
         return
 
@@ -91,8 +105,12 @@ def check_subq(
     opts = sub.get("options")
     a_idx = sub.get("answerIndex")
 
-    if not p_el or not GREEK_RE.search(p_el):
-        errors.append(f"[{qid}.{role}] promptEl missing Greek text: {p_el!r}")
+    if subject == "agglika":
+        if not p_el or not EN_RE.search(p_el):
+            errors.append(f"[{qid}.{role}] agglika promptEl missing English text: {p_el!r}")
+    else:
+        if not p_el or not GREEK_RE.search(p_el):
+            errors.append(f"[{qid}.{role}] promptEl missing Greek text: {p_el!r}")
     if not p_zh or not ZH_RE.search(p_zh):
         errors.append(f"[{qid}.{role}] promptZh missing Chinese text: {p_zh!r}")
     if "|−" in p_el or "|-" in p_el or "|−" in p_zh or "|-" in p_zh:
@@ -112,6 +130,13 @@ def check_subq(
         and exp.lower() not in p_el.lower()
     ):
         errors.append(f"[{qid}.{role}] answer leak in promptZh (absent from promptEl): exp={exp!r}")
+    if (
+        qt == "short_en"
+        and len(exp) >= 2
+        and re.search(rf"\b{re.escape(exp)}\b", p_zh, re.I)
+        and exp.lower() not in p_el.lower()
+    ):
+        errors.append(f"[{qid}.{role}] English answer leak in promptZh: exp={exp!r}")
 
     if qt == "choice":
         if not isinstance(opts, list) or len(opts) != 4:
@@ -138,6 +163,11 @@ def check_subq(
                 errors.append(f"[{qid}.{role}] short_el expectedAnswer missing Greek: {exp!r}")
             if len(exp.split()) > 5:
                 errors.append(f"[{qid}.{role}] short_el expectedAnswer too long (>5 words): {exp!r}")
+        elif qt == "short_en":
+            if not re.search(r"[A-Za-z]", exp):
+                errors.append(f"[{qid}.{role}] short_en expectedAnswer missing English letters: {exp!r}")
+            if len(exp.split()) > 5:
+                errors.append(f"[{qid}.{role}] short_en expectedAnswer too long (>5 words): {exp!r}")
         elif qt == "short_zh":
             if not ZH_RE.search(exp):
                 errors.append(f"[{qid}.{role}] short_zh expectedAnswer missing Chinese: {exp!r}")
@@ -208,7 +238,7 @@ def verify_book(book_id: str, allow_partial: bool = False) -> tuple[dict[str, An
         seen_prompts.add(pk)
 
         qtype_counts[str(q.get("qType") or "")] += 1
-        check_subq(q, qid, "main", errors, warnings, main_idx_dist)
+        check_subq(q, qid, "main", spec["subject"], errors, warnings, main_idx_dist)
 
         exp_obj = q.get("explanation")
         if not isinstance(exp_obj, dict):
@@ -223,7 +253,7 @@ def verify_book(book_id: str, allow_partial: bool = False) -> tuple[dict[str, An
         if not isinstance(fu, dict):
             errors.append(f"[{qid}] missing followUp")
         else:
-            check_subq(fu, qid, "followUp", errors, warnings, fu_idx_dist)
+            check_subq(fu, qid, "followUp", spec["subject"], errors, warnings, fu_idx_dist)
             fuk = norm_key(str(fu.get("promptEl") or ""))
             if fuk == pk:
                 errors.append(f"[{qid}] followUp promptEl identical to main")
@@ -306,6 +336,7 @@ def export_markdown(book_id: str, stats: dict[str, Any]) -> Path:
         lines.append(f"| Ενότητα {u['unit']} | {u['base']} | {u['extension']} | {u['total']} |")
     lines.append("")
 
+    prompt_lang_label = "英语" if data.get("subject") == "agglika" else "希腊语"
     cur_unit = None
     for q in qs:
         if q["unit"] != cur_unit:
@@ -316,7 +347,7 @@ def export_markdown(book_id: str, stats: dict[str, Any]) -> Path:
         tier_label = "基础强化 base" if q["tier"] == "base" else "名校拔高 extension"
         lines.append(f"### `{q['id']}` · [{tier_label}] · p.{q['fromPage']}–{q['toPage']} · {q['topicZh']}")
         lines.append("")
-        lines.append(f"- **题干（希腊语）**：{q['promptEl']}")
+        lines.append(f"- **题干（{prompt_lang_label}）**：{q['promptEl']}")
         lines.append(f"- **中文引导**：{q['promptZh']}")
         if q["qType"] == "choice":
             opts_fmt = " / ".join(f"**{chr(65+i)}.** {o}" for i, o in enumerate(q["options"]))
@@ -356,6 +387,8 @@ def main() -> int:
             "g4-math-wb-g",
             "g4-math-wb-d",
             "g4-istoria-wb",
+            "g4-agglika",
+            "g4-agglika-wb",
         ],
     )
     parser.add_argument("--allow-partial", action="store_true")
@@ -386,7 +419,9 @@ def main() -> int:
                 md_p = export_markdown(book_id, stats)
                 print(f"     -> Exported Markdown: {md_p.relative_to(REPO_ROOT)} ({md_p.stat().st_size/1024:.1f}KB)")
 
-    if not args.allow_partial and len(args.books) == 7 and total_main < 2960:
+    if not args.allow_partial and len(args.books) == 9 and total_main < 3560:
+        all_errors.append(f"Combined Batch 1-5 total={total_main} < required 3560")
+    elif not args.allow_partial and len(args.books) == 7 and total_main < 2960:
         all_errors.append(f"Combined Batch 1+2+3+4 total={total_main} < required 2960")
     elif not args.allow_partial and len(args.books) == 6 and total_main < 2480:
         all_errors.append(f"Combined Batch 1+2+3 total={total_main} < required 2480")

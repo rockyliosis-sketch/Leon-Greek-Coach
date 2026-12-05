@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-05T12:12:30.833601+00:00",
-  "totalMainQuestions": 2967,
-  "totalFaces": 5934,
+  "updatedAt": "2026-12-05T12:40:17.991561+00:00",
+  "totalMainQuestions": 3587,
+  "totalFaces": 7174,
   "books": {
     "g4-glossa-wb-a": {
       "bookId": "g4-glossa-wb-a",
@@ -978,6 +978,200 @@
         }
       ],
       "jsonBytes": 1288330
+    },
+    "g4-agglika": {
+      "bookId": "g4-agglika",
+      "subject": "agglika",
+      "grade": 4,
+      "shortTitle": "四年级英语 · 课本",
+      "zhTitle": "希腊小学四年级英语课本（English 4th Grade · Pupil's Book）",
+      "totalQuestions": 300,
+      "totalFaces": 600,
+      "baseCount": 150,
+      "extensionCount": 150,
+      "qTypes": {
+        "choice": 172,
+        "short_en": 86,
+        "short_zh": 42
+      },
+      "mainChoiceDist": {
+        "0": 43,
+        "1": 43,
+        "2": 43,
+        "3": 43
+      },
+      "followUpChoiceDist": {
+        "0": 42,
+        "1": 41,
+        "2": 42,
+        "3": 41
+      },
+      "units": [
+        {
+          "unit": 1,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 2,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 3,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 4,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 5,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 6,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 7,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 8,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 9,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 10,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 11,
+          "total": 20,
+          "base": 10,
+          "extension": 10
+        }
+      ],
+      "jsonBytes": 654227
+    },
+    "g4-agglika-wb": {
+      "bookId": "g4-agglika-wb",
+      "subject": "agglika",
+      "grade": 4,
+      "shortTitle": "四年级英语 · 练习册",
+      "zhTitle": "希腊小学四年级英语练习册（English 4th Grade · Activity Book）",
+      "totalQuestions": 320,
+      "totalFaces": 640,
+      "baseCount": 160,
+      "extensionCount": 160,
+      "qTypes": {
+        "choice": 184,
+        "short_en": 92,
+        "short_zh": 44
+      },
+      "mainChoiceDist": {
+        "0": 46,
+        "1": 46,
+        "2": 46,
+        "3": 46
+      },
+      "followUpChoiceDist": {
+        "0": 45,
+        "1": 44,
+        "2": 44,
+        "3": 44
+      },
+      "units": [
+        {
+          "unit": 1,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 2,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 3,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 4,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 5,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 6,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 7,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 8,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 9,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 10,
+          "total": 28,
+          "base": 14,
+          "extension": 14
+        },
+        {
+          "unit": 11,
+          "total": 40,
+          "base": 20,
+          "extension": 20
+        }
+      ],
+      "jsonBytes": 700027
     }
   }
 }

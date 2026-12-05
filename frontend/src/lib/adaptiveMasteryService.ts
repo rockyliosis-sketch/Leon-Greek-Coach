@@ -17,6 +17,7 @@ import {
   gradeGreekAnswerOnline,
   isLenientChineseMatch,
   isLenientGreekMatch,
+  levenshteinDist,
 } from './holidayService';
 import {
   callTextbookAssist,
@@ -61,7 +62,7 @@ const SUBJECT_BOOK_LADDERS: Record<'glossa' | 'math' | 'istoria' | 'agglika', st
   glossa: ['g3-glossa-b', 'g3-glossa-g', 'g4-glossa-a', 'g4-glossa-b', 'g4-glossa-g'],
   math: ['g3-math', 'g4-math'],
   istoria: ['g3-istoria', 'g4-istoria'],
-  agglika: [],
+  agglika: ['g4-agglika'],
 };
 
 const SUBJECT_DISPLAY_MAP: Record<'glossa' | 'math' | 'istoria' | 'agglika', string> = {
@@ -82,7 +83,7 @@ function makeConceptSlug(subject: string, bookId: string, topic: string): string
 /** 扫描近期学校日志与预习日志，推断某门学科在公立学校当前上到哪本书、第几页 */
 export function inferLatestSchoolBookAndPage(
   sharedState: SharedState,
-  subjectKeyword: '希腊语' | '数学' | '历史',
+  subjectKeyword: '希腊语' | '数学' | '历史' | '英语',
   fallbackBookId: string,
   fallbackPage: number
 ): { bookId: string; latestPage: number } {
@@ -94,7 +95,9 @@ export function inferLatestSchoolBookAndPage(
       ? '希腊语 (Γλώσσα)'
       : subjectKeyword === '数学'
         ? '数学 (Μαθηματικά)'
-        : '历史 (Ιστορία)',
+        : subjectKeyword === '英语'
+          ? '英语/其他'
+          : '历史 (Ιστορία)',
     false,
     prefsMap
   ) || fallbackBookId;
@@ -140,6 +143,7 @@ export function ensureAdaptiveMasteryState(
   const glLatest = inferLatestSchoolBookAndPage(sharedState, '希腊语', 'g4-glossa-a', 24);
   const maLatest = inferLatestSchoolBookAndPage(sharedState, '数学', 'g4-math', 28);
   const hiLatest = inferLatestSchoolBookAndPage(sharedState, '历史', 'g4-istoria', 18);
+  const enLatest = inferLatestSchoolBookAndPage(sharedState, '英语', 'g4-agglika', 9);
 
   const defaultFrontier: Record<string, CurriculumFrontierTrack> = {
     glossa: {
@@ -175,6 +179,17 @@ export function ensureAdaptiveMasteryState(
       needsReinforcement: false,
       updatedAt: todayStr,
     },
+    agglika: {
+      subject: 'agglika',
+      grade: 4,
+      bookId: enLatest.bookId,
+      currentPage: Math.max(9, enLatest.latestPage + 1),
+      completedRanges: [],
+      fastTrackedCount: 0,
+      reinforcedCount: 0,
+      needsReinforcement: false,
+      updatedAt: todayStr,
+    },
   };
 
   if (!existing) {
@@ -193,6 +208,7 @@ export function ensureAdaptiveMasteryState(
       glossa: existing.curriculumFrontier?.glossa || defaultFrontier.glossa,
       math: existing.curriculumFrontier?.math || defaultFrontier.math,
       istoria: existing.curriculumFrontier?.istoria || defaultFrontier.istoria,
+      agglika: existing.curriculumFrontier?.agglika || defaultFrontier.agglika,
     },
     recentOverflowQueue: Array.isArray(existing.recentOverflowQueue) ? existing.recentOverflowQueue : [],
     due48hQueue: Array.isArray(existing.due48hQueue) ? existing.due48hQueue : [],
@@ -212,9 +228,9 @@ export function recommendGuidedPreviewTargets(
 ): GuidedPreviewRecommendation[] {
   const mastery = ensureAdaptiveMasteryState(sharedState, todayStr);
   const specs: Array<{
-    key: 'glossa' | 'math' | 'istoria';
+    key: 'glossa' | 'math' | 'istoria' | 'agglika';
     subj: string;
-    kw: '希腊语' | '数学' | '历史';
+    kw: '希腊语' | '数学' | '历史' | '英语';
     fallbackBook: string;
     fallbackPage: number;
     span: number;
@@ -242,6 +258,14 @@ export function recommendGuidedPreviewTargets(
       fallbackBook: 'g4-istoria',
       fallbackPage: 18,
       span: 2,
+    },
+    {
+      key: 'agglika',
+      subj: '英语 (Αγγλικά)',
+      kw: '英语',
+      fallbackBook: 'g4-agglika',
+      fallbackPage: 9,
+      span: 3,
     },
   ];
 
@@ -313,15 +337,17 @@ async function extractBookRangeSnippet(
   fromPage: number,
   toPage: number,
   maxChars = 4200
-): Promise<{ text: string; title: string; grade: 3 | 4; subjectKey: 'glossa' | 'math' | 'istoria' }> {
+): Promise<{ text: string; title: string; grade: 3 | 4; subjectKey: 'glossa' | 'math' | 'istoria' | 'agglika' }> {
   const meta = getBookById(bookId);
   const grade: 3 | 4 = meta?.grade === 3 ? 3 : 4;
-  const subjectKey: 'glossa' | 'math' | 'istoria' =
+  const subjectKey: 'glossa' | 'math' | 'istoria' | 'agglika' =
     bookId.includes('math') || meta?.subject.includes('数学')
       ? 'math'
       : bookId.includes('istoria') || meta?.subject.includes('历史')
         ? 'istoria'
-        : 'glossa';
+        : bookId.includes('agglika') || meta?.subject.includes('英语')
+          ? 'agglika'
+          : 'glossa';
   try {
     const pages = await loadBookPages(bookId);
     const chunks: string[] = [];
@@ -554,7 +580,7 @@ export function buildLocalFallbackMasteryPack(params: {
 function mapApiPackToMasteryQuestions(params: {
   apiQuestions: any[];
   sourceKind: AdaptiveMasteryQuestion['sourceKind'];
-  defaultSubject: 'glossa' | 'math' | 'istoria';
+  defaultSubject: 'glossa' | 'math' | 'istoria' | 'agglika';
   defaultGrade: 3 | 4;
   defaultBookId: string;
   fromPage: number;
@@ -579,7 +605,7 @@ function mapApiPackToMasteryQuestions(params: {
       if (!promptEl && !promptZh) return null;
       const qTypeRaw = String(raw?.qType || 'choice');
       const qType: AdaptiveMasteryQuestion['qType'] =
-        qTypeRaw === 'short_el' || qTypeRaw === 'short_zh' || qTypeRaw === 'math_input'
+        qTypeRaw === 'short_el' || qTypeRaw === 'short_zh' || qTypeRaw === 'short_en' || qTypeRaw === 'math_input'
           ? qTypeRaw
           : 'choice';
       const opts = Array.isArray(raw?.options) ? raw.options.map(String).filter(Boolean).slice(0, 4) : [];
@@ -599,7 +625,7 @@ function mapApiPackToMasteryQuestions(params: {
         raw?.followUpQType || (fuOpts.length >= 2 ? 'choice' : qType)
       );
       const fuQType: AdaptiveMasteryQuestion['qType'] =
-        fuQTypeRaw === 'short_el' || fuQTypeRaw === 'short_zh' || fuQTypeRaw === 'math_input'
+        fuQTypeRaw === 'short_el' || fuQTypeRaw === 'short_zh' || fuQTypeRaw === 'short_en' || fuQTypeRaw === 'math_input'
           ? fuQTypeRaw
           : 'choice';
       const rawFuExpected = String(
@@ -614,7 +640,7 @@ function mapApiPackToMasteryQuestions(params: {
 
       const subjRaw = String(raw?.subjectTag || raw?.subject || defaultSubject);
       const subj: AdaptiveMasteryQuestion['subject'] =
-        subjRaw === 'math' || subjRaw === 'istoria' || subjRaw === 'glossa' ? subjRaw : defaultSubject;
+        subjRaw === 'math' || subjRaw === 'istoria' || subjRaw === 'agglika' || subjRaw === 'glossa' ? subjRaw : defaultSubject;
 
       const rawAccept = Array.isArray(raw?.accept)
         ? raw.accept.map(String)
@@ -687,7 +713,7 @@ async function collectStudyPagesContext(
   primaryBookId: string;
   primaryTitle: string;
   primaryGrade: 3 | 4;
-  primarySubject: 'glossa' | 'math' | 'istoria';
+  primarySubject: 'glossa' | 'math' | 'istoria' | 'agglika';
   fromPage: number;
   toPage: number;
   pageImages: Array<{ pageNo: number; mimeType: string; data: string }>;
@@ -755,7 +781,7 @@ async function collectStudyPagesContext(
   const titles: string[] = [];
   let primaryBookId = picked[0].bookId;
   let primaryGrade: 3 | 4 = 4;
-  let primarySubject: 'glossa' | 'math' | 'istoria' = 'glossa';
+  let primarySubject: 'glossa' | 'math' | 'istoria' | 'agglika' = 'glossa';
   let primaryTitle = '';
   const pageImages: Array<{ pageNo: number; mimeType: string; data: string }> = [];
 
@@ -835,7 +861,7 @@ export async function loadOrTopUpMasteryQueue(params: {
   scene: MasteryScene;
   todayStr: string;
   sharedState: SharedState;
-  preferredTrack?: 'glossa' | 'math' | 'istoria';
+  preferredTrack?: 'glossa' | 'math' | 'istoria' | 'agglika';
   forceMore?: boolean;
   onSaveCloudCache?: (nextCache: Record<string, any>) => void;
 }): Promise<{
@@ -957,7 +983,7 @@ export async function loadOrTopUpMasteryQueue(params: {
 
   // 辅助函数：判断学校刚讲的页码是否早已被我们的超前主线覆盖学透
   const isSchoolBehindFrontier = (
-    subj: 'glossa' | 'math' | 'istoria',
+    subj: 'glossa' | 'math' | 'istoria' | 'agglika',
     bkId: string,
     toP: number
   ): boolean => {
@@ -990,7 +1016,60 @@ export async function loadOrTopUpMasteryQueue(params: {
     preferExtensionFirst?: boolean;
   }): Promise<AdaptiveMasteryQuestion[]> => {
     const excludeIds = buildStaticExcludeIds();
-    if (STATIC_WORKBOOK_BANK_IDS.has(opts.bookId)) {
+    const hasDirect = STATIC_WORKBOOK_BANK_IDS.has(opts.bookId);
+    const pairedWb = findPairedWorkbook(opts.bookId, opts.fromPage, opts.toPage);
+    const hasPaired = Boolean(pairedWb && STATIC_WORKBOOK_BANK_IDS.has(pairedWb.wbBook.id));
+
+    if (hasDirect && hasPaired && pairedWb) {
+      const wantA = Math.ceil(opts.count / 2);
+      const wantB = Math.floor(opts.count / 2);
+      const [poolA, poolB] = await Promise.all([
+        pullStaticMasteryQuestions({
+          bookId: opts.bookId,
+          fromPage: opts.fromPage,
+          toPage: opts.toPage,
+          sourceKind: opts.sourceKind,
+          createdDate: todayStr,
+          count: opts.count,
+          excludeIds,
+          preferExtensionFirst: opts.preferExtensionFirst,
+        }),
+        pullStaticMasteryQuestions({
+          bookId: pairedWb.wbBook.id,
+          fromPage: pairedWb.wbFrom,
+          toPage: pairedWb.wbTo,
+          sourceKind: opts.sourceKind,
+          createdDate: todayStr,
+          count: opts.count,
+          excludeIds,
+          preferExtensionFirst: opts.preferExtensionFirst,
+        }),
+      ]);
+      const interleaved: AdaptiveMasteryQuestion[] = [];
+      const seenMix = new Set<string>();
+      const pushUnique = (q: AdaptiveMasteryQuestion) => {
+        if (!seenMix.has(q.id)) {
+          seenMix.add(q.id);
+          interleaved.push(q);
+        }
+      };
+      const headA = poolA.slice(0, wantA);
+      const headB = poolB.slice(0, wantB);
+      const maxLen = Math.max(headA.length, headB.length);
+      for (let i = 0; i < maxLen; i++) {
+        if (headA[i]) pushUnique(headA[i]);
+        if (headB[i]) pushUnique(headB[i]);
+      }
+      if (interleaved.length < opts.count) {
+        for (const q of [...poolA.slice(wantA), ...poolB.slice(wantB)]) {
+          if (interleaved.length >= opts.count) break;
+          pushUnique(q);
+        }
+      }
+      return interleaved.slice(0, opts.count);
+    }
+
+    if (hasDirect) {
       return pullStaticMasteryQuestions({
         bookId: opts.bookId,
         fromPage: opts.fromPage,
@@ -1002,8 +1081,7 @@ export async function loadOrTopUpMasteryQueue(params: {
         preferExtensionFirst: opts.preferExtensionFirst,
       });
     }
-    const pairedWb = findPairedWorkbook(opts.bookId, opts.fromPage, opts.toPage);
-    if (pairedWb && STATIC_WORKBOOK_BANK_IDS.has(pairedWb.wbBook.id)) {
+    if (hasPaired && pairedWb) {
       return pullStaticMasteryQuestions({
         bookId: pairedWb.wbBook.id,
         fromPage: pairedWb.wbFrom,
@@ -1023,9 +1101,9 @@ export async function loadOrTopUpMasteryQueue(params: {
     items: AdaptiveMasteryQuestion[];
     label: string;
   }> => {
-    const pickKey: 'glossa' | 'math' | 'istoria' =
+    const pickKey: 'glossa' | 'math' | 'istoria' | 'agglika' =
       preferredTrack ||
-      (['glossa', 'math', 'istoria'] as Array<'glossa' | 'math' | 'istoria'>).sort((a, b) => {
+      (['glossa', 'math', 'istoria', 'agglika'] as Array<'glossa' | 'math' | 'istoria' | 'agglika'>).sort((a, b) => {
         const ta = mastery.curriculumFrontier[a];
         const tb = mastery.curriculumFrontier[b];
         if (ta?.needsReinforcement !== tb?.needsReinforcement) {
@@ -1125,7 +1203,7 @@ export async function loadOrTopUpMasteryQueue(params: {
         todayStr,
         sharedState,
         count: Math.max(6, wantCount - items.length + 4),
-        preferredSubject: pickKey === 'istoria' ? 'glossa' : pickKey,
+        preferredSubject: pickKey === 'istoria' || pickKey === 'agglika' ? 'glossa' : pickKey,
       });
       items = [...items, ...fb];
     }
@@ -1384,7 +1462,134 @@ export function isLenientMathMatch(
   return false;
 }
 
-/** 统一宽容判题（遵循 AGENTS.md Rule A：希腊语/中文/数学全宽容 + 在线语义兜底） */
+/** 宽容英语词形/缩写/英美拼写/冠词判分器 */
+export function isLenientEnglishMatch(
+  userRaw: string,
+  expectedRaw: string,
+  acceptableList: string[] = []
+): boolean {
+  const UK_US_MAP: Record<string, string> = {
+    favourite: 'favorite',
+    colour: 'color',
+    colours: 'colors',
+    centre: 'center',
+    theatre: 'theater',
+    travelling: 'traveling',
+    travelled: 'traveled',
+    programme: 'program',
+    mum: 'mom',
+    maths: 'math',
+    practise: 'practice',
+    grey: 'gray',
+    organisation: 'organization',
+    organisations: 'organizations',
+    apologise: 'apologize',
+    realise: 'realize',
+  };
+  const CONTRACTIONS: Array<[RegExp, string]> = [
+    [/\bdon't\b/g, 'do not'],
+    [/\bdoesn't\b/g, 'does not'],
+    [/\bdidn't\b/g, 'did not'],
+    [/\bisn't\b/g, 'is not'],
+    [/\baren't\b/g, 'are not'],
+    [/\bwasn't\b/g, 'was not'],
+    [/\bweren't\b/g, 'were not'],
+    [/\bcan't\b/g, 'can not'],
+    [/\bcannot\b/g, 'can not'],
+    [/\bmustn't\b/g, 'must not'],
+    [/\bhaven't\b/g, 'have not'],
+    [/\bhasn't\b/g, 'has not'],
+    [/\bwon't\b/g, 'will not'],
+    [/\bi'm\b/g, 'i am'],
+    [/\byou're\b/g, 'you are'],
+    [/\bhe's\b/g, 'he is'],
+    [/\bshe's\b/g, 'she is'],
+    [/\bit's\b/g, 'it is'],
+    [/\bwe're\b/g, 'we are'],
+    [/\bthey're\b/g, 'they are'],
+    [/\bi've\b/g, 'i have'],
+    [/\byou've\b/g, 'you have'],
+    [/\bwe've\b/g, 'we have'],
+    [/\bthey've\b/g, 'they have'],
+    [/\bi'll\b/g, 'i will'],
+    [/\blet's\b/g, 'let us'],
+    [/\bthere's\b/g, 'there is'],
+    [/\bwhat's\b/g, 'what is'],
+    [/\bwhere's\b/g, 'where is'],
+    [/\bwho's\b/g, 'who is'],
+  ];
+  const GRAMMAR_CRITICAL_WORDS = new Set([
+    'have', 'has', 'had', 'do', 'does', 'did', 'is', 'are', 'am', 'was', 'were',
+    'much', 'many', 'some', 'any', 'can', 'must', 'in', 'on', 'at', 'to', 'for',
+    'from', 'under', 'between', 'behind', 'next', 'always', 'often', 'sometimes', 'never',
+  ]);
+  const EXACT_ARTICLE_OR_PREP = new Set(['a', 'an', 'the', 'in', 'on', 'at', 'some', 'any']);
+
+  const normalizeEn = (raw: string): string => {
+    let s = String(raw || '')
+      .trim()
+      .replace(/[’‘‛´`]/g, "'")
+      .toLowerCase()
+      .replace(/^[.,!?;:"()\[\]]+|[.,!?;:"()\[\]]+$/g, '')
+      .replace(/\bo'clock\b/g, 'oclock')
+      .replace(/\s+/g, ' ')
+      .trim();
+    for (const [rePat, full] of CONTRACTIONS) {
+      s = s.replace(rePat, full);
+    }
+    s = s
+      .replace(/[,;:.!?-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .split(' ')
+      .filter(Boolean)
+      .map((w) => UK_US_MAP[w] || w)
+      .join(' ');
+    return s;
+  };
+
+  const uNorm = normalizeEn(userRaw);
+  if (!uNorm) return false;
+
+  const candidates = [expectedRaw, ...(acceptableList || [])].filter(Boolean);
+  const stripLead = (s: string) => s.replace(/^(?:a|an|the|in|on|at)\s+/i, '').trim();
+
+  for (const cand of candidates) {
+    const tNorm = normalizeEn(cand);
+    if (!tNorm) continue;
+    if (uNorm === tNorm) return true;
+
+    const uBare = stripLead(uNorm);
+    const tBare = stripLead(tNorm);
+    const tWords = tNorm.split(' ').filter(Boolean);
+    if (
+      !EXACT_ARTICLE_OR_PREP.has(tNorm) &&
+      tWords.length <= 2 &&
+      uBare &&
+      tBare &&
+      uBare === tBare
+    ) {
+      return true;
+    }
+
+    // Safe 1-char typo tolerance for single long content words (>=6 chars)
+    if (
+      !tNorm.includes(' ') &&
+      !uNorm.includes(' ') &&
+      tNorm.length >= 6 &&
+      !GRAMMAR_CRITICAL_WORDS.has(tNorm) &&
+      !tNorm.includes('not') &&
+      !uNorm.includes('not') &&
+      Math.abs(uNorm.length - tNorm.length) <= 1 &&
+      levenshteinDist(uNorm, tNorm) <= 1
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 统一宽容判题（遵循 AGENTS.md Rule A：希腊语/中文/数学/英语全宽容 + 在线语义兜底） */
 export async function gradeMasteryAnswer(params: {
   qType: AdaptiveMasteryQuestion['qType'];
   userAnswer: string;
@@ -1430,6 +1635,10 @@ export async function gradeMasteryAnswer(params: {
       return { ok: true };
     }
     return { ok: false };
+  }
+
+  if (qType === 'short_en') {
+    return { ok: isLenientEnglishMatch(userAnswer, expectedAnswer, acceptableAnswers) };
   }
 
   if (qType === 'short_el') {
@@ -1564,7 +1773,12 @@ export function settleMasteryQuestionOutcome(params: {
 
   // 错题自动回流到 /practice 九大模块（背词/语法/翻译）艾宾浩斯循环
   let nextBackflow = [...mastery.practiceBackflowItems];
-  if (!skipped && !firstTryOk && (question.subject === 'glossa' || question.subject === 'istoria' || (question.keyTerms?.length || 0) > 0)) {
+  if (
+    !skipped &&
+    !firstTryOk &&
+    question.subject !== 'agglika' &&
+    (question.subject === 'glossa' || question.subject === 'istoria' || (question.keyTerms?.length || 0) > 0)
+  ) {
     const keyTerm = question.keyTerms?.[0];
     const bfId = `bf_${normalizeGreekKey(keyTerm?.el || question.expectedAnswer || question.id).slice(0, 24)}`;
     const existingIdx = nextBackflow.findIndex((b) => b.id === bfId);

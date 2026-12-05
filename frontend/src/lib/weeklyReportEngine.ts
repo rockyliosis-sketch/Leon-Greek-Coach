@@ -55,7 +55,7 @@ export interface StubbornMistakeSummary {
 }
 
 export interface FrontierTrackSummary {
-  subjectKey: 'glossa' | 'math' | 'istoria';
+  subjectKey: 'glossa' | 'math' | 'istoria' | 'agglika';
   subjectLabel: string;
   bookTitle: string;
   grade: 3 | 4;
@@ -389,10 +389,11 @@ export function computeWeeklyDiagnosticReport(params: {
   const g3WeeklyPassedCount = Object.keys(g3DailyMap).filter((d) => daySet.has(d)).length;
 
   const mastery = sharedState.adaptive_mastery_state;
-  const trackMeta: Array<{ key: 'glossa' | 'math' | 'istoria'; label: string; defaultBook: string }> = [
+  const trackMeta: Array<{ key: 'glossa' | 'math' | 'istoria' | 'agglika'; label: string; defaultBook: string }> = [
     { key: 'glossa', label: '希腊语 (Γλώσσα)', defaultBook: 'g4-glossa-a' },
     { key: 'math', label: '数学 (Μαθηματικά)', defaultBook: 'g4-math' },
     { key: 'istoria', label: '历史 (Ιστορία)', defaultBook: 'g4-istoria' },
+    { key: 'agglika', label: '英语 (Αγγλικά)', defaultBook: 'g4-agglika' },
   ];
   const frontierTracks: FrontierTrackSummary[] = trackMeta.map((tm) => {
     const tr = mastery?.curriculumFrontier?.[tm.key];
