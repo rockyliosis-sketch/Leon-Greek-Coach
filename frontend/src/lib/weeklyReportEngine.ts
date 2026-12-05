@@ -9,7 +9,9 @@ import {
   getLiveElapsedSec,
   resolveDetailedDayMode,
 } from './dailyMissionHelpers';
-import { computeG3ChallengeSummary, getBookById } from './textbookService';
+import { getBookById } from './textbookService';
+import { ensureAdaptiveMasteryState } from './adaptiveMasteryService';
+import { computeG3GraduationSummary } from './tieredGraduationEngine';
 
 export interface WeeklyModuleStat {
   moduleKey: string;
@@ -160,9 +162,10 @@ export const REPORT_MODULE_LABELS: Record<string, string> = {
   cloze: '语境填空',
   mg_math: '示范中学 · 数学',
   mg_greek: '示范中学 · 希腊语',
+  adaptive_g3: '区块一 · 三年级语/数/史阶梯毕业专场',
   adaptive_b1: '区块一 · 以题代学池',
   adaptive_cycle: '单休/周末 · 周期清账池',
-  adaptive_frontier: '区块三/长假 · 超前先测后教',
+  adaptive_frontier: '区块三/长假 · 四年级以题代学超前专场',
   adaptive_mock: '示范中学 · 结营迷你模考',
 };
 
@@ -382,13 +385,19 @@ export function computeWeeklyDiagnosticReport(params: {
     arr.length ? Number((arr.reduce((s, x) => s + (x.ms || 0), 0) / arr.length / 1000).toFixed(1)) : 0;
 
   // =========================================================================
-  // 评定标准二：超前预习掌握度、进度、速度与当场接受能力（一点就透率）
+  // 评定标准二：超前预习掌握度、进度、速度与当场接受能力（一点就透率）+ 三年级毕业总进度
   // =========================================================================
-  const g3Summary = computeG3ChallengeSummary(sharedState.g3_glossa_progress, endDate);
-  const g3DailyMap = sharedState.g3_glossa_progress?.dailyCompletedLesson || {};
-  const g3WeeklyPassedCount = Object.keys(g3DailyMap).filter((d) => daySet.has(d)).length;
+  const ensuredMastery = ensureAdaptiveMasteryState(sharedState, endDate);
+  const g3GradSummary = computeG3GraduationSummary(ensuredMastery, endDate);
+  const g3WeeklyPassedCount = Object.values(ensuredMastery.tieredSections || {}).filter(
+    (s) => s?.grade === 3 && s.stage === 'graduated' && s.graduatedDate && daySet.has(s.graduatedDate)
+  ).length;
+  const g3Summary = {
+    completedLessonsCount: g3GradSummary.graduatedSections,
+    totalLessons: g3GradSummary.totalSections,
+  };
 
-  const mastery = sharedState.adaptive_mastery_state;
+  const mastery = ensuredMastery;
   const trackMeta: Array<{ key: 'glossa' | 'math' | 'istoria' | 'agglika'; label: string; defaultBook: string }> = [
     { key: 'glossa', label: '希腊语 (Γλώσσα)', defaultBook: 'g4-glossa-a' },
     { key: 'math', label: '数学 (Μαθηματικά)', defaultBook: 'g4-math' },

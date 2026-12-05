@@ -1,31 +1,45 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Award,
   BookOpen,
   CheckCircle2,
   Compass,
   Flag,
+  GraduationCap,
   Loader2,
+  Lock,
   Plus,
   RefreshCw,
+  Rocket,
   SkipForward,
   Sparkles,
   Volume2,
 } from 'lucide-react';
-import type {
-  AdaptiveMasteryQuestion,
-  AdaptiveMasteryState,
-  AnswerLogEntry,
-  SharedState,
+import {
+  compactAdaptiveMasteryState,
+  type AdaptiveMasteryQuestion,
+  type AdaptiveMasteryState,
+  type AnswerLogEntry,
+  type SharedState,
 } from '../dbService';
-import { formatDurationMinSec } from '../lib/dailyMissionHelpers';
+import { formatDurationMinSec, normalizeGreekKey } from '../lib/dailyMissionHelpers';
 import { validateSeriousAttempt } from '../lib/holidayService';
 import {
   ensureAdaptiveMasteryState,
   gradeMasteryAnswer,
+  inferLatestSchoolBookAndPage,
   loadOrTopUpMasteryQueue,
   settleMasteryQuestionOutcome,
   type MasteryScene,
 } from '../lib/adaptiveMasteryService';
+import {
+  computeG3GraduationSummary,
+  computeG4FrontierLeadSummary,
+  getEffectiveSectionProgress,
+  getSectionMetaById,
+  loadSectionQuestions,
+  requiredCount85,
+} from '../lib/tieredGraduationEngine';
 import { getBookById, speakTextbookWord } from '../lib/textbookService';
 import { GeminiBadge } from './GeminiBadge';
 import { InteractiveTextbookViewer } from './InteractiveTextbookViewer';
@@ -74,10 +88,11 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   onSaveVocab,
   onUpdateTextbookPrefs,
 }) => {
-  const [preferredTrack, setPreferredTrack] = useState<'glossa' | 'math' | 'istoria' | 'agglika' | undefined>(
-    undefined
-  );
+  const [preferredTrack, setPreferredTrack] = useState<
+    'glossa' | 'math' | 'istoria' | 'agglika' | undefined
+  >(undefined);
   const [loading, setLoading] = useState(false);
+  const [settling, setSettling] = useState(false);
   const [sourceBanner, setSourceBanner] = useState('');
   const [advanceNotice, setAdvanceNotice] = useState<string | null>(null);
   const [showSourceBook, setShowSourceBook] = useState(false);
@@ -98,6 +113,11 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   const [sessionSolvedCount, setSessionSolvedCount] = useState(0);
   const [sessionFirstOkCount, setSessionFirstOkCount] = useState(0);
 
+  // G4 Pre-Read Outpost state (section keyTerms & textbook viewer toggle)
+  const [outpostTerms, setOutpostTerms] = useState<Array<{ el: string; zh: string }>>([]);
+  const [outpostBookOpen, setOutpostBookOpen] = useState(true);
+  const [addedTermSet, setAddedTermSet] = useState<Set<string>>(new Set());
+
   const questionStartMsRef = useRef<number>(Date.now());
   const sharedStateRef = useRef<SharedState>(sharedState);
   sharedStateRef.current = sharedState;
@@ -107,11 +127,27 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     [sharedState, todayStr]
   );
 
-  // Filter active queue for current scene (平日区块一、区块三与单休清账彻底打通共用「超前主线顺延总池」)
+  // 严格按场景与年级边界过滤题目（区块一 = 纯三年级 g3_graduation；区块三 = 纯四年级 g4_frontier）
   const activeQueue = useMemo(() => {
     const all = masteryState.recentOverflowQueue || [];
     if (scene === 'mini_mock') {
       return all.filter((q) => q.sourceKind === 'mini_mock');
+    }
+    if (scene === 'g3_graduation') {
+      return all.filter((q) => {
+        if (q.grade !== 3) return false;
+        if (q.sourceKind !== 'g3_graduation' && !q.is48hCheck) return false;
+        if (preferredTrack && q.subject !== preferredTrack && !q.is48hCheck) return false;
+        return true;
+      });
+    }
+    if (scene === 'g4_frontier') {
+      return all.filter((q) => {
+        if (q.grade !== 4) return false;
+        if (q.sourceKind !== 'g4_frontier' && !q.is48hCheck) return false;
+        if (preferredTrack && q.subject !== preferredTrack && !q.is48hCheck) return false;
+        return true;
+      });
     }
     if (scene === 'cycle_clearing') {
       return all.filter(
@@ -144,6 +180,56 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
 
   const currentQuestion: AdaptiveMasteryQuestion | null = activeQueue[0] || null;
 
+  const activeSectionMeta = useMemo(
+    () => (currentQuestion?.sectionId ? getSectionMetaById(currentQuestion.sectionId) : null),
+    [currentQuestion?.sectionId]
+  );
+
+  const activeSectionProgress = useMemo(() => {
+    if (!activeSectionMeta) return null;
+    return getEffectiveSectionProgress(masteryState, activeSectionMeta, todayStr);
+  }, [masteryState, activeSectionMeta, todayStr]);
+
+  // 四年级新小节是否需要先经过「📖 新课前哨认词卡」
+  const needsG4PreReadOutpost = Boolean(
+    scene === 'g4_frontier' &&
+      currentQuestion &&
+      !currentQuestion.is48hCheck &&
+      activeSectionMeta &&
+      activeSectionMeta.grade === 4 &&
+      activeSectionProgress &&
+      !activeSectionProgress.preReadDone
+  );
+
+  useEffect(() => {
+    if (!needsG4PreReadOutpost || !activeSectionMeta) {
+      setOutpostTerms([]);
+      return;
+    }
+    let cancelled = false;
+    setOutpostBookOpen(true);
+    void loadSectionQuestions(activeSectionMeta.sectionId).then((res) => {
+      if (!cancelled && res) {
+        setOutpostTerms(res.allKeyTerms.slice(0, 14));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsG4PreReadOutpost, activeSectionMeta?.sectionId]);
+
+  const g3Summary = useMemo(
+    () => (scene === 'g3_graduation' ? computeG3GraduationSummary(masteryState, todayStr) : null),
+    [scene, masteryState, todayStr]
+  );
+
+  const g4Summary = useMemo(() => {
+    if (scene !== 'g4_frontier') return null;
+    const schoolGl = inferLatestSchoolBookAndPage(sharedState, '希腊语', 'g4-glossa-a', 24);
+    const schoolMa = inferLatestSchoolBookAndPage(sharedState, '数学', 'g4-math', 28);
+    return computeG4FrontierLeadSummary(sharedState, masteryState, todayStr, schoolGl, schoolMa);
+  }, [scene, sharedState, masteryState, todayStr]);
+
   const triggerTopUp = async (forceMore = false, customTrack = preferredTrack) => {
     setLoading(true);
     try {
@@ -162,21 +248,26 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     }
   };
 
-  // Auto-load queue on mount or track switch
   useEffect(() => {
     void triggerTopUp(false, preferredTrack);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, todayStr, preferredTrack]);
 
-  // Auto-replenish early when queue drops <= 5 items ("题只能多不能少"，后台无感续杯)
   useEffect(() => {
-    if (!loading && activeQueue.length > 0 && activeQueue.length <= 5 && scene !== 'mini_mock') {
+    if (
+      !loading &&
+      !settling &&
+      activeQueue.length > 0 &&
+      activeQueue.length <= 4 &&
+      scene !== 'mini_mock' &&
+      scene !== 'g3_graduation' &&
+      scene !== 'g4_frontier'
+    ) {
       void triggerTopUp(true, preferredTrack);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeQueue.length]);
 
-  // Reset per-question UI whenever currentQuestion.id changes
   useEffect(() => {
     setPhase('probe');
     setSelectedChoice(null);
@@ -189,7 +280,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     questionStartMsRef.current = Date.now();
   }, [currentQuestion?.id]);
 
-  // 3-second calm reading guard timer after a wrong first try
+  // 5 秒强制精读三步中文讲解倒计时锁（家长铁律：答错必须看完讲解才允许提交变式与进入下一题！）
   useEffect(() => {
     if (calmCountdown <= 0) return;
     const timer = window.setTimeout(() => {
@@ -197,6 +288,50 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     }, 1000);
     return () => window.clearTimeout(timer);
   }, [calmCountdown]);
+
+  const handleConfirmG4PreRead = () => {
+    if (!activeSectionMeta || !activeSectionProgress) return;
+    const nextSections = {
+      ...(masteryState.tieredSections || {}),
+      [activeSectionMeta.sectionId]: {
+        ...activeSectionProgress,
+        preReadDone: true,
+        updatedAt: todayStr,
+      },
+    };
+    const nextState = compactAdaptiveMasteryState({
+      ...masteryState,
+      tieredSections: nextSections,
+      updatedAt: todayStr,
+    });
+    questionStartMsRef.current = Date.now();
+    onPersistMasteryAndLogs(nextState, []);
+  };
+
+  const handleQuickAddTermToVocab = (kt: { el: string; zh: string }) => {
+    if (!onSaveVocab) return;
+    const norm = normalizeGreekKey(kt.el);
+    if (!norm) return;
+    const curVocab = sharedStateRef.current.custom_vocab || [];
+    const exists = curVocab.some(
+      (w: any) => normalizeGreekKey(String(w?.word_greek || '')) === norm
+    );
+    if (exists || addedTermSet.has(norm)) {
+      setAddedTermSet((prev) => new Set(prev).add(norm));
+      return;
+    }
+    const maxId = curVocab.reduce((m: number, w: any) => Math.max(m, Number(w?.id) || 0), 90000);
+    const newItem = {
+      id: maxId + 1,
+      word_greek: kt.el,
+      word_chinese: kt.zh,
+      book_id: '今日生词笔记',
+      source: 'g4_outpost_preview',
+      note_date: todayStr,
+    };
+    setAddedTermSet((prev) => new Set(prev).add(norm));
+    onSaveVocab([...curVocab, newItem], sharedStateRef.current.unit_study_dates || {}, 1);
+  };
 
   const handleSubmitProbe = async () => {
     if (!currentQuestion || grading) return;
@@ -208,10 +343,18 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       setInputWarn('请先输入你的答案（若暂时不会可点下方「跳过此题」）');
       return;
     }
-    if (currentQuestion.qType === 'short_el' || currentQuestion.qType === 'short_zh' || currentQuestion.qType === 'short_en') {
+    if (
+      currentQuestion.qType === 'short_el' ||
+      currentQuestion.qType === 'short_zh' ||
+      currentQuestion.qType === 'short_en'
+    ) {
       const check = validateSeriousAttempt(
         textAnswer,
-        currentQuestion.qType === 'short_el' ? 'el' : currentQuestion.qType === 'short_en' ? 'en' : 'zh',
+        currentQuestion.qType === 'short_el'
+          ? 'el'
+          : currentQuestion.qType === 'short_en'
+            ? 'en'
+            : 'zh',
         currentQuestion.expectedAnswer
       );
       if (!check.ok) {
@@ -240,30 +383,36 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         setPhase('probe_correct');
       } else {
         setPhase('teach_and_followup');
-        setCalmCountdown(3);
+        // 强制 5 秒精读三步中文拆解讲解！
+        setCalmCountdown(5);
       }
     } finally {
       setGrading(false);
     }
   };
 
-  const handleFinishFirstTryCorrect = () => {
-    if (!currentQuestion) return;
-    const elapsedMs = Date.now() - questionStartMsRef.current;
-    const settled = settleMasteryQuestionOutcome({
-      sharedState: sharedStateRef.current,
-      todayStr,
-      scene,
-      question: currentQuestion,
-      firstTryOk: true,
-      elapsedMs,
-    });
-    setSessionSolvedCount((c) => c + 1);
-    setSessionFirstOkCount((c) => c + 1);
-    if (settled.frontierAdvanceBanner) {
-      setAdvanceNotice(settled.frontierAdvanceBanner);
+  const handleFinishFirstTryCorrect = async () => {
+    if (!currentQuestion || settling) return;
+    setSettling(true);
+    try {
+      const elapsedMs = Date.now() - questionStartMsRef.current;
+      const settled = await settleMasteryQuestionOutcome({
+        sharedState: sharedStateRef.current,
+        todayStr,
+        scene,
+        question: currentQuestion,
+        firstTryOk: true,
+        elapsedMs,
+      });
+      setSessionSolvedCount((c) => c + 1);
+      setSessionFirstOkCount((c) => c + 1);
+      if (settled.frontierAdvanceBanner) {
+        setAdvanceNotice(settled.frontierAdvanceBanner);
+      }
+      onPersistMasteryAndLogs(settled.nextMasteryState, settled.newLogEntries);
+    } finally {
+      setSettling(false);
     }
-    onPersistMasteryAndLogs(settled.nextMasteryState, settled.newLogEntries);
   };
 
   const handleSubmitFollowUp = async () => {
@@ -311,37 +460,47 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     }
   };
 
-  const handleCompleteAfterFollowUp = () => {
-    if (!currentQuestion) return;
-    const elapsedMs = Date.now() - questionStartMsRef.current;
-    const settled = settleMasteryQuestionOutcome({
-      sharedState: sharedStateRef.current,
-      todayStr,
-      scene,
-      question: currentQuestion,
-      firstTryOk: false,
-      followUpOk: Boolean(fuOk),
-      elapsedMs,
-    });
-    setSessionSolvedCount((c) => c + 1);
-    if (settled.frontierAdvanceBanner) {
-      setAdvanceNotice(settled.frontierAdvanceBanner);
+  const handleCompleteAfterFollowUp = async () => {
+    if (!currentQuestion || settling) return;
+    setSettling(true);
+    try {
+      const elapsedMs = Date.now() - questionStartMsRef.current;
+      const settled = await settleMasteryQuestionOutcome({
+        sharedState: sharedStateRef.current,
+        todayStr,
+        scene,
+        question: currentQuestion,
+        firstTryOk: false,
+        followUpOk: Boolean(fuOk),
+        elapsedMs,
+      });
+      setSessionSolvedCount((c) => c + 1);
+      if (settled.frontierAdvanceBanner) {
+        setAdvanceNotice(settled.frontierAdvanceBanner);
+      }
+      onPersistMasteryAndLogs(settled.nextMasteryState, settled.newLogEntries);
+    } finally {
+      setSettling(false);
     }
-    onPersistMasteryAndLogs(settled.nextMasteryState, settled.newLogEntries);
   };
 
-  const handleSkipQuestion = () => {
-    if (!currentQuestion) return;
-    const settled = settleMasteryQuestionOutcome({
-      sharedState: sharedStateRef.current,
-      todayStr,
-      scene,
-      question: currentQuestion,
-      firstTryOk: false,
-      elapsedMs: Date.now() - questionStartMsRef.current,
-      skipped: true,
-    });
-    onPersistMasteryAndLogs(settled.nextMasteryState, []);
+  const handleSkipQuestion = async () => {
+    if (!currentQuestion || settling) return;
+    setSettling(true);
+    try {
+      const settled = await settleMasteryQuestionOutcome({
+        sharedState: sharedStateRef.current,
+        todayStr,
+        scene,
+        question: currentQuestion,
+        firstTryOk: false,
+        elapsedMs: Date.now() - questionStartMsRef.current,
+        skipped: true,
+      });
+      onPersistMasteryAndLogs(settled.nextMasteryState, []);
+    } finally {
+      setSettling(false);
+    }
   };
 
   // Rule B: 一键报错只提交家长后台复核队列并放行跳过，绝不泄露标准答案！
@@ -365,17 +524,45 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       userTyped: studentAttempt,
       status: 'pending',
       reason: 'other',
-      note: `[先测后教:${scene}]`,
+      note: `[阶梯闯关:${scene}]`,
     });
 
     setReportedToast('🚩 已提交家长审核队列！本题已为你暂挂跳过，不扣分也不影响进度。');
     setTimeout(() => setReportedToast(null), 4000);
-    handleSkipQuestion();
+    void handleSkipQuestion();
   };
 
+  // 查证原版电子课本时优先定位对应课本（tbBookId），而非只看练习册页
+  const pairedTbMeta = activeSectionMeta ? getBookById(activeSectionMeta.tbBookId) : null;
   const curBookMeta = currentQuestion ? getBookById(currentQuestion.bookId) : null;
-  const due48hTotal = (masteryState.due48hQueue || []).filter((q) => !q.dueDate || q.dueDate <= todayStr).length +
-    activeQueue.filter((q) => q.is48hCheck).length;
+  const viewerBookMeta = pairedTbMeta || curBookMeta;
+  const viewerFromPage = pairedTbMeta && activeSectionMeta ? activeSectionMeta.tbFrom : currentQuestion?.fromPage || 1;
+  const viewerToPage = pairedTbMeta && activeSectionMeta ? activeSectionMeta.tbTo : currentQuestion?.toPage || 1;
+
+  const due48hTotal =
+    (masteryState.due48hQueue || []).filter((q) => {
+      if (scene === 'g3_graduation' && q.grade !== 3) return false;
+      if (scene === 'g4_frontier' && q.grade !== 4) return false;
+      return !q.dueDate || q.dueDate <= todayStr;
+    }).length + activeQueue.filter((q) => q.is48hCheck).length;
+
+  // 计算当前小节实时阶梯进度条数据
+  const currentSecTierStats = useMemo(() => {
+    if (!activeSectionMeta || !activeSectionProgress) return null;
+    const okCount = (activeSectionProgress.okIds || []).length;
+    const wrongCount = (activeSectionProgress.wrongIds || []).length;
+    const baseReq = requiredCount85(activeSectionMeta.baseCount);
+    const extReq = requiredCount85(activeSectionMeta.extCount);
+    return {
+      stage: activeSectionProgress.stage,
+      okCount,
+      wrongCount,
+      baseTotal: activeSectionMeta.baseCount,
+      extTotal: activeSectionMeta.extCount,
+      baseReq,
+      extReq,
+    };
+  }, [activeSectionMeta, activeSectionProgress]);
 
   return (
     <div
@@ -388,7 +575,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         marginBottom: 18,
       }}
     >
-      {/* Top Status Header: Timer + Overflow Guarantee + Session Counter */}
+      {/* Top Status Header */}
       <div
         style={{
           display: 'flex',
@@ -417,13 +604,13 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           >
             <Sparkles size={14} />
             {titleOverride ||
-              (scene === 'mini_mock'
-                ? '示范中学双主科结营迷你模拟考'
-                : scene === 'cycle_clearing'
-                  ? '上一周期滚动清账 · 以题代学擂台'
-                  : scene === 'frontier_advance'
-                    ? '系统统筹领航 · 先测后教三段式'
-                    : '近期课本与练习册 · 即时以题代学池')}
+              (scene === 'g3_graduation'
+                ? '🎓 三年级语/数/史阶梯毕业专场（Base 85% → 解锁 Extension 85%）'
+                : scene === 'g4_frontier'
+                  ? '🚀 四年级以题代学超前预习专场（先读课本认词 → Base → 解锁 Extension）'
+                  : scene === 'mini_mock'
+                    ? '示范中学双主科结营迷你模拟考'
+                    : '课本与练习册 · 阶梯以题代学擂台')}
           </span>
           <GeminiBadge size="sm" />
         </div>
@@ -443,7 +630,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             >
               {remainingBlockSec > 0
                 ? `⏳ 距本块达标还剩 ${formatDurationMinSec(remainingBlockSec)}`
-                : '🎉 本块时长已满！可随时点底部结块'}
+                : '🎉 本块时长已满！未做完自动顺延明日'}
             </span>
           )}
           <span
@@ -457,7 +644,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
               fontWeight: 800,
             }}
           >
-            本轮已攻克 {sessionSolvedCount} 题（首答对 {sessionFirstOkCount}）· 待做顺延池 {activeQueue.length} 题
+            本轮已攻克 {sessionSolvedCount} 题（首答对 {sessionFirstOkCount}）
           </span>
           <button
             type="button"
@@ -478,19 +665,19 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             }}
           >
             {loading ? <Loader2 size={13} className="spin" /> : <Plus size={13} />}
-            再补一轮新题
+            刷新本节题列
           </button>
         </div>
       </div>
 
-      {/* System Autopilot Frontier Bar for unified ahead-of-school pipeline (frontier_advance & weekday_recent) */}
-      {(scene === 'frontier_advance' || scene === 'weekday_recent') && (
+      {/* Dashboard A: 区块一专属「🎓 三年级毕业进度仪表盘 & 预计毕业日期」 */}
+      {scene === 'g3_graduation' && g3Summary && (
         <div
           style={{
-            padding: '12px 14px',
-            borderRadius: 14,
-            background: 'linear-gradient(90deg, #f5f3ff 0%, #eff6ff 100%)',
-            border: '1px solid #ddd6fe',
+            padding: '13px 15px',
+            borderRadius: 15,
+            background: 'linear-gradient(90deg, #f0fdfa 0%, #eff6ff 100%)',
+            border: '1.5px solid #99f6e4',
             marginBottom: 14,
           }}
         >
@@ -501,12 +688,135 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
               justifyContent: 'space-between',
               alignItems: 'center',
               gap: 8,
-              marginBottom: 8,
+              marginBottom: 10,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 800, color: '#4c1d95' }}>
-              <Compass size={16} />
-              <span>系统统筹超前领航指针（≥85% 自动快进 · 错题 48h 跨日复验）</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 900, color: '#0f766e' }}>
+              <GraduationCap size={18} />
+              <span>
+                三年级补课毕业总进度：{g3Summary.graduatedSections} / {g3Summary.totalSections} 小节（
+                {Math.round((g3Summary.graduatedSections / Math.max(1, g3Summary.totalSections)) * 100)}%）
+              </span>
+              <span
+                style={{
+                  padding: '2px 9px',
+                  borderRadius: 999,
+                  background: '#0f766e',
+                  color: '#fff',
+                  fontSize: 11.5,
+                  fontWeight: 800,
+                }}
+              >
+                {g3Summary.allGraduated
+                  ? '🎉 三年级已全部毕业！'
+                  : `按近 7 天日均 ${g3Summary.avgDailyQuestions7d} 题 · 预计 ${g3Summary.estimatedGraduationDate}（约 ${g3Summary.estimatedDaysLeft} 天）三年级毕业`}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {(
+                [
+                  { k: undefined, label: '三科智能轮转' },
+                  { k: 'glossa' as const, label: '专刷三年级语文' },
+                  { k: 'math' as const, label: '专刷三年级数学' },
+                  { k: 'istoria' as const, label: '专刷三年级历史' },
+                ] as const
+              ).map((tab) => {
+                const active = preferredTrack === tab.k;
+                return (
+                  <button
+                    key={tab.label}
+                    type="button"
+                    onClick={() => setPreferredTrack(tab.k)}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: 999,
+                      border: active ? '1.5px solid #0f766e' : '1px solid #cbd5e1',
+                      background: active ? '#0f766e' : '#fff',
+                      color: active ? '#fff' : '#334155',
+                      fontSize: 12,
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 8 }}>
+            <div style={{ padding: '8px 11px', borderRadius: 10, background: '#fff', border: '1px solid #bfdbfe', fontSize: 12 }}>
+              <div style={{ fontWeight: 800, color: '#1d4ed8' }}>📘 三年级希腊语（Α/Β 册 · 无免修扎实刷）</div>
+              <div style={{ fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
+                已毕业 {g3Summary.bySubject.glossa.graduatedSections} / {g3Summary.bySubject.glossa.totalSections} 节
+              </div>
+              <div style={{ color: '#64748b', fontSize: 11, marginTop: 2 }}>
+                每节 Base ≥85% 解锁 Ext ≥85%（正确率 ≥80%）
+              </div>
+            </div>
+            <div style={{ padding: '8px 11px', borderRadius: 10, background: '#fff', border: '1px solid #a7f3d0', fontSize: 12 }}>
+              <div style={{ fontWeight: 800, color: '#047857' }}>📗 三年级数学（Α-Δ 4 册 · 支持8题满分免修）</div>
+              <div style={{ fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
+                已毕业 {g3Summary.bySubject.math.graduatedSections} / {g3Summary.bySubject.math.totalSections} 课
+                {g3Summary.bySubject.math.fastExemptCount > 0
+                  ? `（⚡满分免修 ${g3Summary.bySubject.math.fastExemptCount} 课）`
+                  : ''}
+              </div>
+              <div style={{ color: '#64748b', fontSize: 11, marginTop: 2 }}>
+                4 Base + 4 Ext 全对直接毕业 · 错 ≥1 题刷满 85%
+              </div>
+            </div>
+            <div style={{ padding: '8px 11px', borderRadius: 10, background: '#fff', border: '1px solid #fde68a', fontSize: 12 }}>
+              <div style={{ fontWeight: 800, color: '#b45309' }}>📙 三年级历史（全 51 节 · 无免修扎实刷）</div>
+              <div style={{ fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
+                已毕业 {g3Summary.bySubject.istoria.graduatedSections} / {g3Summary.bySubject.istoria.totalSections} 节
+              </div>
+              <div style={{ color: '#64748b', fontSize: 11, marginTop: 2 }}>
+                配合历史故事馆把三年级古希腊神话底子补齐
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dashboard B: 区块三专属「🚀 四年级超前领跑学校进度 & 以题代学引擎仪表盘」 */}
+      {scene === 'g4_frontier' && g4Summary && (
+        <div
+          style={{
+            padding: '13px 15px',
+            borderRadius: 15,
+            background: 'linear-gradient(90deg, #f5f3ff 0%, #eff6ff 100%)',
+            border: '1.5px solid #ddd6fe',
+            marginBottom: 14,
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 8,
+              marginBottom: 10,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 900, color: '#5b21b6', flexWrap: 'wrap' }}>
+              <Rocket size={17} />
+              <span>四年级以题代学超前领航（默认主攻希腊语 + 数学双主科）</span>
+              <span
+                style={{
+                  padding: '2px 9px',
+                  borderRadius: 999,
+                  background: '#6d28d9',
+                  color: '#fff',
+                  fontSize: 11.5,
+                  fontWeight: 800,
+                }}
+              >
+                预计 {g4Summary.estimatedDualCoreFinishDate} 通关四年级双主科
+              </span>
               {due48hTotal > 0 && (
                 <span
                   style={{
@@ -526,11 +836,11 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {(
                 [
-                  { k: undefined, label: '智能轮转' },
-                  { k: 'glossa' as const, label: '主推希腊语' },
-                  { k: 'math' as const, label: '主推数学' },
-                  { k: 'istoria' as const, label: '主推历史' },
-                  { k: 'agglika' as const, label: '主推英语' },
+                  { k: undefined, label: '双主科均衡超前（语+数）' },
+                  { k: 'glossa' as const, label: '专推四年级语文' },
+                  { k: 'math' as const, label: '专推四年级数学' },
+                  { k: 'istoria' as const, label: '四年级历史' },
+                  { k: 'agglika' as const, label: '四年级英语' },
                 ] as const
               ).map((tab) => {
                 const active = preferredTrack === tab.k;
@@ -546,7 +856,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                       background: active ? '#6d28d9' : '#fff',
                       color: active ? '#fff' : '#475569',
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 800,
                       cursor: 'pointer',
                     }}
                   >
@@ -557,40 +867,111 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 8 }}>
-            {(['glossa', 'math', 'istoria', 'agglika'] as const).map((tk) => {
-              const tr = masteryState.curriculumFrontier[tk];
-              const bk = getBookById(tr?.bookId);
-              const badge = SUBJECT_BADGE_MAP[tk];
-              return (
-                <div
-                  key={tk}
-                  style={{
-                    padding: '8px 10px',
-                    borderRadius: 10,
-                    background: '#fff',
-                    border: `1px solid ${badge.border}`,
-                    fontSize: 12,
-                  }}
-                >
-                  <div style={{ fontWeight: 800, color: badge.color, marginBottom: 2 }}>
-                    {badge.label}
-                  </div>
-                  <div style={{ color: '#0f172a', fontWeight: 700 }}>
-                    {bk?.shortTitle || tr?.bookId} · 第 {tr?.currentPage || 1} 页
-                  </div>
-                  <div style={{ color: '#64748b', fontSize: 11, marginTop: 2 }}>
-                    ⚡快进 {tr?.fastTrackedCount || 0} 节 · 🛡️加固 {tr?.reinforcedCount || 0} 节
-                    {tr?.needsReinforcement ? ' · 待巩固卡点' : ''}
-                  </div>
-                </div>
-              );
-            })}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8 }}>
+            <div style={{ padding: '8px 11px', borderRadius: 10, background: '#fff', border: '1px solid #bfdbfe', fontSize: 12 }}>
+              <div style={{ fontWeight: 800, color: '#1d4ed8' }}>
+                📘 四年级希腊语：已毕业 {g4Summary.glossaGraduated} / {g4Summary.glossaTotal} 节
+              </div>
+              <div style={{ color: '#0f172a', fontWeight: 700, marginTop: 3 }}>
+                {g4Summary.glossaLeadLabel}
+              </div>
+            </div>
+            <div style={{ padding: '8px 11px', borderRadius: 10, background: '#fff', border: '1px solid #a7f3d0', fontSize: 12 }}>
+              <div style={{ fontWeight: 800, color: '#047857' }}>
+                📗 四年级数学：已毕业 {g4Summary.mathGraduated} / {g4Summary.mathTotal} 课
+              </div>
+              <div style={{ color: '#0f172a', fontWeight: 700, marginTop: 3 }}>
+                {g4Summary.mathLeadLabel}
+              </div>
+            </div>
+            <div style={{ padding: '8px 11px', borderRadius: 10, background: '#fff', border: '1px solid #e2e8f0', fontSize: 12 }}>
+              <div style={{ fontWeight: 800, color: '#475569' }}>
+                🌍 四年级拓展：英语 {g4Summary.agglikaGraduated}/{g4Summary.agglikaTotal} 节 · 历史 {g4Summary.istoriaGraduated}/{g4Summary.istoriaTotal} 节
+              </div>
+              <div style={{ color: '#64748b', fontSize: 11, marginTop: 3 }}>
+                每节先看电子课本认词 → Base 85%/80% → 解锁 Extension 85%/80%
+              </div>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Source & Overflow reassurance bar */}
+      {/* Current Section Two-Tier Progress Pill Bar */}
+      {activeSectionMeta && currentSecTierStats && (
+        <div
+          style={{
+            padding: '10px 14px',
+            borderRadius: 12,
+            background: '#f8fafc',
+            border: '1.5px solid #cbd5e1',
+            marginBottom: 14,
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 10,
+            fontSize: 12.5,
+          }}
+        >
+          <div style={{ fontWeight: 800, color: '#0f172a' }}>
+            📍 当前小节：《{activeSectionMeta.unitTitle}》
+            <span style={{ color: '#475569', fontWeight: 700, marginLeft: 6 }}>
+              （本节累计答对 {currentSecTierStats.okCount} 题
+              {currentSecTierStats.wrongCount > 0 ? ` · 待订正重测 ${currentSecTierStats.wrongCount} 题` : ''}）
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span
+              style={{
+                padding: '3px 10px',
+                borderRadius: 999,
+                background:
+                  currentSecTierStats.stage === 'extension'
+                    ? '#dcfce7'
+                    : currentSecTierStats.stage === 'probe'
+                      ? '#fef3c7'
+                      : '#dbeafe',
+                color:
+                  currentSecTierStats.stage === 'extension'
+                    ? '#166534'
+                    : currentSecTierStats.stage === 'probe'
+                      ? '#92400e'
+                      : '#1e40af',
+                fontWeight: 800,
+              }}
+            >
+              {currentSecTierStats.stage === 'probe'
+                ? '⚡ 满分免修探底（8题全对直接毕业）'
+                : currentSecTierStats.stage === 'extension'
+                  ? `✅ 第一阶 Base 已过关（≥${currentSecTierStats.baseReq}题）`
+                  : `🧱 第一阶 Base 闯关中（须过 ≥${currentSecTierStats.baseReq}/${currentSecTierStats.baseTotal} 题且 ≥80%）`}
+            </span>
+            <span
+              style={{
+                padding: '3px 10px',
+                borderRadius: 999,
+                background: currentSecTierStats.stage === 'extension' ? '#ede9fe' : '#f1f5f9',
+                color: currentSecTierStats.stage === 'extension' ? '#5b21b6' : '#94a3b8',
+                fontWeight: 800,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+              }}
+            >
+              {currentSecTierStats.stage === 'extension' ? (
+                <Award size={13} />
+              ) : (
+                <Lock size={12} />
+              )}
+              {currentSecTierStats.stage === 'extension'
+                ? `🔥 第二阶 Extension 拔高冲刺（须过 ≥${currentSecTierStats.extReq}/${currentSecTierStats.extTotal} 题且 ≥80% 毕业）`
+                : '第二阶 Extension 示范中学拔高（Base 达标后解锁）'}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Source Banner */}
       <div
         style={{
           padding: '9px 13px',
@@ -607,11 +988,9 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           gap: 8,
         }}
       >
-        <span>
-          {sourceBanner || '📚 正在根据课本与练习册进度为你调度高价值诊断题…'}
-        </span>
+        <span>{sourceBanner || '📚 正在按阶梯毕业进度调度高含金量静态真题…'}</span>
         <span style={{ fontWeight: 700, color: '#0f766e' }}>
-          💡 会的秒过不啰嗦 · 错的拆解+变式追问 · 做不完自动顺延下一块/明日
+          💡 答错强制精读 5 秒讲解 + 同类变式追问 · 时间到自动保存进度顺延明日
         </span>
       </div>
 
@@ -649,21 +1028,18 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         </div>
       )}
 
-      {/* Loading or Active Question Card */}
+      {/* Main Content Area: Loading / Empty / G4 Pre-Read Outpost / Active Question */}
       {loading && !currentQuestion ? (
         <div style={{ padding: '38px 20px', textAlign: 'center', color: '#475569' }}>
           <Loader2 size={28} style={{ marginBottom: 8, color: accentColor }} />
           <div style={{ fontWeight: 800, fontSize: 15 }}>
-            正在结合课本/练习册原文与近期错题生成「先测后教」题组…
-          </div>
-          <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 4 }}>
-            每道题均已内置三步拆解与同类变式追问，生成后全程 0 等待作答
+            正在为你载入当前小节的阶梯题库…
           </div>
         </div>
       ) : !currentQuestion ? (
         <div style={{ padding: '28px 20px', textAlign: 'center' }}>
           <div style={{ fontWeight: 800, fontSize: 15, color: '#0f172a', marginBottom: 10 }}>
-            当前本批题目已全部清空！
+            当前队列已完成！点击下方载入下一节继续冲刺：
           </div>
           <button
             type="button"
@@ -683,8 +1059,162 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             }}
           >
             <RefreshCw size={15} />
-            立即拉取下一轮课本诊断与拓展题
+            载入下一节阶梯题目
           </button>
+        </div>
+      ) : needsG4PreReadOutpost && activeSectionMeta ? (
+        /* G4 Pre-Read Outpost Card: 四年级新课前哨卡（先读原版课本 + 认重点生词，再解锁 Base 闯关！） */
+        <div
+          style={{
+            borderRadius: 16,
+            border: '2px solid #8b5cf6',
+            background: 'linear-gradient(180deg, #faf5ff 0%, #ffffff 100%)',
+            padding: '18px 20px',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+            <div>
+              <div style={{ fontSize: 16.5, fontWeight: 900, color: '#4c1d95', marginBottom: 4 }}>
+                📖 四年级新课超前预习 · 第一步：先看对应课本页 & 认清重点词！
+              </div>
+              <div style={{ fontSize: 13.5, color: '#5b21b6', fontWeight: 700 }}>
+                即将闯关：《{activeSectionMeta.unitTitle}》（对应课本《{pairedTbMeta?.shortTitle || activeSectionMeta.tbBookId}》第 {activeSectionMeta.tbFrom}–{activeSectionMeta.tbTo} 页）
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOutpostBookOpen((v) => !v)}
+              style={{
+                padding: '7px 13px',
+                borderRadius: 10,
+                border: '1.5px solid #7c3aed',
+                background: outpostBookOpen ? '#7c3aed' : '#fff',
+                color: outpostBookOpen ? '#fff' : '#6d28d9',
+                fontWeight: 800,
+                fontSize: 12.5,
+                cursor: 'pointer',
+              }}
+            >
+              {outpostBookOpen ? '收起电子课本预览' : '展开电子课本预览'}
+            </button>
+          </div>
+
+          {outpostTerms.length > 0 && (
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: 12,
+                background: '#ffffff',
+                border: '1px solid #ddd6fe',
+                marginBottom: 14,
+              }}
+            >
+              <div style={{ fontSize: 13, fontWeight: 800, color: '#4c1d95', marginBottom: 8 }}>
+                🔑 本节核心生词与术语（点 🔊 听发音，觉得陌生值得背的词点「+ 入生词库」直接进每日三次背词 & Practice）：
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {outpostTerms.map((kt, idx) => {
+                  const norm = normalizeGreekKey(kt.el);
+                  const alreadyInVocab =
+                    addedTermSet.has(norm) ||
+                    (sharedState.custom_vocab || []).some(
+                      (w: any) => normalizeGreekKey(String(w?.word_greek || '')) === norm
+                    );
+                  return (
+                    <div
+                      key={`${kt.el}_${idx}`}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '5px 10px',
+                        borderRadius: 999,
+                        border: '1px solid #e2e8f0',
+                        background: '#f8fafc',
+                        fontSize: 12.5,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => speakTextbookWord(kt.el, activeSectionMeta.subject === 'agglika')}
+                        style={{
+                          border: 'none',
+                          background: 'transparent',
+                          padding: 0,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                        }}
+                      >
+                        <Volume2 size={13} color="#0284c7" />
+                        <strong style={{ color: '#0f172a' }}>{kt.el}</strong>
+                        <span style={{ color: '#475569' }}>= {kt.zh}</span>
+                      </button>
+                      {onSaveVocab && activeSectionMeta.subject !== 'agglika' && (
+                        <button
+                          type="button"
+                          disabled={alreadyInVocab}
+                          onClick={() => handleQuickAddTermToVocab(kt)}
+                          style={{
+                            padding: '2px 7px',
+                            borderRadius: 999,
+                            border: 'none',
+                            background: alreadyInVocab ? '#dcfce7' : '#ede9fe',
+                            color: alreadyInVocab ? '#166534' : '#6d28d9',
+                            fontSize: 11,
+                            fontWeight: 800,
+                            cursor: alreadyInVocab ? 'default' : 'pointer',
+                          }}
+                        >
+                          {alreadyInVocab ? '✓ 已在词库' : '+ 入生词库'}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {outpostBookOpen && viewerBookMeta && (
+            <div style={{ marginBottom: 16 }}>
+              <InteractiveTextbookViewer
+                mode="preview"
+                subject={viewerBookMeta.subject}
+                isWorkbook={viewerBookMeta.isWorkbook}
+                explicitBookId={viewerBookMeta.id}
+                fromPage={viewerFromPage}
+                toPage={viewerToPage}
+                todayStr={todayStr}
+                customVocab={sharedState.custom_vocab || []}
+                unitStudyDates={sharedState.unit_study_dates || {}}
+                textbookPrefs={sharedState.textbook_preferences}
+                onSaveVocab={onSaveVocab || (() => {})}
+                onUpdateTextbookPrefs={onUpdateTextbookPrefs}
+              />
+            </div>
+          )}
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              onClick={handleConfirmG4PreRead}
+              style={{
+                padding: '12px 24px',
+                borderRadius: 12,
+                border: 'none',
+                background: '#6d28d9',
+                color: '#fff',
+                fontWeight: 900,
+                fontSize: 15,
+                cursor: 'pointer',
+                boxShadow: '0 6px 16px rgba(109, 40, 217, 0.25)',
+              }}
+            >
+              ✅ 我已读完对应课本并认清重点词，开始本节 Base 基石闯关 →
+            </button>
+          </div>
         </div>
       ) : (
         <div
@@ -725,6 +1255,20 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                   </span>
                 );
               })()}
+              {currentQuestion.tier && (
+                <span
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    background: currentQuestion.tier === 'extension' ? '#ede9fe' : '#dbeafe',
+                    color: currentQuestion.tier === 'extension' ? '#5b21b6' : '#1e40af',
+                    fontSize: 12,
+                    fontWeight: 800,
+                  }}
+                >
+                  {currentQuestion.tier === 'extension' ? '🔥 示范中学拔高 (Extension)' : '🧱 校内基石 (Base)'}
+                </span>
+              )}
               <span
                 style={{
                   padding: '4px 10px',
@@ -755,7 +1299,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
               )}
             </div>
 
-            {curBookMeta && (
+            {viewerBookMeta && (
               <button
                 type="button"
                 onClick={() => setShowSourceBook((v) => !v)}
@@ -774,20 +1318,20 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                 }}
               >
                 <BookOpen size={13} />
-                {showSourceBook ? '收起原版课本页' : '查证原版课本页'}
+                {showSourceBook ? '收起对应电子课本' : '📖 查证对应原版课本页'}
               </button>
             )}
           </div>
 
-          {showSourceBook && curBookMeta && (
+          {showSourceBook && viewerBookMeta && (
             <div style={{ marginBottom: 14 }}>
               <InteractiveTextbookViewer
-                mode={curBookMeta.isWorkbook ? 'workbook' : 'review'}
-                subject={curBookMeta.subject}
-                isWorkbook={curBookMeta.isWorkbook}
-                explicitBookId={curBookMeta.id}
-                fromPage={currentQuestion.fromPage}
-                toPage={currentQuestion.toPage}
+                mode={viewerBookMeta.isWorkbook ? 'workbook' : 'review'}
+                subject={viewerBookMeta.subject}
+                isWorkbook={viewerBookMeta.isWorkbook}
+                explicitBookId={viewerBookMeta.id}
+                fromPage={viewerFromPage}
+                toPage={viewerToPage}
                 todayStr={todayStr}
                 customVocab={sharedState.custom_vocab || []}
                 unitStudyDates={sharedState.unit_study_dates || {}}
@@ -813,30 +1357,68 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
               }}
             >
               <span style={{ fontSize: 12, fontWeight: 800, color: '#64748b', alignSelf: 'center' }}>
-                🔑 题干核心词：
+                🔑 题干核心词（点选听读 / 点 + 收进生词库）：
               </span>
-              {currentQuestion.keyTerms.map((kt, idx) => (
-                <button
-                  key={`${kt.el}_${idx}`}
-                  type="button"
-                  onClick={() => speakTextbookWord(kt.el, currentQuestion.subject === 'agglika')}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    padding: '3px 9px',
-                    borderRadius: 999,
-                    border: '1px solid #e2e8f0',
-                    background: '#fff',
-                    fontSize: 12,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Volume2 size={12} color="#0284c7" />
-                  <strong style={{ color: '#0f172a' }}>{kt.el}</strong>
-                  <span style={{ color: '#64748b' }}>= {kt.zh}</span>
-                </button>
-              ))}
+              {currentQuestion.keyTerms.map((kt, idx) => {
+                const norm = normalizeGreekKey(kt.el);
+                const alreadyIn =
+                  addedTermSet.has(norm) ||
+                  (sharedState.custom_vocab || []).some(
+                    (w: any) => normalizeGreekKey(String(w?.word_greek || '')) === norm
+                  );
+                return (
+                  <span
+                    key={`${kt.el}_${idx}`}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '3px 9px',
+                      borderRadius: 999,
+                      border: '1px solid #e2e8f0',
+                      background: '#fff',
+                      fontSize: 12,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => speakTextbookWord(kt.el, currentQuestion.subject === 'agglika')}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        padding: 0,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <Volume2 size={12} color="#0284c7" />
+                      <strong style={{ color: '#0f172a' }}>{kt.el}</strong>
+                      <span style={{ color: '#64748b' }}>= {kt.zh}</span>
+                    </button>
+                    {onSaveVocab && currentQuestion.subject !== 'agglika' && !alreadyIn && (
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAddTermToVocab(kt)}
+                        title="加入线上生词库"
+                        style={{
+                          border: 'none',
+                          background: '#eff6ff',
+                          color: '#1d4ed8',
+                          borderRadius: 999,
+                          padding: '1px 6px',
+                          fontSize: 11,
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        +
+                      </button>
+                    )}
+                  </span>
+                );
+              })}
             </div>
           )}
 
@@ -979,7 +1561,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={handleSkipQuestion}
+                    disabled={settling}
+                    onClick={() => void handleSkipQuestion()}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -1020,7 +1603,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             </div>
           )}
 
-          {/* Stage 1 First-Try Correct: Fast Pass without Nagging! */}
+          {/* Stage 1 First-Try Correct */}
           {phase === 'probe_correct' && (
             <div
               style={{
@@ -1032,14 +1615,17 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#065f46', fontWeight: 900, fontSize: 16, marginBottom: 6 }}>
                 <CheckCircle2 size={20} />
-                <span>一次答对！会的考点直接秒过！</span>
+                <span>
+                  一次答对！{currentQuestion.tier === 'base' ? '继续推进以解锁本节拔高题！' : '拔高题命中，离本节毕业更近一步！'}
+                </span>
               </div>
               <div style={{ fontSize: 13.5, color: '#047857', lineHeight: 1.5, marginBottom: 12 }}>
                 ✨ 核心印证：{currentQuestion.explanation.coreRuleZh}（标准答案：<strong>{currentQuestion.expectedAnswer}</strong>）
               </div>
               <button
                 type="button"
-                onClick={handleFinishFirstTryCorrect}
+                disabled={settling}
+                onClick={() => void handleFinishFirstTryCorrect()}
                 style={{
                   padding: '10px 22px',
                   borderRadius: 11,
@@ -1048,15 +1634,15 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                   color: '#fff',
                   fontWeight: 800,
                   fontSize: 15,
-                  cursor: 'pointer',
+                  cursor: settling ? 'wait' : 'pointer',
                 }}
               >
-                下一题 →
+                {settling ? '同步进度中…' : '下一题 →'}
               </button>
             </div>
           )}
 
-          {/* Stage 2 Wrong -> Structured 3-Step Teaching + Immediate Twin Follow-Up */}
+          {/* Stage 2 Wrong -> Mandatory 5s 3-Step Explanation Reading Lock + Immediate Same-Tier Twin Follow-Up */}
           {(phase === 'teach_and_followup' || phase === 'followup_done') && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div
@@ -1064,13 +1650,29 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                   padding: '14px 16px',
                   borderRadius: 14,
                   background: '#fff7ed',
-                  border: '1.5px solid #fdba74',
+                  border: '2px solid #fb923c',
                 }}
               >
-                <div style={{ fontWeight: 900, fontSize: 15, color: '#9a3412', marginBottom: 8 }}>
-                  📖 发现薄弱点！标准答案是「{currentQuestion.expectedAnswer}」—— 先用 15 秒把规律彻底看懂：
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+                  <div style={{ fontWeight: 900, fontSize: 15, color: '#9a3412' }}>
+                    📖 答错必看讲解！标准答案是「{currentQuestion.expectedAnswer}」—— 请认真读完以下三步拆解：
+                  </div>
+                  {calmCountdown > 0 && (
+                    <span
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: 999,
+                        background: '#ea580c',
+                        color: '#fff',
+                        fontSize: 12,
+                        fontWeight: 900,
+                      }}
+                    >
+                      🔒 强制阅读讲解锁：{calmCountdown} 秒后解锁作答
+                    </span>
+                  )}
                 </div>
-                <div style={{ fontSize: 13.5, color: '#7c2d12', lineHeight: 1.6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ fontSize: 13.5, color: '#7c2d12', lineHeight: 1.65, display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div>
                     <strong>🎯 核心规律 / 模型：</strong>
                     {currentQuestion.explanation.coreRuleZh}
@@ -1093,10 +1695,12 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                   borderRadius: 14,
                   background: '#f5f3ff',
                   border: '2px solid #a78bfa',
+                  opacity: calmCountdown > 0 ? 0.78 : 1,
+                  transition: 'opacity 0.2s',
                 }}
               >
                 <div style={{ fontWeight: 900, fontSize: 14.5, color: '#5b21b6', marginBottom: 8 }}>
-                  🔄 同类变式即学即练（马上换一道同原理新题，做对才算真学会！）
+                  🔄 同难度变式追问（读懂上面讲解后，当场换一道同考点题检验是否真会！）
                 </div>
                 {currentQuestion.followUp.promptEl && (
                   <div style={{ fontSize: 16.5, fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>
@@ -1117,6 +1721,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                             <button
                               key={idx}
                               type="button"
+                              disabled={calmCountdown > 0}
                               onClick={() => setFuChoice(idx)}
                               style={{
                                 textAlign: 'left',
@@ -1126,7 +1731,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                                 background: active ? '#ede9fe' : '#fff',
                                 fontWeight: 700,
                                 fontSize: 14.5,
-                                cursor: 'pointer',
+                                cursor: calmCountdown > 0 ? 'not-allowed' : 'pointer',
                               }}
                             >
                               <span style={{ color: '#6d28d9', fontWeight: 900, marginRight: 6 }}>
@@ -1140,19 +1745,24 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                     ) : (
                       <input
                         type="text"
+                        disabled={calmCountdown > 0}
                         value={fuTextAnswer}
                         onChange={(e) => setFuTextAnswer(e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' && calmCountdown <= 0) void handleSubmitFollowUp();
                         }}
-                        placeholder="请根据上方拆解规律，输入同类变式题答案…"
+                        placeholder={
+                          calmCountdown > 0
+                            ? `请先读完上方橙色三步讲解（${calmCountdown} 秒后解锁输入）…`
+                            : '请根据上方拆解规律，输入同类变式题答案…'
+                        }
                         style={{
                           width: '100%',
                           boxSizing: 'border-box',
                           padding: '11px 14px',
                           borderRadius: 10,
                           border: '1.5px solid #a78bfa',
-                          background: '#fff',
+                          background: calmCountdown > 0 ? '#f1f5f9' : '#fff',
                           fontSize: 15.5,
                           fontWeight: 700,
                           marginBottom: 12,
@@ -1186,7 +1796,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={handleSkipQuestion}
+                          disabled={calmCountdown > 0 || settling}
+                          onClick={() => void handleSkipQuestion()}
                           style={{
                             padding: '7px 11px',
                             borderRadius: 9,
@@ -1195,7 +1806,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                             color: '#475569',
                             fontSize: 12,
                             fontWeight: 700,
-                            cursor: 'pointer',
+                            cursor: calmCountdown > 0 ? 'not-allowed' : 'pointer',
                           }}
                         >
                           ⏭️ 跳过此题
@@ -1218,7 +1829,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                         }}
                       >
                         {calmCountdown > 0
-                          ? `请先读懂上方解析 (${calmCountdown}s)…`
+                          ? `🔒 请先看完讲解 (${calmCountdown}s)…`
                           : grading
                             ? '核验中…'
                             : '提交变式追问 →'}
@@ -1237,7 +1848,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                     <div style={{ fontWeight: 800, color: fuOk ? '#065f46' : '#991b1b', marginBottom: 6 }}>
                       {fuOk
                         ? '🎉 变式追问一击命中！已排入 48 小时后跨日留存抽检，确保真记住！'
-                        : `💡 变式标准答案：「${currentQuestion.followUp.expectedAnswer}」。已自动加入日常刷题循环与下轮强化池！`}
+                        : `💡 变式标准答案：「${currentQuestion.followUp.expectedAnswer}」。已记入本节错题待重测与日常刷题循环！`}
                     </div>
                     {currentQuestion.followUp.explanationZh && (
                       <div style={{ fontSize: 13, color: '#334155', marginBottom: 10 }}>
@@ -1246,7 +1857,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                     )}
                     <button
                       type="button"
-                      onClick={handleCompleteAfterFollowUp}
+                      disabled={settling}
+                      onClick={() => void handleCompleteAfterFollowUp()}
                       style={{
                         padding: '9px 20px',
                         borderRadius: 10,
@@ -1255,10 +1867,10 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                         color: '#fff',
                         fontWeight: 800,
                         fontSize: 14,
-                        cursor: 'pointer',
+                        cursor: settling ? 'wait' : 'pointer',
                       }}
                     >
-                      收入囊中，继续下一题 →
+                      {settling ? '同步进度中…' : '收入囊中，继续下一题 →'}
                     </button>
                   </div>
                 )}
@@ -1267,6 +1879,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           )}
         </div>
       )}
+      <Compass style={{ display: 'none' }} size={0} />
     </div>
   );
 };

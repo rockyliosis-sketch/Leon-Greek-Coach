@@ -82,7 +82,8 @@ import { primeLockScreenTimerBar, stopLockScreenTimerBar } from '../../lib/lockS
 import { LevelRulesModal } from '../../components/LevelRulesModal';
 import { GoldSaintSplashOverlay, type SaintSplashMode } from '../../components/GoldSaintSplashOverlay';
 import { InteractiveTextbookViewer } from '../../components/InteractiveTextbookViewer';
-import { G3GlossaChallengePanel } from '../../components/G3GlossaChallengePanel';
+import { G4GlossaWarmupPanel } from '../../components/G4GlossaWarmupPanel';
+import { InlineOnlineVocabDeck } from '../../components/InlineOnlineVocabDeck';
 import { HolidayBlock1Panel } from '../../components/HolidayBlock1Panel';
 import {
   HolidayPreviewDrillsPanel,
@@ -93,8 +94,9 @@ import {
   ensureAdaptiveMasteryState,
   recommendGuidedPreviewTargets,
 } from '../../lib/adaptiveMasteryService';
+import { getAllIndexedSections } from '../../lib/tieredGraduationEngine';
 import { GeminiStarIcon } from '../../components/GeminiBadge';
-import { computeG3ChallengeSummary, getTutorBookId } from '../../lib/textbookService';
+import { getTutorBookId } from '../../lib/textbookService';
 import { LONG_AWAY_MS, reloadToBuild, watchForNewVersion } from '../../lib/autoUpdate';
 
 interface WizardStepDef {
@@ -377,53 +379,53 @@ function buildBlocksForMode(
         minutes: isLight ? 25 : 40,
         accent: '#0f766e',
         bg: '#f0fdfa',
-        steps: [
-          {
-            title: 'Step 1：前期易错点 & 近期课本练习册 · 先测后教清账擂台',
-            shortLabel: '先测后教过筛近期所学与易错变式（题池充沛 · 做不完顺延）',
-            whyShort:
-              '不听冗长讲课，直接做题探底！会的秒过，做错的立即拆解规律并追问一道同型变式，真正查漏补缺！',
-            checklist: [
-              '直接在下方【先测后教清账擂台】逐题作答：一次答对立即秒过',
-              '遇到做错的题，认真读完【核心规律 + 分步拆解 + 避坑口诀】，并当场拿下【同类变式追问】',
-              '题池宁多勿少，未做完的题目会自动保存顺延到下一板块或明天，绝不浪费',
-            ],
-            buttonText: '清账热身完成，去做近期生词六大题型过筛 →',
-            kind: 'holiday_cycle_clearing',
-          },
-          {
-            title: 'Step 2：近期生词与课本知识点 · 六大题型综合考场（6 × 10 = 60 题）',
-            shortLabel: '连连看/拼字/判断/互译/写句各 10 题，彻底夯实词库',
-            whyShort: '把近期积累的大量生词在网页上多维提取，防止长假遗忘！',
-            checklist: [
-              '依次推进【连连看】【拼字】【判断】【希译中】【中译希】【语法写句】',
-              '时间未满 40 分钟前保持充实作答，满时长即可顺畅通关',
-            ],
-            buttonText: '词法过筛完成，去核对补录生词 →',
-            kind: 'holiday_block1_drills',
-          },
-          {
-            title: 'Step 3：顺手补录新碰到的生词（选做 · 语音一键填中文）',
-            shortLabel: '补录阅读/做题新碰到的生词（无新增可直接点通关）',
-            whyShort: '若有新遇到的好词顺手入库；没有新增且时长已满，直接点通关！',
-            checklist: [
-              '检查是否有今天新遇到的生词需要补充入库，无新增直接点通关',
-            ],
-            buttonText: '区块一全部通关！',
-            kind: 'vocab_recorder',
-          },
-        ],
-      }
+      steps: [
+        {
+          title: 'Step 1：三年级补课毕业专场 · 希腊语/数学/历史阶梯闯关（先测后教 · 做不完顺延）',
+          shortLabel: '专刷三年级语/数/史静态题库（Base ≥85% 解锁 Ext ≥85% · 算准三年级毕业日）',
+          whyShort:
+            '长假大块时间先把三年级漏掉的希腊语、历史实词和数学底子彻底补齐！答错强制读懂三步拆解并完成同难度变式追问，未做完自动顺延！',
+          checklist: [
+            '在下方【三年级阶梯毕业专场】按小节推进：语文/历史每节 Base ≥85% 解锁 Extension ≥85%（正确率 ≥80%），数学支持 8 题满分免修',
+            '遇到做错的题，强制静心读满 5 秒【核心规律 + 分步拆解 + 避坑口诀】，并当场拿下【同难度变式追问】',
+            '未做完的题目精确保存到本节第几题，自动顺延到明天继续做',
+          ],
+          buttonText: '三年级阶梯闯关热身完成，去做近期生词六大题型过筛 →',
+          kind: 'holiday_cycle_clearing',
+        },
+        {
+          title: 'Step 2：近期生词与课本知识点 · 六大题型综合考场（6 × 10 = 60 题）',
+          shortLabel: '连连看/拼字/判断/互译/写句各 10 题，彻底夯实词库',
+          whyShort: '把近期积累的大量生词在网页上多维提取，防止长假遗忘！',
+          checklist: [
+            '依次推进【连连看】【拼字】【判断】【希译中】【中译希】【语法写句】',
+            '时间未满 40 分钟前保持充实作答，满时长即可顺畅通关',
+          ],
+          buttonText: '词法过筛完成，去核对补录生词 →',
+          kind: 'holiday_block1_drills',
+        },
+        {
+          title: 'Step 3：顺手补录新碰到的生词（选做 · 语音一键填中文）',
+          shortLabel: '补录阅读/做题新碰到的生词（无新增可直接点通关）',
+          whyShort: '若有新遇到的好词顺手入库；没有新增且时长已满，直接点通关！',
+          checklist: [
+            '检查是否有今天新遇到的生词需要补充入库，无新增直接点通关',
+          ],
+          buttonText: '区块一全部通关！',
+          kind: 'vocab_recorder',
+        },
+      ],
+    }
     : isSingleHoliday
       ? {
           id: 'block_school',
           iconName: 'icon_block_school',
           bgImage: '/images/ui/bg_block_school.png',
           title: isLight
-            ? '区块一：单休/周末 · 上一周期滚动清账营（轻享 25 分）'
-            : '区块一：单休/周末 · 上一周期课本错题清账 + 新词强化营',
+            ? '区块一：单休/周末 · 三年级补课毕业 + 新词营（轻享 25 分）'
+            : '区块一：单休/周末 · 新词强化 + 三年级语/数/史阶梯毕业专场',
           subtitle:
-            '40 分钟 · 以上一单休/周末为周期：新词六大题型 + 近期课本/练习册与易错题滚动清账（题池充沛不空等）',
+            '40 分钟 · 先过近期新词六大题型，剩余时间全部实打实推进三年级希腊语/数学/历史阶梯毕业（绝不混四年级凑数）',
           minutes: isLight ? 25 : 40,
           accent: '#0f766e',
           bg: '#f0fdfa',
@@ -438,19 +440,19 @@ function buildBlocksForMode(
                 '接着完成【④希译中 10 题】【⑤中译希 10 题】【⑥新语法变形填空与网页写句 10 题】',
                 '每题做完仔细阅读【📖 题目讲解】；若遇到卡壳可点提示、报错或跳过，不卡进度',
               ],
-              buttonText: '60 道新词题完成，进入本周期课本与错题滚动清账池 →',
+              buttonText: '60 道新词题完成，进入三年级阶梯毕业专场 →',
               kind: 'holiday_block1_drills',
             },
             {
-              title: 'Step 2：上一周期课本/练习册 & 易错题 · 滚动清账擂台（先测后教 · 填满剩余时长）',
-              shortLabel: '把上一单休/周末以来的课本页、练习册与错题变式集中清零',
+              title: 'Step 2：三年级语/数/史阶梯毕业专场（Base 85% → 解锁 Extension 85% · 填满剩余时长）',
+              shortLabel: '专攻三年级希腊语/数学/历史直至毕业（实时推算毕业日期 · 做不完顺延）',
               whyShort:
-                '紧跟最近几个上学日填过的课本与练习册页码生成同型诊断题 + 错题变式，充实填满 40 分钟，做不完自动顺延！',
+                '把三年级没听懂过的希腊语、历史一节不落刷透（≥85%题量+≥80%正确率），数学支持 8 题满分免修，做错强制读 5 秒讲解！',
               checklist: [
-                '在下方【周期滚动清账擂台】用做题检验本周期课本与练习册是否真吃透',
-                '做错的题看懂三步拆解并完成【同类变式追问】；若时间还有余量可点【再补一轮新题】',
+                '在下方【三年级阶梯毕业专场】按小节扎实闯关（查看顶部三年级毕业进度条与预计毕业日期）',
+                '答错强制读满 5 秒三步讲解并完成【同难度变式追问】，做不完自动保存顺延明日',
               ],
-              buttonText: '周期清账完成，去核对补录生词 →',
+              buttonText: '三年级专场推进完成，去核对补录生词 →',
               kind: 'holiday_cycle_clearing',
             },
             {
@@ -470,8 +472,8 @@ function buildBlocksForMode(
           id: 'block_school',
           iconName: 'icon_block_school',
           bgImage: '/images/ui/bg_block_school.png',
-          title: '区块一：学校当天复习 + 生词入库 + 作业',
-          subtitle: '40 分钟 · 当天内容排雷、生词入库、书面作业 + 剩余时间近期课本以题代学充能池',
+          title: '区块一：学校当天日常 + 三年级复习毕业专场',
+          subtitle: '40 分钟 · 当天排雷/真生词/书面作业 + 专门 10–25 分钟推进三年级语/数/史阶梯毕业（无需凑录旧单词！）',
           minutes: isLight ? 25 : 40,
           accent: '#0f766e',
           bg: '#f0fdfa',
@@ -479,7 +481,7 @@ function buildBlocksForMode(
             {
               title: 'Step 1：学校当天课本复习排雷（对照互动电子课本）',
               shortLabel: '选科目页码展开电子课本：点词标黄入库 + Gemini 重点小测',
-              whyShort: '纸质书对照下方电子课本：不懂的词直接点选即听发音、看变形并入库，写作业再也不卡壳！',
+              whyShort: '纸质书对照下方电子课本：不懂的词直接点选即听发音、看变形并入库，写作业再也不卡壳！（若今天学校没开新课可直接点下一步）',
               checklist: [
                 '点选今天上过的学校科目、分册与页码，点开下方【电子课本页码条】（希腊语、数学、历史、英语均已内置电子书，环境学翻纸质书）',
                 '对照纸质书逐段过一遍：遇到不熟的词【直接点网页课文里的词】，听发音、在右侧悬浮小窗点【圈为重点并入库】，同时用铅笔把中文标在纸质书上并写今天日期',
@@ -490,38 +492,37 @@ function buildBlocksForMode(
               kind: 'school_plan',
             },
             {
-              title: 'Step 2：补录其余笔记生词 & 核对今日入库词表（不重复劳动！）',
-              shortLabel: '补录笔记本/其他科生词（点 ✦ Gemini 一键填中文）',
-              whyShort: '刚才在电子课本里点选入库的词已自动列在最下方，不用重录！这里只补录课堂笔记或数学/环境学等剩余生词。',
+              title: 'Step 2：补录当天真生词（不凑数、不重复劳动！）',
+              shortLabel: '只录今天真正新碰到的生词（录完直接去下一步刷题，不用凑录单词！）',
+              whyShort: '刚才在电子课本里点选入库的词已自动列在最下方！这里只录今天真正值得背的新词（将自动进入每日 3 次背词与 Practice），没新词直接下一步！',
               checklist: [
                 '先看一眼最下方【今日已入库词表】：确认刚才在电子课本点选的生词已经自动存好',
-                '翻开课堂笔记本或数学/环境学等纸质书，把【还没入库的剩余生词】用 iPad 语音念进左边希腊语框',
-                '点【✦ Gemini 一键自动填中文】秒填准确释义，核对后点【一键全部入库】排入遗忘曲线',
+                '若有课堂笔记本真生词，用语音念进左边希腊语框并点【✦ Gemini 一键自动填中文】入库；若今天无其他新词，直接点下一步！',
               ],
-              buttonText: '生词全部齐了，去写作业',
+              buttonText: '生词核对完毕，去写学校作业',
               kind: 'vocab_recorder',
             },
             {
               title: 'Step 3：完成今日学校书面作业',
-              shortLabel: '完成各科书面作业（看不懂题干可回看 Gemini 讲题思路）',
-              whyShort: '看不懂希腊语题目要求时别干卡着！可点开课本底部的「关联练习册 · Gemini 讲思路」看懂题意再自己动笔写。',
+              shortLabel: '完成各科书面作业（作业少或无作业可快速进入 Step 4 三年级毕业专场）',
+              whyShort: '学校书面作业不多时快速高质量写完，把省下的 15–25 分钟全部投入下一步【三年级语/数/史阶梯毕业专场】！',
               checklist: [
                 '一口气认真完成今天各科的【全部书面作业】',
                 '若遇到看不懂希腊语题干的题，可回看上方课本的【关联练习册 · ✦ Gemini 讲题思路】，看懂要求后自己动笔做',
-                '真拿不准的题在纸质本上【画 ?】明天问老师，并在下方逐科点选完成项（提前做完进入下一步以题代学充能池，无需再翻旧本子凑录生词！）',
+                '真拿不准的题在纸质本上【画 ?】明天问老师，并在下方逐科点选完成项',
               ],
-              buttonText: '作业完成，进入课本/练习册以题代学充能池 →',
+              buttonText: '作业完成，进入三年级语/数/史毕业专场 →',
               kind: 'school_homework',
             },
             {
-              title: 'Step 4：今日/近期课本与练习册 · 以题代学充能池（先测后教 · 做不完自动顺延）',
-              shortLabel: '利用区块一剩余时间刷今日/昨日课本同型诊断题（时长已满可直接通关）',
+              title: 'Step 4：三年级复习毕业专场 · 希腊语 / 数学 / 历史（Base 85% → 解锁 Extension 85%）',
+              shortLabel: '专刷三年级语/数/史直至毕业（10–25分钟 · 答错必读5秒讲解 · 做不完顺延明日）',
               whyShort:
-                '如果今天新词不多、作业提前写完，直接在这里刷紧跟今日/昨日课本与练习册的即测即讲题！时间满 40 分钟即可随时通关，未做完的题自动顺延留存！',
+                '专门把三年级没听懂过的希腊语、历史及数学漏洞一节不落补齐毕业（绝不混四年级题凑数）！满 40 分钟后未做完的题自动精准顺延到明天！',
               checklist: [
-                '若上方计时器还没满 40 分钟，直接在下方【以题代学充能池】做题巩固今日/昨日所学课本与练习册内容',
-                '会的题秒过；做错的题看懂【三步拆解】并答对【同类变式追问】即为查漏补缺',
-                '一旦本区块时长达标，随时可点右下角【区块一全部通关！】，池中剩余题目会自动顺延到下一板块或明天',
+                '在下方【🎓 三年级毕业专场】扎实闯关：先刷本节 Base（完成 ≥85% 且正确率 ≥80%）→ 解锁本节 Extension 拔高（完成 ≥85% 且 ≥80% 毕业）；三年级数学支持 8 题满分免修',
+                '任何一题答错，必须读满 5 秒【橙色三步中文拆解讲解】并完成【同难度变式追问】才算过关',
+                '做到本区块满 40 分钟（或自主做完当前小节）即可点右下角通关，剩余进度精确顺延明天继续',
               ],
               buttonText: '区块一全部通关！',
               kind: 'weekday_b1_overflow',
@@ -577,34 +578,34 @@ function buildBlocksForMode(
         iconName: 'icon_block_preview',
         bgImage: '/images/ui/bg_block_preview.png',
         title: isLight
-          ? '区块三：长假先测后教 · 四年级全册前推营（轻享 25 分）'
-          : '区块三：三年级必过闯关 + 四年级先测后教一路前推 + 示范中学模考',
+          ? '区块三：长假四年级以题代学超前营（轻享 25 分）'
+          : '区块三：100% 纯四年级 · 先读课本认词 + 阶梯以题代学远征 + 双主科模考',
         subtitle:
-          '40 分钟 · 纯先测后教（零听课灌输）：三年级夯底 → 四年级双主科与历史一路前推 → 结营迷你模考',
+          '40 分钟 · 严守纯四年级：前沿课文认词热身 → 希腊语&数学双主科 Base/Extension 阶梯超前推进 → 结营模考',
         minutes: isLight ? 25 : 40,
         accent: '#7c3aed',
         bg: '#f5f3ff',
         steps: [
           {
-            title: 'Step 1：三年级《语言 + 练习册》跳单元强制闯关（必过解锁下一步！）',
-            shortLabel: '跳单元攻克三年级语言课文+练习册（3题全对解锁下一步）',
-            whyShort: '先把三年级地基彻底打牢，再往四年级深水区和近 5 年真题难度一路推进！',
+            title: 'Step 1：四年级《希腊语》前沿课文认词 & 3 题热身闯关（必过解锁下一步！）',
+            shortLabel: '通读四年级前沿课文认清生词 + 3 道 Base 热身全对解锁',
+            whyShort: '先认清四年级新单元核心词汇、读通原版课文，再开启高强度以题代学远征，与 Step 4 进度 100% 同步不撞车！',
             checklist: [
-              '通读三年级目标课文与关联练习册，点选不熟的词入库',
-              '完成最下方的【3 道必过闯关题】（全部答对自动亮绿灯，解锁四年级超前前推！）',
+              '点听本节核心生词（陌生词点「+ 入库」直接送进每日 3 次背词与 Practice），并展开四年级电子课本通读',
+              '完成下方【3 道本课基石热身题】（全部答对自动亮绿灯并计入 Step 4 本节进度！）',
             ],
-            buttonText: '三年级今日闯关通过，进入四年级先测后教前推主阵地 →',
+            buttonText: '四年级热身通过，进入四年级双主科阶梯超前主阵地 →',
             kind: 'five_min_scan',
           },
           {
-            title: 'Step 2：四年级全册 · 系统领航先测后教主阵地（≥85%自动快进 · 48h跨日复验）',
-            shortLabel: '以题代学一路往前推四年级希腊语/数学/历史（做不完自动顺延）',
+            title: 'Step 2：四年级以题代学超前主阵地 · 希腊语 & 数学（先看课本认词 → Base 85% → 解锁 Ext 85%）',
+            shortLabel: '一路超前推进四年级希腊语&数学直至超越学校进度（做错锁5秒看讲解 · 做不完顺延）',
             whyShort:
-              '系统统筹页码一路往前推！先做题探底：会的页码 ≥85% 直接快进翻页；不会的当场拆解精讲+变式追问，并在 48 小时后复验真掌握！',
+              '每进新节先看对应课本页认清生词 → 刷满 Base（≥85%题量+≥80%正确率）解锁 Extension 示范中学拔高 → 双达标正式毕业翻入下一节！',
             checklist: [
-              '优先清空顶部的【48h 跨日留存核验题】，检验前天学过的内容忘了没有',
-              '按系统领航页码逐节闯关（支持智能轮转或主攻单科），也可随时点【查证原版课本页】对照原文',
-              '题量充沛，未做完自动顺延；若进入长假收官日，可点下一步挑战结营双主科迷你模拟考',
+              '新小节先在【📖 新课前哨卡】阅读对应原版课本页、认清重点词后再开题',
+              '严格按【Base 校内基石 → 解锁 Extension 拔高】两级闯关；答错强制读满 5 秒三步讲解并完成变式追问',
+              '题量充沛，未做完自动保存顺延明日；收官日可开启结营双主科迷你模拟考',
             ],
             buttonText: campConfig?.miniMockActive
               ? '进入结营示范中学双主科迷你模拟考 →'
@@ -641,24 +642,23 @@ function buildBlocksForMode(
           iconName: 'icon_block_preview',
           bgImage: '/images/ui/bg_block_preview.png',
           title: isLight
-            ? '区块三：阅读理解与历史 + 超前先测后教（轻享 25 分）'
-            : '区块三：三年级闯关 + 阅读与历史 + 下周预习 & 先测后教领航池',
+            ? '区块三：四年级预习与以题代学超前营（轻享 25 分）'
+            : '区块三：100% 纯四年级 · 课文认词闯关 + 阅读历史 + 双主科以题代学超前专场',
           subtitle:
-            '40 分钟 · 三年级必过闯关 + 阅读历史精讲 + 下周新课探路 + 系统领航超前题池（充沛填满40分钟）',
+            '40 分钟 · 纯四年级体系：四年级课文热身 + 阅读历史精讲 + 下周探路 + 四年级语/数阶梯超前专场',
           minutes: isLight ? 25 : 40,
           accent: '#7c3aed',
           bg: '#f5f3ff',
           steps: [
             {
-              title: 'Step 1：三年级《语言 + 练习册》跳单元强制闯关（必过解锁下一步！）',
-              shortLabel: '跳单元攻克三年级语言课文+练习册（3题全对解锁下一步）',
-              whyShort: '把三年级漏掉的 20% 实词和基础语法地基彻底补牢，四年级听课写作业才能轻松起飞！',
+              title: 'Step 1：四年级《希腊语》前沿课文认词 & 3 题热身闯关（必过解锁下一步！）',
+              shortLabel: '通读四年级前沿课文认清生词 + 3 道 Base 热身全对解锁',
+              whyShort: '彻底聚焦四年级！先认清前沿单元重点词汇并读通课文，与 Step 4 超前进度无缝衔接！',
               checklist: [
-                '点开下方【三年级课本页码条】通读课文：遇到不熟的词【直接点选】看右侧悬浮小窗讲解并一键入库',
-                '点开课本底部的【自动关联三年级练习册】：结合 Gemini 讲题看懂题干要求与语法规律',
-                '完成最下方的【3 道必过闯关题】（全部答对自动亮绿灯，解锁下一步阅读与历史！）',
+                '点听本节重点生词（陌生词点「+ 入库」），展开四年级课本页通读课文',
+                '完成最下方【3 道本课基石热身题】（全部答对自动亮绿灯并计入 Step 4 进度！）',
               ],
-              buttonText: '三年级今日闯关通过，去做阅读理解与历史问答 →',
+              buttonText: '四年级热身通过，去做阅读理解与历史问答 →',
               kind: 'five_min_scan',
             },
             {
@@ -682,17 +682,17 @@ function buildBlocksForMode(
                 '看一遍【🎬 新课导读】，可点右上角按钮一键把 6 个预习核心新词收入词库',
                 '在网页直接完成【6 道非选择题预习探路题】，逐题看懂讲解',
               ],
-              buttonText: '探路完成，进入系统领航超前先测后教充能池 →',
+              buttonText: '探路完成，进入四年级双主科以题代学超前专场 →',
               kind: 'holiday_preview_drills',
             },
             {
-              title: 'Step 4：系统统筹超前领航 · 先测后教推进池（填满剩余时长 · 做不完自动顺延）',
-              shortLabel: '以题代学稳步推进四年级双主科与 48h 留存抽检（满40分钟即可通关）',
+              title: 'Step 4：四年级语/数以题代学超前专场（先读课本认词 → Base 85% → 解锁 Ext 85%）',
+              shortLabel: '以题代学超前推进四年级希腊语&数学（满40分钟即可通关 · 做不完顺延）',
               whyShort:
-                '如果前面三步做完还没到 40 分钟，不用干等！在这里跟着系统领航页码一路往前做题超前学，时间到即可结块，做不完自动顺延！',
+                '先看对应原版课本页认词，再按 Base → Extension 两级阶梯扎实推进四年级双主科，一路超越学校进度！',
               checklist: [
-                '完成到期的【48h 跨日留存抽检题】与当前前沿页码诊断题',
-                '时长达标即可随时点击右下角通关，剩余题目全部自动保存顺延',
+                '新小节先看【📖 新课前哨卡】读课本认生词，再依次攻克 Base 与 Extension（各须 ≥85% 题量且 ≥80% 正确率）',
+                '答错强制读满 5 秒三步拆解并完成变式追问；时长达标即可通关，未做完自动保存顺延',
               ],
               buttonText: '区块三全部通关！',
               kind: 'weekday_b3_frontier',
@@ -704,25 +704,24 @@ function buildBlocksForMode(
           iconName: 'icon_block_preview',
           bgImage: '/images/ui/bg_block_preview.png',
           title: isLight
-            ? '区块三：三年级跳单元闯关 + 明天预习（轻享 20 分）'
-            : '区块三：三年级跳单元闯关 + 明天新课/练习册预习',
+            ? '区块三：四年级课文热身 + 预习与超前（轻享 20 分）'
+            : '区块三：100% 纯四年级 · 课文认词热身 + 明日预习 + 双主科以题代学超前专场',
           subtitle: isLight
-            ? '20 分钟轻享 · 先过 1 节三年级语言闯关 + 重点预习 1 科'
-            : '40 分钟 · 先通 1 节三年级语言跳单元闯关 + 系统引导预习 2 科与练习册 + 超前先测后教池',
+            ? '20 分钟轻享 · 四年级前沿课文认词热身 + 重点预习 1 科 + 超前闯关'
+            : '40 分钟 · 纯四年级：前沿课文认词闯关 + 明日新课/练习册预习 + 10–15分钟以上语/数以题代学超前专场',
           minutes: isLight ? 20 : 40,
           accent: '#7c3aed',
           bg: '#f5f3ff',
           steps: [
             {
-              title: 'Step 1：三年级《语言 + 练习册》跳单元强制闯关（必过解锁下一步！）',
-              shortLabel: '跳单元攻克三年级语言课文+练习册（3题全对解锁下一步）',
-              whyShort: '把三年级漏掉的 20% 实词和基础语法地基彻底补牢，四年级听课写作业才能轻松起飞！',
+              title: 'Step 1：四年级《希腊语》前沿课文认词 & 3 题热身闯关（必过解锁下一步！）',
+              shortLabel: '通读四年级前沿课文认清生词 + 3 道 Base 热身全对解锁（与 Step 4 联动）',
+              whyShort: '三年级复习已全部归入区块一！区块三 100% 聚焦四年级：先读通前沿课文、认清重点词，答对 3 道基石热身直接计入 Step 4 进度！',
               checklist: [
-                '点开下方【三年级课本页码条】通读课文：遇到不熟的词【直接点选】看右侧悬浮小窗讲解并一键入库',
-                '点开课本底部的【自动关联三年级练习册】：结合 Gemini 讲题看懂题干要求与语法规律',
-                '完成最下方的【3 道必过闯关题】（全部答对自动亮绿灯，解锁下一步预习！）',
+                '点听上方【本课重点词】（陌生词点「+ 入库」直接进每日 3 次背词与 Practice），并展开四年级电子课本通读课文',
+                '完成最下方的【3 道本课基石热身题】（全部答对自动亮绿灯解锁下一步，并计入 Step 4 本节 Base 进度！）',
               ],
-              buttonText: '三年级今日闯关通过，去预习明天新课 →',
+              buttonText: '四年级热身闯关通过，去预习明天新课 →',
               kind: 'five_min_scan',
             },
             {
@@ -747,18 +746,18 @@ function buildBlocksForMode(
                 '展开练习册页或点【✦ Gemini 翻译本页题干 & 讲讲怎么做】，把看不懂的指令词【用铅笔标在纸质练习册上】',
                 '勾选下方预习发现项，把明天最想重点听老师讲的题记一句备注',
               ],
-              buttonText: '练习册扫读完成，进入系统领航先测后教池 →',
+              buttonText: '练习册扫读完成，进入四年级语/数以题代学超前专场 →',
               kind: 'workbook_check',
             },
             {
-              title: 'Step 4：系统统筹超前领航 · 先测后教闯关池（会则快进 · 错则精讲 · 做不完顺延）',
-              shortLabel: '利用剩余时间跟着系统指针一路往前做题超前学（满时长可直接通关）',
+              title: 'Step 4：四年级希腊语 & 数学 · 以题代学超前预习专场（先读课本认词 → Base 85% → 解锁 Ext 85%）',
+              shortLabel: '10–15分钟以上阶梯超前学四年级语&数（答错锁5秒看讲解 · 做不完顺延明日）',
               whyShort:
-                '希腊公立学校日常进度偏慢，我们用剩余时间按「先测后教」稳步往前推四年级全册！时长已满可随时通关，没做完的题自动顺延留存！',
+                '按「先读对应原版课本页认清生词 → 刷满本节 Base（≥85%/80%）解锁 Extension 拔高（≥85%/80%）毕业」稳扎稳打往前推，直至直接超越学校进度！',
               checklist: [
-                '若本区块还有剩余时间，在下方【先测后教超前领航池】继续往前闯关（含 48h 留存核验）',
-                '首次探底 ≥85% 系统自动快进翻页；做错的考点当场看拆解并完成变式追问',
-                '一旦本区块时长达标，随时可点右下角【区块三全部通关！】，未做完题目自动顺延',
+                '每进入四年级新小节，先在【📖 新课前哨卡】看懂对应电子课本页、把陌生词收进词库后再开题',
+                '严格完成两级阶梯（Base ≥85%/80% 解锁 Extension ≥85%/80% 毕业）；答错强制读满 5 秒三步讲解并完成同难度变式追问',
+                '做到本区块满 40 分钟即可随时通关，当前小节未做完进度精确顺延明天继续',
               ],
               buttonText: '区块三全部通关！',
               kind: 'weekday_b3_frontier',
@@ -1625,12 +1624,18 @@ const DailyMissionHall: React.FC = () => {
     const currentViewStep = Math.min(viewingStepByBlock[activeBlock.id] ?? reachedStep, activeBlock.steps.length - 1);
     const curStepDef = activeBlock.steps[currentViewStep];
 
-    // Mandatory Gate for Block 3 Step 1: Grade 3 Glossa Unit-Jump Challenge!
+    // Mandatory Gate for Block 3 Step 1: Pure Grade 4 Glossa Frontier Warmup (3 Base Qs)!
     if (curStepDef?.kind === 'five_min_scan' && curState.status !== 'done') {
-      const g3Summary = computeG3ChallengeSummary(sharedState.g3_glossa_progress, todayStr);
-      const passedToday = Boolean(sharedState.g3_glossa_progress?.dailyCompletedLesson?.[todayStr]);
-      if (!passedToday && !g3Summary.allFinished) {
-        setG3GateWarn('⚠️ 请先完成下方「三年级语言必过闯关测验」（3 道题全部答对亮起绿灯），才能进入下一步预习新课哦！');
+      const mastery = ensureAdaptiveMasteryState(sharedState, todayStr);
+      const passedToday = Boolean(mastery.g4DailyWarmupByDate?.[todayStr]);
+      const g4GlossaSecs = getAllIndexedSections({ grade: 4, subject: 'glossa' });
+      const allG4GlossaGraduated = g4GlossaSecs.every(
+        (s) => mastery.tieredSections?.[s.sectionId]?.stage === 'graduated'
+      );
+      if (!passedToday && !allG4GlossaGraduated) {
+        setG3GateWarn(
+          '⚠️ 请先完成下方「四年级《希腊语》前沿课文认词 & 3 题热身闯关」（3 道题全部答对亮绿灯），才能进入下一步哦！'
+        );
         return;
       }
     }
@@ -3117,15 +3122,30 @@ const DailyMissionHall: React.FC = () => {
 
               {stepDef.kind === 'five_min_scan' && (
                 <div style={{ marginBottom: 22, display: 'flex', flexDirection: 'column', gap: 14 }}>
-                  <G3GlossaChallengePanel
+                  <G4GlossaWarmupPanel
                     todayStr={todayStr}
-                    g3Progress={sharedState.g3_glossa_progress}
-                    customVocab={sharedState.custom_vocab || []}
-                    unitStudyDates={sharedState.unit_study_dates || {}}
-                    textbookPrefs={sharedState.textbook_preferences}
+                    sharedState={sharedState}
                     onSaveVocab={handleSaveVocab}
                     onUpdateTextbookPrefs={handleUpdateTextbookPrefs}
-                    onPassLesson={handlePassG3Lesson}
+                    onPassWarmup={(nextMasteryState, passedSectionId) => {
+                      setG3GateWarn(null);
+                      handlePersistMasteryAndLogs(nextMasteryState, []);
+                      updateBlockLogs((prev) => ({
+                        ...prev,
+                        g3Challenge: {
+                          unitId: passedSectionId,
+                          unitTitle: '四年级前沿热身',
+                          lessonId: passedSectionId,
+                          lessonTitle: `四年级前沿热身 · ${passedSectionId}`,
+                          tbBookId: 'g4-glossa-a',
+                          tbPages: '',
+                          wbBookId: 'g4-glossa-wb-a',
+                          wbPages: '',
+                          quizPassed: true,
+                          wordsAdded: 0,
+                        },
+                      }));
+                    }}
                   />
 
                   {g3GateWarn && (
@@ -3619,7 +3639,7 @@ const DailyMissionHall: React.FC = () => {
 
               {stepDef.kind === 'weekday_b1_overflow' && (
                 <AdaptiveMasteryArena
-                  scene="weekday_recent"
+                  scene="g3_graduation"
                   todayStr={todayStr}
                   sharedState={sharedState}
                   remainingBlockSec={remainingSec}
@@ -3634,12 +3654,12 @@ const DailyMissionHall: React.FC = () => {
 
               {stepDef.kind === 'holiday_cycle_clearing' && (
                 <AdaptiveMasteryArena
-                  scene="cycle_clearing"
+                  scene="g3_graduation"
                   todayStr={todayStr}
                   sharedState={sharedState}
                   remainingBlockSec={remainingSec}
                   accentColor={activeBlock.accent}
-                  titleOverride={`上一周期（${cycleWindowInfo.label}）课本 & 错题滚动清账池`}
+                  titleOverride={`🎓 三年级语/数/史阶梯毕业专场（${cycleWindowInfo.label} 假日集中推进）`}
                   onPersistMasteryAndLogs={handlePersistMasteryAndLogs}
                   onSaveCloudCache={handleSaveCloudAiCache}
                   onReportQuestion={handleReportHolidayQuestion}
@@ -3650,7 +3670,7 @@ const DailyMissionHall: React.FC = () => {
 
               {stepDef.kind === 'weekday_b3_frontier' && (
                 <AdaptiveMasteryArena
-                  scene="frontier_advance"
+                  scene="g4_frontier"
                   todayStr={todayStr}
                   sharedState={sharedState}
                   remainingBlockSec={remainingSec}
@@ -4736,6 +4756,29 @@ const DailyMissionHall: React.FC = () => {
             })}
           </div>
 
+          {/* v3.0 每日三次背单词融合：线下纸质单词书 + Leon 线上录入/圈出的重点生词精选（早/下午/睡前递进展示） */}
+          <InlineOnlineVocabDeck
+            slot={
+              vocabTimers.night.isRunning
+                ? 'night'
+                : vocabTimers.afternoon.isRunning
+                  ? 'afternoon'
+                  : vocabTimers.morning.isRunning
+                    ? 'morning'
+                    : !vocabTimers.morning.completed
+                      ? 'morning'
+                      : !vocabTimers.afternoon.completed
+                        ? 'afternoon'
+                        : 'night'
+            }
+            todayStr={todayStr}
+            customVocab={sharedState.custom_vocab || []}
+            circledWordsByBookPage={sharedState.textbook_preferences?.circledWordsByBookPage}
+            vocabSrs={sharedState.vocab_srs || {}}
+            mistakeLedger={sharedState.mistake_ledger}
+            onUpdateSrs={handleUpdateSrs}
+          />
+
           {/* Paper Glossary Progress Self-Update Bar */}
           <div
             style={{
@@ -5349,11 +5392,14 @@ const DailyMissionHall: React.FC = () => {
                                     (已录{todayWords.length}词)
                                   </span>
                                 )}
-                                {step.kind === 'five_min_scan' && sharedState.g3_glossa_progress?.dailyCompletedLesson?.[todayStr] && (
-                                  <span style={{ marginLeft: 4, color: '#047857', fontWeight: 800 }}>
-                                    (今日已通关 ✓)
-                                  </span>
-                                )}
+                                {step.kind === 'five_min_scan' &&
+                                  Boolean(
+                                    sharedState.adaptive_mastery_state?.g4DailyWarmupByDate?.[todayStr]
+                                  ) && (
+                                    <span style={{ marginLeft: 4, color: '#047857', fontWeight: 800 }}>
+                                      (今日四年级热身已通关 ✓)
+                                    </span>
+                                  )}
                                 {step.kind === 'holiday_block1_drills' &&
                                   (todayMission.blockLogs?.holidayBlock1?.totalDone || 0) > 0 && (
                                     <span style={{ marginLeft: 4, color: '#0f766e', fontWeight: 800 }}>
