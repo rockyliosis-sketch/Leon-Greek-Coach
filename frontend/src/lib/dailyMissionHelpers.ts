@@ -1,27 +1,202 @@
-import type { DailyMissionRecord, TimerSessionSegment, VocabSrsEntry } from '../dbService';
+import type { DailyMissionRecord, LongHolidayCampConfig, TimerSessionSegment, VocabSrsEntry } from '../dbService';
 import { todayStr as greeceTodayStr } from './pageProgress';
 import vocabV2Data from '../data/vocabulary_v2.json';
 import glossaryV2Data from '../data/glossary_v2.json';
 
 export type DayMode = 'weekday' | 'holiday';
+export type DetailedDayMode = 'weekday' | 'single_holiday' | 'long_holiday';
 
 export function getTodayStr(): string {
   return greeceTodayStr();
 }
 
-export function getDayMode(dateStr: string): DayMode {
+/** 希腊公立小学法定节假日与寒暑春长假判定（含周末） */
+export function isGreekSchoolOffDay(dateStr: string): { isOff: boolean; reason?: string } {
   const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(y, (m || 1) - 1, d || 1);
+  if (!y || !m || !d) return { isOff: false };
+  const dt = new Date(y, m - 1, d);
   const dow = dt.getDay();
-  if (dow === 6 || dow === 0) return 'holiday';
+  const mmdd = `${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+
+  // 圣诞与新年寒假：12月24日 – 1月7日
+  if ((m === 12 && d >= 24) || (m === 1 && d <= 7)) {
+    return { isOff: true, reason: '圣诞与新年长假' };
+  }
+  // 希腊公立小学暑假：6月16日 – 9月10日
+  if ((m === 6 && d >= 16) || m === 7 || m === 8 || (m === 9 && d <= 10)) {
+    return { isOff: true, reason: '希腊学校暑假' };
+  }
+  // 东正教复活节春假窗口（2026: 04-06..04-19; 2027: 04-26..05-09; 2028: 04-10..04-23）
+  const easterWindows: Record<number, [string, string]> = {
+    2026: ['2026-04-06', '2026-04-19'],
+    2027: ['2027-04-26', '2027-05-09'],
+    2028: ['2028-04-10', '2028-04-23'],
+  };
+  const ew = easterWindows[y];
+  if (ew && dateStr >= ew[0] && dateStr <= ew[1]) {
+    return { isOff: true, reason: '复活节两周春假' };
+  }
+
+  // 固定单日法定校休：三圣节(01-30)、国庆日(03-25)、五一(05-01)、Ochi日(10-28)、理工学院纪念日(11-17)
+  const fixedHolidays: Record<string, string> = {
+    '01-30': '三圣教育节',
+    '03-25': '希腊独立日',
+    '05-01': '国际劳动节',
+    '10-28': 'Όχι 纪念日',
+    '11-17': '理工学院学生纪念日',
+  };
+  if (fixedHolidays[mmdd]) {
+    return { isOff: true, reason: fixedHolidays[mmdd] };
+  }
+  // 东正教洁净星期一与圣灵星期一（2026-2028）
+  const movableMondays: Record<string, string> = {
+    '2026-02-23': '洁净星期一 (Καθαρά Δευτέρα)',
+    '2026-06-01': '圣灵日 (Αγίου Πνεύματος)',
+    '2027-03-15': '洁净星期一 (Καθαρά Δευτέρα)',
+    '2027-06-21': '圣灵日 (Αγίου Πνεύματος)',
+    '2028-02-28': '洁净星期一 (Καθαρά Δευτέρα)',
+    '2028-06-05': '圣灵日 (Αγίου Πνεύματος)',
+  };
+  if (movableMondays[dateStr]) {
+    return { isOff: true, reason: movableMondays[dateStr] };
+  }
+
+  if (dow === 6 || dow === 0) {
+    return { isOff: true, reason: dow === 6 ? '周六双休' : '周日双休' };
+  }
+  return { isOff: false };
+}
+
+/** 计算包含当天在内的连续放假总天数（>=3 天自动识别为长假/年假模式） */
+export function getConsecutiveBreakSpan(dateStr: string): {
+  totalDays: number;
+  startDate: string;
+  endDate: string;
+  dayIndex: number; // 1-based
+  reason?: string;
+} {
+  const cur = isGreekSchoolOffDay(dateStr);
+  if (!cur.isOff) {
+    return { totalDays: 0, startDate: dateStr, endDate: dateStr, dayIndex: 0 };
+  }
+  let start = dateStr;
+  let reason = cur.reason;
+  for (let i = 1; i <= 45; i++) {
+    const prev = addDaysStr(dateStr, -i);
+    const info = isGreekSchoolOffDay(prev);
+    if (!info.isOff) break;
+    start = prev;
+    if (info.reason && !info.reason.includes('双休')) reason = info.reason;
+  }
+  let end = dateStr;
+  for (let i = 1; i <= 45; i++) {
+    const next = addDaysStr(dateStr, i);
+    const info = isGreekSchoolOffDay(next);
+    if (!info.isOff) break;
+    end = next;
+    if (info.reason && !info.reason.includes('双休')) reason = info.reason;
+  }
+  const parseUtc = (s: string) => {
+    const [yy, mm, dd] = s.split('-').map(Number);
+    return Date.UTC(yy, (mm || 1) - 1, dd || 1);
+  };
+  const totalDays = Math.max(1, Math.round((parseUtc(end) - parseUtc(start)) / 86400000) + 1);
+  const dayIndex = Math.max(1, Math.round((parseUtc(dateStr) - parseUtc(start)) / 86400000) + 1);
+  return { totalDays, startDate: start, endDate: end, dayIndex, reason };
+}
+
+export function getDayMode(dateStr: string): DayMode {
+  return isGreekSchoolOffDay(dateStr).isOff ? 'holiday' : 'weekday';
+}
+
+export function resolveDetailedDayMode(
+  dateStr: string,
+  mission?: DailyMissionRecord | null,
+  campConfig?: LongHolidayCampConfig | null
+): DetailedDayMode {
+  if (mission?.dayModeOverride === 'weekday') return 'weekday';
+  if (mission?.dayModeOverride === 'long_holiday') return 'long_holiday';
+  if (mission?.dayModeOverride === 'holiday') return 'single_holiday';
+
+  if (
+    campConfig?.active &&
+    campConfig.startDate &&
+    campConfig.endDate &&
+    dateStr >= campConfig.startDate &&
+    dateStr <= campConfig.endDate
+  ) {
+    return 'long_holiday';
+  }
+
+  const span = getConsecutiveBreakSpan(dateStr);
+  if (span.totalDays >= 3) return 'long_holiday';
+  if (span.totalDays >= 1) return 'single_holiday';
   return 'weekday';
 }
 
-export function resolveActiveDayMode(dateStr: string, mission?: DailyMissionRecord | null): DayMode {
-  if (mission?.dayModeOverride === 'holiday' || mission?.dayModeOverride === 'weekday') {
-    return mission.dayModeOverride;
+export function resolveActiveDayMode(
+  dateStr: string,
+  mission?: DailyMissionRecord | null,
+  campConfig?: LongHolidayCampConfig | null
+): DayMode {
+  const detailed = resolveDetailedDayMode(dateStr, mission, campConfig);
+  return detailed === 'weekday' ? 'weekday' : 'holiday';
+}
+
+/**
+ * 计算单日假/周末的「上一周期滚动清账窗口」：
+ * 以「上一个周末或上一个单日假」为锚点，把那之后到今天为止的所有学习日归为一个完整清账周期。
+ */
+export function findLastCycleWindow(
+  dateStr: string,
+  missions?: Record<string, DailyMissionRecord>
+): {
+  startDate: string;
+  endDate: string;
+  cycleDates: string[];
+  anchorHolidayDate: string;
+  label: string;
+} {
+  // 先越过本次连在一起的周末/短假（例如周日往回看时，先跳过周六，再去抓周一至周五）
+  let cursor = addDaysStr(dateStr, -1);
+  for (let skip = 0; skip < 3; skip++) {
+    const rec = missions?.[cursor];
+    const mode = resolveDetailedDayMode(cursor, rec);
+    if (mode === 'weekday') break;
+    cursor = addDaysStr(cursor, -1);
   }
-  return getDayMode(dateStr);
+
+  const weekdayDates: string[] = [];
+  let anchorHolidayDate = addDaysStr(dateStr, -7);
+  for (let i = 0; i < 14; i++) {
+    const d = addDaysStr(cursor, -i);
+    const rec = missions?.[d];
+    const mode = resolveDetailedDayMode(d, rec);
+    if (mode !== 'weekday' && weekdayDates.length > 0) {
+      anchorHolidayDate = d;
+      break;
+    }
+    weekdayDates.push(d);
+  }
+
+  const sorted = [...weekdayDates].sort();
+  const startDate = sorted[0] || addDaysStr(dateStr, -5);
+  const endDate = sorted[sorted.length - 1] || addDaysStr(dateStr, -1);
+  // 同时也包含本次周末前一天（例如周日包含周六刚错的题）
+  const allWindowDates: string[] = [];
+  let walk = startDate;
+  for (let guard = 0; guard < 16 && walk <= dateStr; guard++) {
+    allWindowDates.push(walk);
+    walk = addDaysStr(walk, 1);
+  }
+
+  return {
+    startDate,
+    endDate,
+    cycleDates: allWindowDates,
+    anchorHolidayDate,
+    label: `${startDate.slice(5)} 至 ${endDate.slice(5)}（共 ${sorted.length} 个上学日）`,
+  };
 }
 
 export function getWeekdayLabel(dateStr: string): string {

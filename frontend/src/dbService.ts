@@ -180,8 +180,8 @@ export interface DailyBlockLogs {
 
 export interface DailyMissionRecord {
   date: string;
-  /** 用户手动切换「平日 / 假日」并跨设备同步；未设置时周六日默认 holiday，周一至周五默认 weekday */
-  dayModeOverride?: 'weekday' | 'holiday';
+  /** 用户手动切换「平日 / 单日假 / 长假远征」并跨设备同步；未设置时自动按星期与法定/连续长假识别 */
+  dayModeOverride?: 'weekday' | 'holiday' | 'long_holiday';
   hasTutorClass: boolean;
   lightPreviewMode: boolean;
   vocabChecks: {
@@ -321,6 +321,103 @@ export interface MistakeLedgerEntry {
   relapseCount?: number;
 }
 
+/** 系统统筹自动驾驶超前指针单科状态 */
+export interface CurriculumFrontierTrack {
+  subject: 'glossa' | 'math' | 'istoria';
+  grade: 3 | 4;
+  bookId: string;
+  currentPage: number;
+  completedRanges: string[];
+  fastTrackedCount: number;
+  reinforcedCount: number;
+  needsReinforcement?: boolean;
+  updatedAt: string;
+}
+
+/** 「先测后教 / 以题代学」顺延池与 48h 回访单题结构 */
+export interface AdaptiveMasteryQuestion {
+  id: string;
+  sourceKind: 'weekday_recent' | 'cycle_review' | 'frontier_probe' | 'due_48h' | 'mini_mock';
+  subject: 'glossa' | 'math' | 'istoria';
+  grade: 3 | 4;
+  bookId: string;
+  fromPage: number;
+  toPage: number;
+  conceptSlug: string;
+  topicZh: string;
+  qType: 'choice' | 'short_el' | 'short_zh' | 'math_input';
+  promptEl: string;
+  promptZh: string;
+  options: string[];
+  answerIndex: number;
+  expectedAnswer: string;
+  acceptableAnswers: string[];
+  keyTerms?: Array<{ el: string; zh: string }>;
+  explanation: {
+    coreRuleZh: string;
+    stepByStepZh: string;
+    trapTipZh: string;
+  };
+  followUp: {
+    qType: 'choice' | 'short_el' | 'short_zh' | 'math_input';
+    promptEl: string;
+    promptZh: string;
+    options: string[];
+    answerIndex: number;
+    expectedAnswer: string;
+    acceptableAnswers: string[];
+    explanationZh: string;
+  };
+  createdDate: string;
+  /** 48 小时回访题目指定触发日期 YYYY-MM-DD */
+  dueDate?: string;
+  is48hCheck?: boolean;
+}
+
+/** 区块 API 诊断做错后自动回流至 /practice 按艾宾浩斯周期复测的条目 */
+export interface PracticeBackflowItem {
+  id: string;
+  addedDate: string;
+  subject: 'glossa' | 'math' | 'istoria';
+  conceptSlug: string;
+  bookCode: string;
+  qType: 'choice' | 'short_el' | 'short_zh';
+  promptEl: string;
+  promptZh: string;
+  options: string[];
+  answerIndex: number;
+  expectedAnswer: string;
+  acceptableAnswers: string[];
+  tipZh: string;
+  reviewCount: number;
+  consecutiveOk: number;
+}
+
+/** 长假（>=3天）远征课表配置（支持一键休整顺延与结营迷你模考） */
+export interface LongHolidayCampConfig {
+  active: boolean;
+  startDate: string;
+  endDate: string;
+  pausedDates: string[];
+  miniMockActive?: boolean;
+}
+
+/** 独立存于 model_gym_mastery 分片仓的自适应顺延池、超前指针与 /practice 错题回流总状态 */
+export interface AdaptiveMasteryState {
+  curriculumFrontier: Record<string, CurriculumFrontierTrack>;
+  /** 未做完自动顺延总队列（按 sourceKind 路由至平日区块一、单休清账、超前领航或结营模考） */
+  recentOverflowQueue: AdaptiveMasteryQuestion[];
+  /** 超前新知 48 小时跨日回访测验队列 */
+  due48hQueue: AdaptiveMasteryQuestion[];
+  /** 做错后回流至 /practice 九大模块按遗忘曲线复测的精选题池 */
+  practiceBackflowItems: PracticeBackflowItem[];
+  /** 近 7 天已出过的题干哈希前缀（防重复生成） */
+  recentPromptHashes?: string[];
+  /** 长假远征配置 */
+  longHolidayCamp?: LongHolidayCampConfig;
+  updatedAt?: string;
+}
+
 export interface SharedState {
   shard_manifest?: ShardManifest;
   unit_study_dates: Record<string, string>;
@@ -379,6 +476,9 @@ export interface SharedState {
     fu?: boolean;     // 探针2：错后同类平行追问（测当场一点就透率/接受度）
     bc?: boolean;     // 探针3：<2.5秒盲点异常标记
     ai?: boolean;     // 语义等价宽容判分放行标记
+    ret48h?: boolean; // 探针2b：48小时超前新知跨日回访测验标记
+    bookCode?: string; // 关联课本页码段如 g4-math:p28-30
+    conceptSlug?: string; // 知识点标签
     v?: string;       // 当时页面的版本号
   }>;
   /** 永久高频易错与不熟悉题账本（存于 answer_log_mistakes，跨月跨年永久保留） */
@@ -393,6 +493,8 @@ export interface SharedState {
   textbook_preferences?: TextbookPreferencesState;
   /** /practice 各模块当日做题实时断点进度（按 YYYY-MM-DD -> moduleId 索引，本地同步落盘 + 云端同步） */
   practice_progress?: Record<string, DailyPracticeProgressMap>;
+  /** 以题代学顺延池、系统统筹超前指针、48h 回访与 /practice 错题回流状态（独立存于 model_gym_mastery 分片） */
+  adaptive_mastery_state?: AdaptiveMasteryState;
 }
 
 export const getInitialLocalState = (): SharedState => {
@@ -416,7 +518,13 @@ export const getInitialLocalState = (): SharedState => {
   };
   let textbook_preferences: TextbookPreferencesState = {};
   let practice_progress: Record<string, DailyPracticeProgressMap> = {};
+  let adaptive_mastery_state: AdaptiveMasteryState | undefined = undefined;
   let shard_manifest: ShardManifest | undefined = undefined;
+
+  try {
+    const ams = localStorage.getItem("leon_adaptive_mastery_state");
+    if (ams) adaptive_mastery_state = JSON.parse(ams);
+  } catch (e) {}
 
   try {
     const sm = localStorage.getItem("leon_shard_manifest");
@@ -521,6 +629,7 @@ export const getInitialLocalState = (): SharedState => {
     g3_glossa_progress,
     textbook_preferences,
     practice_progress,
+    ...(adaptive_mastery_state ? { adaptive_mastery_state } : {}),
   };
 };
 
@@ -719,6 +828,24 @@ export const slimExpiredMissionRecord = (rec: DailyMissionRecord): DailyMissionR
     }
   }
   return slim;
+};
+
+export type AnswerLogEntry = NonNullable<SharedState['answer_log']>[number];
+
+/** 控制 model_gym_mastery 分片体积恒小于 90 KB，过期毕业项自动裁剪 */
+export const compactAdaptiveMasteryState = (raw: AdaptiveMasteryState | undefined): AdaptiveMasteryState => {
+  const safe = raw && typeof raw === 'object' ? raw : ({} as AdaptiveMasteryState);
+  return {
+    ...safe,
+    curriculumFrontier: safe.curriculumFrontier || {},
+    recentOverflowQueue: Array.isArray(safe.recentOverflowQueue) ? safe.recentOverflowQueue.slice(0, 60) : [],
+    due48hQueue: Array.isArray(safe.due48hQueue) ? safe.due48hQueue.slice(0, 35) : [],
+    practiceBackflowItems: Array.isArray(safe.practiceBackflowItems)
+      ? safe.practiceBackflowItems.filter((it) => (it?.consecutiveOk || 0) < 2).slice(-75)
+      : [],
+    recentPromptHashes: Array.isArray(safe.recentPromptHashes) ? safe.recentPromptHashes.slice(-120) : [],
+    updatedAt: new Date().toISOString(),
+  };
 };
 
 /** 裁剪已处理的旧报错：保留全部未处理(pending) + 最近 30 条已处理记录 */
@@ -983,6 +1110,9 @@ const persistUpdatesToLocalStorage = (updates: Partial<SharedState>) => {
     if (updates.practice_progress) {
       localStorage.setItem("leon_practice_progress", JSON.stringify(updates.practice_progress));
     }
+    if (updates.adaptive_mastery_state) {
+      localStorage.setItem("leon_adaptive_mastery_state", JSON.stringify(updates.adaptive_mastery_state));
+    }
   } catch (e) {}
 };
 
@@ -1018,6 +1148,7 @@ class ShardedStoreHub {
   private answerLogByMonth = new Map<string, any[]>();
   private serverAnswerLogSigByMonth = new Map<string, string>();
   private modelGymOutcomes: Record<string, any> | null = null;
+  private adaptiveMasteryData: AdaptiveMasteryState | null = null;
   private mistakeLedgerData: Record<string, MistakeLedgerEntry> | null = null;
   private archivedMissionsByMonth = new Map<string, Record<string, DailyMissionRecord>>();
   private feedbackData: SharedState['user_feedback'] | null = null;
@@ -1118,6 +1249,9 @@ class ShardedStoreHub {
       if (Object.keys(mistakesPatch).length > 0) {
         this.mistakeLedgerData = { ...(this.mistakeLedgerData || {}), ...mistakesPatch };
       }
+    }
+    if (updates.adaptive_mastery_state !== undefined && this.isShardedMode()) {
+      this.adaptiveMasteryData = compactAdaptiveMasteryState(updates.adaptive_mastery_state) || null;
     }
     if (updates.textbook_preferences !== undefined && this.isShardedMode()) {
       if (updates.textbook_preferences.circledWordsByBookPage !== undefined) {
@@ -1300,6 +1434,7 @@ class ShardedStoreHub {
       `answer_log_${curMonth}`,
       'answer_log_mistakes',
       'model_gym_state',
+      'model_gym_mastery',
       'user_feedback_0',
     ];
     return Array.from(new Set(ids));
@@ -1354,6 +1489,9 @@ class ShardedStoreHub {
             );
           } else if (docId === 'model_gym_state') {
             this.modelGymOutcomes = d?.outcomes && typeof d.outcomes === 'object' ? d.outcomes : {};
+          } else if (docId === 'model_gym_mastery') {
+            this.adaptiveMasteryData =
+              d?.state && typeof d.state === 'object' ? (d.state as AdaptiveMasteryState) : null;
           } else if (docId === 'user_feedback_0') {
             this.feedbackData = Array.isArray(d?.user_feedback) ? d!.user_feedback : [];
           }
@@ -1519,6 +1657,15 @@ class ShardedStoreHub {
         getLocalPracticeProgress(),
         m.practice_progress || {}
       ),
+      ...(this.adaptiveMasteryData || localFallback.adaptive_mastery_state || m.adaptive_mastery_state
+        ? {
+            adaptive_mastery_state:
+              (preferLocalForPending && localFallback.adaptive_mastery_state) ||
+              this.adaptiveMasteryData ||
+              localFallback.adaptive_mastery_state ||
+              m.adaptive_mastery_state,
+          }
+        : {}),
     };
   }
 
@@ -1699,6 +1846,16 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
             vocab_srs: cleanJson(val),
           })
         );
+      } else if (key === 'adaptive_mastery_state' && val) {
+        const compacted = compactAdaptiveMasteryState(val as AdaptiveMasteryState);
+        if (compacted) {
+          writes.push(
+            setDoc(doc(db, COLLECTION, 'model_gym_mastery'), {
+              updatedAt: new Date().toISOString(),
+              state: cleanJson(compacted),
+            })
+          );
+        }
       } else if (key === 'user_feedback') {
         writes.push(
           setDoc(doc(db, COLLECTION, 'user_feedback_0'), {

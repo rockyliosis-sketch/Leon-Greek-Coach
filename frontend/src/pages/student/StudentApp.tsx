@@ -2922,6 +2922,8 @@ export default function StudentApp() {
    */
   const [showAnswer, setShowAnswer] = useState(false);
   const [showGrammarAnswer, setShowGrammarAnswer] = useState(false);
+  const [practiceBackflowItems, setPracticeBackflowItems] = useState<any[]>([]);
+  const adaptiveMasteryRef = React.useRef<any>(null);
 
   // Load vocabulary and activation history from Firestore
   useEffect(() => {
@@ -2989,13 +2991,13 @@ export default function StudentApp() {
           Object.entries(circledMap).forEach(([bookPageKey, arr]) => {
             if (!Array.isArray(arr)) return;
             arr.forEach((cw: any) => {
-              const gr = String(cw?.greek || cw?.word || '').trim();
+              const gr = String(cw?.lemma || cw?.raw || cw?.greek || cw?.word || '').trim();
               const zh = String(cw?.chinese || cw?.meaning || '').trim();
               const ck = cleanGreekForComparison(gr);
               if (!ck || !zh || existingGrKeys.has(ck)) return;
               existingGrKeys.add(ck);
               circledSynthIdx += 1;
-              const addedDate = String(cw?.addedAt || cw?.date || '').slice(0, 10);
+              const addedDate = String(cw?.date || cw?.addedAt || '').slice(0, 10);
               const validDate = /^\d{4}-\d{2}-\d{2}$/.test(addedDate) ? addedDate : getGreeceDateString();
               mergedVocab.push({
                 id: 800000 + (textSeed(`${bookPageKey}:${ck}`) % 180000) + circledSynthIdx,
@@ -3005,6 +3007,36 @@ export default function StudentApp() {
                 word_chinese: zh,
                 note_date: validDate,
               });
+            });
+          });
+        }
+        // 2026-12-05 升级：同步打通「先测后教 / 周期清账」错题回流池（practiceBackflowItems），让错词进入 /practice 艾宾浩斯滚动复习
+        const bfList = Array.isArray(state.adaptive_mastery_state?.practiceBackflowItems)
+          ? state.adaptive_mastery_state!.practiceBackflowItems
+          : [];
+        adaptiveMasteryRef.current = state.adaptive_mastery_state || null;
+        setPracticeBackflowItems(bfList);
+        if (bfList.length > 0) {
+          const existingGrKeys = new Set(
+            mergedVocab.map(w => cleanGreekForComparison(w.word_greek || '')).filter(Boolean)
+          );
+          bfList.forEach((bf: any, bIdx: number) => {
+            if ((bf?.consecutiveOk || 0) >= 2) return;
+            const rawEl = String(bf?.promptEl || '').trim();
+            const rawZh = String(bf?.promptZh || '').replace(/^核心词义巩固：/, '').trim();
+            // 短词或 3 词以内词组直接进入词汇全题型滚动库
+            if (!rawEl || !rawZh || rawEl.includes('_') || rawEl.split(/\s+/).length > 3) return;
+            const ck = cleanGreekForComparison(rawEl);
+            if (!ck || existingGrKeys.has(ck)) return;
+            existingGrKeys.add(ck);
+            const addedDate = String(bf?.addedDate || '').slice(0, 10);
+            mergedVocab.push({
+              id: 760000 + (textSeed(`bf:${ck}`) % 39000) + bIdx,
+              book_id: '今日生词笔记',
+              unit: 901,
+              word_greek: rawEl,
+              word_chinese: rawZh,
+              note_date: /^\d{4}-\d{2}-\d{2}$/.test(addedDate) ? addedDate : getGreeceDateString(),
             });
           });
         }
@@ -3921,8 +3953,43 @@ export default function StudentApp() {
     const ordered = orderDrillsForDay(selectedDateStr, drillKeysOfUnits(todayReviewUnits), unlocked, bFrontier, disabledDrillSet);
     const fresh = ordered.filter(d => !avoid.has(d.id));
     const reused = ordered.filter(d => avoid.has(d.id));
-    return [...fresh, ...reused];
-  }, [selectedDateStr, unitStudyDates, todayReviewUnits, allReviewUnits, pageMarksState, disabledDrillSet, pastAnswerInsights]);
+
+    // 将先测后教回流的句子/语法错题按艾宾浩斯间隔 [0,1,2,4,7,15,30] 优先置顶合入今日语法池
+    const ebbinghausSet = new Set([0, 1, 2, 4, 7, 15, 30]);
+    const parseUtcDay = (s: string) => {
+      const [yy, mm, dd] = String(s || '').split('-').map(Number);
+      return yy && mm && dd ? Date.UTC(yy, mm - 1, dd) : 0;
+    };
+    const selUtc = parseUtcDay(selectedDateStr);
+    const dueBackflowDrills = (practiceBackflowItems || [])
+      .filter((bf: any) => {
+        if ((bf?.consecutiveOk || 0) >= 2) return false;
+        const rawEl = String(bf?.promptEl || '').trim();
+        if (!rawEl || (rawEl.split(/\s+/).length <= 3 && !rawEl.includes('_') && bf?.qType !== 'choice')) {
+          return false;
+        }
+        const addUtc = parseUtcDay(bf?.addedDate);
+        if (!addUtc || !selUtc) return true;
+        const diffDays = Math.max(0, Math.round((selUtc - addUtc) / 86400000));
+        return diffDays <= 2 || ebbinghausSet.has(diffDays);
+      })
+      .slice(0, 6)
+      .map((bf: any, idx: number) => ({
+        id: 950000 + (textSeed(String(bf.id || idx)) % 40000) + idx,
+        book_id: 'adaptive_backflow',
+        unit: 1,
+        drill_type: bf.qType === 'choice' && Array.isArray(bf.options) && bf.options.length >= 2 ? 'choice' : 'cloze',
+        skill_type: bf.conceptSlug || 'backflow_review',
+        question: `${bf.promptEl}\n（${bf.promptZh || ''}）`,
+        translation: `先测后教错题回流 · ${bf.bookCode || ''}`,
+        options: bf.options || [],
+        answer: bf.expectedAnswer || '',
+        acceptable_answers: bf.acceptableAnswers || [bf.expectedAnswer || ''],
+        detailed_tip: bf.tipZh || '来自区块一/三先测后教错题回流，巩固吃透！',
+      }));
+
+    return [...dueBackflowDrills, ...fresh, ...reused];
+  }, [selectedDateStr, unitStudyDates, todayReviewUnits, allReviewUnits, pageMarksState, disabledDrillSet, pastAnswerInsights, practiceBackflowItems]);
 
   // v2.0 Grammar & Communicative Dialogue Daily Pool (30 Questions Daily Workout)
   const grammarDrillPoolAll = useMemo(
@@ -4468,6 +4535,29 @@ export default function StudentApp() {
     }
     const next = [...answerLogRef.current, entry].slice(-12000);
     answerLogRef.current = next;
+    // 若当前回答命中了先测后教回流项（practiceBackflowItems），同步更新连对次数，连对 2 次即真销账毕业！
+    if (!extra?.s && adaptiveMasteryRef.current?.practiceBackflowItems?.length) {
+      const qNorm = cleanGreekForComparison(String(qLabel || ''));
+      let touched = false;
+      const updatedBf = adaptiveMasteryRef.current.practiceBackflowItems.map((bf: any) => {
+        const bfNorm = cleanGreekForComparison(String(bf?.promptEl || bf?.expectedAnswer || ''));
+        if (qNorm && bfNorm && (qNorm === bfNorm || String(qLabel).includes(String(bf.id)))) {
+          touched = true;
+          return {
+            ...bf,
+            reviewCount: (bf.reviewCount || 0) + 1,
+            consecutiveOk: ok && !hintUsed ? (bf.consecutiveOk || 0) + 1 : 0,
+          };
+        }
+        return bf;
+      });
+      if (touched) {
+        const nextMastery = { ...adaptiveMasteryRef.current, practiceBackflowItems: updatedBf };
+        adaptiveMasteryRef.current = nextMastery;
+        setPracticeBackflowItems(updatedBf);
+        saveSharedState({ adaptive_mastery_state: nextMastery });
+      }
+    }
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
       saveSharedState({ answer_log: answerLogRef.current });

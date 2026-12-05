@@ -27,6 +27,8 @@ import {
   getInitialLocalState,
   mutateMissionTimersAtomic,
   settleDailyXpRewardsAtomic,
+  type AdaptiveMasteryState,
+  type AnswerLogEntry,
   type DailyBlockLogs,
   type DailyMissionBlockState,
   type DailyMissionRecord,
@@ -35,6 +37,7 @@ import {
   type G3GlossaProgressState,
   type HolidayBlock1Log,
   type HolidayBlock3Log,
+  type LongHolidayCampConfig,
   type PreviewSubjectLog,
   type SchoolSubjectTaskLog,
   type SharedState,
@@ -48,9 +51,11 @@ import {
   calculateMissionStreak,
   createDefaultMissionRecord,
   evaluateDailyXpRewards,
+  findLastCycleWindow,
   formatDurationMinSec,
   formatElapsedHuman,
   freezeAllRunningTimers,
+  getConsecutiveBreakSpan,
   getDayMode,
   getLiveElapsedSec,
   getMondayDateStr,
@@ -59,8 +64,10 @@ import {
   getWeeklyNoteUnit,
   normalizeGreekKey,
   resolveActiveDayMode,
+  resolveDetailedDayMode,
   stripLeadingArticleParens,
   type DayMode,
+  type DetailedDayMode,
 } from '../../lib/dailyMissionHelpers';
 import { getBookFrontier, makeMarkId } from '../../lib/pageProgress';
 import { getScoutLevelInfo, RANK_STAR_URL, SCOUT_LEVELS, type LevelInfo } from '../../lib/levelSystem';
@@ -81,6 +88,11 @@ import {
   HolidayPreviewDrillsPanel,
   HolidayReadingHistoryPanel,
 } from '../../components/HolidayBlock3Panels';
+import { AdaptiveMasteryArena } from '../../components/AdaptiveMasteryArena';
+import {
+  ensureAdaptiveMasteryState,
+  recommendGuidedPreviewTargets,
+} from '../../lib/adaptiveMasteryService';
 import { GeminiStarIcon } from '../../components/GeminiBadge';
 import { computeG3ChallengeSummary, getTutorBookId } from '../../lib/textbookService';
 import { LONG_AWAY_MS, reloadToBuild, watchForNewVersion } from '../../lib/autoUpdate';
@@ -96,14 +108,18 @@ interface WizardStepDef {
     | 'school_plan'
     | 'vocab_recorder'
     | 'school_homework'
+    | 'weekday_b1_overflow'
     | 'website_drills'
     | 'tutor_prep'
     | 'five_min_scan'
     | 'multi_preview'
     | 'workbook_check'
+    | 'weekday_b3_frontier'
     | 'holiday_block1_drills'
+    | 'holiday_cycle_clearing'
     | 'holiday_reading_history'
-    | 'holiday_preview_drills';
+    | 'holiday_preview_drills'
+    | 'holiday_mini_mock';
   linkTo?: string;
   linkLabel?: string;
 }
@@ -339,99 +355,179 @@ const makeWorkbookCheckLog = (defaultBook = '希腊语 (Γλώσσα)'): Workboo
   note: '',
 });
 
-function buildBlocksForMode(mode: DayMode, record: DailyMissionRecord): MissionBlockDef[] {
+function buildBlocksForMode(
+  detailedMode: DetailedDayMode,
+  record: DailyMissionRecord,
+  campConfig?: LongHolidayCampConfig | null
+): MissionBlockDef[] {
   const isLight = Boolean(record.lightPreviewMode);
-  const isHoliday = mode === 'holiday';
+  const isLongHoliday = detailedMode === 'long_holiday';
+  const isSingleHoliday = detailedMode === 'single_holiday';
 
-  const blockSchool: MissionBlockDef = isHoliday
+  const blockSchool: MissionBlockDef = isLongHoliday
     ? {
         id: 'block_school',
         iconName: 'icon_block_school',
         bgImage: '/images/ui/bg_block_school.png',
         title: isLight
-          ? '区块一：假日新词与新语法 · 强化营（轻享 25 分）'
-          : '区块一：假日新词与新学知识点 · 全题型强化营',
+          ? '区块一：长假远征 · 易错滚动清账与词法巩固（轻享 25 分）'
+          : '区块一：长假远征 · 前期错题滚动清账 + 词法强化营',
         subtitle:
-          '40 分钟 · 着重近期新增单词：连连看/拼字/判断/希译中/中译希/语法写句各 10 题（全网页完成）',
+          '40 分钟 · 纯先测后教 / 以题代学：先把前期易错题与近期所学过筛清零，做不完自动顺延！',
         minutes: isLight ? 25 : 40,
         accent: '#0f766e',
         bg: '#f0fdfa',
         steps: [
           {
-            title: 'Step 1：近期新词与课本知识点 · 六大题型综合考场（6 × 10 = 60 题 · 零选择题）',
-            shortLabel: '新词全题型网页闯关：连连看/拼字/判断/互译/写句各 10 题',
+            title: 'Step 1：前期易错点 & 近期课本练习册 · 先测后教清账擂台',
+            shortLabel: '先测后教过筛近期所学与易错变式（题池充沛 · 做不完顺延）',
             whyShort:
-              '工作日每天新增生词量很大！趁假日无学校书面作业，把新词、新语法和课本知识点在网页上扎实过筛！',
+              '不听冗长讲课，直接做题探底！会的秒过，做错的立即拆解规律并追问一道同型变式，真正查漏补缺！',
             checklist: [
-              '依次完成下方【①新词连连看 10 题】【②拼字大作战 10 题】【③判断对错 10 题】',
-              '接着完成【④希译中 10 题】【⑤中译希 10 题】【⑥新语法变形填空与网页写句 10 题】',
-              '每题做完仔细阅读【📖 题目讲解】；若遇到卡壳可点提示、报错或跳过，不卡进度',
+              '直接在下方【先测后教清账擂台】逐题作答：一次答对立即秒过',
+              '遇到做错的题，认真读完【核心规律 + 分步拆解 + 避坑口诀】，并当场拿下【同类变式追问】',
+              '题池宁多勿少，未做完的题目会自动保存顺延到下一板块或明天，绝不浪费',
             ],
-            buttonText: '60 道新词复习题完成，去核对补录生词 →',
+            buttonText: '清账热身完成，去做近期生词六大题型过筛 →',
+            kind: 'holiday_cycle_clearing',
+          },
+          {
+            title: 'Step 2：近期生词与课本知识点 · 六大题型综合考场（6 × 10 = 60 题）',
+            shortLabel: '连连看/拼字/判断/互译/写句各 10 题，彻底夯实词库',
+            whyShort: '把近期积累的大量生词在网页上多维提取，防止长假遗忘！',
+            checklist: [
+              '依次推进【连连看】【拼字】【判断】【希译中】【中译希】【语法写句】',
+              '时间未满 40 分钟前保持充实作答，满时长即可顺畅通关',
+            ],
+            buttonText: '词法过筛完成，去核对补录生词 →',
             kind: 'holiday_block1_drills',
           },
           {
-            title: 'Step 2：顺手补录假日新碰到的生词（选做 · 语音一键填中文）',
-            shortLabel: '补录私教/课外阅读新生词（无新增可直接点通关）',
-            whyShort: '假日如果有私教课或阅读新碰到的单词，顺手录进词库；没有新增直接点通关即可！',
+            title: 'Step 3：顺手补录新碰到的生词（选做 · 语音一键填中文）',
+            shortLabel: '补录阅读/做题新碰到的生词（无新增可直接点通关）',
+            whyShort: '若有新遇到的好词顺手入库；没有新增且时长已满，直接点通关！',
             checklist: [
-              '检查今天是否有私教课笔记或阅读新遇到的生词需要补充入库',
-              '若有新词点【✦ Gemini 一键自动填中文】核对入库；若无新增直接点下方通关按钮',
+              '检查是否有今天新遇到的生词需要补充入库，无新增直接点通关',
             ],
             buttonText: '区块一全部通关！',
             kind: 'vocab_recorder',
           },
         ],
       }
-    : {
-        id: 'block_school',
-        iconName: 'icon_block_school',
-        bgImage: '/images/ui/bg_block_school.png',
-        title: '区块一：学校当天复习 + 生词入库 + 作业',
-        subtitle: '40 分钟 · 重点是当天内容排雷与生词全入库（提前做完可先做区块二私教课）',
-        minutes: isLight ? 25 : 40,
-        accent: '#0f766e',
-        bg: '#f0fdfa',
-        steps: [
-          {
-            title: 'Step 1：学校当天课本复习排雷（对照互动电子课本）',
-            shortLabel: '选科目页码展开电子课本：点词标黄入库 + Gemini 重点小测',
-            whyShort: '纸质书对照下方电子课本：不懂的词直接点选即听发音、看变形并入库，写作业再也不卡壳！',
-            checklist: [
-              '点选今天上过的学校科目、分册与页码，点开下方【电子课本页码条】（希腊语、数学、历史、英语均已内置电子书，环境学翻纸质书）',
-              '对照纸质书逐段过一遍：遇到不熟的词【直接点网页课文里的词】，听发音、在右侧悬浮小窗点【圈为重点并入库】，同时用铅笔把中文标在纸质书上并写今天日期',
-              '点上方【✦ Gemini 提炼本页重点 + 3道随堂小测】（或用【🙈 遮住中文考自己】），检验今天重点是否真听懂',
-              '把今天新接触的重点句子和刚圈出的生词【出声朗读 3 遍】',
-            ],
-            buttonText: '当天课本排雷完成，去核对补录生词',
-            kind: 'school_plan',
-          },
-          {
-            title: 'Step 2：补录其余笔记生词 & 核对今日入库词表（不重复劳动！）',
-            shortLabel: '补录笔记本/其他科生词（点 ✦ Gemini 一键填中文）',
-            whyShort: '刚才在电子课本里点选入库的词已自动列在最下方，不用重录！这里只补录课堂笔记或数学/环境学等剩余生词。',
-            checklist: [
-              '先看一眼最下方【今日已入库词表】：确认刚才在电子课本点选的生词已经自动存好',
-              '翻开课堂笔记本或数学/环境学等纸质书，把【还没入库的剩余生词】用 iPad 语音念进左边希腊语框',
-              '点【✦ Gemini 一键自动填中文】秒填准确释义，核对后点【一键全部入库】排入遗忘曲线',
-            ],
-            buttonText: '生词全部齐了，去写作业',
-            kind: 'vocab_recorder',
-          },
-          {
-            title: 'Step 3：完成今日学校书面作业',
-            shortLabel: '完成各科书面作业（看不懂题干可回看 Gemini 讲题思路）',
-            whyShort: '看不懂希腊语题目要求时别干卡着！可点开课本底部的「关联练习册 · Gemini 讲思路」看懂题意再自己动笔写。',
-            checklist: [
-              '一口气认真完成今天各科的【全部书面作业】',
-              '若遇到看不懂希腊语题干的题，可回看上方课本的【关联练习册 · ✦ Gemini 讲题思路】，看懂要求后自己动笔做',
-              '真拿不准的题在纸质本上【画 ?】明天问老师，并在下方逐科点选完成项（提前做完可先去做区块二私教课）',
-            ],
-            buttonText: '区块一全部通关！',
-            kind: 'school_homework',
-          },
-        ],
-      };
+    : isSingleHoliday
+      ? {
+          id: 'block_school',
+          iconName: 'icon_block_school',
+          bgImage: '/images/ui/bg_block_school.png',
+          title: isLight
+            ? '区块一：单休/周末 · 上一周期滚动清账营（轻享 25 分）'
+            : '区块一：单休/周末 · 上一周期课本错题清账 + 新词强化营',
+          subtitle:
+            '40 分钟 · 以上一单休/周末为周期：新词六大题型 + 近期课本/练习册与易错题滚动清账（题池充沛不空等）',
+          minutes: isLight ? 25 : 40,
+          accent: '#0f766e',
+          bg: '#f0fdfa',
+          steps: [
+            {
+              title: 'Step 1：近期新词与课本知识点 · 六大题型综合考场（6 × 10 = 60 题 · 零选择题）',
+              shortLabel: '新词全题型网页闯关：连连看/拼字/判断/互译/写句各 10 题',
+              whyShort:
+                '工作日每天新增生词量很大！趁周末/单休无学校书面作业，先把本周期新词与基础语法在网页扎实过筛！',
+              checklist: [
+                '依次完成下方【①新词连连看 10 题】【②拼字大作战 10 题】【③判断对错 10 题】',
+                '接着完成【④希译中 10 题】【⑤中译希 10 题】【⑥新语法变形填空与网页写句 10 题】',
+                '每题做完仔细阅读【📖 题目讲解】；若遇到卡壳可点提示、报错或跳过，不卡进度',
+              ],
+              buttonText: '60 道新词题完成，进入本周期课本与错题滚动清账池 →',
+              kind: 'holiday_block1_drills',
+            },
+            {
+              title: 'Step 2：上一周期课本/练习册 & 易错题 · 滚动清账擂台（先测后教 · 填满剩余时长）',
+              shortLabel: '把上一单休/周末以来的课本页、练习册与错题变式集中清零',
+              whyShort:
+                '紧跟最近几个上学日填过的课本与练习册页码生成同型诊断题 + 错题变式，充实填满 40 分钟，做不完自动顺延！',
+              checklist: [
+                '在下方【周期滚动清账擂台】用做题检验本周期课本与练习册是否真吃透',
+                '做错的题看懂三步拆解并完成【同类变式追问】；若时间还有余量可点【再补一轮新题】',
+              ],
+              buttonText: '周期清账完成，去核对补录生词 →',
+              kind: 'holiday_cycle_clearing',
+            },
+            {
+              title: 'Step 3：顺手补录假日新碰到的生词（选做 · 语音一键填中文）',
+              shortLabel: '补录私教/课外阅读新生词（无新增可直接点通关）',
+              whyShort: '假日如果有私教课或阅读新碰到的单词，顺手录进词库；没有新增直接点通关即可！',
+              checklist: [
+                '检查今天是否有私教课笔记或阅读新遇到的生词需要补充入库',
+                '若有新词点【✦ Gemini 一键自动填中文】核对入库；若无新增直接点下方通关按钮',
+              ],
+              buttonText: '区块一全部通关！',
+              kind: 'vocab_recorder',
+            },
+          ],
+        }
+      : {
+          id: 'block_school',
+          iconName: 'icon_block_school',
+          bgImage: '/images/ui/bg_block_school.png',
+          title: '区块一：学校当天复习 + 生词入库 + 作业',
+          subtitle: '40 分钟 · 当天内容排雷、生词入库、书面作业 + 剩余时间近期课本以题代学充能池',
+          minutes: isLight ? 25 : 40,
+          accent: '#0f766e',
+          bg: '#f0fdfa',
+          steps: [
+            {
+              title: 'Step 1：学校当天课本复习排雷（对照互动电子课本）',
+              shortLabel: '选科目页码展开电子课本：点词标黄入库 + Gemini 重点小测',
+              whyShort: '纸质书对照下方电子课本：不懂的词直接点选即听发音、看变形并入库，写作业再也不卡壳！',
+              checklist: [
+                '点选今天上过的学校科目、分册与页码，点开下方【电子课本页码条】（希腊语、数学、历史、英语均已内置电子书，环境学翻纸质书）',
+                '对照纸质书逐段过一遍：遇到不熟的词【直接点网页课文里的词】，听发音、在右侧悬浮小窗点【圈为重点并入库】，同时用铅笔把中文标在纸质书上并写今天日期',
+                '点上方【✦ Gemini 提炼本页重点 + 3道随堂小测】（或用【🙈 遮住中文考自己】），检验今天重点是否真听懂',
+                '把今天新接触的重点句子和刚圈出的生词【出声朗读 3 遍】',
+              ],
+              buttonText: '当天课本排雷完成，去核对补录生词',
+              kind: 'school_plan',
+            },
+            {
+              title: 'Step 2：补录其余笔记生词 & 核对今日入库词表（不重复劳动！）',
+              shortLabel: '补录笔记本/其他科生词（点 ✦ Gemini 一键填中文）',
+              whyShort: '刚才在电子课本里点选入库的词已自动列在最下方，不用重录！这里只补录课堂笔记或数学/环境学等剩余生词。',
+              checklist: [
+                '先看一眼最下方【今日已入库词表】：确认刚才在电子课本点选的生词已经自动存好',
+                '翻开课堂笔记本或数学/环境学等纸质书，把【还没入库的剩余生词】用 iPad 语音念进左边希腊语框',
+                '点【✦ Gemini 一键自动填中文】秒填准确释义，核对后点【一键全部入库】排入遗忘曲线',
+              ],
+              buttonText: '生词全部齐了，去写作业',
+              kind: 'vocab_recorder',
+            },
+            {
+              title: 'Step 3：完成今日学校书面作业',
+              shortLabel: '完成各科书面作业（看不懂题干可回看 Gemini 讲题思路）',
+              whyShort: '看不懂希腊语题目要求时别干卡着！可点开课本底部的「关联练习册 · Gemini 讲思路」看懂题意再自己动笔写。',
+              checklist: [
+                '一口气认真完成今天各科的【全部书面作业】',
+                '若遇到看不懂希腊语题干的题，可回看上方课本的【关联练习册 · ✦ Gemini 讲题思路】，看懂要求后自己动笔做',
+                '真拿不准的题在纸质本上【画 ?】明天问老师，并在下方逐科点选完成项（提前做完进入下一步以题代学充能池，无需再翻旧本子凑录生词！）',
+              ],
+              buttonText: '作业完成，进入课本/练习册以题代学充能池 →',
+              kind: 'school_homework',
+            },
+            {
+              title: 'Step 4：今日/近期课本与练习册 · 以题代学充能池（先测后教 · 做不完自动顺延）',
+              shortLabel: '利用区块一剩余时间刷今日/昨日课本同型诊断题（时长已满可直接通关）',
+              whyShort:
+                '如果今天新词不多、作业提前写完，直接在这里刷紧跟今日/昨日课本与练习册的即测即讲题！时间满 40 分钟即可随时通关，未做完的题自动顺延留存！',
+              checklist: [
+                '若上方计时器还没满 40 分钟，直接在下方【以题代学充能池】做题巩固今日/昨日所学课本与练习册内容',
+                '会的题秒过；做错的题看懂【三步拆解】并答对【同类变式追问】即为查漏补缺',
+                '一旦本区块时长达标，随时可点右下角【区块一全部通关！】，池中剩余题目会自动顺延到下一板块或明天',
+              ],
+              buttonText: '区块一全部通关！',
+              kind: 'weekday_b1_overflow',
+            },
+          ],
+        };
 
   // 区块二：平日与假日 100% 保持原样不变（因为假日也会有私教课，且 /practice 刷题不变）
   const blockWebTutor: MissionBlockDef = {
@@ -475,16 +571,16 @@ function buildBlocksForMode(mode: DayMode, record: DailyMissionRecord): MissionB
     ],
   };
 
-  const blockPreview: MissionBlockDef = isHoliday
+  const blockPreview: MissionBlockDef = isLongHoliday
     ? {
         id: 'block_preview',
         iconName: 'icon_block_preview',
         bgImage: '/images/ui/bg_block_preview.png',
         title: isLight
-          ? '区块三：阅读理解与历史 + 新课预习（轻享 25 分）'
-          : '区块三：三年级闯关 + 希腊语阅读与历史 + 下周预习题',
+          ? '区块三：长假先测后教 · 四年级全册前推营（轻享 25 分）'
+          : '区块三：三年级必过闯关 + 四年级先测后教一路前推 + 示范中学模考',
         subtitle:
-          '40 分钟 · 希腊语阅读理解 & 历史专题（希腊语出题·希腊语答题·逐题精讲）+ 少许下周预习题',
+          '40 分钟 · 纯先测后教（零听课灌输）：三年级夯底 → 四年级双主科与历史一路前推 → 结营迷你模考',
         minutes: isLight ? 25 : 40,
         accent: '#7c3aed',
         bg: '#f5f3ff',
@@ -492,96 +588,185 @@ function buildBlocksForMode(mode: DayMode, record: DailyMissionRecord): MissionB
           {
             title: 'Step 1：三年级《语言 + 练习册》跳单元强制闯关（必过解锁下一步！）',
             shortLabel: '跳单元攻克三年级语言课文+练习册（3题全对解锁下一步）',
-            whyShort: '把三年级漏掉的 20% 实词和基础语法地基彻底补牢，四年级听课写作业才能轻松起飞！',
+            whyShort: '先把三年级地基彻底打牢，再往四年级深水区和近 5 年真题难度一路推进！',
             checklist: [
-              '点开下方【三年级课本页码条】通读课文：遇到不熟的词【直接点选】看右侧悬浮小窗讲解并一键入库',
-              '点开课本底部的【自动关联三年级练习册】：结合 Gemini 讲题看懂题干要求与语法规律',
-              '完成最下方的【3 道必过闯关题】（全部答对自动亮绿灯，解锁下一步阅读与历史！）',
+              '通读三年级目标课文与关联练习册，点选不熟的词入库',
+              '完成最下方的【3 道必过闯关题】（全部答对自动亮绿灯，解锁四年级超前前推！）',
             ],
-            buttonText: '三年级今日闯关通过，去做阅读理解与历史问答 →',
+            buttonText: '三年级今日闯关通过，进入四年级先测后教前推主阵地 →',
             kind: 'five_min_scan',
           },
           {
-            title: 'Step 2：希腊语阅读理解 & 希腊历史专题（希腊语出题 · 希腊语答题 · 做完必看讲解！）',
-            shortLabel: '希腊语阅读理解 5 题 + 历史专题 5 题（希腊语作答 + 深度讲解）',
-            whyShort: '全希腊语读题、在网页用希腊语作答，重点是每做完一题精读弹出的「中文拆解 + 原文依据 + 语法史实讲解」！',
+            title: 'Step 2：四年级全册 · 系统领航先测后教主阵地（≥85%自动快进 · 48h跨日复验）',
+            shortLabel: '以题代学一路往前推四年级希腊语/数学/历史（做不完自动顺延）',
+            whyShort:
+              '系统统筹页码一路往前推！先做题探底：会的页码 ≥85% 直接快进翻页；不会的当场拆解精讲+变式追问，并在 48 小时后复验真掌握！',
             checklist: [
-              '先读【📘 简易希腊语阅读理解】短文，用希腊语在网页回答 5 道题，【每做完一题认真读完下方题目深度讲解】',
-              '切换到【🏛️ 希腊历史专题问答】，结合核心历史术语卡，用希腊语回答 5 道历史问题',
-              '仔细对照每题结算后的【①题干拆解 ②标准答句 ③原文依据 ④语法与历史精讲】彻底吃透',
+              '优先清空顶部的【48h 跨日留存核验题】，检验前天学过的内容忘了没有',
+              '按系统领航页码逐节闯关（支持智能轮转或主攻单科），也可随时点【查证原版课本页】对照原文',
+              '题量充沛，未做完自动顺延；若进入长假收官日，可点下一步挑战结营双主科迷你模拟考',
             ],
-            buttonText: '阅读与历史精讲完成，去做少许下周预习题 →',
-            kind: 'holiday_reading_history',
+            buttonText: campConfig?.miniMockActive
+              ? '进入结营示范中学双主科迷你模拟考 →'
+              : '进入希腊语精读与历史问答巩固 →',
+            kind: 'weekday_b3_frontier',
           },
-          {
-            title: 'Step 3：下周新课轻预习 & 少许网页预习探路题（6 题 · 零选择题）',
-            shortLabel: '展开下周新课电子课本 + 网页完成 6 道预习探路题',
-            whyShort: '自动顺延下周新课页码，先看 30 秒中文导读，再直接在网页完成 6 道探路题并看懂讲解！',
-            checklist: [
-              '核对上方自动顺延的下周新课科目与页码，点开【电子课本页码条】浏览新课文（不懂的词直接点选）',
-              '看一遍【🎬 新课导读】，可点右上角按钮一键把 6 个预习核心新词收入词库',
-              '在网页直接完成【6 道非选择题预习探路题】，逐题看懂讲解后通关',
-            ],
-            buttonText: '区块三全部通关！',
-            kind: 'holiday_preview_drills',
-          },
+          campConfig?.miniMockActive
+            ? {
+                title: 'Step 3：结营 BOSS 验收 · 示范中学双主科迷你模拟考（数学 6 题 + 希腊语 6 题）',
+                shortLabel: '对标近 5 年示范中学真题难度（四带三 2:1 混编 · 实战验收）',
+                whyShort: '用 12 道高含金量双主科实战题检验本轮长假超前推进的真实战力！',
+                checklist: [
+                  '独立完成 6 道数学思维题 + 6 道希腊语深层语感题',
+                  '做错的题认真看懂三步拆解并完成变式追问，全部吃透后结块通关',
+                ],
+                buttonText: '区块三全部通关！',
+                kind: 'holiday_mini_mock',
+              }
+            : {
+                title: 'Step 3：希腊语阅读理解 & 希腊历史专题（希腊语作答 + 深度讲解）',
+                shortLabel: '希腊语阅读理解 5 题 + 历史专题 5 题（全希腊语实战）',
+                whyShort: '锻炼示范中学必考的长文信息定位与全希腊语书面表达能力！',
+                checklist: [
+                  '完成阅读理解与历史专题问答，对照每题中文拆解与原文依据复盘后通关',
+                ],
+                buttonText: '区块三全部通关！',
+                kind: 'holiday_reading_history',
+              },
         ],
       }
-    : {
-        id: 'block_preview',
-        iconName: 'icon_block_preview',
-        bgImage: '/images/ui/bg_block_preview.png',
-        title: isLight
-          ? '区块三：三年级跳单元闯关 + 明天预习（轻享 20 分）'
-          : '区块三：三年级跳单元闯关 + 明天新课/练习册预习',
-        subtitle: isLight
-          ? '20 分钟轻享 · 先过 1 节三年级语言闯关 + 重点预习 1 科'
-          : '40 分钟 · 先通 1 节三年级语言跳单元闯关 + 预习明天至少 2 科与练习册',
-        minutes: isLight ? 20 : 40,
-        accent: '#7c3aed',
-        bg: '#f5f3ff',
-        steps: [
-          {
-            title: 'Step 1：三年级《语言 + 练习册》跳单元强制闯关（必过解锁下一步！）',
-            shortLabel: '跳单元攻克三年级语言课文+练习册（3题全对解锁下一步）',
-            whyShort: '把三年级漏掉的 20% 实词和基础语法地基彻底补牢，四年级听课写作业才能轻松起飞！',
-            checklist: [
-              '点开下方【三年级课本页码条】通读课文：遇到不熟的词【直接点选】看右侧悬浮小窗讲解并一键入库',
-              '点开课本底部的【自动关联三年级练习册】：结合 Gemini 讲题看懂题干要求与语法规律',
-              '完成最下方的【3 道必过闯关题】（全部答对自动亮绿灯，解锁下一步预习！）',
-            ],
-            buttonText: '三年级今日闯关通过，去预习明天新课 →',
-            kind: 'five_min_scan',
-          },
-          {
-            title: 'Step 2：预习明天学校新课（至少 2 科 · 对照导读往书上做记号）',
-            shortLabel: '预习明天至少 2 科：Gemini 抄书导读、通读、写大意核对要点',
-            whyShort: '提前把重点生词标在纸质书上、搞懂课文讲什么，明天听课像开卷！（预习历史还可点上方按钮直接去听本课故事音频）',
-            checklist: [
-              '选好明天要预习的【科目、分册和页码】（建议优先选「希腊语 + 数学」两大核心主科；环境学直接翻纸质书）',
-              '语言/历史/英语：点【✦ Gemini 预习导读 & 抄书指南】，把推荐重点词和自己点选的不懂词【用铅笔标在纸质书上】（核心词也可顺手圈重点入库）',
-              '展开电子书页对照纸质书【出声通读 1 遍】（历史课可顺手点听对应的历史故事音频！）',
-              '合上书在下方写出【中文大意】，立即对照自动解锁的【课本 3 条真实要点】自查理解是否准确',
-            ],
-            buttonText: '新课预习完成，去扫练习册',
-            kind: 'multi_preview',
-          },
-          {
-            title: 'Step 3：预习明天对应练习册（Gemini 助你提前看懂每道题干！）',
-            shortLabel: '展开练习册页码，结合 Gemini 讲题读懂题干要求并标指令词',
-            whyShort: '不要求提前做完，但必须把每道题的希腊语要求（划线/填空/改写）看懂标好，明天课堂动笔稳准快！',
-            checklist: [
-              '选好明天对应练习册与页码（支持多本，数学 4 册练习册已全部内置；环境学直接翻纸质练习册）',
-              '展开练习册页或点【✦ Gemini 翻译本页题干 & 讲讲怎么做】，把看不懂的指令词【用铅笔标在纸质练习册上】',
-              '勾选下方预习发现项，把明天最想重点听老师讲的题记一句备注',
-            ],
-            buttonText: '区块三全部通关！',
-            kind: 'workbook_check',
-          },
-        ],
-      };
+    : isSingleHoliday
+      ? {
+          id: 'block_preview',
+          iconName: 'icon_block_preview',
+          bgImage: '/images/ui/bg_block_preview.png',
+          title: isLight
+            ? '区块三：阅读理解与历史 + 超前先测后教（轻享 25 分）'
+            : '区块三：三年级闯关 + 阅读与历史 + 下周预习 & 先测后教领航池',
+          subtitle:
+            '40 分钟 · 三年级必过闯关 + 阅读历史精讲 + 下周新课探路 + 系统领航超前题池（充沛填满40分钟）',
+          minutes: isLight ? 25 : 40,
+          accent: '#7c3aed',
+          bg: '#f5f3ff',
+          steps: [
+            {
+              title: 'Step 1：三年级《语言 + 练习册》跳单元强制闯关（必过解锁下一步！）',
+              shortLabel: '跳单元攻克三年级语言课文+练习册（3题全对解锁下一步）',
+              whyShort: '把三年级漏掉的 20% 实词和基础语法地基彻底补牢，四年级听课写作业才能轻松起飞！',
+              checklist: [
+                '点开下方【三年级课本页码条】通读课文：遇到不熟的词【直接点选】看右侧悬浮小窗讲解并一键入库',
+                '点开课本底部的【自动关联三年级练习册】：结合 Gemini 讲题看懂题干要求与语法规律',
+                '完成最下方的【3 道必过闯关题】（全部答对自动亮绿灯，解锁下一步阅读与历史！）',
+              ],
+              buttonText: '三年级今日闯关通过，去做阅读理解与历史问答 →',
+              kind: 'five_min_scan',
+            },
+            {
+              title: 'Step 2：希腊语阅读理解 & 希腊历史专题（希腊语出题 · 希腊语答题 · 做完必看讲解！）',
+              shortLabel: '希腊语阅读理解 5 题 + 历史专题 5 题（希腊语作答 + 深度讲解）',
+              whyShort: '全希腊语读题、在网页用希腊语作答，重点是每做完一题精读弹出的「中文拆解 + 原文依据 + 语法史实讲解」！',
+              checklist: [
+                '先读【📘 简易希腊语阅读理解】短文，用希腊语在网页回答 5 道题，【每做完一题认真读完下方题目深度讲解】',
+                '切换到【🏛️ 希腊历史专题问答】，结合核心历史术语卡，用希腊语回答 5 道历史问题',
+                '仔细对照每题结算后的【①题干拆解 ②标准答句 ③原文依据 ④语法与历史精讲】彻底吃透',
+              ],
+              buttonText: '阅读与历史精讲完成，去做下周新课探路题 →',
+              kind: 'holiday_reading_history',
+            },
+            {
+              title: 'Step 3：下周新课轻预习 & 少许网页预习探路题（6 题 · 零选择题）',
+              shortLabel: '展开下周新课电子课本 + 网页完成 6 道预习探路题',
+              whyShort: '自动顺延下周新课页码，先看 30 秒中文导读，再直接在网页完成 6 道探路题并看懂讲解！',
+              checklist: [
+                '核对上方自动顺延的下周新课科目与页码，点开【电子课本页码条】浏览新课文（不懂的词直接点选）',
+                '看一遍【🎬 新课导读】，可点右上角按钮一键把 6 个预习核心新词收入词库',
+                '在网页直接完成【6 道非选择题预习探路题】，逐题看懂讲解',
+              ],
+              buttonText: '探路完成，进入系统领航超前先测后教充能池 →',
+              kind: 'holiday_preview_drills',
+            },
+            {
+              title: 'Step 4：系统统筹超前领航 · 先测后教推进池（填满剩余时长 · 做不完自动顺延）',
+              shortLabel: '以题代学稳步推进四年级双主科与 48h 留存抽检（满40分钟即可通关）',
+              whyShort:
+                '如果前面三步做完还没到 40 分钟，不用干等！在这里跟着系统领航页码一路往前做题超前学，时间到即可结块，做不完自动顺延！',
+              checklist: [
+                '完成到期的【48h 跨日留存抽检题】与当前前沿页码诊断题',
+                '时长达标即可随时点击右下角通关，剩余题目全部自动保存顺延',
+              ],
+              buttonText: '区块三全部通关！',
+              kind: 'weekday_b3_frontier',
+            },
+          ],
+        }
+      : {
+          id: 'block_preview',
+          iconName: 'icon_block_preview',
+          bgImage: '/images/ui/bg_block_preview.png',
+          title: isLight
+            ? '区块三：三年级跳单元闯关 + 明天预习（轻享 20 分）'
+            : '区块三：三年级跳单元闯关 + 明天新课/练习册预习',
+          subtitle: isLight
+            ? '20 分钟轻享 · 先过 1 节三年级语言闯关 + 重点预习 1 科'
+            : '40 分钟 · 先通 1 节三年级语言跳单元闯关 + 系统引导预习 2 科与练习册 + 超前先测后教池',
+          minutes: isLight ? 20 : 40,
+          accent: '#7c3aed',
+          bg: '#f5f3ff',
+          steps: [
+            {
+              title: 'Step 1：三年级《语言 + 练习册》跳单元强制闯关（必过解锁下一步！）',
+              shortLabel: '跳单元攻克三年级语言课文+练习册（3题全对解锁下一步）',
+              whyShort: '把三年级漏掉的 20% 实词和基础语法地基彻底补牢，四年级听课写作业才能轻松起飞！',
+              checklist: [
+                '点开下方【三年级课本页码条】通读课文：遇到不熟的词【直接点选】看右侧悬浮小窗讲解并一键入库',
+                '点开课本底部的【自动关联三年级练习册】：结合 Gemini 讲题看懂题干要求与语法规律',
+                '完成最下方的【3 道必过闯关题】（全部答对自动亮绿灯，解锁下一步预习！）',
+              ],
+              buttonText: '三年级今日闯关通过，去预习明天新课 →',
+              kind: 'five_min_scan',
+            },
+            {
+              title: 'Step 2：预习明天学校新课（至少 2 科 · 对照导读往书上做记号）',
+              shortLabel: '预习明天至少 2 科：Gemini 抄书导读、通读、写大意核对要点',
+              whyShort: '提前把重点生词标在纸质书上、搞懂课文讲什么，明天听课像开卷！（可一键套用系统统筹推荐下一页，告别重复点同两页！）',
+              checklist: [
+                '选好明天要预习的【科目、分册和页码】（建议优先选「希腊语 + 数学」两大核心主科；可点下方系统领航条一键填入推荐下一页）',
+                '语言/历史/英语：点【✦ Gemini 预习导读 & 抄书指南】，把推荐重点词和自己点选的不懂词【用铅笔标在纸质书上】（核心词也可顺手圈重点入库）',
+                '展开电子书页对照纸质书【出声通读 1 遍】（历史课可顺手点听对应的历史故事音频！）',
+                '合上书在下方写出【中文大意】，立即对照自动解锁的【课本 3 条真实要点】自查理解是否准确',
+              ],
+              buttonText: '新课预习完成，去扫练习册',
+              kind: 'multi_preview',
+            },
+            {
+              title: 'Step 3：预习明天对应练习册（Gemini 助你提前看懂每道题干！）',
+              shortLabel: '展开练习册页码，结合 Gemini 讲题读懂题干要求并标指令词',
+              whyShort: '不要求提前做完，但必须把每道题的希腊语要求（划线/填空/改写）看懂标好，明天课堂动笔稳准快！',
+              checklist: [
+                '选好明天对应练习册与页码（支持多本，数学 4 册练习册已全部内置；环境学直接翻纸质练习册）',
+                '展开练习册页或点【✦ Gemini 翻译本页题干 & 讲讲怎么做】，把看不懂的指令词【用铅笔标在纸质练习册上】',
+                '勾选下方预习发现项，把明天最想重点听老师讲的题记一句备注',
+              ],
+              buttonText: '练习册扫读完成，进入系统领航先测后教池 →',
+              kind: 'workbook_check',
+            },
+            {
+              title: 'Step 4：系统统筹超前领航 · 先测后教闯关池（会则快进 · 错则精讲 · 做不完顺延）',
+              shortLabel: '利用剩余时间跟着系统指针一路往前做题超前学（满时长可直接通关）',
+              whyShort:
+                '希腊公立学校日常进度偏慢，我们用剩余时间按「先测后教」稳步往前推四年级全册！时长已满可随时通关，没做完的题自动顺延留存！',
+              checklist: [
+                '若本区块还有剩余时间，在下方【先测后教超前领航池】继续往前闯关（含 48h 留存核验）',
+                '首次探底 ≥85% 系统自动快进翻页；做错的考点当场看拆解并完成变式追问',
+                '一旦本区块时长达标，随时可点右下角【区块三全部通关！】，未做完题目自动顺延',
+              ],
+              buttonText: '区块三全部通关！',
+              kind: 'weekday_b3_frontier',
+            },
+          ],
+        };
 
-  // 无论平日还是假日，始终完整展示三大板块，绝不缺失板块一！
+  // 无论平日、单休还是长假，始终完整展示三大板块，绝不缺失板块一！
   return [blockSchool, blockWebTutor, blockPreview];
 }
 
@@ -693,14 +878,28 @@ const DailyMissionHall: React.FC = () => {
     return createDefaultMissionRecord(todayStr);
   }, [sharedState.daily_missions, todayStr]);
 
+  const campConfig = sharedState.adaptive_mastery_state?.longHolidayCamp;
+  const detailedMode: DetailedDayMode = useMemo(
+    () => resolveDetailedDayMode(todayStr, todayMission, campConfig),
+    [todayStr, todayMission, campConfig]
+  );
   const activeMode: DayMode = useMemo(
-    () => resolveActiveDayMode(todayStr, todayMission),
-    [todayStr, todayMission]
+    () => resolveActiveDayMode(todayStr, todayMission, campConfig),
+    [todayStr, todayMission, campConfig]
+  );
+  const breakSpanInfo = useMemo(() => getConsecutiveBreakSpan(todayStr), [todayStr]);
+  const cycleWindowInfo = useMemo(
+    () => findLastCycleWindow(todayStr, sharedState.daily_missions),
+    [todayStr, sharedState.daily_missions]
+  );
+  const guidedPreviewRecs = useMemo(
+    () => recommendGuidedPreviewTargets(sharedState, todayStr),
+    [sharedState, todayStr]
   );
 
   const blocks = useMemo(
-    () => buildBlocksForMode(activeMode, todayMission),
-    [activeMode, todayMission]
+    () => buildBlocksForMode(detailedMode, todayMission, campConfig),
+    [detailedMode, todayMission, campConfig]
   );
 
   // Compute Block Time Carry-Over (if block N finished or paused short of target, carry deficit to block N+1!)
@@ -921,8 +1120,16 @@ const DailyMissionHall: React.FC = () => {
             ? stripRunningTimersForPastDay(rawMission)
             : rawMission
           : createDefaultMissionRecord(date);
-        const modeForDate = resolveActiveDayMode(date, missionForEval);
-        const blocksForDate = buildBlocksForMode(modeForDate, missionForEval);
+        const modeForDate = resolveDetailedDayMode(
+          date,
+          missionForEval,
+          state.adaptive_mastery_state?.longHolidayCamp
+        );
+        const blocksForDate = buildBlocksForMode(
+          modeForDate,
+          missionForEval,
+          state.adaptive_mastery_state?.longHolidayCamp
+        );
         const targetSecForDate = blocksForDate.reduce((sum, b) => sum + b.minutes * 60, 0);
 
         const res = evaluateDailyXpRewards({
@@ -1448,6 +1655,19 @@ const DailyMissionHall: React.FC = () => {
       const deficitSec = Math.max(0, targetSec - liveElapsed);
       const deficitMin = Math.floor(deficitSec / 60);
 
+      // 单休/周末与长假防提前空转锁单：未开启忙碌轻享模式且距达标尚差 >= 3 分钟时，引导继续在充能题池做题，防提前收工干等！
+      if (
+        detailedMode !== 'weekday' &&
+        !todayMission.lightPreviewMode &&
+        (activeBlock.id === 'block_school' || activeBlock.id === 'block_preview') &&
+        deficitSec >= 180
+      ) {
+        setG3GateWarn(
+          `⏳ 假日充实防空转提醒：本区块距满时还剩 ${formatDurationMinSec(deficitSec)}！请先点「上一步」回到以题代学充能题池继续闯关（未做完的题会自动顺延保存），满时后再结块通关！`
+        );
+        return;
+      }
+
       stopLockScreenTimerBar(true);
       void mutateMissionTimersAtomic(todayStr, createDefaultMissionRecord, (prev, serverNow) => {
         const latestBlock = prev.blocks?.[activeBlock.id] || curState;
@@ -1561,6 +1781,106 @@ const DailyMissionHall: React.FC = () => {
     sharedStateRef.current = nextState;
     setSharedState(nextState);
     saveSharedState({ user_feedback: nextFeedback });
+  };
+
+  const handlePersistMasteryAndLogs = (
+    nextMasteryState: AdaptiveMasteryState,
+    appendedLogs: AnswerLogEntry[]
+  ) => {
+    const latest = sharedStateRef.current;
+    const mergedLogs =
+      appendedLogs.length > 0
+        ? [...(latest.answer_log || []), ...appendedLogs].slice(-8000)
+        : latest.answer_log;
+    const patch: Partial<SharedState> = {
+      adaptive_mastery_state: nextMasteryState,
+      ...(appendedLogs.length > 0 ? { answer_log: mergedLogs } : {}),
+    };
+    const nextState: SharedState = { ...latest, ...patch };
+    sharedStateRef.current = nextState;
+    setSharedState(nextState);
+    void saveSharedState(patch);
+  };
+
+  const handleApplyGuidedPreviews = () => {
+    const topTwo = guidedPreviewRecs.slice(0, 2);
+    if (topTwo.length === 0) return;
+    const nextPreviews: PreviewSubjectLog[] = topTwo.map((rec, idx) => ({
+      id: `pv_guided_${todayStr}_${idx}`,
+      subject: rec.subject,
+      bookId: rec.bookId,
+      fromPage: rec.fromPage,
+      toPage: rec.toPage,
+      pages: `P.${rec.fromPage}${rec.toPage > rec.fromPage ? `-${rec.toPage}` : ''}`,
+      actions: [],
+      newWordsCount: 0,
+      summary: '',
+    }));
+    const nextWbs: WorkbookCheckLog[] = topTwo
+      .filter((r) => Boolean(r.wbBookId))
+      .map((rec, idx) => ({
+        id: `wb_guided_${todayStr}_${idx}`,
+        bookName: rec.subject,
+        bookId: rec.wbBookId,
+        fromPage: rec.wbFrom || 1,
+        toPage: rec.wbTo || 2,
+        actions: [],
+        note: rec.unitTitle ? `对应：${rec.unitTitle}` : '',
+      }));
+
+    updateBlockLogs((prev) => ({
+      ...prev,
+      previews: nextPreviews,
+      ...(nextWbs.length > 0 ? { workbookChecks: nextWbs } : {}),
+    }));
+  };
+
+  const handleToggleHolidayRestDay = () => {
+    const baseMastery = ensureAdaptiveMasteryState(sharedStateRef.current, todayStr);
+    const prevCamp: LongHolidayCampConfig = baseMastery.longHolidayCamp || {
+      active: true,
+      startDate: breakSpanInfo.startDate || todayStr,
+      endDate: breakSpanInfo.endDate || addDaysStr(todayStr, 4),
+      pausedDates: [],
+    };
+    const paused = new Set(prevCamp.pausedDates || []);
+    if (paused.has(todayStr)) {
+      paused.delete(todayStr);
+    } else {
+      paused.add(todayStr);
+    }
+    handlePersistMasteryAndLogs(
+      {
+        ...baseMastery,
+        longHolidayCamp: {
+          ...prevCamp,
+          pausedDates: Array.from(paused).sort(),
+        },
+        updatedAt: todayStr,
+      },
+      []
+    );
+  };
+
+  const handleToggleCampMiniMock = () => {
+    const baseMastery = ensureAdaptiveMasteryState(sharedStateRef.current, todayStr);
+    const prevCamp: LongHolidayCampConfig = baseMastery.longHolidayCamp || {
+      active: true,
+      startDate: breakSpanInfo.startDate || todayStr,
+      endDate: breakSpanInfo.endDate || addDaysStr(todayStr, 4),
+      pausedDates: [],
+    };
+    handlePersistMasteryAndLogs(
+      {
+        ...baseMastery,
+        longHolidayCamp: {
+          ...prevCamp,
+          miniMockActive: !prevCamp.miniMockActive,
+        },
+        updatedAt: todayStr,
+      },
+      []
+    );
   };
 
   const handleUpdateHolidayB1Log = (updater: (prev: HolidayBlock1Log) => HolidayBlock1Log) => {
@@ -3030,6 +3350,52 @@ const DailyMissionHall: React.FC = () => {
 
               {stepDef.kind === 'multi_preview' && (
                 <div style={{ marginBottom: 22, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  {guidedPreviewRecs.length > 0 && (
+                    <div
+                      style={{
+                        padding: '13px 16px',
+                        borderRadius: 15,
+                        background: 'linear-gradient(90deg, #eff6ff 0%, #f5f3ff 100%)',
+                        border: '1.5px solid #a78bfa',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ flex: '1 1 320px' }}>
+                        <div style={{ fontWeight: 900, fontSize: 14, color: '#4c1d95', marginBottom: 4 }}>
+                          🧭 系统统筹预习领航推荐（紧接已学进度自动往后推，防重复手点同两页！）
+                        </div>
+                        <div style={{ fontSize: 12.5, color: '#334155', lineHeight: 1.5 }}>
+                          {guidedPreviewRecs.slice(0, 3).map((rec, i) => (
+                            <span key={rec.bookId} style={{ marginRight: 12, display: 'inline-block' }}>
+                              <strong>{i + 1}. {rec.bookTitle}</strong> P.{rec.fromPage}-{rec.toPage}
+                              {rec.wbTitle ? `（配 ${rec.wbTitle} P.${rec.wbFrom}-${rec.wbTo}）` : ''}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleApplyGuidedPreviews}
+                        style={{
+                          padding: '9px 16px',
+                          borderRadius: 11,
+                          border: 'none',
+                          background: '#6d28d9',
+                          color: '#fff',
+                          fontWeight: 800,
+                          fontSize: 13,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        ⚡ 一键套用双主科推荐页码与练习册
+                      </button>
+                    </div>
+                  )}
                   {previewLogs.map((pv, idx) => (
                     <div
                       key={pv.id}
@@ -3251,6 +3617,84 @@ const DailyMissionHall: React.FC = () => {
                 />
               )}
 
+              {stepDef.kind === 'weekday_b1_overflow' && (
+                <AdaptiveMasteryArena
+                  scene="weekday_recent"
+                  todayStr={todayStr}
+                  sharedState={sharedState}
+                  remainingBlockSec={remainingSec}
+                  accentColor={activeBlock.accent}
+                  onPersistMasteryAndLogs={handlePersistMasteryAndLogs}
+                  onSaveCloudCache={handleSaveCloudAiCache}
+                  onReportQuestion={handleReportHolidayQuestion}
+                  onSaveVocab={handleSaveVocab}
+                  onUpdateTextbookPrefs={handleUpdateTextbookPrefs}
+                />
+              )}
+
+              {stepDef.kind === 'holiday_cycle_clearing' && (
+                <AdaptiveMasteryArena
+                  scene="cycle_clearing"
+                  todayStr={todayStr}
+                  sharedState={sharedState}
+                  remainingBlockSec={remainingSec}
+                  accentColor={activeBlock.accent}
+                  titleOverride={`上一周期（${cycleWindowInfo.label}）课本 & 错题滚动清账池`}
+                  onPersistMasteryAndLogs={handlePersistMasteryAndLogs}
+                  onSaveCloudCache={handleSaveCloudAiCache}
+                  onReportQuestion={handleReportHolidayQuestion}
+                  onSaveVocab={handleSaveVocab}
+                  onUpdateTextbookPrefs={handleUpdateTextbookPrefs}
+                />
+              )}
+
+              {stepDef.kind === 'weekday_b3_frontier' && (
+                <AdaptiveMasteryArena
+                  scene="frontier_advance"
+                  todayStr={todayStr}
+                  sharedState={sharedState}
+                  remainingBlockSec={remainingSec}
+                  accentColor={activeBlock.accent}
+                  onPersistMasteryAndLogs={handlePersistMasteryAndLogs}
+                  onSaveCloudCache={handleSaveCloudAiCache}
+                  onReportQuestion={handleReportHolidayQuestion}
+                  onSaveVocab={handleSaveVocab}
+                  onUpdateTextbookPrefs={handleUpdateTextbookPrefs}
+                />
+              )}
+
+              {stepDef.kind === 'holiday_mini_mock' && (
+                <AdaptiveMasteryArena
+                  scene="mini_mock"
+                  todayStr={todayStr}
+                  sharedState={sharedState}
+                  remainingBlockSec={remainingSec}
+                  accentColor="#b45309"
+                  onPersistMasteryAndLogs={handlePersistMasteryAndLogs}
+                  onSaveCloudCache={handleSaveCloudAiCache}
+                  onReportQuestion={handleReportHolidayQuestion}
+                  onSaveVocab={handleSaveVocab}
+                  onUpdateTextbookPrefs={handleUpdateTextbookPrefs}
+                />
+              )}
+
+              {g3GateWarn && stepDef.kind !== 'five_min_scan' && (
+                <div
+                  style={{
+                    padding: '12px 16px',
+                    borderRadius: 14,
+                    background: '#fef2f2',
+                    border: '1.5px solid #fca5a5',
+                    color: '#991b1b',
+                    fontWeight: 800,
+                    fontSize: 14,
+                    marginBottom: 10,
+                  }}
+                >
+                  {g3GateWarn}
+                </div>
+              )}
+
               {/* Footer buttons */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 10 }}>
                 {stepIndex > 0 ? (
@@ -3279,27 +3723,83 @@ const DailyMissionHall: React.FC = () => {
                   <span />
                 )}
 
-                <button
-                  type="button"
-                  onClick={handleAdvanceStep}
-                  style={{
-                    padding: '15px 28px',
-                    borderRadius: 16,
-                    border: 'none',
-                    background: isBlockDone && stepIndex === activeBlock.steps.length - 1 ? '#10b981' : activeBlock.accent,
-                    color: '#fff',
-                    fontWeight: 800,
-                    fontSize: 18,
-                    cursor: 'pointer',
-                    boxShadow: `0 8px 20px ${activeBlock.accent}40`,
-                  }}
-                >
-                  {isBlockDone && stepIndex === activeBlock.steps.length - 1
-                    ? '✓ 本区块已通关 · 返回首页'
-                    : isBlockDone
-                      ? '查看下一步 →'
-                      : stepDef.buttonText}
-                </button>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    {detailedMode === 'weekday' &&
+                      !isBlockDone &&
+                      remainingSec <= 0 &&
+                      (stepDef.kind === 'school_homework' || stepDef.kind === 'workbook_check') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopLockScreenTimerBar(true);
+                            void mutateMissionTimersAtomic(todayStr, createDefaultMissionRecord, (prev, serverNow) => {
+                              const latestBlock = prev.blocks?.[activeBlock.id] || blockState;
+                              const latestElapsed = getLiveElapsedSec(
+                                latestBlock.elapsedSec,
+                                latestBlock.runningSinceMs,
+                                serverNow
+                              );
+                              return {
+                                ...prev,
+                                blocks: {
+                                  ...(prev.blocks || {}),
+                                  [activeBlock.id]: {
+                                    ...latestBlock,
+                                    status: 'done',
+                                    currentStep: activeBlock.steps.length - 1,
+                                    elapsedSec: latestElapsed,
+                                    runningSinceMs: null,
+                                    sessions: appendTimerSession(
+                                      latestBlock.sessions,
+                                      latestBlock.runningSinceMs,
+                                      serverNow
+                                    ),
+                                    completedAt: latestBlock.completedAt || new Date().toISOString(),
+                                  },
+                                },
+                              };
+                            });
+                            setEarlyFinishMsg(
+                              `太棒了！「${activeBlock.title}」时长已满且核心任务已扎实完成，直接通关！`
+                            );
+                          }}
+                          style={{
+                            padding: '15px 20px',
+                            borderRadius: 16,
+                            border: '2px solid #10b981',
+                            background: '#ecfdf5',
+                            color: '#047857',
+                            fontWeight: 800,
+                            fontSize: 16,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          ✓ 本块时长已满 · 直接通关
+                        </button>
+                      )}
+
+                    <button
+                      type="button"
+                      onClick={handleAdvanceStep}
+                      style={{
+                        padding: '15px 28px',
+                        borderRadius: 16,
+                        border: 'none',
+                        background: isBlockDone && stepIndex === activeBlock.steps.length - 1 ? '#10b981' : activeBlock.accent,
+                        color: '#fff',
+                        fontWeight: 800,
+                        fontSize: 18,
+                        cursor: 'pointer',
+                        boxShadow: `0 8px 20px ${activeBlock.accent}40`,
+                      }}
+                    >
+                      {isBlockDone && stepIndex === activeBlock.steps.length - 1
+                        ? '✓ 本区块已通关 · 返回首页'
+                        : isBlockDone
+                          ? '查看下一步 →'
+                          : stepDef.buttonText}
+                    </button>
+                  </div>
               </div>
             </div>
           )}
@@ -3860,34 +4360,138 @@ const DailyMissionHall: React.FC = () => {
                 </button>
               </div>
 
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 12, opacity: 0.9, fontWeight: 700 }}>今日模式：</span>
-                {(['weekday', 'holiday'] as DayMode[]).map((m) => (
+                {(
+                  [
+                    { key: 'weekday' as const, overrideVal: 'weekday' as const, label: '平日' },
+                    { key: 'single_holiday' as const, overrideVal: 'holiday' as const, label: '单休/周末清账' },
+                    { key: 'long_holiday' as const, overrideVal: 'long_holiday' as const, label: '长假先测后教' },
+                  ] as const
+                ).map((item) => {
+                  const isSelected = detailedMode === item.key;
+                  const defaultDetailed = resolveDetailedDayMode(todayStr, undefined, campConfig);
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() =>
+                        updateTodayMission((prev) => ({
+                          ...prev,
+                          dayModeOverride: item.key === defaultDetailed ? undefined : item.overrideVal,
+                        }))
+                      }
+                      style={{
+                        padding: '5px 12px',
+                        borderRadius: 9,
+                        border: isSelected ? '1.5px solid #ffffff' : '1px solid rgba(255,255,255,0.28)',
+                        background: isSelected ? 'rgba(255,255,255,0.96)' : 'rgba(255,255,255,0.16)',
+                        color: isSelected ? '#0b4f9c' : '#fff',
+                        fontSize: 12.5,
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {detailedMode === 'single_holiday' && (
+              <div
+                style={{
+                  marginTop: 12,
+                  padding: '9px 14px',
+                  borderRadius: 12,
+                  background: 'rgba(15, 23, 42, 0.32)',
+                  border: '1px solid rgba(255,255,255,0.24)',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <span>
+                  🔄 单休/周末周期清账模式：自动锁定上一周期（{cycleWindowInfo.label}）所学课本、练习册与错题进行集中过筛！
+                </span>
+                <span style={{ opacity: 0.92 }}>⏳ 题池充沛防空转 · 未做完自动顺延</span>
+              </div>
+            )}
+
+            {detailedMode === 'long_holiday' && (
+              <div
+                style={{
+                  marginTop: 12,
+                  padding: '10px 14px',
+                  borderRadius: 12,
+                  background: 'rgba(15, 23, 42, 0.38)',
+                  border: '1px solid rgba(253, 224, 71, 0.5)',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 10,
+                }}
+              >
+                <div>
+                  🧭 长假远征（{breakSpanInfo.reason || '连休长假'}
+                  {breakSpanInfo.totalDays >= 3 ? ` · 第 ${breakSpanInfo.dayIndex}/${breakSpanInfo.totalDays} 天` : ''}）：
+                  纯「先测后教 / 以题代学」一路前推四年级全册，对标近 5 年示范中学真题！
+                  {(campConfig?.pausedDates || []).includes(todayStr) && (
+                    <span style={{ marginLeft: 8, color: '#fde047', fontWeight: 900 }}>
+                      【🏖️ 今日已标记出游休整 · 进度已无损顺延一天】
+                    </span>
+                  )}
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button
-                    key={m}
                     type="button"
-                    onClick={() =>
-                      updateTodayMission((prev) => ({
-                        ...prev,
-                        dayModeOverride: m === actualMode ? undefined : m,
-                      }))
-                    }
+                    onClick={handleToggleHolidayRestDay}
                     style={{
-                      padding: '5px 12px',
-                      borderRadius: 9,
-                      border: activeMode === m ? '1.5px solid #ffffff' : '1px solid rgba(255,255,255,0.28)',
-                      background: activeMode === m ? 'rgba(255,255,255,0.96)' : 'rgba(255,255,255,0.16)',
-                      color: activeMode === m ? '#0b4f9c' : '#fff',
-                      fontSize: 12.5,
+                      padding: '5px 11px',
+                      borderRadius: 999,
+                      border: '1px solid rgba(255,255,255,0.45)',
+                      background: (campConfig?.pausedDates || []).includes(todayStr)
+                        ? '#fde047'
+                        : 'rgba(255,255,255,0.16)',
+                      color: (campConfig?.pausedDates || []).includes(todayStr) ? '#713f12' : '#fff',
+                      fontSize: 12,
                       fontWeight: 800,
                       cursor: 'pointer',
                     }}
                   >
-                    {m === 'weekday' ? '平日' : '假日'}
+                    {(campConfig?.pausedDates || []).includes(todayStr)
+                      ? '🏖️ 已顺延休整（点我恢复今日推进）'
+                      : '🏖️ 今日出游/休整 · 一键顺延一天'}
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={handleToggleCampMiniMock}
+                    style={{
+                      padding: '5px 11px',
+                      borderRadius: 999,
+                      border: '1px solid rgba(255,255,255,0.45)',
+                      background: campConfig?.miniMockActive ? '#10b981' : 'rgba(255,255,255,0.16)',
+                      color: '#fff',
+                      fontSize: 12,
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {campConfig?.miniMockActive
+                      ? '🏆 已开启区块三结营双主科迷你模拟考'
+                      : '🏆 开启结营示范中学双主科迷你模拟考'}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
 

@@ -1,0 +1,1520 @@
+import {
+  compactAdaptiveMasteryState,
+  type AdaptiveMasteryQuestion,
+  type AdaptiveMasteryState,
+  type AnswerLogEntry,
+  type CurriculumFrontierTrack,
+  type DailyMissionRecord,
+  type PracticeBackflowItem,
+  type SharedState,
+} from '../dbService';
+import {
+  addDaysStr,
+  findLastCycleWindow,
+  normalizeGreekKey,
+} from './dailyMissionHelpers';
+import {
+  gradeGreekAnswerOnline,
+  isLenientChineseMatch,
+  isLenientGreekMatch,
+} from './holidayService';
+import {
+  callTextbookAssist,
+  fetchPageImageBase64,
+  findPairedWorkbook,
+  getBookById,
+  getDefaultBookIdForSubject,
+  getMathPageImageUrl,
+  isMathBook,
+  loadBookPages,
+} from './textbookService';
+import modelGymMathData from '../data/model_gymnasium_math.json';
+import modelGymGreekData from '../data/model_gymnasium_greek.json';
+import schoolGlossaDrillsData from '../data/school_glossa_grammar_drills.json';
+
+export type MasteryScene =
+  | 'weekday_recent'
+  | 'cycle_clearing'
+  | 'frontier_advance'
+  | 'mini_mock';
+
+export interface GuidedPreviewRecommendation {
+  subject: string;
+  bookId: string;
+  bookTitle: string;
+  fromPage: number;
+  toPage: number;
+  wbBookId?: string;
+  wbTitle?: string;
+  wbFrom?: number;
+  wbTo?: number;
+  unitTitle?: string;
+  reason: string;
+}
+
+/** 三大核心主科的超前自学书册阶梯（先夯实三年级关键卡点，再一路推完四年级全册） */
+const SUBJECT_BOOK_LADDERS: Record<'glossa' | 'math' | 'istoria', string[]> = {
+  glossa: ['g3-glossa-b', 'g3-glossa-g', 'g4-glossa-a', 'g4-glossa-b', 'g4-glossa-g'],
+  math: ['g3-math', 'g4-math'],
+  istoria: ['g3-istoria', 'g4-istoria'],
+};
+
+const SUBJECT_DISPLAY_MAP: Record<'glossa' | 'math' | 'istoria', string> = {
+  glossa: '希腊语 (Γλώσσα)',
+  math: '数学 (Μαθηματικά)',
+  istoria: '历史 (Ιστορία)',
+};
+
+function makeConceptSlug(subject: string, bookId: string, topic: string): string {
+  const cleanTopic = String(topic || 'general')
+    .trim()
+    .slice(0, 28)
+    .replace(/\s+/g, '_');
+  return `${subject}:${bookId}:${cleanTopic}`;
+}
+
+/** 扫描近期学校日志与预习日志，推断某门学科在公立学校当前上到哪本书、第几页 */
+export function inferLatestSchoolBookAndPage(
+  sharedState: SharedState,
+  subjectKeyword: '希腊语' | '数学' | '历史',
+  fallbackBookId: string,
+  fallbackPage: number
+): { bookId: string; latestPage: number } {
+  const missions = sharedState.daily_missions || {};
+  const dates = Object.keys(missions).sort().reverse().slice(0, 25);
+  const prefsMap = sharedState.textbook_preferences?.selectedBookBySubject;
+  let bestBookId = getDefaultBookIdForSubject(
+    subjectKeyword === '希腊语'
+      ? '希腊语 (Γλώσσα)'
+      : subjectKeyword === '数学'
+        ? '数学 (Μαθηματικά)'
+        : '历史 (Ιστορία)',
+    false,
+    prefsMap
+  ) || fallbackBookId;
+  let bestPage = 0;
+
+  for (const d of dates) {
+    const m = missions[d];
+    const schoolItems = m?.blockLogs?.school?.items || [];
+    for (const item of schoolItems) {
+      if (!String(item.subject || '').includes(subjectKeyword)) continue;
+      const bk = item.bookId || bestBookId;
+      const bkMeta = getBookById(bk);
+      if (bkMeta && !bkMeta.isWorkbook && bkMeta.grade === 4) {
+        bestBookId = bk;
+        bestPage = Math.max(bestPage, Number(item.toPage || item.fromPage || 0));
+      }
+    }
+    const previews = m?.blockLogs?.previews || [];
+    for (const pv of previews) {
+      if (!String(pv.subject || '').includes(subjectKeyword)) continue;
+      const bk = pv.bookId || bestBookId;
+      const bkMeta = getBookById(bk);
+      if (bkMeta && !bkMeta.isWorkbook && bkMeta.grade === 4) {
+        bestBookId = bk;
+        bestPage = Math.max(bestPage, Number(pv.toPage || pv.fromPage || 0));
+      }
+    }
+    if (bestPage > 0) break;
+  }
+
+  return {
+    bookId: bestBookId || fallbackBookId,
+    latestPage: bestPage > 0 ? bestPage : fallbackPage,
+  };
+}
+
+/** 初始化或补全云端 AdaptiveMasteryState（保持已有进度不丢失） */
+export function ensureAdaptiveMasteryState(
+  sharedState: SharedState,
+  todayStr: string
+): AdaptiveMasteryState {
+  const existing = sharedState.adaptive_mastery_state;
+  const glLatest = inferLatestSchoolBookAndPage(sharedState, '希腊语', 'g4-glossa-a', 24);
+  const maLatest = inferLatestSchoolBookAndPage(sharedState, '数学', 'g4-math', 28);
+  const hiLatest = inferLatestSchoolBookAndPage(sharedState, '历史', 'g4-istoria', 18);
+
+  const defaultFrontier: Record<string, CurriculumFrontierTrack> = {
+    glossa: {
+      subject: 'glossa',
+      grade: 4,
+      bookId: glLatest.bookId,
+      currentPage: Math.max(8, glLatest.latestPage + 1),
+      completedRanges: [],
+      fastTrackedCount: 0,
+      reinforcedCount: 0,
+      needsReinforcement: false,
+      updatedAt: todayStr,
+    },
+    math: {
+      subject: 'math',
+      grade: 4,
+      bookId: maLatest.bookId,
+      currentPage: Math.max(10, maLatest.latestPage + 1),
+      completedRanges: [],
+      fastTrackedCount: 0,
+      reinforcedCount: 0,
+      needsReinforcement: false,
+      updatedAt: todayStr,
+    },
+    istoria: {
+      subject: 'istoria',
+      grade: 4,
+      bookId: hiLatest.bookId,
+      currentPage: Math.max(8, hiLatest.latestPage + 1),
+      completedRanges: [],
+      fastTrackedCount: 0,
+      reinforcedCount: 0,
+      needsReinforcement: false,
+      updatedAt: todayStr,
+    },
+  };
+
+  if (!existing) {
+    return {
+      curriculumFrontier: defaultFrontier,
+      recentOverflowQueue: [],
+      due48hQueue: [],
+      practiceBackflowItems: [],
+      updatedAt: todayStr,
+    };
+  }
+
+  return {
+    ...existing,
+    curriculumFrontier: {
+      glossa: existing.curriculumFrontier?.glossa || defaultFrontier.glossa,
+      math: existing.curriculumFrontier?.math || defaultFrontier.math,
+      istoria: existing.curriculumFrontier?.istoria || defaultFrontier.istoria,
+    },
+    recentOverflowQueue: Array.isArray(existing.recentOverflowQueue) ? existing.recentOverflowQueue : [],
+    due48hQueue: Array.isArray(existing.due48hQueue) ? existing.due48hQueue : [],
+    practiceBackflowItems: Array.isArray(existing.practiceBackflowItems)
+      ? existing.practiceBackflowItems
+      : [],
+  };
+}
+
+/**
+ * 平日区块三 Step 2：系统统筹预习页码导航建议
+ * 自动承接学校最近进度与昨日预习进度，向后推进 2 页（并自动匹配对应练习册页码），防止孩子反复手点同两页。
+ */
+export function recommendGuidedPreviewTargets(
+  sharedState: SharedState,
+  todayStr: string
+): GuidedPreviewRecommendation[] {
+  const mastery = ensureAdaptiveMasteryState(sharedState, todayStr);
+  const specs: Array<{
+    key: 'glossa' | 'math' | 'istoria';
+    subj: string;
+    kw: '希腊语' | '数学' | '历史';
+    fallbackBook: string;
+    fallbackPage: number;
+    span: number;
+  }> = [
+    {
+      key: 'glossa',
+      subj: '希腊语 (Γλώσσα)',
+      kw: '希腊语',
+      fallbackBook: 'g4-glossa-a',
+      fallbackPage: 24,
+      span: 2,
+    },
+    {
+      key: 'math',
+      subj: '数学 (Μαθηματικά)',
+      kw: '数学',
+      fallbackBook: 'g4-math',
+      fallbackPage: 28,
+      span: 2,
+    },
+    {
+      key: 'istoria',
+      subj: '历史 (Ιστορία)',
+      kw: '历史',
+      fallbackBook: 'g4-istoria',
+      fallbackPage: 18,
+      span: 2,
+    },
+  ];
+
+  const out: GuidedPreviewRecommendation[] = [];
+  for (const sp of specs) {
+    const school = inferLatestSchoolBookAndPage(sharedState, sp.kw, sp.fallbackBook, sp.fallbackPage);
+    const track = mastery.curriculumFrontier[sp.key];
+    // 取「学校最新页+1」与「系统预习前沿指针」中更靠前但不过度脱节的位置
+    const useBookId = track?.grade === 4 ? track.bookId : school.bookId;
+    const bookMeta = getBookById(useBookId) || getBookById(sp.fallbackBook);
+    if (!bookMeta) continue;
+
+    let fromPage = Math.max(bookMeta.minPage, school.latestPage + 1);
+    if (track && track.bookId === bookMeta.id && track.currentPage >= fromPage) {
+      fromPage = track.currentPage;
+    }
+    if (fromPage > bookMeta.maxPage) {
+      // 自动滚入下一分册
+      const ladder = SUBJECT_BOOK_LADDERS[sp.key].filter((id) => id.startsWith('g4-'));
+      const idx = ladder.indexOf(bookMeta.id);
+      const nextBook = idx >= 0 && idx + 1 < ladder.length ? getBookById(ladder[idx + 1]) : null;
+      if (nextBook) {
+        const fp = Math.max(nextBook.minPage, 7);
+        const tp = Math.min(nextBook.maxPage, fp + sp.span - 1);
+        const paired = findPairedWorkbook(nextBook.id, fp, tp);
+        out.push({
+          subject: sp.subj,
+          bookId: nextBook.id,
+          bookTitle: nextBook.shortTitle,
+          fromPage: fp,
+          toPage: tp,
+          wbBookId: paired?.wbBook.id,
+          wbTitle: paired?.wbBook.shortTitle,
+          wbFrom: paired?.wbFrom,
+          wbTo: paired?.wbTo,
+          unitTitle: paired?.unitTitle,
+          reason: `上一册已读完，系统自动切入《${nextBook.shortTitle}》起始新课`,
+        });
+        continue;
+      }
+      fromPage = Math.max(bookMeta.minPage, bookMeta.maxPage - 1);
+    }
+
+    const toPage = Math.min(bookMeta.maxPage, fromPage + sp.span - 1);
+    const paired = findPairedWorkbook(bookMeta.id, fromPage, toPage);
+    out.push({
+      subject: sp.subj,
+      bookId: bookMeta.id,
+      bookTitle: bookMeta.shortTitle,
+      fromPage,
+      toPage,
+      wbBookId: paired?.wbBook.id,
+      wbTitle: paired?.wbBook.shortTitle,
+      wbFrom: paired?.wbFrom,
+      wbTo: paired?.wbTo,
+      unitTitle: paired?.unitTitle,
+      reason: track?.needsReinforcement
+        ? '上次探路存在易错卡点，系统建议再巩固并吃透本节'
+        : `承接近期进度 P.${Math.max(1, fromPage - 1)}，系统统筹向前推进 ${toPage - fromPage + 1} 页`,
+    });
+  }
+
+  return out;
+}
+
+/** 抽取某本书某几页的真实原文摘要（控制长度以加速 API 响应） */
+async function extractBookRangeSnippet(
+  bookId: string,
+  fromPage: number,
+  toPage: number,
+  maxChars = 4200
+): Promise<{ text: string; title: string; grade: 3 | 4; subjectKey: 'glossa' | 'math' | 'istoria' }> {
+  const meta = getBookById(bookId);
+  const grade: 3 | 4 = meta?.grade === 3 ? 3 : 4;
+  const subjectKey: 'glossa' | 'math' | 'istoria' =
+    bookId.includes('math') || meta?.subject.includes('数学')
+      ? 'math'
+      : bookId.includes('istoria') || meta?.subject.includes('历史')
+        ? 'istoria'
+        : 'glossa';
+  try {
+    const pages = await loadBookPages(bookId);
+    const chunks: string[] = [];
+    const start = Math.max(1, Math.min(fromPage, toPage));
+    const end = Math.max(start, Math.min(start + 5, Math.max(fromPage, toPage)));
+    for (let p = start; p <= end; p++) {
+      const content = String(pages[String(p)] || '').trim();
+      if (content) {
+        chunks.push(`【${meta?.shortTitle || bookId} · 第 ${p} 页】\n${content}`);
+      }
+    }
+    const joined = chunks.join('\n\n').slice(0, maxChars);
+    return {
+      text: joined,
+      title: `${meta?.shortTitle || bookId} P.${start}-${end}`,
+      grade,
+      subjectKey,
+    };
+  } catch {
+    return {
+      text: '',
+      title: `${meta?.shortTitle || bookId} P.${fromPage}-${toPage}`,
+      grade,
+      subjectKey,
+    };
+  }
+}
+
+/** 本地瞬时高质兜底题池（离线/API 超时或尚未填课本页码时 0 毫秒顶上，绝不空屏） */
+export function buildLocalFallbackMasteryPack(params: {
+  scene: MasteryScene;
+  todayStr: string;
+  sharedState: SharedState;
+  count?: number;
+  preferredSubject?: 'glossa' | 'math' | 'istoria' | 'mixed';
+  gradeMix?: '4_and_3' | '3_first' | '4_first';
+}): AdaptiveMasteryQuestion[] {
+  const { scene, todayStr, sharedState, count = 8, preferredSubject = 'mixed' } = params;
+  const answeredIds = new Set(
+    (sharedState.answer_log || [])
+      .slice(-240)
+      .filter((a) => a.ok)
+      .map((a) => String(a.q))
+  );
+
+  const mathAll = (modelGymMathData as any[]) || [];
+  const greekAll = (modelGymGreekData as any[]) || [];
+  const grammarAll = ((schoolGlossaDrillsData as any)?.drills || []) as any[];
+
+  const convertProtypaItem = (
+    raw: any,
+    subj: 'math' | 'glossa',
+    sourceKind: AdaptiveMasteryQuestion['sourceKind']
+  ): AdaptiveMasteryQuestion => {
+    const ansIdx = Number(raw.answerIndex) || 0;
+    const opts = Array.isArray(raw.options) ? raw.options.slice(0, 4).map(String) : [];
+    const expected = opts[ansIdx] || '';
+    const steps = Array.isArray(raw.explanation?.stepByStep)
+      ? raw.explanation.stepByStep.join('\n')
+      : String(raw.explanation?.zhBreakdown || '');
+    const keyTerms = Array.isArray(raw.keyTerms) ? raw.keyTerms : [];
+    const term0 = keyTerms[0];
+
+    // 构造一道内置同类追问：若有核心术语卡则考核心术语中文/希文，否则用变形判断检验真懂
+    const hasTerm = term0 && term0.el && term0.zh;
+    const fuType: AdaptiveMasteryQuestion['qType'] = hasTerm ? 'short_zh' : 'choice';
+    const fuOpts =
+      fuType === 'choice' && opts.length === 4
+        ? [opts[(ansIdx + 1) % 4], opts[ansIdx], opts[(ansIdx + 2) % 4], opts[(ansIdx + 3) % 4]]
+        : [];
+
+    return {
+      id: `loc_${scene}_${raw.id}_${todayStr}`,
+      sourceKind,
+      subject: subj,
+      grade: raw.grade === 3 ? 3 : 4,
+      bookId: String(raw.bookId || (subj === 'math' ? 'g4-math' : 'g4-glossa-a')),
+      fromPage: Number(raw.pageRange?.[0] || 10),
+      toPage: Number(raw.pageRange?.[1] || 15),
+      conceptSlug: makeConceptSlug(subj, raw.bookId || subj, raw.topic || 'core'),
+      topicZh: String(raw.topic || (subj === 'math' ? '示范中学数学思维' : '希腊语核心语感')),
+      qType: opts.length === 4 ? 'choice' : subj === 'math' ? 'math_input' : 'short_el',
+      promptEl: String(raw.greekStem || ''),
+      promptZh: String(raw.zhStem || ''),
+      options: opts,
+      answerIndex: ansIdx,
+      expectedAnswer: expected,
+      acceptableAnswers: [expected],
+      keyTerms: keyTerms.slice(0, 4),
+      explanation: {
+        coreRuleZh: String(raw.explanation?.zhBreakdown || raw.topic || ''),
+        stepByStepZh: steps,
+        trapTipZh: String(raw.explanation?.trapWarning || '看清希腊语题干限定词再落笔！'),
+      },
+      followUp: {
+        qType: fuType,
+        promptEl: hasTerm
+          ? `Πώς λέγεται στα κινεζικά ο βασικός όρος «${term0.el}» αυτής της άσκησης;`
+          : String(raw.greekStem || ''),
+        promptZh: hasTerm
+          ? `【同类核心词确认】刚才这道题里的关键希腊语术语「${term0.el}」是什么意思？`
+          : `【同类复盘检验】结合刚才看懂的拆解步骤，重新选出正确的一项：`,
+        options: fuOpts,
+        answerIndex: fuType === 'choice' ? 1 : 0,
+        expectedAnswer: hasTerm ? String(term0.zh) : expected,
+        acceptableAnswers: hasTerm
+          ? String(term0.zh)
+              .split(/[\/；;、，,（(]+/)
+              .map((s) => s.replace(/[)）]/g, '').trim())
+              .filter(Boolean)
+          : [expected],
+        explanationZh: hasTerm
+          ? `记住「${term0.el} = ${term0.zh}」，下次读题一眼就能抓住题眼！`
+          : steps,
+      },
+      createdDate: todayStr,
+    };
+  };
+
+  const convertGrammarItem = (raw: any): AdaptiveMasteryQuestion => {
+    const opts = Array.isArray(raw.options) ? raw.options.slice(0, 4).map(String) : [];
+    const isChoice = raw.drill_type === 'choice' && opts.length === 4;
+    const expected = String(raw.answer || '');
+    const ansIdx = isChoice ? Math.max(0, opts.indexOf(expected)) : 0;
+    const acc = Array.isArray(raw.acceptable_answers)
+      ? raw.acceptable_answers.map(String)
+      : [expected];
+
+    return {
+      id: `loc_gr_${scene}_${raw.id}_${todayStr}`,
+      sourceKind: scene === 'cycle_clearing' ? 'cycle_review' : 'weekday_recent',
+      subject: 'glossa',
+      grade: String(raw.book_id || '').includes('g3') ? 3 : 4,
+      bookId: String(raw.book_id || '').includes('g3') ? 'g3-glossa-a' : 'g4-glossa-a',
+      fromPage: 12,
+      toPage: 20,
+      conceptSlug: makeConceptSlug('glossa', 'school_grammar', raw.translation || raw.skill_type || 'grammar'),
+      topicZh: String(raw.translation || '课内核心语法变格/变位'),
+      qType: isChoice ? 'choice' : 'short_el',
+      promptEl: String(raw.question || ''),
+      promptZh: `请完成上方希腊语语法题（考点：${raw.translation || '词形配合'}）`,
+      options: isChoice ? opts : [],
+      answerIndex: ansIdx,
+      expectedAnswer: expected,
+      acceptableAnswers: acc,
+      keyTerms: [],
+      explanation: {
+        coreRuleZh: String(raw.translation || '希腊语性数格与时态配合'),
+        stepByStepZh: String(raw.detailed_tip || ''),
+        trapTipZh: '先找主语或冠词判断「性、数、格」，再定词尾！',
+      },
+      followUp: {
+        qType: 'short_el',
+        promptEl: String(raw.question || ''),
+        promptZh: `【亲手拼写巩固】不看选项，请直接输入本题正确的希腊语词形：`,
+        options: [],
+        answerIndex: 0,
+        expectedAnswer: expected,
+        acceptableAnswers: acc,
+        explanationZh: String(raw.detailed_tip || ''),
+      },
+      createdDate: todayStr,
+    };
+  };
+
+  const sourceKind: AdaptiveMasteryQuestion['sourceKind'] =
+    scene === 'mini_mock'
+      ? 'mini_mock'
+      : scene === 'cycle_clearing'
+        ? 'cycle_review'
+        : scene === 'frontier_advance'
+          ? 'frontier_probe'
+          : 'weekday_recent';
+
+  if (scene === 'mini_mock') {
+    // 示范中学结营迷你模考：严格 6 道数学（4道四年级 + 2道三年级）+ 6 道希腊语（4道四年级 + 2道三年级）
+    const pickFrom = (arr: any[], grade: 3 | 4, n: number) => {
+      const fresh = arr.filter((q) => q.grade === grade && !answeredIds.has(String(q.id)));
+      const pool = fresh.length >= n ? fresh : arr.filter((q) => q.grade === grade);
+      // 优先挑 B/C 档拉分思维题
+      const sorted = [...pool].sort((a, b) => String(b.tier || 'A').localeCompare(String(a.tier || 'A')));
+      return sorted.slice(0, n);
+    };
+    const m4 = pickFrom(mathAll, 4, 4).map((q) => convertProtypaItem(q, 'math', 'mini_mock'));
+    const m3 = pickFrom(mathAll, 3, 2).map((q) => convertProtypaItem(q, 'math', 'mini_mock'));
+    const g4 = pickFrom(greekAll, 4, 4).map((q) => convertProtypaItem(q, 'glossa', 'mini_mock'));
+    const g3 = pickFrom(greekAll, 3, 2).map((q) => convertProtypaItem(q, 'glossa', 'mini_mock'));
+    const interleaved: AdaptiveMasteryQuestion[] = [];
+    const maxLen = Math.max(m4.length + m3.length, g4.length + g3.length);
+    const mPool = [...m4, ...m3];
+    const gPool = [...g4, ...g3];
+    for (let i = 0; i < maxLen; i++) {
+      if (gPool[i]) interleaved.push(gPool[i]);
+      if (mPool[i]) interleaved.push(mPool[i]);
+    }
+    return interleaved;
+  }
+
+  const out: AdaptiveMasteryQuestion[] = [];
+  const wantMath = preferredSubject === 'math' ? count : preferredSubject === 'mixed' ? Math.ceil(count / 2) : 0;
+  const wantGreek = count - wantMath;
+
+  if (wantGreek > 0) {
+    const gFresh = greekAll.filter((q) => !answeredIds.has(String(q.id)));
+    const g4 = gFresh.filter((q) => q.grade === 4);
+    const g3 = gFresh.filter((q) => q.grade === 3);
+    const gPick = [...g4.slice(0, Math.ceil(wantGreek * 0.65)), ...g3.slice(0, Math.floor(wantGreek * 0.35))];
+    for (const q of gPick.slice(0, Math.max(1, wantGreek - 2))) {
+      out.push(convertProtypaItem(q, 'glossa', sourceKind));
+    }
+    for (const dr of grammarAll.slice(0, Math.max(1, wantGreek - out.length))) {
+      out.push(convertGrammarItem(dr));
+    }
+  }
+
+  if (wantMath > 0) {
+    const mFresh = mathAll.filter((q) => !answeredIds.has(String(q.id)));
+    const m4 = mFresh.filter((q) => q.grade === 4);
+    const m3 = mFresh.filter((q) => q.grade === 3);
+    const mPick = [...m4.slice(0, Math.ceil(wantMath * 0.67)), ...m3.slice(0, Math.max(1, Math.floor(wantMath * 0.33)))];
+    for (const q of mPick.slice(0, wantMath)) {
+      out.push(convertProtypaItem(q, 'math', sourceKind));
+    }
+  }
+
+  return out.slice(0, count);
+}
+
+/** 将 API 返回的 adaptive_mastery_pack JSON 标准化为强类型题目列表 */
+function mapApiPackToMasteryQuestions(params: {
+  apiQuestions: any[];
+  sourceKind: AdaptiveMasteryQuestion['sourceKind'];
+  defaultSubject: 'glossa' | 'math' | 'istoria';
+  defaultGrade: 3 | 4;
+  defaultBookId: string;
+  fromPage: number;
+  toPage: number;
+  todayStr: string;
+}): AdaptiveMasteryQuestion[] {
+  const {
+    apiQuestions,
+    sourceKind,
+    defaultSubject,
+    defaultGrade,
+    defaultBookId,
+    fromPage,
+    toPage,
+    todayStr,
+  } = params;
+
+  return (apiQuestions || [])
+    .map((raw: any, idx: number): AdaptiveMasteryQuestion | null => {
+      const promptEl = String(raw?.promptEl || '').trim();
+      const promptZh = String(raw?.promptZh || '').trim();
+      if (!promptEl && !promptZh) return null;
+      const qTypeRaw = String(raw?.qType || 'choice');
+      const qType: AdaptiveMasteryQuestion['qType'] =
+        qTypeRaw === 'short_el' || qTypeRaw === 'short_zh' || qTypeRaw === 'math_input'
+          ? qTypeRaw
+          : 'choice';
+      const opts = Array.isArray(raw?.options) ? raw.options.map(String).filter(Boolean).slice(0, 4) : [];
+      const rawExpected = String(raw?.expected || raw?.expectedAnswer || '').trim();
+      const idxByText = rawExpected ? opts.indexOf(rawExpected) : -1;
+      const ansIdx =
+        idxByText >= 0
+          ? idxByText
+          : Math.max(0, Math.min(Math.max(0, opts.length - 1), Number(raw?.answerIndex) || 0));
+      const expected = rawExpected || opts[ansIdx] || '';
+      if (!expected) return null;
+
+      const fuOpts = Array.isArray(raw?.followUpOptions)
+        ? raw.followUpOptions.map(String).filter(Boolean).slice(0, 4)
+        : [];
+      const fuQTypeRaw = String(
+        raw?.followUpQType || (fuOpts.length >= 2 ? 'choice' : qType)
+      );
+      const fuQType: AdaptiveMasteryQuestion['qType'] =
+        fuQTypeRaw === 'short_el' || fuQTypeRaw === 'short_zh' || fuQTypeRaw === 'math_input'
+          ? fuQTypeRaw
+          : 'choice';
+      const rawFuExpected = String(
+        raw?.followUpExpected || raw?.followUpExpectedAnswer || ''
+      ).trim();
+      const fuIdxByText = rawFuExpected ? fuOpts.indexOf(rawFuExpected) : -1;
+      const fuIdx =
+        fuIdxByText >= 0
+          ? fuIdxByText
+          : Math.max(0, Math.min(Math.max(0, fuOpts.length - 1), Number(raw?.followUpAnswerIndex) || 0));
+      const fuExpected = rawFuExpected || fuOpts[fuIdx] || expected;
+
+      const subjRaw = String(raw?.subjectTag || raw?.subject || defaultSubject);
+      const subj: AdaptiveMasteryQuestion['subject'] =
+        subjRaw === 'math' || subjRaw === 'istoria' || subjRaw === 'glossa' ? subjRaw : defaultSubject;
+
+      const rawAccept = Array.isArray(raw?.accept)
+        ? raw.accept.map(String)
+        : Array.isArray(raw?.acceptableAnswers)
+          ? raw.acceptableAnswers.map(String)
+          : [];
+      const rawFuAccept = Array.isArray(raw?.followUpAccept)
+        ? raw.followUpAccept.map(String)
+        : Array.isArray(raw?.followUpAcceptableAnswers)
+          ? raw.followUpAcceptableAnswers.map(String)
+          : [];
+
+      return {
+        id: `api_${sourceKind}_${defaultBookId}_${fromPage}_${todayStr}_${Date.now().toString(36)}_${idx}`,
+        sourceKind,
+        subject: subj,
+        grade: defaultGrade,
+        bookId: defaultBookId,
+        fromPage,
+        toPage,
+        conceptSlug: makeConceptSlug(
+          subj,
+          defaultBookId,
+          String(raw?.sourceRef || raw?.conceptTag || raw?.topicZh || `p${fromPage}`)
+        ),
+        topicZh: String(raw?.topicZh || raw?.sourceRef || '课本核心考点精测'),
+        qType: qType === 'choice' && opts.length < 2 ? 'short_el' : qType,
+        promptEl,
+        promptZh,
+        options: opts,
+        answerIndex: ansIdx,
+        expectedAnswer: expected,
+        acceptableAnswers: Array.from(new Set([expected, ...rawAccept])).filter(Boolean),
+        keyTerms: Array.isArray(raw?.keyTerms)
+          ? raw.keyTerms
+              .map((k: any) => ({ el: String(k?.el || '').trim(), zh: String(k?.zh || '').trim() }))
+              .filter((k: any) => k.el && k.zh)
+              .slice(0, 5)
+          : [],
+        explanation: {
+          coreRuleZh: String(raw?.coreRuleZh || raw?.topicZh || ''),
+          stepByStepZh: String(raw?.stepByStepZh || ''),
+          trapTipZh: String(raw?.trapTipZh || '注意审清希腊语题干要求！'),
+        },
+        followUp: {
+          qType: fuQType === 'choice' && fuOpts.length < 2 ? 'short_el' : fuQType,
+          promptEl: String(raw?.followUpPromptEl || promptEl),
+          promptZh: String(raw?.followUpPromptZh || promptZh),
+          options: fuOpts,
+          answerIndex: fuIdx,
+          expectedAnswer: fuExpected,
+          acceptableAnswers: Array.from(new Set([fuExpected, ...rawFuAccept])).filter(Boolean),
+          explanationZh: String(
+            raw?.followUpNoteZh || raw?.followUpExplanationZh || raw?.stepByStepZh || ''
+          ),
+        },
+        createdDate: todayStr,
+      };
+    })
+    .filter((q): q is AdaptiveMasteryQuestion => Boolean(q));
+}
+
+/** 收集最近若干天的课本与练习册记录，组装给 Gemini API 的真实教材上下文 */
+async function collectStudyPagesContext(
+  missions: Record<string, DailyMissionRecord>,
+  targetDates: string[],
+  prefsMap?: Record<string, string>
+): Promise<{
+  combinedText: string;
+  primaryBookId: string;
+  primaryTitle: string;
+  primaryGrade: 3 | 4;
+  primarySubject: 'glossa' | 'math' | 'istoria';
+  fromPage: number;
+  toPage: number;
+  pageImages: Array<{ pageNo: number; mimeType: string; data: string }>;
+  sourceSummaryZh: string;
+}> {
+  const seenKeys = new Set<string>();
+  const ranges: Array<{ bookId: string; fromPage: number; toPage: number }> = [];
+
+  for (const d of [...targetDates].reverse()) {
+    const rec = missions[d];
+    if (!rec?.blockLogs) continue;
+    for (const item of rec.blockLogs.school?.items || []) {
+      const bk =
+        item.bookId ||
+        getDefaultBookIdForSubject(item.subject, false, prefsMap);
+      if (!bk) continue;
+      const fp = Math.max(1, Number(item.fromPage) || 1);
+      const tp = Math.max(fp, Number(item.toPage) || fp);
+      const key = `${bk}:${fp}-${tp}`;
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        ranges.push({ bookId: bk, fromPage: fp, toPage: tp });
+      }
+      // 自动顺带拉取配套练习册页
+      const paired = findPairedWorkbook(bk, fp, tp);
+      if (paired) {
+        const wKey = `${paired.wbBook.id}:${paired.wbFrom}-${paired.wbTo}`;
+        if (!seenKeys.has(wKey)) {
+          seenKeys.add(wKey);
+          ranges.push({ bookId: paired.wbBook.id, fromPage: paired.wbFrom, toPage: paired.wbTo });
+        }
+      }
+    }
+    for (const wb of rec.blockLogs.workbookChecks || []) {
+      const bk =
+        wb.bookId ||
+        getDefaultBookIdForSubject(wb.bookName, true, prefsMap);
+      if (!bk) continue;
+      const fp = Math.max(1, Number(wb.fromPage) || 1);
+      const tp = Math.max(fp, Number(wb.toPage) || fp);
+      const key = `${bk}:${fp}-${tp}`;
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        ranges.push({ bookId: bk, fromPage: fp, toPage: tp });
+      }
+    }
+  }
+
+  const picked = ranges.slice(0, 4);
+  if (picked.length === 0) {
+    return {
+      combinedText: '',
+      primaryBookId: 'g4-glossa-a',
+      primaryTitle: '四年级语言 · 课本 Α册',
+      primaryGrade: 4,
+      primarySubject: 'glossa',
+      fromPage: 20,
+      toPage: 23,
+      pageImages: [],
+      sourceSummaryZh: '近期综合词法与四年级双主科核心题池',
+    };
+  }
+
+  const snippets: string[] = [];
+  const titles: string[] = [];
+  let primaryBookId = picked[0].bookId;
+  let primaryGrade: 3 | 4 = 4;
+  let primarySubject: 'glossa' | 'math' | 'istoria' = 'glossa';
+  let primaryTitle = '';
+  const pageImages: Array<{ pageNo: number; mimeType: string; data: string }> = [];
+
+  for (let i = 0; i < picked.length; i++) {
+    const r = picked[i];
+    const extr = await extractBookRangeSnippet(r.bookId, r.fromPage, r.toPage, 2400);
+    if (i === 0) {
+      primaryBookId = r.bookId;
+      primaryGrade = extr.grade;
+      primarySubject = extr.subjectKey;
+      primaryTitle = extr.title;
+    }
+    if (extr.text) {
+      snippets.push(extr.text);
+      titles.push(extr.title);
+    }
+    const bkMeta = getBookById(r.bookId);
+    if (isMathBook(bkMeta) && pageImages.length < 2) {
+      const imgUrl = getMathPageImageUrl(bkMeta, r.fromPage);
+      if (imgUrl) {
+        const b64 = await fetchPageImageBase64(imgUrl);
+        if (b64) pageImages.push({ pageNo: r.fromPage, ...b64 });
+      }
+    }
+  }
+
+  return {
+    combinedText: snippets.join('\n\n---\n\n').slice(0, 7200),
+    primaryBookId,
+    primaryTitle: primaryTitle || titles[0] || primaryBookId,
+    primaryGrade,
+    primarySubject,
+    fromPage: picked[0].fromPage,
+    toPage: picked[0].toPage,
+    pageImages,
+    sourceSummaryZh: titles.join(' + ') || primaryTitle,
+  };
+}
+
+/** 汇总指定日期窗口内的错题摘要与近期生词，供单日假周期清账与平日诊断出题 */
+function collectMistakesAndVocabSummary(
+  sharedState: SharedState,
+  windowDates: string[]
+): { recentMistakesSummary: string; recentVocabSummary: string } {
+  const dateSet = new Set(windowDates);
+  const wrongLogs = (sharedState.answer_log || [])
+    .filter((e) => !e.ok && e.d && dateSet.has(e.d))
+    .slice(-18);
+  const ledgerItems = Object.values(sharedState.mistake_ledger || {})
+    .filter((m) => (m.wrongCount || 0) >= 1 && (!m.lastDate || dateSet.has(m.lastDate)))
+    .sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0))
+    .slice(0, 12);
+
+  const mistakeLines: string[] = [];
+  for (const m of ledgerItems) {
+    mistakeLines.push(`- [${m.m}] ${m.q} (曾错 ${m.wrongCount} 次${m.lastWrong ? `，误写为: ${m.lastWrong}` : ''})`);
+  }
+  for (const w of wrongLogs) {
+    mistakeLines.push(`- [${w.m}] ${w.q}${w.conceptSlug ? ` (${w.conceptSlug})` : ''}`);
+  }
+
+  const recentWords = (sharedState.custom_vocab || [])
+    .filter((v: any) => v?.note_date && dateSet.has(String(v.note_date)))
+    .slice(-24)
+    .map((v: any) => `${v.word_greek || v.headword} (${v.word_chinese})`);
+
+  return {
+    recentMistakesSummary: mistakeLines.slice(0, 15).join('\n'),
+    recentVocabSummary: recentWords.join('、'),
+  };
+}
+
+/**
+ * 核心题池调度器：确保当前场景始终有充足题目（宁多勿少，未做完自动持久化顺延！）
+ */
+export async function loadOrTopUpMasteryQueue(params: {
+  scene: MasteryScene;
+  todayStr: string;
+  sharedState: SharedState;
+  preferredTrack?: 'glossa' | 'math' | 'istoria';
+  forceMore?: boolean;
+  onSaveCloudCache?: (nextCache: Record<string, any>) => void;
+}): Promise<{
+  nextMasteryState: AdaptiveMasteryState;
+  activeQueue: AdaptiveMasteryQuestion[];
+  sourceBannerZh: string;
+}> {
+  const { scene, todayStr, sharedState, preferredTrack, forceMore = false, onSaveCloudCache } = params;
+  const mastery = ensureAdaptiveMasteryState(sharedState, todayStr);
+
+  // 1) 示范中学结营迷你模考（独立 12 题双主科组卷）
+  if (scene === 'mini_mock') {
+    const existingMock = mastery.recentOverflowQueue.filter((q) => q.sourceKind === 'mini_mock');
+    if (existingMock.length >= 6 && !forceMore) {
+      return {
+        nextMasteryState: mastery,
+        activeQueue: existingMock,
+        sourceBannerZh: '🏛️ 示范中学双主科结营迷你模拟考（数学 6 题 + 希腊语 6 题 · 四带三混编）',
+      };
+    }
+    const mockItems = buildLocalFallbackMasteryPack({
+      scene: 'mini_mock',
+      todayStr,
+      sharedState,
+      count: 12,
+    });
+    const mergedQueue = [
+      ...mastery.recentOverflowQueue.filter((q) => q.sourceKind !== 'mini_mock'),
+      ...mockItems,
+    ];
+    const nextState = compactAdaptiveMasteryState({
+      ...mastery,
+      recentOverflowQueue: mergedQueue,
+      updatedAt: todayStr,
+    });
+    return {
+      nextMasteryState: nextState,
+      activeQueue: mockItems,
+      sourceBannerZh: '🏛️ 示范中学双主科结营迷你模拟考（对标 2021-2025 真题思维与语法陷阱）',
+    };
+  }
+
+  // 2) 筛选当前场景对应的已顺延未做题池
+  const matchesScene = (q: AdaptiveMasteryQuestion) => {
+    if (scene === 'weekday_recent') return q.sourceKind === 'weekday_recent';
+    if (scene === 'cycle_clearing') return q.sourceKind === 'cycle_review' || q.sourceKind === 'weekday_recent';
+    if (scene === 'frontier_advance') {
+      if (q.sourceKind !== 'frontier_probe' && q.sourceKind !== 'due_48h') return false;
+      if (preferredTrack && q.subject !== preferredTrack && !q.is48hCheck) return false;
+      return true;
+    }
+    return false;
+  };
+
+  // 先把到期的 48h 跨日留存验证题推入队列最前面（Stage 3 闭环！）
+  const due48hNow = mastery.due48hQueue
+    .filter((q) => !q.dueDate || q.dueDate <= todayStr)
+    .map((q) => ({ ...q, sourceKind: 'due_48h' as const, is48hCheck: true }));
+  const remainingFuture48h = mastery.due48hQueue.filter((q) => q.dueDate && q.dueDate > todayStr);
+
+  let workingOverflow = [...due48hNow, ...mastery.recentOverflowQueue];
+  // 按 ID 去重
+  const seenIds = new Set<string>();
+  workingOverflow = workingOverflow.filter((q) => {
+    if (seenIds.has(q.id)) return false;
+    seenIds.add(q.id);
+    return true;
+  });
+
+  const currentSceneQueue = workingOverflow.filter(matchesScene);
+  const minBuffer = scene === 'cycle_clearing' ? 10 : 7;
+
+  if (currentSceneQueue.length >= minBuffer && !forceMore) {
+    const nextState = compactAdaptiveMasteryState({
+      ...mastery,
+      recentOverflowQueue: workingOverflow,
+      due48hQueue: remainingFuture48h,
+      updatedAt: todayStr,
+    });
+    const banner =
+      scene === 'cycle_clearing'
+        ? `🔄 上一周期滚动清账题池（尚有 ${currentSceneQueue.length} 题待攻克，含顺延题与错题变式）`
+        : scene === 'frontier_advance'
+          ? `🧭 系统领航超前先测后教池（尚有 ${currentSceneQueue.length} 题，含 ${due48hNow.length} 道 48h 留存核验）`
+          : `📚 今日/昨日课本与练习册诊断池（尚有 ${currentSceneQueue.length} 题，做不完自动顺延）`;
+    return {
+      nextMasteryState: nextState,
+      activeQueue: currentSceneQueue,
+      sourceBannerZh: banner,
+    };
+  }
+
+  // 3) 需要从真实教材页 + API 补充新一轮题目（宁多勿少！）
+  let generated: AdaptiveMasteryQuestion[] = [];
+  let bannerText = '';
+
+  if (scene === 'weekday_recent' || scene === 'cycle_clearing') {
+    const missions = sharedState.daily_missions || {};
+    const cycleWin =
+      scene === 'cycle_clearing'
+        ? findLastCycleWindow(todayStr, missions)
+        : {
+            cycleDates: [addDaysStr(todayStr, -2), addDaysStr(todayStr, -1), todayStr],
+            label: '昨日与今日学校所学课本及练习册',
+          };
+
+    const ctx = await collectStudyPagesContext(
+      missions,
+      cycleWin.cycleDates,
+      sharedState.textbook_preferences?.selectedBookBySubject
+    );
+    const { recentMistakesSummary, recentVocabSummary } = collectMistakesAndVocabSummary(
+      sharedState,
+      cycleWin.cycleDates
+    );
+
+    if (ctx.combinedText.length >= 80) {
+      try {
+        const cacheKey = `mastery:${scene}:${ctx.primaryBookId}:${ctx.fromPage}-${ctx.toPage}:${todayStr}:${forceMore ? Date.now() : 'v1'}`;
+        const apiData = await callTextbookAssist<{
+          packSummaryZh?: string;
+          questions?: any[];
+        }>(
+          cacheKey,
+          {
+            mode: 'adaptive_mastery_pack',
+            packKind: scene === 'cycle_clearing' ? 'cycle_clearing' : 'weekday_recent',
+            bookTitle: ctx.sourceSummaryZh,
+            subject: SUBJECT_DISPLAY_MAP[ctx.primarySubject],
+            grade: ctx.primaryGrade,
+            isWorkbook: ctx.primaryBookId.includes('-wb'),
+            pageRange: `P.${ctx.fromPage}-${ctx.toPage}`,
+            pagesText: ctx.combinedText,
+            pageImages: ctx.pageImages,
+            recentMistakesSummary,
+            recentVocabSummary,
+            desiredCount: scene === 'cycle_clearing' ? 10 : 8,
+          },
+          {
+            forceRefresh: forceMore,
+            cloudCache: sharedState.textbook_preferences?.aiAssistCache,
+            onSaveCloudCache,
+          }
+        );
+        generated = mapApiPackToMasteryQuestions({
+          apiQuestions: apiData?.questions || [],
+          sourceKind: scene === 'cycle_clearing' ? 'cycle_review' : 'weekday_recent',
+          defaultSubject: ctx.primarySubject,
+          defaultGrade: ctx.primaryGrade,
+          defaultBookId: ctx.primaryBookId,
+          fromPage: ctx.fromPage,
+          toPage: ctx.toPage,
+          todayStr,
+        });
+        bannerText =
+          scene === 'cycle_clearing'
+            ? `🔄 周期清账（${cycleWin.label} · ${ctx.sourceSummaryZh}）`
+            : `📚 紧跟课堂与练习册以题代学（${ctx.sourceSummaryZh}）`;
+      } catch {
+        // Fallback handled below
+      }
+    }
+
+    // 无论 API 是否成功，在周期清账或题数偏少时，自动混入 4 道高质双主科本地变式题确保题池丰沛！
+    if (generated.length < 6) {
+      const fb = buildLocalFallbackMasteryPack({
+        scene,
+        todayStr,
+        sharedState,
+        count: scene === 'cycle_clearing' ? 10 : 8,
+      });
+      generated = [...generated, ...fb];
+      if (!bannerText) {
+        bannerText =
+          scene === 'cycle_clearing'
+            ? `🔄 周期清账综合强化池（${cycleWin.label} + 双主科核心变式）`
+            : `📚 近期课本语法与双主科以题代学充能池`;
+      }
+    }
+  } else if (scene === 'frontier_advance') {
+    // 选择今日推进的学科轨道（支持手动指定或按最少推进页自动轮转：希腊语 -> 数学 -> 历史）
+    const pickKey: 'glossa' | 'math' | 'istoria' =
+      preferredTrack ||
+      (['glossa', 'math', 'istoria'] as Array<'glossa' | 'math' | 'istoria'>).sort((a, b) => {
+        const ta = mastery.curriculumFrontier[a];
+        const tb = mastery.curriculumFrontier[b];
+        if (ta?.needsReinforcement !== tb?.needsReinforcement) {
+          return ta?.needsReinforcement ? -1 : 1;
+        }
+        return (ta?.fastTrackedCount || 0) + (ta?.reinforcedCount || 0) - ((tb?.fastTrackedCount || 0) + (tb?.reinforcedCount || 0));
+      })[0];
+
+    const track = mastery.curriculumFrontier[pickKey];
+    const bookMeta = getBookById(track.bookId) || getBookById('g4-glossa-a')!;
+    const fp = Math.max(bookMeta.minPage, Math.min(bookMeta.maxPage, track.currentPage));
+    const tp = Math.min(bookMeta.maxPage, fp + 2);
+    const extr = await extractBookRangeSnippet(bookMeta.id, fp, tp, 4200);
+    const paired = findPairedWorkbook(bookMeta.id, fp, tp);
+    let wbText = '';
+    if (paired) {
+      const wbExtr = await extractBookRangeSnippet(paired.wbBook.id, paired.wbFrom, paired.wbTo, 2600);
+      wbText = wbExtr.text;
+    }
+
+    const pageImages: Array<{ pageNo: number; mimeType: string; data: string }> = [];
+    if (isMathBook(bookMeta)) {
+      const imgUrl = getMathPageImageUrl(bookMeta, fp);
+      if (imgUrl) {
+        const b64 = await fetchPageImageBase64(imgUrl);
+        if (b64) pageImages.push({ pageNo: fp, ...b64 });
+      }
+    }
+
+    const fullText = [extr.text, wbText].filter(Boolean).join('\n\n---\n\n');
+    if (fullText.length >= 60) {
+      try {
+        const cacheKey = `mastery:frontier:${bookMeta.id}:${fp}-${tp}:${track.needsReinforcement ? 'reinf' : 'probe'}:${forceMore ? Date.now() : 'v1'}`;
+        const apiData = await callTextbookAssist<{
+          packSummaryZh?: string;
+          questions?: any[];
+        }>(
+          cacheKey,
+          {
+            mode: 'adaptive_mastery_pack',
+            packKind: 'frontier_advance',
+            bookTitle: `${bookMeta.shortTitle}${paired ? ` + ${paired.wbBook.shortTitle}` : ''}`,
+            subject: SUBJECT_DISPLAY_MAP[pickKey],
+            grade: bookMeta.grade,
+            isWorkbook: false,
+            pageRange: `P.${fp}-${tp}`,
+            pagesText: fullText,
+            pageImages,
+            desiredCount: 7,
+          },
+          {
+            forceRefresh: forceMore,
+            cloudCache: sharedState.textbook_preferences?.aiAssistCache,
+            onSaveCloudCache,
+          }
+        );
+        generated = mapApiPackToMasteryQuestions({
+          apiQuestions: apiData?.questions || [],
+          sourceKind: 'frontier_probe',
+          defaultSubject: pickKey,
+          defaultGrade: bookMeta.grade === 3 ? 3 : 4,
+          defaultBookId: bookMeta.id,
+          fromPage: fp,
+          toPage: tp,
+          todayStr,
+        });
+      } catch {
+        // Fallback handled below
+      }
+    }
+
+    if (generated.length < 5) {
+      const fb = buildLocalFallbackMasteryPack({
+        scene: 'frontier_advance',
+        todayStr,
+        sharedState,
+        count: 7,
+        preferredSubject: pickKey === 'istoria' ? 'glossa' : pickKey,
+      });
+      generated = [...generated, ...fb];
+    }
+
+    bannerText = `🧭 先测后教超前领航：《${bookMeta.shortTitle}》P.${fp}-${tp}${
+      paired ? `（联动练习册 P.${paired.wbFrom}-${paired.wbTo}）` : ''
+    }`;
+  }
+
+  const nextOverflow = [...workingOverflow, ...generated];
+  const nextState = compactAdaptiveMasteryState({
+    ...mastery,
+    recentOverflowQueue: nextOverflow,
+    due48hQueue: remainingFuture48h,
+    updatedAt: todayStr,
+  });
+
+  return {
+    nextMasteryState: nextState,
+    activeQueue: nextOverflow.filter(matchesScene),
+    sourceBannerZh: bannerText,
+  };
+}
+
+/** 宽容数学数值/分数/带单位判分器 */
+export function isLenientMathMatch(
+  userRaw: string,
+  expectedRaw: string,
+  acceptableList: string[] = []
+): boolean {
+  const cleanMathStr = (s: string) =>
+    String(s || '')
+      .trim()
+      .toLowerCase()
+      // 剥离常见希腊语/中文单位与符号
+      .replace(/(ευρώ|ευρω|€|λεπτά|λεπτα|μέτρα|μετρα|εκ\.?|χλμ\.?|κιλά|κιλα|γραμμάρια|λίτρα|ωρες|ώρες|米|厘米|千米|公里|千克|克|元|欧|个|只|人|页|天|小时|分钟|%)/gi, '')
+      .replace(/\s+/g, '');
+
+  const parseNumeric = (s: string): number | null => {
+    const c = cleanMathStr(s);
+    if (!c) return null;
+    // 分数如 3/4
+    const fracMatch = c.match(/^(-?\d+(?:[.,]\d+)?)\/(-?\d+(?:[.,]\d+)?)$/);
+    if (fracMatch) {
+      const num = parseFloat(fracMatch[1].replace(',', '.'));
+      const den = parseFloat(fracMatch[2].replace(',', '.'));
+      if (Number.isFinite(num) && Number.isFinite(den) && den !== 0) return num / den;
+    }
+    // 希腊语中 1.250 常表示 1250（千分位点），而 1,25 表示 1.25（小数逗号）
+    let norm = c;
+    if (/^-?\d{1,3}(\.\d{3})+$/.test(norm)) {
+      norm = norm.replace(/\./g, '');
+    } else if (/^-?\d+,\d+$/.test(norm)) {
+      norm = norm.replace(',', '.');
+    } else {
+      norm = norm.replace(/,/g, '');
+    }
+    if (!/^-?\d+(\.\d+)?$/.test(norm)) return null;
+    const n = Number(norm);
+    return Number.isFinite(n) ? n : null;
+  };
+
+  const candidates = [expectedRaw, ...(acceptableList || [])].filter(Boolean);
+  const uClean = cleanMathStr(userRaw);
+  if (!uClean) return false;
+  const uNum = parseNumeric(userRaw);
+
+  for (const cand of candidates) {
+    const cClean = cleanMathStr(cand);
+    if (uClean === cClean) return true;
+    const cNum = parseNumeric(cand);
+    if (uNum !== null && cNum !== null && Math.abs(uNum - cNum) <= 1e-4) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 统一宽容判题（遵循 AGENTS.md Rule A：希腊语/中文/数学全宽容 + 在线语义兜底） */
+export async function gradeMasteryAnswer(params: {
+  qType: AdaptiveMasteryQuestion['qType'];
+  userAnswer: string;
+  choiceIndex?: number;
+  options?: string[];
+  answerIndex?: number;
+  expectedAnswer: string;
+  acceptableAnswers?: string[];
+  promptEl?: string;
+  promptZh?: string;
+  cloudAltMap?: Record<string, string[]>;
+}): Promise<{ ok: boolean; feedbackZh?: string }> {
+  const {
+    qType,
+    userAnswer,
+    choiceIndex,
+    options = [],
+    answerIndex = 0,
+    expectedAnswer,
+    acceptableAnswers = [],
+    promptEl,
+    promptZh,
+    cloudAltMap,
+  } = params;
+
+  if (qType === 'choice') {
+    if (typeof choiceIndex === 'number') {
+      return { ok: choiceIndex === answerIndex };
+    }
+    const u = String(userAnswer || '').trim();
+    return { ok: u === expectedAnswer || u === options[answerIndex] };
+  }
+
+  if (qType === 'math_input') {
+    if (isLenientMathMatch(userAnswer, expectedAnswer, acceptableAnswers)) {
+      return { ok: true };
+    }
+    // 若该题答案实际是希腊词或中文词，再走对应语言宽容比对
+    if (isLenientGreekMatch(userAnswer, expectedAnswer, acceptableAnswers)) {
+      return { ok: true };
+    }
+    if (isLenientChineseMatch(userAnswer, expectedAnswer, acceptableAnswers, promptEl, cloudAltMap)) {
+      return { ok: true };
+    }
+    return { ok: false };
+  }
+
+  if (qType === 'short_el') {
+    if (isLenientGreekMatch(userAnswer, expectedAnswer, acceptableAnswers)) {
+      return { ok: true };
+    }
+    // 在线宽容语义复核（防同义句/词序差异误伤）
+    if (userAnswer.trim().length >= 2 && /[\u0370-\u03FF\u1F00-\u1FFF]/.test(userAnswer)) {
+      try {
+        const online = await gradeGreekAnswerOnline({
+          contextText: promptZh || '',
+          questionEl: promptEl || '',
+          questionZh: promptZh || '',
+          expectedEl: expectedAnswer,
+          studentAnswer: userAnswer,
+        });
+        if (online?.isAcceptable) {
+          return { ok: true, feedbackZh: online.feedbackZh };
+        }
+      } catch {}
+    }
+    return { ok: false };
+  }
+
+  // short_zh
+  if (isLenientChineseMatch(userAnswer, expectedAnswer, acceptableAnswers, promptEl, cloudAltMap)) {
+    return { ok: true };
+  }
+  if (userAnswer.trim().length >= 1 && /[\u4e00-\u9fa50-9]/.test(userAnswer)) {
+    try {
+      const resp = await fetch('/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'semantic_judge',
+          direction: 'gr2zh',
+          greek: promptEl || expectedAnswer,
+          expected: expectedAnswer,
+          answer: userAnswer.trim(),
+        }),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data?.equivalent) return { ok: true, feedbackZh: data?.reason };
+      }
+    } catch {}
+  }
+  return { ok: false };
+}
+
+/**
+ * 结算一道先测后教题目的作答结果：
+ * 1. 写入双维学情探针日志（cs / fu / ret48h / bc / ms）
+ * 2. 若答错希腊语/语法/词汇类题目，自动推入 practiceBackflowItems 回流 /practice 艾宾浩斯循环
+ * 3. 若当前前沿探路批次完成，按首次达标率（>=85% 快进 vs 留存核验）自动拨动系统预习页码指针并排入 48h 跨日复测！
+ */
+export function settleMasteryQuestionOutcome(params: {
+  sharedState: SharedState;
+  todayStr: string;
+  scene: MasteryScene;
+  question: AdaptiveMasteryQuestion;
+  firstTryOk: boolean;
+  followUpOk?: boolean;
+  elapsedMs: number;
+  skipped?: boolean;
+}): {
+  nextMasteryState: AdaptiveMasteryState;
+  newLogEntries: AnswerLogEntry[];
+  frontierAdvanceBanner?: string;
+} {
+  const {
+    sharedState,
+    todayStr,
+    scene,
+    question,
+    firstTryOk,
+    followUpOk,
+    elapsedMs,
+    skipped = false,
+  } = params;
+
+  const mastery = ensureAdaptiveMasteryState(sharedState, todayStr);
+  const modName =
+    scene === 'mini_mock'
+      ? 'adaptive_mock'
+      : scene === 'cycle_clearing'
+        ? 'adaptive_cycle'
+        : scene === 'frontier_advance'
+          ? 'adaptive_frontier'
+          : 'adaptive_b1';
+  const bookCode = `${question.bookId}:p${question.fromPage}-${question.toPage}`;
+  const nowMs = Date.now();
+  const safeMs = Math.min(300000, Math.max(300, Math.round(elapsedMs)));
+
+  const newLogs: AnswerLogEntry[] = [];
+  if (!skipped) {
+    newLogs.push({
+      d: todayStr,
+      m: modName,
+      q: String(question.id).slice(0, 40),
+      ok: firstTryOk,
+      h: false,
+      ms: safeMs,
+      t: nowMs,
+      cs: scene === 'cycle_clearing' || Boolean(question.is48hCheck),
+      bc: !firstTryOk && safeMs < 2500 ? true : undefined,
+      ret48h: Boolean(question.is48hCheck || question.sourceKind === 'due_48h'),
+      bookCode,
+      conceptSlug: question.conceptSlug,
+    });
+    if (!firstTryOk && typeof followUpOk === 'boolean') {
+      newLogs.push({
+        d: todayStr,
+        m: modName,
+        q: `${String(question.id).slice(0, 36)}_fu`,
+        ok: followUpOk,
+        h: false,
+        ms: 6000,
+        t: nowMs + 1,
+        fu: true,
+        bookCode,
+        conceptSlug: question.conceptSlug,
+      });
+    }
+  }
+
+  // 从待做队列移除当前题（若跳过则挪到队尾，保证不阻塞且后续还能补做）
+  const remainingQueue = mastery.recentOverflowQueue.filter((q) => q.id !== question.id);
+  if (skipped) {
+    remainingQueue.push(question);
+  }
+
+  // 错题自动回流到 /practice 九大模块（背词/语法/翻译）艾宾浩斯循环
+  let nextBackflow = [...mastery.practiceBackflowItems];
+  if (!skipped && !firstTryOk && (question.subject === 'glossa' || question.subject === 'istoria' || (question.keyTerms?.length || 0) > 0)) {
+    const keyTerm = question.keyTerms?.[0];
+    const bfId = `bf_${normalizeGreekKey(keyTerm?.el || question.expectedAnswer || question.id).slice(0, 24)}`;
+    const existingIdx = nextBackflow.findIndex((b) => b.id === bfId);
+    const item: PracticeBackflowItem = {
+      id: bfId,
+      addedDate: todayStr,
+      subject: question.subject,
+      conceptSlug: question.conceptSlug,
+      bookCode,
+      qType:
+        question.qType === 'choice' && (question.options?.length || 0) >= 2
+          ? 'choice'
+          : question.qType === 'short_zh'
+            ? 'short_zh'
+            : 'short_el',
+      promptEl: keyTerm ? keyTerm.el : question.promptEl,
+      promptZh: keyTerm ? `核心词义巩固：${keyTerm.zh}` : question.promptZh,
+      options: question.options,
+      answerIndex: question.answerIndex,
+      expectedAnswer: keyTerm
+        ? question.qType === 'short_zh'
+          ? keyTerm.zh
+          : keyTerm.el
+        : question.expectedAnswer,
+      acceptableAnswers: keyTerm ? [keyTerm.el, keyTerm.zh] : question.acceptableAnswers,
+      tipZh: `${question.explanation.coreRuleZh} · ${question.explanation.trapTipZh}`.slice(0, 180),
+      reviewCount: existingIdx >= 0 ? (nextBackflow[existingIdx].reviewCount || 0) : 0,
+      consecutiveOk: 0,
+    };
+    if (existingIdx >= 0) {
+      nextBackflow[existingIdx] = item;
+    } else {
+      nextBackflow.push(item);
+    }
+  }
+
+  // Stage 3 48h 跨日留存排期：任何在超前领航或周期清账中曾答错（哪怕变式追问做对）的题，都在 +2 天排一道留存复验题！
+  let nextDue48h = [...mastery.due48hQueue];
+  if (!skipped && !firstTryOk && !question.is48hCheck) {
+    const dueItem: AdaptiveMasteryQuestion = {
+      ...question,
+      id: `ret48h_${question.id}_${todayStr}`,
+      sourceKind: 'due_48h',
+      is48hCheck: true,
+      dueDate: addDaysStr(todayStr, 2),
+      // 用变式题作为 48 小时后的真掌握复验，防死记原题选项位置！
+      qType: question.followUp.qType,
+      promptEl: question.followUp.promptEl,
+      promptZh: `【48h 跨日留存核验】${question.followUp.promptZh}`,
+      options: question.followUp.options,
+      answerIndex: question.followUp.answerIndex,
+      expectedAnswer: question.followUp.expectedAnswer,
+      acceptableAnswers: question.followUp.acceptableAnswers,
+    };
+    nextDue48h.push(dueItem);
+  }
+
+  // 检查是否完成了某一段超前探路（frontier_probe），自动推进系统预习前沿指针！
+  let nextFrontier = { ...mastery.curriculumFrontier };
+  let frontierAdvanceBanner: string | undefined;
+
+  if (!skipped && question.sourceKind === 'frontier_probe') {
+    const sameRangeLeft = remainingQueue.filter(
+      (q) =>
+        q.sourceKind === 'frontier_probe' &&
+        q.bookId === question.bookId &&
+        q.fromPage === question.fromPage
+    );
+    if (sameRangeLeft.length === 0) {
+      const trackKey = question.subject;
+      const prevTrack = nextFrontier[trackKey];
+      if (prevTrack && prevTrack.bookId === question.bookId) {
+        // 统计本节历史回答表现
+        const allLogs = [...(sharedState.answer_log || []), ...newLogs];
+        const rangeLogs = allLogs.filter(
+          (l) => l.bookCode === bookCode && !l.fu && l.m === 'adaptive_frontier'
+        );
+        const total = Math.max(1, rangeLogs.length);
+        const okCnt = rangeLogs.filter((l) => l.ok).length;
+        const acc = okCnt / total;
+        const bkMeta = getBookById(prevTrack.bookId);
+        const maxP = bkMeta?.maxPage || 120;
+
+        if (acc >= 0.85) {
+          // 首次探底 >=85%：已掌握快进（+3 页），同时留 1 道 48h 抽检题防假会
+          let nextPage = question.toPage + 1;
+          let nextBookId = prevTrack.bookId;
+          let nextGrade = prevTrack.grade;
+          if (nextPage > maxP) {
+            const ladder = SUBJECT_BOOK_LADDERS[trackKey];
+            const idx = ladder.indexOf(prevTrack.bookId);
+            if (idx >= 0 && idx + 1 < ladder.length) {
+              const nb = getBookById(ladder[idx + 1]);
+              if (nb) {
+                nextBookId = nb.id;
+                nextGrade = nb.grade === 3 ? 3 : 4;
+                nextPage = Math.max(nb.minPage, 7);
+              }
+            }
+          }
+          nextFrontier[trackKey] = {
+            ...prevTrack,
+            bookId: nextBookId,
+            grade: nextGrade,
+            currentPage: nextPage,
+            completedRanges: [...(prevTrack.completedRanges || []).slice(-30), `${question.bookId}:${question.fromPage}-${question.toPage}`],
+            fastTrackedCount: (prevTrack.fastTrackedCount || 0) + 1,
+            needsReinforcement: false,
+            updatedAt: todayStr,
+          };
+          frontierAdvanceBanner = `⚡ 探底正确率 ${Math.round(acc * 100)}%（≥85%）！本节已掌握快进，系统领航指针自动推进至 P.${nextPage}！`;
+        } else if (followUpOk !== false) {
+          // 有错题但已完成拆解精讲与同类追问：稳步推进至下一页，48h 留存题已在上方入列
+          let nextPage = question.toPage + 1;
+          let nextBookId = prevTrack.bookId;
+          let nextGrade = prevTrack.grade;
+          if (nextPage > maxP) {
+            const ladder = SUBJECT_BOOK_LADDERS[trackKey];
+            const idx = ladder.indexOf(prevTrack.bookId);
+            if (idx >= 0 && idx + 1 < ladder.length) {
+              const nb = getBookById(ladder[idx + 1]);
+              if (nb) {
+                nextBookId = nb.id;
+                nextGrade = nb.grade === 3 ? 3 : 4;
+                nextPage = Math.max(nb.minPage, 7);
+              }
+            }
+          }
+          nextFrontier[trackKey] = {
+            ...prevTrack,
+            bookId: nextBookId,
+            grade: nextGrade,
+            currentPage: nextPage,
+            completedRanges: [...(prevTrack.completedRanges || []).slice(-30), `${question.bookId}:${question.fromPage}-${question.toPage}`],
+            reinforcedCount: (prevTrack.reinforcedCount || 0) + 1,
+            needsReinforcement: false,
+            updatedAt: todayStr,
+          };
+          frontierAdvanceBanner = `✅ 难点已拆解吃透！系统领航指针稳步推进至 P.${nextPage}，并已排入 48 小时后留存抽检！`;
+        } else {
+          // 变式追问仍未过关：锁住本页指针，下轮继续生成本知识点同型题，绝不夹生往前赶！
+          nextFrontier[trackKey] = {
+            ...prevTrack,
+            needsReinforcement: true,
+            updatedAt: todayStr,
+          };
+          frontierAdvanceBanner = `🛡️ 检测到本节仍有夹生卡点，系统已暂缓翻页，下轮将自动出同型变式题帮你彻底拿下！`;
+        }
+      }
+    }
+  }
+
+  const nextState = compactAdaptiveMasteryState({
+    ...mastery,
+    curriculumFrontier: nextFrontier,
+    recentOverflowQueue: remainingQueue,
+    due48hQueue: nextDue48h,
+    practiceBackflowItems: nextBackflow,
+    updatedAt: todayStr,
+  });
+
+  return {
+    nextMasteryState: nextState,
+    newLogEntries: newLogs,
+    frontierAdvanceBanner,
+  };
+}
