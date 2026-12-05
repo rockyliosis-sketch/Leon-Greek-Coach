@@ -33,11 +33,23 @@ import {
   pullStaticMasteryQuestions,
   STATIC_WORKBOOK_BANK_IDS,
 } from './staticWorkbookBankLoader';
+import {
+  buildNextQuestionsForSection,
+  evaluateSectionTransitionAfterAnswer,
+  getAllIndexedSections,
+  getEffectiveSectionProgress,
+  getSectionMetaById,
+  loadSectionQuestions,
+  pickActiveG3Section,
+  pickActiveG4Section,
+} from './tieredGraduationEngine';
 import modelGymMathData from '../data/model_gymnasium_math.json';
 import modelGymGreekData from '../data/model_gymnasium_greek.json';
 import schoolGlossaDrillsData from '../data/school_glossa_grammar_drills.json';
 
 export type MasteryScene =
+  | 'g3_graduation'
+  | 'g4_frontier'
   | 'weekday_recent'
   | 'cycle_clearing'
   | 'frontier_advance'
@@ -57,11 +69,11 @@ export interface GuidedPreviewRecommendation {
   reason: string;
 }
 
-/** 三大核心主科的超前自学书册阶梯（先夯实三年级关键卡点，再一路推完四年级全册） */
+/** 四年级超前自学书册阶梯（v3.0 严守年级分家：区块一专管三年级毕业，区块三 100% 纯四年级预习与超前！） */
 const SUBJECT_BOOK_LADDERS: Record<'glossa' | 'math' | 'istoria' | 'agglika', string[]> = {
-  glossa: ['g3-glossa-a', 'g3-glossa-b', 'g3-glossa-g', 'g4-glossa-a', 'g4-glossa-b', 'g4-glossa-g'],
-  math: ['g3-math', 'g4-math'],
-  istoria: ['g3-istoria', 'g4-istoria'],
+  glossa: ['g4-glossa-a', 'g4-glossa-b', 'g4-glossa-g'],
+  math: ['g4-math'],
+  istoria: ['g4-istoria'],
   agglika: ['g4-agglika'],
 };
 
@@ -195,6 +207,9 @@ export function ensureAdaptiveMasteryState(
   if (!existing) {
     return {
       curriculumFrontier: defaultFrontier,
+      tieredSections: {},
+      g4DailyWarmupByDate: {},
+      dailySolvedStats: {},
       recentOverflowQueue: [],
       due48hQueue: [],
       practiceBackflowItems: [],
@@ -210,6 +225,15 @@ export function ensureAdaptiveMasteryState(
       istoria: existing.curriculumFrontier?.istoria || defaultFrontier.istoria,
       agglika: existing.curriculumFrontier?.agglika || defaultFrontier.agglika,
     },
+    tieredSections: existing.tieredSections && typeof existing.tieredSections === 'object'
+      ? existing.tieredSections
+      : {},
+    g4DailyWarmupByDate: existing.g4DailyWarmupByDate && typeof existing.g4DailyWarmupByDate === 'object'
+      ? existing.g4DailyWarmupByDate
+      : {},
+    dailySolvedStats: existing.dailySolvedStats && typeof existing.dailySolvedStats === 'object'
+      ? existing.dailySolvedStats
+      : {},
     recentOverflowQueue: Array.isArray(existing.recentOverflowQueue) ? existing.recentOverflowQueue : [],
     due48hQueue: Array.isArray(existing.due48hQueue) ? existing.due48hQueue : [],
     practiceBackflowItems: Array.isArray(existing.practiceBackflowItems)
@@ -904,7 +928,155 @@ export async function loadOrTopUpMasteryQueue(params: {
     };
   }
 
-  // 2) 筛选当前场景对应的已顺延未做题池（平日区块一、区块三与单休清账彻底打通共用「超前主线顺延总池」！）
+  // 1.5) v3.0 区块一专场：纯粹三年级语/数/史阶梯毕业总池（严禁混入任何四年级题，支持三年级数学 8 题满分免修，语/史 85%/80% 扎实毕业）
+  if (scene === 'g3_graduation') {
+    const g3Subj =
+      preferredTrack === 'glossa' || preferredTrack === 'math' || preferredTrack === 'istoria'
+        ? preferredTrack
+        : undefined;
+    const due48hG3 = mastery.due48hQueue
+      .filter((q) => q.grade === 3 && (!q.dueDate || q.dueDate <= todayStr))
+      .map((q) => ({ ...q, sourceKind: 'due_48h' as const, is48hCheck: true }));
+    const keepFuture48h = mastery.due48hQueue.filter(
+      (q) => !(q.grade === 3 && (!q.dueDate || q.dueDate <= todayStr))
+    );
+
+    const activeSec = pickActiveG3Section(mastery, todayStr, g3Subj);
+    if (!activeSec) {
+      return {
+        nextMasteryState: mastery,
+        activeQueue: due48hG3,
+        sourceBannerZh: '🎓 恭喜！三年级全 7 册（希腊语 + 数学 + 历史）全部小节已 100% 通关毕业！',
+      };
+    }
+
+    const secProg = getEffectiveSectionProgress(mastery, activeSec, todayStr);
+    // 清理属于已毕业小节或跨阶段失效的旧 g3 队列项，保留本节当前有效顺延项
+    const validExistingG3 = mastery.recentOverflowQueue.filter((q) => {
+      if (q.sourceKind !== 'g3_graduation') return false;
+      if (q.grade !== 3) return false;
+      if (q.sectionId !== activeSec.sectionId) return false;
+      if (secProg.stage === 'extension' && q.tier === 'base') return false;
+      if (secProg.stage === 'base' && q.tier === 'extension') return false;
+      if ((secProg.okIds || []).includes(q.id)) return false;
+      return true;
+    });
+
+    const alreadyIds = new Set<string>(validExistingG3.map((q) => q.id));
+    let appended: AdaptiveMasteryQuestion[] = [];
+    if (validExistingG3.length < 10 || forceMore) {
+      appended = await buildNextQuestionsForSection({
+        sec: activeSec,
+        progress: secProg,
+        sourceKind: 'g3_graduation',
+        todayStr,
+        alreadyQueuedIds: alreadyIds,
+        maxBatch: 14,
+      });
+    }
+
+    const otherScenesQueue = mastery.recentOverflowQueue.filter(
+      (q) => q.sourceKind !== 'g3_graduation'
+    );
+    const g3ActiveQueue = [...due48hG3, ...validExistingG3, ...appended];
+    const nextSections = {
+      ...(mastery.tieredSections || {}),
+      [activeSec.sectionId]: secProg,
+    };
+    const nextState = compactAdaptiveMasteryState({
+      ...mastery,
+      tieredSections: nextSections,
+      recentOverflowQueue: [...otherScenesQueue, ...validExistingG3, ...appended],
+      due48hQueue: keepFuture48h,
+      updatedAt: todayStr,
+    });
+
+    const stageLabel =
+      secProg.stage === 'probe'
+        ? '⚡ 数学 8 题满分免修探底中'
+        : secProg.stage === 'extension'
+          ? '🔥 第二阶：示范中学拔高（Extension ≥85%/80%）'
+          : '🧱 第一阶：校内基石打底（Base ≥85%/80% 解锁拔高）';
+
+    return {
+      nextMasteryState: nextState,
+      activeQueue: g3ActiveQueue,
+      sourceBannerZh: `🎓 三年级毕业专场 · 《${activeSec.unitTitle}》（P.${activeSec.fromPage}-${activeSec.toPage}）· ${stageLabel}`,
+    };
+  }
+
+  // 1.6) v3.0 区块三专场：100% 纯四年级「先看课本认词 → Base 85%/80% → 解锁 Extension 85%/80%」超前预习系统
+  if (scene === 'g4_frontier') {
+    const due48hG4 = mastery.due48hQueue
+      .filter((q) => q.grade === 4 && (!q.dueDate || q.dueDate <= todayStr))
+      .map((q) => ({ ...q, sourceKind: 'due_48h' as const, is48hCheck: true }));
+    const keepFuture48h = mastery.due48hQueue.filter(
+      (q) => !(q.grade === 4 && (!q.dueDate || q.dueDate <= todayStr))
+    );
+
+    const activeSec = pickActiveG4Section(mastery, todayStr, preferredTrack);
+    if (!activeSec) {
+      return {
+        nextMasteryState: mastery,
+        activeQueue: due48hG4,
+        sourceBannerZh: '🏆 四年级当前所选学科全册已 100% 双阶通关！可切换其他四年级学科继续冲刺！',
+      };
+    }
+
+    const secProg = getEffectiveSectionProgress(mastery, activeSec, todayStr);
+    const validExistingG4 = mastery.recentOverflowQueue.filter((q) => {
+      if (q.sourceKind !== 'g4_frontier') return false;
+      if (q.grade !== 4) return false;
+      if (q.sectionId !== activeSec.sectionId) return false;
+      if (secProg.stage === 'extension' && q.tier === 'base') return false;
+      if (secProg.stage === 'base' && q.tier === 'extension') return false;
+      if ((secProg.okIds || []).includes(q.id)) return false;
+      return true;
+    });
+
+    const alreadyIds = new Set<string>(validExistingG4.map((q) => q.id));
+    let appended: AdaptiveMasteryQuestion[] = [];
+    if (validExistingG4.length < 10 || forceMore) {
+      appended = await buildNextQuestionsForSection({
+        sec: activeSec,
+        progress: secProg,
+        sourceKind: 'g4_frontier',
+        todayStr,
+        alreadyQueuedIds: alreadyIds,
+        maxBatch: 14,
+      });
+    }
+
+    const otherScenesQueue = mastery.recentOverflowQueue.filter(
+      (q) => q.sourceKind !== 'g4_frontier'
+    );
+    const g4ActiveQueue = [...due48hG4, ...validExistingG4, ...appended];
+    const nextSections = {
+      ...(mastery.tieredSections || {}),
+      [activeSec.sectionId]: secProg,
+    };
+    const nextState = compactAdaptiveMasteryState({
+      ...mastery,
+      tieredSections: nextSections,
+      recentOverflowQueue: [...otherScenesQueue, ...validExistingG4, ...appended],
+      due48hQueue: keepFuture48h,
+      updatedAt: todayStr,
+    });
+
+    const stageLabel = !secProg.preReadDone
+      ? '📖 先读对应课本页认清生词后开题'
+      : secProg.stage === 'extension'
+        ? '🔥 第二阶：示范中学拔高（Extension ≥85%/80%）'
+        : '🧱 第一阶：校内基石摸底（Base ≥85%/80% 解锁拔高）';
+
+    return {
+      nextMasteryState: nextState,
+      activeQueue: g4ActiveQueue,
+      sourceBannerZh: `🚀 四年级以题代学超前 · 《${activeSec.unitTitle}》（练习册 P.${activeSec.fromPage}-${activeSec.toPage}）· ${stageLabel}`,
+    };
+  }
+
+  // 2) 筛选当前场景对应的已顺延未做题池（兼容旧周末清账与辅助场景）
   const matchesScene = (q: AdaptiveMasteryQuestion) => {
     if (scene === 'cycle_clearing') {
       return (
@@ -1781,12 +1953,12 @@ export async function gradeMasteryAnswer(params: {
 }
 
 /**
- * 结算一道先测后教题目的作答结果：
- * 1. 写入双维学情探针日志（cs / fu / ret48h / bc / ms）
+ * 结算一道先测后教 / 阶梯闯关题目的作答结果：
+ * 1. 写入双维学情探针日志（cs / fu / ret48h / bc / ms）与近 7 天三年级/四年级日均速度统计
  * 2. 若答错希腊语/语法/词汇类题目，自动推入 practiceBackflowItems 回流 /practice 艾宾浩斯循环
- * 3. 若当前前沿探路批次完成，按首次达标率（>=85% 快进 vs 留存核验）自动拨动系统预习页码指针并排入 48h 跨日复测！
+ * 3. v3.0：对 g3_graduation / g4_frontier 执行精确两级阶梯状态机（Base >=85%/80% 解锁 Extension -> Extension >=85%/80% 毕业，三年级数学支持 8 题满分免修），并在阶段晋级或小节毕业时立即平滑装填下一阶段/下一节题目！
  */
-export function settleMasteryQuestionOutcome(params: {
+export async function settleMasteryQuestionOutcome(params: {
   sharedState: SharedState;
   todayStr: string;
   scene: MasteryScene;
@@ -1795,11 +1967,11 @@ export function settleMasteryQuestionOutcome(params: {
   followUpOk?: boolean;
   elapsedMs: number;
   skipped?: boolean;
-}): {
+}): Promise<{
   nextMasteryState: AdaptiveMasteryState;
   newLogEntries: AnswerLogEntry[];
   frontierAdvanceBanner?: string;
-} {
+}> {
   const {
     sharedState,
     todayStr,
@@ -1815,11 +1987,15 @@ export function settleMasteryQuestionOutcome(params: {
   const modName =
     scene === 'mini_mock'
       ? 'adaptive_mock'
-      : scene === 'cycle_clearing'
-        ? 'adaptive_cycle'
-        : scene === 'frontier_advance'
+      : scene === 'g3_graduation'
+        ? 'adaptive_g3'
+        : scene === 'g4_frontier'
           ? 'adaptive_frontier'
-          : 'adaptive_b1';
+          : scene === 'cycle_clearing'
+            ? 'adaptive_cycle'
+            : scene === 'frontier_advance'
+              ? 'adaptive_frontier'
+              : 'adaptive_b1';
   const bookCode = `${question.bookId}:p${question.fromPage}-${question.toPage}`;
   const nowMs = Date.now();
   const safeMs = Math.min(300000, Math.max(300, Math.round(elapsedMs)));
@@ -1834,7 +2010,7 @@ export function settleMasteryQuestionOutcome(params: {
       h: false,
       ms: safeMs,
       t: nowMs,
-      cs: scene === 'cycle_clearing' || Boolean(question.is48hCheck),
+      cs: scene === 'cycle_clearing' || scene === 'g3_graduation' || Boolean(question.is48hCheck),
       bc: !firstTryOk && safeMs < 2500 ? true : undefined,
       ret48h: Boolean(question.is48hCheck || question.sourceKind === 'due_48h'),
       bookCode,
@@ -1857,12 +2033,12 @@ export function settleMasteryQuestionOutcome(params: {
   }
 
   // 从待做队列移除当前题（若跳过则挪到队尾，保证不阻塞且后续还能补做）
-  const remainingQueue = mastery.recentOverflowQueue.filter((q) => q.id !== question.id);
+  let remainingQueue = mastery.recentOverflowQueue.filter((q) => q.id !== question.id);
   if (skipped) {
     remainingQueue.push(question);
   }
 
-  // 错题自动回流到 /practice 九大模块（背词/语法/翻译）艾宾浩斯循环
+  // 错题自动回流到 /practice 九大模块（背词/语法/翻译）艾宾浩斯循环（英语严格隔离不回流）
   let nextBackflow = [...mastery.practiceBackflowItems];
   if (
     !skipped &&
@@ -1906,7 +2082,7 @@ export function settleMasteryQuestionOutcome(params: {
     }
   }
 
-  // Stage 3 48h 跨日留存排期：任何在超前领航或周期清账中曾答错（哪怕变式追问做对）的题，都在 +2 天排一道留存复验题！
+  // Stage 3 48h 跨日留存排期：任何在阶梯闯关或周期清账中曾答错的题，在 +2 天排一道留存复验题！
   let nextDue48h = [...mastery.due48hQueue];
   if (!skipped && !firstTryOk && !question.is48hCheck) {
     const dueItem: AdaptiveMasteryQuestion = {
@@ -1915,7 +2091,6 @@ export function settleMasteryQuestionOutcome(params: {
       sourceKind: 'due_48h',
       is48hCheck: true,
       dueDate: addDaysStr(todayStr, 2),
-      // 用变式题作为 48 小时后的真掌握复验，防死记原题选项位置！
       qType: question.followUp.qType,
       promptEl: question.followUp.promptEl,
       promptZh: `【48h 跨日留存核验】${question.followUp.promptZh}`,
@@ -1927,11 +2102,134 @@ export function settleMasteryQuestionOutcome(params: {
     nextDue48h.push(dueItem);
   }
 
-  // 检查是否完成了某一段超前探路（frontier_probe），自动推进系统预习前沿指针！
   let nextFrontier = { ...mastery.curriculumFrontier };
+  let nextTieredSections = { ...(mastery.tieredSections || {}) };
+  let nextDailySolved = { ...(mastery.dailySolvedStats || {}) };
   let frontierAdvanceBanner: string | undefined;
 
-  if (!skipped && question.sourceKind === 'frontier_probe') {
+  if (!skipped && !question.is48hCheck) {
+    const prevDayRow = nextDailySolved[todayStr] || { g3: 0, g4: 0 };
+    nextDailySolved[todayStr] = {
+      g3: prevDayRow.g3 + (question.grade === 3 ? 1 : 0),
+      g4: prevDayRow.g4 + (question.grade === 4 ? 1 : 0),
+    };
+  }
+
+  // v3.0 两级阶梯（Base 85%/80% -> Extension 85%/80% + 三年级数学 8 题满分免修）实时判分与晋级
+  if (
+    !skipped &&
+    !question.is48hCheck &&
+    question.sectionId &&
+    (question.sourceKind === 'g3_graduation' || question.sourceKind === 'g4_frontier')
+  ) {
+    const secMeta = getSectionMetaById(question.sectionId);
+    const loadedSec = secMeta ? await loadSectionQuestions(secMeta.sectionId) : null;
+    if (secMeta && loadedSec) {
+      const prevProg = getEffectiveSectionProgress(mastery, secMeta, todayStr);
+      const baseIdSet = new Set(loadedSec.baseQs.map((q) => q.id));
+      const extIdSet = new Set(loadedSec.extQs.map((q) => q.id));
+      const evalRes = evaluateSectionTransitionAfterAnswer({
+        sec: secMeta,
+        prevProgress: prevProg,
+        questionId: question.id,
+        tier: question.tier || (extIdSet.has(question.id) ? 'extension' : 'base'),
+        firstTryOk,
+        baseQuestionIds: baseIdSet,
+        extQuestionIds: extIdSet,
+        todayStr,
+      });
+
+      nextTieredSections[secMeta.sectionId] = evalRes.nextProgress;
+      if (evalRes.transitionBanner) {
+        frontierAdvanceBanner = evalRes.transitionBanner;
+      }
+
+      const stageChanged = evalRes.nextProgress.stage !== prevProg.stage;
+
+      if (evalRes.justGraduated) {
+        // 清理已毕业小节的剩余队列项
+        remainingQueue = remainingQueue.filter((q) => q.sectionId !== secMeta.sectionId);
+
+        // 若是四年级小节毕业，同步推进 curriculumFrontier 课本页码指针（与 Step 2 预习领航联动）
+        if (secMeta.grade === 4) {
+          const prevTrack = nextFrontier[secMeta.subject];
+          if (prevTrack) {
+            const nextSecSameSubj = getAllIndexedSections({
+              grade: 4,
+              subject: secMeta.subject,
+            }).find((s) => nextTieredSections[s.sectionId]?.stage !== 'graduated');
+            nextFrontier[secMeta.subject] = {
+              ...prevTrack,
+              grade: 4,
+              bookId: nextSecSameSubj ? nextSecSameSubj.tbBookId : secMeta.tbBookId,
+              currentPage: nextSecSameSubj ? nextSecSameSubj.tbFrom : secMeta.tbTo + 1,
+              completedRanges: [
+                ...(prevTrack.completedRanges || []).slice(-35),
+                `${secMeta.bookId}:${secMeta.fromPage}-${secMeta.toPage}`,
+              ],
+              fastTrackedCount:
+                (prevTrack.fastTrackedCount || 0) +
+                (evalRes.nextProgress.graduatedViaFastProbe ? 1 : 0),
+              reinforcedCount:
+                (prevTrack.reinforcedCount || 0) +
+                (evalRes.nextProgress.graduatedViaFastProbe ? 0 : 1),
+              needsReinforcement: false,
+              updatedAt: todayStr,
+            };
+          }
+        }
+
+        // 立即平滑装填下一个待推进小节的首批题目，做到 0 卡顿切换下一课
+        const tempMastery: AdaptiveMasteryState = {
+          ...mastery,
+          tieredSections: nextTieredSections,
+          curriculumFrontier: nextFrontier,
+        };
+        const nextSec =
+          question.sourceKind === 'g3_graduation'
+            ? pickActiveG3Section(tempMastery, todayStr)
+            : pickActiveG4Section(tempMastery, todayStr);
+        if (nextSec) {
+          const nextProg = getEffectiveSectionProgress(tempMastery, nextSec, todayStr);
+          nextTieredSections[nextSec.sectionId] = nextProg;
+          const nextBatch = await buildNextQuestionsForSection({
+            sec: nextSec,
+            progress: nextProg,
+            sourceKind: question.sourceKind,
+            todayStr,
+            maxBatch: 14,
+          });
+          remainingQueue = [...remainingQueue, ...nextBatch];
+        }
+      } else if (stageChanged) {
+        // 例如 probe -> base（免修探底出错转全量 Base）或 base -> extension（解锁拔高）：立即刷新本节队列为新阶段题目！
+        remainingQueue = remainingQueue.filter((q) => q.sectionId !== secMeta.sectionId);
+        const nextBatch = await buildNextQuestionsForSection({
+          sec: secMeta,
+          progress: evalRes.nextProgress,
+          sourceKind: question.sourceKind,
+          todayStr,
+          maxBatch: 14,
+        });
+        remainingQueue = [...remainingQueue, ...nextBatch];
+      } else {
+        // 同阶段继续：若本节剩余已排队的题少于 3 道且仍未达标（如需要补出剩余新题或错题重测），立即补齐！
+        const leftInSec = remainingQueue.filter((q) => q.sectionId === secMeta.sectionId);
+        if (leftInSec.length < 3) {
+          const alreadyIds = new Set(leftInSec.map((q) => q.id));
+          const extra = await buildNextQuestionsForSection({
+            sec: secMeta,
+            progress: evalRes.nextProgress,
+            sourceKind: question.sourceKind,
+            todayStr,
+            alreadyQueuedIds: alreadyIds,
+            maxBatch: 10,
+          });
+          remainingQueue = [...remainingQueue, ...extra];
+        }
+      }
+    }
+  } else if (!skipped && question.sourceKind === 'frontier_probe') {
     const sameRangeLeft = remainingQueue.filter(
       (q) =>
         q.sourceKind === 'frontier_probe' &&
@@ -1941,89 +2239,13 @@ export function settleMasteryQuestionOutcome(params: {
     if (sameRangeLeft.length === 0) {
       const trackKey = question.subject;
       const prevTrack = nextFrontier[trackKey];
-      const isDirectBook = Boolean(prevTrack && prevTrack.bookId === question.bookId);
-      const pairedForTrack =
-        prevTrack && !isDirectBook
-          ? findPairedWorkbook(prevTrack.bookId, prevTrack.currentPage, prevTrack.currentPage + 2)
-          : null;
-      const isPairedWb = Boolean(pairedForTrack && pairedForTrack.wbBook.id === question.bookId);
-      if (prevTrack && (isDirectBook || isPairedWb)) {
-        // 统计本节历史回答表现
-        const allLogs = [...(sharedState.answer_log || []), ...newLogs];
-        const rangeLogs = allLogs.filter(
-          (l) => l.bookCode === bookCode && !l.fu && l.m === 'adaptive_frontier'
-        );
-        const total = Math.max(1, rangeLogs.length);
-        const okCnt = rangeLogs.filter((l) => l.ok).length;
-        const acc = okCnt / total;
-        const bkMeta = getBookById(prevTrack.bookId);
-        const maxP = bkMeta?.maxPage || 120;
-
-        if (acc >= 0.85) {
-          // 首次探底 >=85%：已掌握快进（+3 页），同时留 1 道 48h 抽检题防假会
-          let nextPage = isDirectBook ? question.toPage + 1 : prevTrack.currentPage + 3;
-          let nextBookId = prevTrack.bookId;
-          let nextGrade = prevTrack.grade;
-          if (nextPage > maxP) {
-            const ladder = SUBJECT_BOOK_LADDERS[trackKey];
-            const idx = ladder.indexOf(prevTrack.bookId);
-            if (idx >= 0 && idx + 1 < ladder.length) {
-              const nb = getBookById(ladder[idx + 1]);
-              if (nb) {
-                nextBookId = nb.id;
-                nextGrade = nb.grade === 3 ? 3 : 4;
-                nextPage = Math.max(nb.minPage, 7);
-              }
-            }
-          }
-          nextFrontier[trackKey] = {
-            ...prevTrack,
-            bookId: nextBookId,
-            grade: nextGrade,
-            currentPage: nextPage,
-            completedRanges: [...(prevTrack.completedRanges || []).slice(-30), `${question.bookId}:${question.fromPage}-${question.toPage}`],
-            fastTrackedCount: (prevTrack.fastTrackedCount || 0) + 1,
-            needsReinforcement: false,
-            updatedAt: todayStr,
-          };
-          frontierAdvanceBanner = `⚡ 探底正确率 ${Math.round(acc * 100)}%（≥85%）！本节已掌握快进，系统领航指针自动推进至 P.${nextPage}！`;
-        } else if (followUpOk !== false) {
-          // 有错题但已完成拆解精讲与同类追问：稳步推进至下一页，48h 留存题已在上方入列
-          let nextPage = isDirectBook ? question.toPage + 1 : prevTrack.currentPage + 3;
-          let nextBookId = prevTrack.bookId;
-          let nextGrade = prevTrack.grade;
-          if (nextPage > maxP) {
-            const ladder = SUBJECT_BOOK_LADDERS[trackKey];
-            const idx = ladder.indexOf(prevTrack.bookId);
-            if (idx >= 0 && idx + 1 < ladder.length) {
-              const nb = getBookById(ladder[idx + 1]);
-              if (nb) {
-                nextBookId = nb.id;
-                nextGrade = nb.grade === 3 ? 3 : 4;
-                nextPage = Math.max(nb.minPage, 7);
-              }
-            }
-          }
-          nextFrontier[trackKey] = {
-            ...prevTrack,
-            bookId: nextBookId,
-            grade: nextGrade,
-            currentPage: nextPage,
-            completedRanges: [...(prevTrack.completedRanges || []).slice(-30), `${question.bookId}:${question.fromPage}-${question.toPage}`],
-            reinforcedCount: (prevTrack.reinforcedCount || 0) + 1,
-            needsReinforcement: false,
-            updatedAt: todayStr,
-          };
-          frontierAdvanceBanner = `✅ 难点已拆解吃透！系统领航指针稳步推进至 P.${nextPage}，并已排入 48 小时后留存抽检！`;
-        } else {
-          // 变式追问仍未过关：锁住本页指针，下轮继续生成本知识点同型题，绝不夹生往前赶！
-          nextFrontier[trackKey] = {
-            ...prevTrack,
-            needsReinforcement: true,
-            updatedAt: todayStr,
-          };
-          frontierAdvanceBanner = `🛡️ 检测到本节仍有夹生卡点，系统已暂缓翻页，下轮将自动出同型变式题帮你彻底拿下！`;
-        }
+      if (prevTrack) {
+        nextFrontier[trackKey] = {
+          ...prevTrack,
+          currentPage: prevTrack.currentPage + 2,
+          reinforcedCount: (prevTrack.reinforcedCount || 0) + 1,
+          updatedAt: todayStr,
+        };
       }
     }
   }
@@ -2031,6 +2253,8 @@ export function settleMasteryQuestionOutcome(params: {
   const nextState = compactAdaptiveMasteryState({
     ...mastery,
     curriculumFrontier: nextFrontier,
+    tieredSections: nextTieredSections,
+    dailySolvedStats: nextDailySolved,
     recentOverflowQueue: remainingQueue,
     due48hQueue: nextDue48h,
     practiceBackflowItems: nextBackflow,

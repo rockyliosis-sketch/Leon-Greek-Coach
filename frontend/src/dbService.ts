@@ -334,10 +334,45 @@ export interface CurriculumFrontierTrack {
   updatedAt: string;
 }
 
+/** v3.0 两级阶梯（Base 85%/80% -> Extension 85%/80% + 三年级数学 8 题满分免修）单小节状态 */
+export interface TieredSectionProgress {
+  sectionId: string;
+  bookId: string;
+  grade: 3 | 4;
+  subject: 'glossa' | 'math' | 'istoria' | 'agglika';
+  /**
+   * probe = 三年级数学 4 base + 4 ext 满分免修探底中
+   * base = 校内基石阶段（须完成 >=85% 题量且正确率 >=80%）
+   * extension = 示范中学拔高阶段（须完成 >=85% 题量且正确率 >=80%）
+   * graduated = 已双阶毕业（不再重复存单题数组，节省云端体积）
+   */
+  stage: 'probe' | 'base' | 'extension' | 'graduated';
+  /** 四年级新课前哨卡（先看电子课本 + 认重点生词）是否已完成 */
+  preReadDone?: boolean;
+  /** 本节内已答对的主干题 ID（跨天精准顺延，含错题补测订正通过项） */
+  okIds?: string[];
+  /** 本节内首次答错待补测订正的主干题 ID（当完成度达 85% 但正确率 <80% 时循环重测） */
+  wrongIds?: string[];
+  /** 是否通过三年级数学 8 题 100% 满分免修直接毕业 */
+  graduatedViaFastProbe?: boolean;
+  graduatedDate?: string;
+  updatedAt: string;
+}
+
 /** 「先测后教 / 以题代学」顺延池与 48h 回访单题结构 */
 export interface AdaptiveMasteryQuestion {
   id: string;
-  sourceKind: 'weekday_recent' | 'cycle_review' | 'frontier_probe' | 'due_48h' | 'mini_mock';
+  sourceKind:
+    | 'g3_graduation'
+    | 'g4_frontier'
+    | 'weekday_recent'
+    | 'cycle_review'
+    | 'frontier_probe'
+    | 'due_48h'
+    | 'mini_mock';
+  tier?: 'base' | 'extension';
+  sectionId?: string;
+  isRemedialRetry?: boolean;
   subject: 'glossa' | 'math' | 'istoria' | 'agglika';
   grade: 3 | 4;
   bookId: string;
@@ -405,7 +440,13 @@ export interface LongHolidayCampConfig {
 /** 独立存于 model_gym_mastery 分片仓的自适应顺延池、超前指针与 /practice 错题回流总状态 */
 export interface AdaptiveMasteryState {
   curriculumFrontier: Record<string, CurriculumFrontierTrack>;
-  /** 未做完自动顺延总队列（按 sourceKind 路由至平日区块一、单休清账、超前领航或结营模考） */
+  /** v3.0 三/四年级全 346 小节两级阶梯毕业账本（按 sectionId 索引） */
+  tieredSections?: Record<string, TieredSectionProgress>;
+  /** v3.0 已在平日区块三 Step 1 完成每日必过热身的四年级小节映射 { 'YYYY-MM-DD': sectionId } */
+  g4DailyWarmupByDate?: Record<string, string>;
+  /** v3.0 每日主干题完成计数 { 'YYYY-MM-DD': { g3: number, g4: number } } 用于近 7 天真实毕业日期预测 */
+  dailySolvedStats?: Record<string, { g3: number; g4: number }>;
+  /** 未做完自动顺延总队列（按 sourceKind 路由至三年级毕业池、四年级超前池或结营模考） */
   recentOverflowQueue: AdaptiveMasteryQuestion[];
   /** 超前新知 48 小时跨日回访测验队列 */
   due48hQueue: AdaptiveMasteryQuestion[];
@@ -843,12 +884,54 @@ export const slimExpiredMissionRecord = (rec: DailyMissionRecord): DailyMissionR
 
 export type AnswerLogEntry = NonNullable<SharedState['answer_log']>[number];
 
-/** 控制 model_gym_mastery 分片体积恒小于 90 KB，过期毕业项自动裁剪 */
+/** 控制 model_gym_mastery 分片体积恒小于 90 KB，已毕业小节自动清理单题 ID 明细 */
 export const compactAdaptiveMasteryState = (raw: AdaptiveMasteryState | undefined): AdaptiveMasteryState => {
   const safe = raw && typeof raw === 'object' ? raw : ({} as AdaptiveMasteryState);
+  const slimSections: Record<string, TieredSectionProgress> = {};
+  if (safe.tieredSections && typeof safe.tieredSections === 'object') {
+    for (const [k, v] of Object.entries(safe.tieredSections)) {
+      if (!v || typeof v !== 'object') continue;
+      if (v.stage === 'graduated') {
+        // 已毕业小节只留毕业标记与日期，清掉 okIds/wrongIds 永不占云端空间
+        slimSections[k] = {
+          sectionId: v.sectionId || k,
+          bookId: v.bookId,
+          grade: v.grade,
+          subject: v.subject,
+          stage: 'graduated',
+          preReadDone: true,
+          graduatedViaFastProbe: v.graduatedViaFastProbe ? true : undefined,
+          graduatedDate: v.graduatedDate,
+          updatedAt: v.updatedAt,
+        };
+      } else {
+        slimSections[k] = {
+          ...v,
+          okIds: Array.isArray(v.okIds) ? Array.from(new Set(v.okIds)).slice(-40) : [],
+          wrongIds: Array.isArray(v.wrongIds) ? Array.from(new Set(v.wrongIds)).slice(-30) : [],
+        };
+      }
+    }
+  }
+  const slimWarmup: Record<string, string> = {};
+  if (safe.g4DailyWarmupByDate && typeof safe.g4DailyWarmupByDate === 'object') {
+    for (const k of Object.keys(safe.g4DailyWarmupByDate).sort().slice(-14)) {
+      slimWarmup[k] = safe.g4DailyWarmupByDate[k];
+    }
+  }
+  const slimStats: Record<string, { g3: number; g4: number }> = {};
+  if (safe.dailySolvedStats && typeof safe.dailySolvedStats === 'object') {
+    for (const k of Object.keys(safe.dailySolvedStats).sort().slice(-21)) {
+      const row = safe.dailySolvedStats[k];
+      slimStats[k] = { g3: Number(row?.g3) || 0, g4: Number(row?.g4) || 0 };
+    }
+  }
   return {
     ...safe,
     curriculumFrontier: safe.curriculumFrontier || {},
+    tieredSections: slimSections,
+    g4DailyWarmupByDate: slimWarmup,
+    dailySolvedStats: slimStats,
     recentOverflowQueue: Array.isArray(safe.recentOverflowQueue) ? safe.recentOverflowQueue.slice(0, 100) : [],
     due48hQueue: Array.isArray(safe.due48hQueue) ? safe.due48hQueue.slice(0, 50) : [],
     practiceBackflowItems: Array.isArray(safe.practiceBackflowItems)
