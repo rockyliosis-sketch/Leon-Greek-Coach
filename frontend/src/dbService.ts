@@ -423,6 +423,9 @@ export interface PracticeBackflowItem {
   answerIndex: number;
   expectedAnswer: string;
   acceptableAnswers: string[];
+  /** 可选提取的核心词（供 /practice 词汇模块单独巩固词义，严禁覆盖原题干/答案） */
+  keyTermEl?: string;
+  keyTermZh?: string;
   tipZh: string;
   reviewCount: number;
   consecutiveOk: number;
