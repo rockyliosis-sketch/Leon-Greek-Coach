@@ -4,6 +4,15 @@
 
 ---
 
+## [2.42.1] - 2026-12-06
+
+> 完整专题档案见：`docs/v2.42.1_版本更新说明_2026-12-06.md` · PR：[#10](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/10)
+
+- **热修 `/practice` 错题回流选择题「题干与标准答案被核心词覆盖、4 个选项全错」Bug**（`dbService.ts`、`adaptiveMasteryService.ts`、`StudentApp.tsx`）：
+  - `PracticeBackflowItem` 新增 `keyTermEl` / `keyTermZh` 分离存放核心词，`settleMasteryQuestionOutcome` 回流时完整保留原题干、选项、`answerIndex` 与 `expectedAnswer`（强校验 `expectedAnswer === options[answerIndex]`）；
+  - `StudentApp.tsx` 词汇回流优先读取 `keyTermEl` / `keyTermZh`；`dueBackflowDrills` 仅合入 `glossa` / `istoria`，拦截旧版 `核心词义巩固：` 脏缓存及选项不含答案的选择题（同步加固 `grammarOrderedForDay` 与 `grammarSpillover`）；`logAnswer` 新增 `bfId` 精确匹配销账；
+  - 同步热修复云端 Firestore `model_gym_mastery` 全部 11 条存量回流错题，并完成全套 16 册 `12,010` 题面、前端 39 份 JSON、区块一/三运行时仿真、Firestore 3 条队列与 `/practice` 9 大模块端到端核查（**0 errors**）。
+
 ## [2.42.0] - 2026-12-05
 
 > 完整专题档案见：`docs/v2.42.0_版本更新说明_2026-12-05.md` · 全局 v3.0 定案：`docs/方案定案_三四年级分家与阶梯毕业超前引擎及三次背词融合_v3_2026-12-05.md` · PR：[#9](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/9)
