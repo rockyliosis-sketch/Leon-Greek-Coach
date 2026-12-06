@@ -3022,8 +3022,11 @@ export default function StudentApp() {
           );
           bfList.forEach((bf: any, bIdx: number) => {
             if ((bf?.consecutiveOk || 0) >= 2) return;
-            const rawEl = String(bf?.promptEl || '').trim();
-            const rawZh = String(bf?.promptZh || '').replace(/^核心词义巩固：/, '').trim();
+            const hasKeyTerm = Boolean(bf?.keyTermEl && bf?.keyTermZh);
+            const rawEl = String(hasKeyTerm ? bf.keyTermEl : bf?.promptEl || '').trim();
+            const rawZh = String(
+              hasKeyTerm ? bf.keyTermZh : String(bf?.promptZh || '').replace(/^核心词义巩固：/, '')
+            ).trim();
             // 短词或 3 词以内词组直接进入词汇全题型滚动库
             if (!rawEl || !rawZh || rawEl.includes('_') || rawEl.split(/\s+/).length > 3) return;
             const ck = cleanGreekForComparison(rawEl);
@@ -3964,8 +3967,17 @@ export default function StudentApp() {
     const dueBackflowDrills = (practiceBackflowItems || [])
       .filter((bf: any) => {
         if ((bf?.consecutiveOk || 0) >= 2) return false;
+        // 仅语文与历史题回流到希腊语语法特训；数学/英语不混入希腊语语法模块（其词汇已通过 keyTermEl 进入词库）
+        if (bf?.subject && bf.subject !== 'glossa' && bf.subject !== 'istoria') return false;
+        // 拦截旧版因 keyTerms 覆盖题面导致的损坏条目（防平板本地旧缓存残留）
+        if (String(bf?.promptZh || '').startsWith('核心词义巩固：')) return false;
         const rawEl = String(bf?.promptEl || '').trim();
-        if (!rawEl || (rawEl.split(/\s+/).length <= 3 && !rawEl.includes('_') && bf?.qType !== 'choice')) {
+        const expected = String(bf?.expectedAnswer || '').trim();
+        if (!rawEl || !expected) return false;
+        if (bf?.qType === 'choice') {
+          const opts = Array.isArray(bf.options) ? bf.options : [];
+          if (opts.length < 2 || !opts.includes(expected)) return false;
+        } else if (rawEl.split(/\s+/).length <= 3 && !rawEl.includes('_')) {
           return false;
         }
         const addUtc = parseUtcDay(bf?.addedDate);
@@ -3976,6 +3988,7 @@ export default function StudentApp() {
       .slice(0, 6)
       .map((bf: any, idx: number) => ({
         id: 950000 + (textSeed(String(bf.id || idx)) % 40000) + idx,
+        bfId: String(bf.id || ''),
         book_id: 'adaptive_backflow',
         unit: 1,
         drill_type: bf.qType === 'choice' && Array.isArray(bf.options) && bf.options.length >= 2 ? 'choice' : 'cloze',
@@ -3988,7 +4001,11 @@ export default function StudentApp() {
         detailed_tip: bf.tipZh || '来自区块一/三先测后教错题回流，巩固吃透！',
       }));
 
-    return [...dueBackflowDrills, ...fresh, ...reused];
+    const isValidChoiceDrill = (d: any) =>
+      d?.drill_type !== 'choice' ||
+      (Array.isArray(d.options) && d.options.length >= 2 && d.options.includes(d.answer));
+
+    return [...dueBackflowDrills, ...fresh, ...reused].filter(isValidChoiceDrill);
   }, [selectedDateStr, unitStudyDates, todayReviewUnits, allReviewUnits, pageMarksState, disabledDrillSet, pastAnswerInsights, practiceBackflowItems]);
 
   // v2.0 Grammar & Communicative Dialogue Daily Pool (30 Questions Daily Workout)
@@ -4009,7 +4026,7 @@ export default function StudentApp() {
       if (usedId.has(d.id)) continue;
       const key = grammarNormKey(d.question);
       if (seen.has(key)) continue;
-      if (d.drill_type === 'choice' && Array.isArray(d.options) && d.options.length > 1) {
+      if (d.drill_type === 'choice' && Array.isArray(d.options) && d.options.length > 1 && d.options.includes(d.answer)) {
         if (choice.length >= GRAMMAR_IN_QUIZ) continue;
         choice.push(d);
       } else if ((d.drill_type === 'cloze' || d.drill_type === 'translate') && d.answer) {
@@ -4499,6 +4516,7 @@ export default function StudentApp() {
       ageDays?: number;
       msOverride?: number;
       csOverride?: boolean;
+      bfId?: string;
     }
   ) => {
     const now = Date.now();
@@ -4540,8 +4558,16 @@ export default function StudentApp() {
       const qNorm = cleanGreekForComparison(String(qLabel || ''));
       let touched = false;
       const updatedBf = adaptiveMasteryRef.current.practiceBackflowItems.map((bf: any) => {
-        const bfNorm = cleanGreekForComparison(String(bf?.promptEl || bf?.expectedAnswer || ''));
-        if (qNorm && bfNorm && (qNorm === bfNorm || String(qLabel).includes(String(bf.id)))) {
+        const bfPromptNorm = cleanGreekForComparison(String(bf?.promptEl || bf?.expectedAnswer || ''));
+        const bfKeyTermNorm = cleanGreekForComparison(String(bf?.keyTermEl || ''));
+        const matched =
+          (extra?.bfId && String(bf.id) === String(extra.bfId)) ||
+          (qNorm && bfKeyTermNorm && qNorm === bfKeyTermNorm) ||
+          (qNorm &&
+            bfPromptNorm &&
+            (qNorm === bfPromptNorm || (qNorm.length >= 12 && bfPromptNorm.startsWith(qNorm)))) ||
+          (qLabel && String(qLabel).includes(String(bf.id)));
+        if (matched) {
           touched = true;
           return {
             ...bf,
@@ -9894,7 +9920,10 @@ export default function StudentApp() {
                             String(activeGrammarDrill.question || activeGrammarDrill.id || '').slice(0, 40),
                             correct,
                             showGrammarTip,
-                            { a: correct ? (selectedGrammarOption || userGrammarInput.trim()) : undefined }
+                            {
+                              a: correct ? (selectedGrammarOption || userGrammarInput.trim()) : undefined,
+                              bfId: (activeGrammarDrill as any)?.bfId,
+                            }
                           );
                           recordPracticeProgress('grammar_drill', {
                             doneId: currentGrammarDrill?.id,

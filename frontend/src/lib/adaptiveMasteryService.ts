@@ -2047,7 +2047,37 @@ export async function settleMasteryQuestionOutcome(params: {
     (question.subject === 'glossa' || question.subject === 'istoria' || (question.keyTerms?.length || 0) > 0)
   ) {
     const keyTerm = question.keyTerms?.[0];
-    const bfId = `bf_${normalizeGreekKey(keyTerm?.el || question.expectedAnswer || question.id).slice(0, 24)}`;
+    const isChoice =
+      question.qType === 'choice' &&
+      Array.isArray(question.options) &&
+      question.options.length >= 2;
+    const safeOptions = isChoice
+      ? question.options.map((o) => String(o || '').trim()).filter(Boolean)
+      : [];
+    let safeAnswerIndex = -1;
+    if (isChoice && safeOptions.length >= 2) {
+      if (
+        typeof question.answerIndex === 'number' &&
+        question.answerIndex >= 0 &&
+        question.answerIndex < safeOptions.length
+      ) {
+        safeAnswerIndex = question.answerIndex;
+      } else {
+        safeAnswerIndex = safeOptions.findIndex((o) => o === question.expectedAnswer);
+      }
+    }
+    const isValidChoice = isChoice && safeOptions.length >= 2 && safeAnswerIndex >= 0;
+    const resolvedExpectedAnswer = isValidChoice
+      ? safeOptions[safeAnswerIndex]
+      : String(question.expectedAnswer || '').trim();
+    const resolvedAcceptable = Array.from(
+      new Set(
+        [resolvedExpectedAnswer, ...(question.acceptableAnswers || [])]
+          .map((x) => String(x || '').trim())
+          .filter(Boolean)
+      )
+    );
+    const bfId = `bf_${normalizeGreekKey(question.id || question.conceptSlug || question.promptEl).slice(0, 32)}`;
     const existingIdx = nextBackflow.findIndex((b) => b.id === bfId);
     const item: PracticeBackflowItem = {
       id: bfId,
@@ -2055,22 +2085,19 @@ export async function settleMasteryQuestionOutcome(params: {
       subject: question.subject,
       conceptSlug: question.conceptSlug,
       bookCode,
-      qType:
-        question.qType === 'choice' && (question.options?.length || 0) >= 2
-          ? 'choice'
-          : question.qType === 'short_zh'
-            ? 'short_zh'
-            : 'short_el',
-      promptEl: keyTerm ? keyTerm.el : question.promptEl,
-      promptZh: keyTerm ? `核心词义巩固：${keyTerm.zh}` : question.promptZh,
-      options: question.options,
-      answerIndex: question.answerIndex,
-      expectedAnswer: keyTerm
-        ? question.qType === 'short_zh'
-          ? keyTerm.zh
-          : keyTerm.el
-        : question.expectedAnswer,
-      acceptableAnswers: keyTerm ? [keyTerm.el, keyTerm.zh] : question.acceptableAnswers,
+      qType: isValidChoice
+        ? 'choice'
+        : question.qType === 'short_zh'
+          ? 'short_zh'
+          : 'short_el',
+      promptEl: question.promptEl,
+      promptZh: question.promptZh,
+      options: isValidChoice ? safeOptions : [],
+      answerIndex: isValidChoice ? safeAnswerIndex : -1,
+      expectedAnswer: resolvedExpectedAnswer,
+      acceptableAnswers: resolvedAcceptable,
+      keyTermEl: keyTerm?.el || undefined,
+      keyTermZh: keyTerm?.zh || undefined,
       tipZh: `${question.explanation.coreRuleZh} · ${question.explanation.trapTipZh}`.slice(0, 180),
       reviewCount: existingIdx >= 0 ? (nextBackflow[existingIdx].reviewCount || 0) : 0,
       consecutiveOk: 0,
