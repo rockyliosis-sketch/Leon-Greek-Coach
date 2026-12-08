@@ -94,6 +94,8 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
     paperVocab,
     srsVocab,
     practice,
+    adaptiveBlock1,
+    adaptiveBlock3,
   } = report;
 
   const isReportExported = Boolean(reportExported ?? mission.reportExportedAt);
@@ -162,6 +164,11 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
         `• 区块一（学校复习与作业 · ${formatElapsedHuman(blocks.block_school.elapsedSec)}${b1Time}）：科目 ${schoolLog.subjects?.join('、') || '未填'}｜页码 ${schoolLog.pages || '未填'}｜成果：${schoolLog.summary || '未填'}`
       );
     }
+    if (adaptiveBlock1.mainTotal > 0) {
+      lines.push(
+        `  └ 三年级阶梯补课：主干题 ${adaptiveBlock1.mainTotal} 道（对 ${adaptiveBlock1.mainCorrect} / 错 ${adaptiveBlock1.mainWrong}，首答正确率 ${adaptiveBlock1.accuracy}%${adaptiveBlock1.fuTotal > 0 ? `，追问 ${adaptiveBlock1.fuCorrect}/${adaptiveBlock1.fuTotal} 对` : ''}，净用时 ${formatElapsedHuman(adaptiveBlock1.activeSec)}）｜${adaptiveBlock1.sections.map((s) => `${s.label} ${s.correct}/${s.total}(${s.accuracy}%)`).join('、')}`
+      );
+    }
 
     const b2Time = blocks.block_web.timeRange ? ` · ${blocks.block_web.timeRange}` : '';
     const webStatsTxt =
@@ -185,6 +192,11 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
       );
     }
     const b3Time = blocks.block_preview.timeRange ? ` · ${blocks.block_preview.timeRange}` : '';
+    if (adaptiveBlock3.mainTotal > 0) {
+      lines.push(
+        `• 区块三（四年级超前闯关 · ${formatElapsedHuman(blocks.block_preview.elapsedSec)}${b3Time}）：主干题 ${adaptiveBlock3.mainTotal} 道（对 ${adaptiveBlock3.mainCorrect} / 错 ${adaptiveBlock3.mainWrong}，首答正确率 ${adaptiveBlock3.accuracy}%${adaptiveBlock3.fuTotal > 0 ? `，追问 ${adaptiveBlock3.fuCorrect}/${adaptiveBlock3.fuTotal} 对` : ''}）｜${adaptiveBlock3.sections.map((s) => `${s.label} ${s.correct}/${s.total}(${s.accuracy}%)`).join('、')}`
+      );
+    }
     if (isHoliday || holidayB3) {
       lines.push(
         `• 区块三（假日阅读 & 历史 + 轻预习 · ${formatElapsedHuman(blocks.block_preview.elapsedSec)}${b3Time}）：阅读 ${holidayB3?.readingDone || 0}/5（对 ${holidayB3?.readingCorrect || 0}）｜历史 ${holidayB3?.historyDone || 0}/5（对 ${holidayB3?.historyCorrect || 0}）｜预习 ${holidayB3?.previewDone || 0}/6（对 ${holidayB3?.previewCorrect || 0}）`
@@ -657,6 +669,40 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                 {schoolLog?.summary && <div><strong>备注：</strong>{schoolLog.summary}</div>}
               </div>
             )}
+
+            {adaptiveBlock1.mainTotal > 0 && (
+              <div style={{ background: '#fff', padding: '10px 12px', borderRadius: 12, border: '1px solid #99f6e4', display: 'flex', flexDirection: 'column', gap: 7 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                  <span style={{ fontWeight: 800, color: '#0f766e', fontSize: 12.5 }}>
+                    三年级阶梯补课：主干题 {adaptiveBlock1.mainTotal} 道（{adaptiveBlock1.mainCorrect} 对 · {adaptiveBlock1.mainWrong} 错 · {adaptiveBlock1.accuracy}%）
+                  </span>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: '#047857' }}>
+                    {adaptiveBlock1.fuTotal > 0 ? `追问 ${adaptiveBlock1.fuCorrect}/${adaptiveBlock1.fuTotal} 对 · ` : ''}
+                    净用时 {formatElapsedHuman(adaptiveBlock1.activeSec)}
+                  </span>
+                </div>
+                {adaptiveBlock1.sections.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                    {adaptiveBlock1.sections.map((s) => (
+                      <span
+                        key={s.label}
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          background: s.accuracy >= 80 ? '#ecfdf5' : s.accuracy >= 60 ? '#fffbeb' : '#fef2f2',
+                          border: `1px solid ${s.accuracy >= 80 ? '#a7f3d0' : s.accuracy >= 60 ? '#fde68a' : '#fecaca'}`,
+                          color: s.accuracy >= 80 ? '#047857' : s.accuracy >= 60 ? '#b45309' : '#b91c1c',
+                        }}
+                      >
+                        {s.label}：{s.correct}/{s.total} 对 ({s.accuracy}%)
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Block 2 Output */}
@@ -892,7 +938,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
             </div>
           </div>
 
-          {previews.length === 0 && workbookChecks.length === 0 && !oldNotesReview && !g3Challenge && !holidayB3 ? (
+          {previews.length === 0 && workbookChecks.length === 0 && !oldNotesReview && !g3Challenge && !holidayB3 && adaptiveBlock3.mainTotal === 0 ? (
             <div style={{ fontSize: 13, color: '#64748b' }}>
               {isHoliday
                 ? '待 Leon 完成今日三年级闯关、希腊语阅读与历史问答及下周新课预习题'
@@ -900,6 +946,39 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {adaptiveBlock3.mainTotal > 0 && (
+                <div style={{ background: '#fff', padding: '10px 12px', borderRadius: 12, border: '1px solid #ddd6fe', display: 'flex', flexDirection: 'column', gap: 7 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                    <span style={{ fontWeight: 800, color: '#6d28d9', fontSize: 12.5 }}>
+                      四年级超前闯关：主干题 {adaptiveBlock3.mainTotal} 道（{adaptiveBlock3.mainCorrect} 对 · {adaptiveBlock3.mainWrong} 错 · {adaptiveBlock3.accuracy}%）
+                    </span>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: '#5b21b6' }}>
+                      {adaptiveBlock3.fuTotal > 0 ? `追问 ${adaptiveBlock3.fuCorrect}/${adaptiveBlock3.fuTotal} 对 · ` : ''}
+                      净用时 {formatElapsedHuman(adaptiveBlock3.activeSec)}
+                    </span>
+                  </div>
+                  {adaptiveBlock3.sections.length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                      {adaptiveBlock3.sections.map((s) => (
+                        <span
+                          key={s.label}
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            padding: '2px 8px',
+                            borderRadius: 999,
+                            background: s.accuracy >= 80 ? '#ecfdf5' : s.accuracy >= 60 ? '#fffbeb' : '#fef2f2',
+                            border: `1px solid ${s.accuracy >= 80 ? '#a7f3d0' : s.accuracy >= 60 ? '#fde68a' : '#fecaca'}`,
+                            color: s.accuracy >= 80 ? '#047857' : s.accuracy >= 60 ? '#b45309' : '#b91c1c',
+                          }}
+                        >
+                          {s.label}：{s.correct}/{s.total} 对 ({s.accuracy}%)
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
               {/* Mandatory Grade 3 Glossa Unit-Jump Challenge Banner */}
               {g3Challenge && (
                 <div style={{ fontSize: 12.5, color: '#1e293b', background: '#ecfdf5', padding: '10px 14px', borderRadius: 12, border: '1.5px solid #6ee7b7', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
