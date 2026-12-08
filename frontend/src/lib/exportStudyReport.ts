@@ -4,7 +4,11 @@ import {
   getWeekdayLabel,
   resolveActiveDayMode,
 } from './dailyMissionHelpers';
-import { buildDailyReportData, type ReportWordPair } from './dailyReportData';
+import {
+  buildDailyReportData,
+  type AdaptiveBlockReportSummary,
+  type ReportWordPair,
+} from './dailyReportData';
 import { getScoutLevelInfo } from './levelSystem';
 
 export interface ExportReportPayload {
@@ -26,9 +30,9 @@ const TUTOR_MODE_LABEL: Record<string, string> = {
   both: '预习 + 复习',
 };
 
-function formatWordPairList(items: ReportWordPair[], maxItems = 18): string {
+function formatWordPairList(items: ReportWordPair[], maxItems = 14): string {
   if (!items.length) return '';
-  const shown = items.slice(0, maxItems).map((w) => (w.chinese ? `${w.greek}(${w.chinese})` : w.greek));
+  const shown = items.slice(0, maxItems).map((w) => (w.chinese ? `${w.greek} (${w.chinese})` : w.greek));
   const extra = items.length > maxItems ? ` 等共 ${items.length} 词` : '';
   return shown.join('、') + extra;
 }
@@ -60,6 +64,10 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
+/**
+ * Token-aware line wrapper: keeps numbers/percentages/units (e.g. 100%, P.14-15, 29/41),
+ * Greek/Latin words, and attached closing punctuation together so lines never split mid-number.
+ */
 function wrapTextLines(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -67,21 +75,100 @@ function wrapTextLines(
 ): string[] {
   if (!text) return [];
   const lines: string[] = [];
+  const tokenRe = /([A-Za-z0-9\u0370-\u03ff\u1f00-\u1fff._:/%+-]+[)）\]」%.,，、。；：]*|\s+|.)/gu;
+  const attachOnlyRe = /^[)）\]」%.,，、。；：]+$/;
+
   for (const para of String(text).split('\n')) {
+    const rawTokens = para.match(tokenRe) || [];
+    const tokens: string[] = [];
+    for (const tk of rawTokens) {
+      if (attachOnlyRe.test(tk) && tokens.length > 0) {
+        tokens[tokens.length - 1] += tk;
+      } else {
+        tokens.push(tk);
+      }
+    }
+
     let line = '';
-    for (const ch of para) {
-      const test = line + ch;
+    for (const tk of tokens) {
+      if (!line && /^\s+$/.test(tk)) continue;
+      const test = line + tk;
       if (ctx.measureText(test).width > maxWidth && line.length > 0) {
-        lines.push(line);
-        line = ch;
+        lines.push(line.trimEnd());
+        if (/^\s+$/.test(tk)) {
+          line = '';
+          continue;
+        }
+        if (ctx.measureText(tk).width > maxWidth) {
+          let sub = '';
+          for (const ch of tk) {
+            if (ctx.measureText(sub + ch).width > maxWidth && sub.length > 0) {
+              lines.push(sub);
+              sub = ch;
+            } else {
+              sub += ch;
+            }
+          }
+          line = sub;
+        } else {
+          line = tk;
+        }
       } else {
         line = test;
       }
     }
-    if (line) lines.push(line);
+    if (line.trim()) lines.push(line.trimEnd());
   }
   return lines;
 }
+
+function getAccuracyTone(accuracy: number): { bg: string; border: string; color: string } {
+  if (accuracy >= 80) {
+    return { bg: '#ecfdf5', border: '#a7f3d0', color: '#047857' };
+  }
+  if (accuracy >= 60) {
+    return { bg: '#fffbeb', border: '#fde68a', color: '#b45309' };
+  }
+  return { bg: '#fef2f2', border: '#fecaca', color: '#b91c1c' };
+}
+
+function formatAdaptiveSummaryText(prefix: string, ad: AdaptiveBlockReportSummary): string {
+  const fuStr = ad.fuTotal > 0 ? ` · 错后变式追问 ${ad.fuCorrect}/${ad.fuTotal} 对` : '';
+  const timeStr = ad.activeSec > 0 ? ` · 净用时 ${formatElapsedHuman(ad.activeSec)}` : '';
+  const rangeStr = ad.timeRange ? `（时段 ${ad.timeRange}）` : '';
+  return `${prefix}：主干题 ${ad.mainTotal} 道（对 ${ad.mainCorrect} / 错 ${ad.mainWrong}，首答正确率 ${ad.accuracy}%）${fuStr}${timeStr}${rangeStr}`;
+}
+
+function formatAdaptiveSectionPill(s: AdaptiveBlockReportSummary['sections'][number]): string {
+  const tierNotes: string[] = [];
+  if (s.baseWrong > 0) tierNotes.push(`Base错${s.baseWrong}`);
+  if (s.extWrong > 0) tierNotes.push(`Ext错${s.extWrong}`);
+  const tierStr = tierNotes.length > 0 ? ` · ${tierNotes.join('/')}` : '';
+  return `${s.label}：${s.correct}/${s.total} 对 (${s.accuracy}%)${tierStr}`;
+}
+
+interface PillSpec {
+  text: string;
+  bg: string;
+  border: string;
+  color: string;
+}
+
+interface MiniCardSpec {
+  title: string;
+  badge: string;
+  badgeBg: string;
+  badgeColor: string;
+  line1: string;
+  line2: string;
+}
+
+type SectionBlock =
+  | { kind: 'line'; text: string; boldPrefix?: string; color?: string }
+  | { kind: 'subTitle'; text: string; color?: string }
+  | { kind: 'pills'; pills: PillSpec[] }
+  | { kind: 'miniGrid'; cards: MiniCardSpec[] }
+  | { kind: 'divider' };
 
 /**
  * 渲染高清 2x Retina 竖版 PNG 学习日报并直接触发下载
@@ -113,7 +200,18 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     nowMs,
   });
 
-  const { totalBlockSec, totalVocabSec, vocabDoneCount, vocabSlots, blocks, paperVocab, srsVocab, practice } = report;
+  const {
+    totalBlockSec,
+    totalVocabSec,
+    vocabDoneCount,
+    vocabSlots,
+    blocks,
+    paperVocab,
+    srsVocab,
+    practice,
+    adaptiveBlock1,
+    adaptiveBlock3,
+  } = report;
 
   const schoolLog = mission.blockLogs?.school;
   const schoolItems = schoolLog?.items || [];
@@ -134,7 +232,6 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   const holidayB3 = mission.blockLogs?.holidayBlock3;
   const isHoliday = resolveActiveDayMode(todayStr, mission) === 'holiday';
 
-  // Load images in parallel (gracefully optional)
   const [posterBg, avatarImg, rankImg, bannerImg] = await Promise.all([
     loadImage('/images/ui/bg_report_poster.png'),
     loadImage('/leon_avatar.png'),
@@ -142,7 +239,6 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     loadImage('/images/ui/banner_hero_greece.jpg'),
   ]);
 
-  // Measure layout using a scratch canvas
   const W = 1080;
   const PAD = 56;
   const INNER_W = W - PAD * 2;
@@ -150,203 +246,357 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
 
   const measureCanvas = document.createElement('canvas');
   const mctx = measureCanvas.getContext('2d')!;
-  mctx.font = `500 22px ${FONT}`;
 
-  interface SectionItem {
+  interface SectionSpec {
     title: string;
     accent: string;
     bg: string;
     border: string;
-    lines: string[];
+    blocks: SectionBlock[];
   }
 
-  const sections: SectionItem[] = [];
+  const sections: SectionSpec[] = [];
 
   // Section 0: Vocab 3x sessions & words memorized / unmastered
-  const vocabLines: string[] = vocabSlots.map((slot) => {
-    const status = slot.completed ? '已完成' : slot.elapsedSec > 0 ? '进行中' : '未开始';
-    const timeStr = slot.timeRange ? `希腊时间 ${slot.timeRange}` : slot.elapsedSec > 0 ? '已计时（无时段记录）' : '未计时';
-    return `• ${slot.label}（${status}）：${timeStr} · 用时 ${formatElapsedHuman(slot.elapsedSec)}`;
-  });
-  vocabLines.push(
-    `• 纸质词表进度：A2 已背 ${paperVocab.a2Idx}/${paperVocab.a2Total} 词（剩余 ${paperVocab.a2Remaining} 词未背${paperVocab.a2AnchorWord ? `，当前锚点 ${paperVocab.a2AnchorWord.greek}` : ''}）` +
-      (paperVocab.b1Idx > 0 ? `；B 词表已背 ${paperVocab.b1Idx}/${paperVocab.b1Total} 词（剩 ${paperVocab.b1Remaining} 词）` : '')
-  );
+  const vocabBlocks: SectionBlock[] = [
+    {
+      kind: 'miniGrid',
+      cards: vocabSlots.map((slot) => {
+        const status = slot.completed ? '已完成' : slot.elapsedSec > 0 ? '进行中' : '未开始';
+        const badgeBg = slot.completed ? '#dcfce7' : slot.elapsedSec > 0 ? '#fef3c7' : '#f1f5f9';
+        const badgeColor = slot.completed ? '#15803d' : slot.elapsedSec > 0 ? '#b45309' : '#64748b';
+        return {
+          title: slot.label,
+          badge: status,
+          badgeBg,
+          badgeColor,
+          line1: slot.timeRange ? `希腊时间 ${slot.timeRange}` : slot.elapsedSec > 0 ? '已计时（无时段）' : '暂未开始',
+          line2: `用时 ${formatElapsedHuman(slot.elapsedSec)}`,
+        };
+      }),
+    },
+    {
+      kind: 'line',
+      boldPrefix: '• 纸质词表进度：',
+      text:
+        `A2 已背 ${paperVocab.a2Idx}/${paperVocab.a2Total} 词（剩 ${paperVocab.a2Remaining} 词未背${paperVocab.a2AnchorWord ? `，当前锚点 ${paperVocab.a2AnchorWord.greek}` : ''}）` +
+        (paperVocab.b1Idx > 0 ? `；B 词表已背 ${paperVocab.b1Idx}/${paperVocab.b1Total} 词（剩 ${paperVocab.b1Remaining} 词）` : ''),
+    },
+  ];
   if (paperVocab.todayNewWords.length > 0) {
-    vocabLines.push(
-      `• 今日纸质词表新推进（${paperVocab.todayNewWords.length} 词）：${formatWordPairList(paperVocab.todayNewWords, 20)}`
-    );
+    vocabBlocks.push({
+      kind: 'line',
+      boldPrefix: `• 今日纸质词表新推进（${paperVocab.todayNewWords.length} 词）：`,
+      text: formatWordPairList(paperVocab.todayNewWords, 14),
+    });
   }
   if (srsVocab.masteredToday.length > 0) {
-    vocabLines.push(
-      `• 今日背过已记住（${srsVocab.masteredToday.length} 词）：${formatWordPairList(srsVocab.masteredToday, 18)}`
-    );
+    vocabBlocks.push({
+      kind: 'line',
+      boldPrefix: `• 今日自测已记住（${srsVocab.masteredToday.length} 词）：`,
+      text: formatWordPairList(srsVocab.masteredToday, 14),
+    });
   }
   if (srsVocab.unmasteredToday.length > 0) {
-    vocabLines.push(
-      `• 今日忘了/未背牢（${srsVocab.unmasteredToday.length} 词）：${formatWordPairList(srsVocab.unmasteredToday, 18)}`
-    );
+    vocabBlocks.push({
+      kind: 'line',
+      boldPrefix: `• 今日忘了 / 未背牢（${srsVocab.unmasteredToday.length} 词）：`,
+      text: formatWordPairList(srsVocab.unmasteredToday, 14),
+      color: '#b91c1c',
+    });
   }
   if (srsVocab.unreviewedTodayEntered.length > 0) {
-    vocabLines.push(
-      `• 今日新录尚未自测（${srsVocab.unreviewedTodayEntered.length} 词）：${formatWordPairList(srsVocab.unreviewedTodayEntered, 12)}`
-    );
+    vocabBlocks.push({
+      kind: 'line',
+      boldPrefix: `• 今日新录尚未自测（${srsVocab.unreviewedTodayEntered.length} 词）：`,
+      text: formatWordPairList(srsVocab.unreviewedTodayEntered, 10),
+    });
   }
   if (srsVocab.masteredToday.length === 0 && srsVocab.unmasteredToday.length === 0) {
-    vocabLines.push(
-      `• 电子闪卡自测：今日暂无闪卡自测记录${srsVocab.duePendingCount > 0 ? `（当前到期未背 ${srsVocab.duePendingCount} 词）` : ''}`
-    );
+    vocabBlocks.push({
+      kind: 'line',
+      boldPrefix: '• 电子闪卡自测：',
+      text: `今日暂无闪卡自测记录${srsVocab.duePendingCount > 0 ? `（当前到期未背 ${srsVocab.duePendingCount} 词）` : ''}`,
+    });
   } else if (srsVocab.duePendingCount > 0) {
-    vocabLines.push(`• 待复习提醒：仍有 ${srsVocab.duePendingCount} 个到期旧词尚未复习`);
+    vocabBlocks.push({
+      kind: 'line',
+      boldPrefix: '• 待复习提醒：',
+      text: `仍有 ${srsVocab.duePendingCount} 个到期旧词尚未复习`,
+    });
   }
   sections.push({
     title: `今日背单词明细（${vocabDoneCount}/3 次 · 总用时 ${formatElapsedHuman(totalVocabSec)}）`,
     accent: '#b45309',
     bg: '#fffbeb',
     border: '#fde68a',
-    lines: vocabLines,
+    blocks: vocabBlocks,
   });
 
-  // Block 1
+  // Block 1: School review + Adaptive Grade 3 / Cycle Clearing
   const b1TimeTag = blocks.block_school.timeRange ? ` · ${blocks.block_school.timeRange}` : '';
-  const b1Lines: string[] = [];
+  const b1Blocks: SectionBlock[] = [];
   if (isHoliday || (holidayB1?.totalDone || 0) > 0) {
-    b1Lines.push(
-      `• 假日六大非选择题型：已完成 ${holidayB1?.totalDone || 0} / 60 题（答对 ${holidayB1?.totalCorrect || 0} 题）`
-    );
-    if (holidayB1?.focusSummary) b1Lines.push(`  聚焦重点：${holidayB1.focusSummary}`);
+    b1Blocks.push({
+      kind: 'line',
+      boldPrefix: '• 假日六大非选择题型：',
+      text: `已完成 ${holidayB1?.totalDone || 0} / 60 题（答对 ${holidayB1?.totalCorrect || 0} 题）`,
+    });
+    if (holidayB1?.focusSummary) {
+      b1Blocks.push({ kind: 'line', boldPrefix: '  聚焦重点：', text: holidayB1.focusSummary });
+    }
   } else if (schoolItems.length > 0) {
     for (const it of schoolItems) {
       const pageStr = `P.${it.fromPage}${it.toPage > it.fromPage ? `-${it.toPage}` : ''}`;
       const qStr = it.questionMarks ? ` · 标了 ${it.questionMarks} 个问号` : '';
-      b1Lines.push(`• ${it.subject}（${pageStr}${qStr}）`);
-      if (it.hwActions?.length) b1Lines.push(`  完成动作：${it.hwActions.join(' / ')}`);
-      if (it.note) b1Lines.push(`  备注：${it.note}`);
+      b1Blocks.push({ kind: 'line', boldPrefix: `• ${it.subject}`, text: `（${pageStr}${qStr}）` });
+      if (it.hwActions?.length) {
+        b1Blocks.push({ kind: 'line', boldPrefix: '  完成动作：', text: it.hwActions.join(' / ') });
+      }
+      if (it.note) {
+        b1Blocks.push({ kind: 'line', boldPrefix: '  备注：', text: it.note });
+      }
     }
   } else if (schoolLog?.subjects?.length || schoolLog?.pages || schoolLog?.summary) {
-    b1Lines.push(`• 科目：${schoolLog.subjects?.join('、') || '未选'}   页码：${schoolLog.pages || '未填'}`);
-    if (schoolLog.summary) b1Lines.push(`• 备注：${schoolLog.summary}`);
-  } else {
-    b1Lines.push('• 暂无记录');
+    b1Blocks.push({
+      kind: 'line',
+      boldPrefix: '• 学校复习：',
+      text: `科目 ${schoolLog.subjects?.join('、') || '未选'}   页码 ${schoolLog.pages || '未填'}`,
+    });
+    if (schoolLog.summary) b1Blocks.push({ kind: 'line', boldPrefix: '• 备注：', text: schoolLog.summary });
   }
+
+  if (adaptiveBlock1.mainTotal > 0) {
+    if (b1Blocks.length > 0) b1Blocks.push({ kind: 'divider' });
+    b1Blocks.push({
+      kind: 'line',
+      boldPrefix: '• 三年级阶梯补课：',
+      text: formatAdaptiveSummaryText('本场作答', adaptiveBlock1).replace(/^本场作答：/, ''),
+    });
+    if (adaptiveBlock1.sections.length > 0) {
+      b1Blocks.push({
+        kind: 'pills',
+        pills: adaptiveBlock1.sections.map((s) => {
+          const tone = getAccuracyTone(s.accuracy);
+          return { text: formatAdaptiveSectionPill(s), ...tone };
+        }),
+      });
+    }
+  }
+
+  if (b1Blocks.length === 0) {
+    b1Blocks.push({ kind: 'line', text: '• 暂无记录' });
+  }
+
   sections.push({
     title:
       isHoliday || (holidayB1?.totalDone || 0) > 0
         ? `区块一 · 假日强化营（用时 ${formatElapsedHuman(blocks.block_school.elapsedSec)}${b1TimeTag}）`
-        : `区块一 · 学校复习与作业（用时 ${formatElapsedHuman(blocks.block_school.elapsedSec)}${b1TimeTag}）`,
+        : adaptiveBlock1.mainTotal > 0
+          ? `区块一 · 学校复习与三年级阶梯补课（用时 ${formatElapsedHuman(blocks.block_school.elapsedSec)}${b1TimeTag}）`
+          : `区块一 · 学校复习与作业（用时 ${formatElapsedHuman(blocks.block_school.elapsedSec)}${b1TimeTag}）`,
     accent: '#0f766e',
     bg: '#f0fdfa',
     border: '#99f6e4',
-    lines: b1Lines,
+    blocks: b1Blocks,
   });
 
-  // Block 2 (Full 9/9 /practice stats + Tutor)
+  // Block 2: Pure /practice 9 modules + Tutor
   const b2TimeTag = blocks.block_web.timeRange ? ` · ${blocks.block_web.timeRange}` : '';
-  const b2Lines: string[] = [
-    `• 网站刷题模块：已完成 ${todayWebCompleted.length} / 9 个模块${practice.timeRange ? `（做题时段 ${practice.timeRange}）` : ''}`,
+  const b2Blocks: SectionBlock[] = [
+    {
+      kind: 'line',
+      boldPrefix: '• 网站刷题模块：',
+      text: `已完成 ${todayWebCompleted.length} / 9 个模块${practice.timeRange ? `（做题时段 ${practice.timeRange}）` : ''}`,
+    },
   ];
   if (practice.total > 0) {
-    b2Lines.push(
-      `• 刷题总览：共做 ${practice.total} 题（新词题 ${practice.newCount} 道 · 复习巩固题 ${practice.reviewCount} 道），对 ${practice.correct} 题 / 错 ${practice.wrong} 题${practice.skipped > 0 ? ` / 跳过 ${practice.skipped} 题` : ''}`
-    );
-    b2Lines.push(
-      `• 正确率与用时：综合正确率 ${practice.accuracy}% · 答题净用时 ${formatElapsedHuman(practice.activeSec)}`
-    );
+    b2Blocks.push({
+      kind: 'line',
+      boldPrefix: '• 刷题总览：',
+      text: `共做 ${practice.total} 题（新词 ${practice.newCount} 道 · 复习 ${practice.reviewCount} 道），对 ${practice.correct} 题 / 错 ${practice.wrong} 题${practice.skipped > 0 ? ` / 跳过 ${practice.skipped} 题` : ''} · 正确率 ${practice.accuracy}% · 净用时 ${formatElapsedHuman(practice.activeSec)}`,
+    });
     if (practice.modules.length > 0) {
-      const modStr = practice.modules
-        .map((m) => `${m.label} ${m.correct}/${m.total}(${m.accuracy}%${m.activeSec > 0 ? `·${formatElapsedHuman(m.activeSec)}` : ''})`)
-        .join('；');
-      b2Lines.push(`• 各题型明细：${modStr}`);
+      b2Blocks.push({ kind: 'subTitle', text: '各题型明细', color: '#1e3a8a' });
+      b2Blocks.push({
+        kind: 'pills',
+        pills: practice.modules.map((m) => {
+          const tone = getAccuracyTone(m.accuracy);
+          const tStr = m.activeSec > 0 ? ` · ${formatElapsedHuman(m.activeSec)}` : '';
+          return {
+            text: `${m.label} ${m.correct}/${m.total} (${m.accuracy}%${tStr})`,
+            ...tone,
+          };
+        }),
+      });
     }
     if (practice.wrongItems.length > 0) {
-      const wrongStr = practice.wrongItems
-        .slice(0, 14)
-        .map((w) => `${w.q}${w.chinese ? `(${w.chinese})` : ''}[${w.moduleLabel}${w.count > 1 ? `×${w.count}` : ''}]`)
-        .join('、');
-      const suffix = practice.wrongItems.length > 14 ? ` 等共 ${practice.wrongItems.length} 项` : '';
-      b2Lines.push(`• 今日错题/卡壳词：${wrongStr}${suffix}`);
+      b2Blocks.push({
+        kind: 'subTitle',
+        text: `今日错题 / 卡壳词（共 ${practice.wrongItems.length} 项）`,
+        color: '#b91c1c',
+      });
+      const wrongPills: PillSpec[] = practice.wrongItems.slice(0, 10).map((w) => ({
+        text: `${w.q}${w.chinese ? ` (${w.chinese})` : ''} · ${w.moduleLabel}${w.count > 1 ? ` ×${w.count}` : ''}`,
+        bg: '#fef2f2',
+        border: '#fecaca',
+        color: '#991b1b',
+      }));
+      if (practice.wrongItems.length > 10) {
+        wrongPills.push({
+          text: `其余 ${practice.wrongItems.length - 10} 项已记入长期易错本`,
+          bg: '#fff1f2',
+          border: '#fecdd3',
+          color: '#be123c',
+        });
+      }
+      b2Blocks.push({ kind: 'pills', pills: wrongPills });
     }
   } else {
-    b2Lines.push('• 刷题明细：今日暂无 /practice 答题日志');
+    b2Blocks.push({ kind: 'line', boldPrefix: '• 刷题明细：', text: '今日暂无 /practice 答题日志' });
   }
+
+  b2Blocks.push({ kind: 'divider' });
   if (tutorLog) {
     const tPage = tutorLog.fromPage
       ? `P.${tutorLog.fromPage}${tutorLog.toPage && tutorLog.toPage > tutorLog.fromPage ? `-${tutorLog.toPage}` : ''}`
       : tutorLog.pages || '未填';
-    b2Lines.push(
-      `• 私教课复习：${tutorLog.book || 'B本'}${tutorLog.unitNo ? ` 第${tutorLog.unitNo}单元` : ''} ${tPage}`
-    );
-    if (tutorLog.actions?.length) b2Lines.push(`  复习动作：${tutorLog.actions.join(' / ')}`);
-    if (tutorLog.summary) b2Lines.push(`  复习备注：${tutorLog.summary}`);
+    b2Blocks.push({
+      kind: 'line',
+      boldPrefix: '• 私教课复习：',
+      text: `${tutorLog.book || 'B本'}${tutorLog.unitNo ? ` 第${tutorLog.unitNo}单元` : ''} ${tPage}`,
+    });
+    if (tutorLog.actions?.length) {
+      b2Blocks.push({ kind: 'line', boldPrefix: '  复习动作：', text: tutorLog.actions.join(' / ') });
+    }
+    if (tutorLog.summary) {
+      b2Blocks.push({ kind: 'line', boldPrefix: '  复习备注：', text: tutorLog.summary });
+    }
     if (tutorLog.mode === 'both') {
       const pvPage = tutorLog.previewFromPage
         ? `P.${tutorLog.previewFromPage}${tutorLog.previewToPage && tutorLog.previewToPage > tutorLog.previewFromPage ? `-${tutorLog.previewToPage}` : ''}`
         : '未填';
-      b2Lines.push(
-        `• 私教课预习：${tutorLog.previewBook || tutorLog.book || 'B本'} ${pvPage} · 标了 ${tutorLog.previewQuestionMarks ?? tutorLog.questionMarks ?? 0} 个问号`
-      );
-      if (tutorLog.previewActions?.length) b2Lines.push(`  预习动作：${tutorLog.previewActions.join(' / ')}`);
-      if (tutorLog.previewSummary) b2Lines.push(`  预习备注：${tutorLog.previewSummary}`);
+      b2Blocks.push({
+        kind: 'line',
+        boldPrefix: '• 私教课预习：',
+        text: `${tutorLog.previewBook || tutorLog.book || 'B本'} ${pvPage} · 标了 ${tutorLog.previewQuestionMarks ?? tutorLog.questionMarks ?? 0} 个问号`,
+      });
+      if (tutorLog.previewActions?.length) {
+        b2Blocks.push({ kind: 'line', boldPrefix: '  预习动作：', text: tutorLog.previewActions.join(' / ') });
+      }
+      if (tutorLog.previewSummary) {
+        b2Blocks.push({ kind: 'line', boldPrefix: '  预习备注：', text: tutorLog.previewSummary });
+      }
     }
   } else {
-    b2Lines.push('• 希腊语私教课：暂无记录');
+    b2Blocks.push({ kind: 'line', boldPrefix: '• 希腊语私教课：', text: '暂无记录' });
   }
+
   sections.push({
     title: `区块二 · 网站刷题 + 希腊语私教课（用时 ${formatElapsedHuman(blocks.block_web.elapsedSec)}${b2TimeTag}）`,
     accent: '#1d4ed8',
     bg: '#eff6ff',
     border: '#bfdbfe',
-    lines: b2Lines,
+    blocks: b2Blocks,
   });
 
-  // Block 3
+  // Block 3: Adaptive Grade 4 Frontier + Previews + Workbook Checks
   const b3TimeTag = blocks.block_preview.timeRange ? ` · ${blocks.block_preview.timeRange}` : '';
-  const b3Lines: string[] = [];
+  const b3Blocks: SectionBlock[] = [];
+  if (adaptiveBlock3.mainTotal > 0) {
+    b3Blocks.push({
+      kind: 'line',
+      boldPrefix: '• 四年级超前闯关：',
+      text: formatAdaptiveSummaryText('本场作答', adaptiveBlock3).replace(/^本场作答：/, ''),
+    });
+    if (adaptiveBlock3.sections.length > 0) {
+      b3Blocks.push({
+        kind: 'pills',
+        pills: adaptiveBlock3.sections.map((s) => {
+          const tone = getAccuracyTone(s.accuracy);
+          return { text: formatAdaptiveSectionPill(s), ...tone };
+        }),
+      });
+    }
+  }
   if (mission.blockLogs?.g3Challenge?.quizPassed) {
-    b3Lines.push(
-      `• 三年级跳单元闯关：已通关 ${mission.blockLogs.g3Challenge.unitTitle} · ${mission.blockLogs.g3Challenge.lessonTitle}`
-    );
+    b3Blocks.push({
+      kind: 'line',
+      boldPrefix: '• 三年级跳单元闯关：',
+      text: `已通关 ${mission.blockLogs.g3Challenge.unitTitle} · ${mission.blockLogs.g3Challenge.lessonTitle}`,
+    });
   }
   if (holidayB3) {
-    b3Lines.push(
-      `• 希腊语阅读理解（希腊语问答）：已做 ${holidayB3.readingDone || 0}/5 题（答对 ${holidayB3.readingCorrect || 0}）`
-    );
-    b3Lines.push(
-      `• 希腊历史专题（希腊语问答）：已做 ${holidayB3.historyDone || 0}/5 题（答对 ${holidayB3.historyCorrect || 0}）`
-    );
-    b3Lines.push(
-      `• 下周新课预习探路题：已做 ${holidayB3.previewDone || 0}/6 题（答对 ${holidayB3.previewCorrect || 0}）`
-    );
+    b3Blocks.push({
+      kind: 'line',
+      boldPrefix: '• 希腊语阅读理解：',
+      text: `已做 ${holidayB3.readingDone || 0}/5 题（答对 ${holidayB3.readingCorrect || 0}）`,
+    });
+    b3Blocks.push({
+      kind: 'line',
+      boldPrefix: '• 希腊历史专题：',
+      text: `已做 ${holidayB3.historyDone || 0}/5 题（答对 ${holidayB3.historyCorrect || 0}）`,
+    });
+    b3Blocks.push({
+      kind: 'line',
+      boldPrefix: '• 下周新课预习探路：',
+      text: `已做 ${holidayB3.previewDone || 0}/6 题（答对 ${holidayB3.previewCorrect || 0}）`,
+    });
   }
   if (oldNotesReview) {
-    b3Lines.push(
-      `• 规律复习旧笔记：${oldNotesReview.subject} P.${oldNotesReview.fromPage}${oldNotesReview.toPage > oldNotesReview.fromPage ? `-${oldNotesReview.toPage}` : ''}`
-    );
-    if (oldNotesReview.actions?.length) b3Lines.push(`  复习内容：${oldNotesReview.actions.join(' / ')}`);
-    if (oldNotesReview.note) b3Lines.push(`  备注：${oldNotesReview.note}`);
+    b3Blocks.push({
+      kind: 'line',
+      boldPrefix: '• 规律复习旧笔记：',
+      text: `${oldNotesReview.subject} P.${oldNotesReview.fromPage}${oldNotesReview.toPage > oldNotesReview.fromPage ? `-${oldNotesReview.toPage}` : ''}`,
+    });
+    if (oldNotesReview.actions?.length) {
+      b3Blocks.push({ kind: 'line', boldPrefix: '  复习内容：', text: oldNotesReview.actions.join(' / ') });
+    }
+    if (oldNotesReview.note) {
+      b3Blocks.push({ kind: 'line', boldPrefix: '  备注：', text: oldNotesReview.note });
+    }
   }
   if (previews.length > 0) {
     previews.forEach((p, idx) => {
-      b3Lines.push(
-        `• 预习科目 ${idx + 1}：${p.subject || '未选'} ${p.pages ? `(${p.pages})` : ''} · 新学 ${p.newWordsCount || 0} 词`
-      );
-      if (p.actions?.length) b3Lines.push(`  动作：${p.actions.join(' / ')}`);
-      if (p.summary) b3Lines.push(`  中文大意：${p.summary}`);
+      b3Blocks.push({
+        kind: 'line',
+        boldPrefix: `• 预习科目 ${idx + 1}：`,
+        text: `${p.subject || '未选'} ${p.pages ? `(${p.pages})` : ''} · 新学 ${p.newWordsCount || 0} 词`,
+      });
+      if (p.actions?.length) {
+        b3Blocks.push({ kind: 'line', boldPrefix: '  动作：', text: p.actions.join(' / ') });
+      }
+      if (p.summary) {
+        b3Blocks.push({ kind: 'line', boldPrefix: '  中文大意：', text: p.summary });
+      }
     });
   }
   workbookChecks.forEach((wb, idx) => {
     const pStr = `P.${wb.fromPage}${wb.toPage > wb.fromPage ? `-${wb.toPage}` : ''}`;
-    b3Lines.push(`• 练习册扫雷${workbookChecks.length > 1 ? ` ${idx + 1}` : ''}：${wb.bookName} ${pStr}`);
-    if (wb.actions?.length) b3Lines.push(`  发现：${wb.actions.join(' / ')}`);
-    if (wb.note) b3Lines.push(`  重点问题：${wb.note}`);
+    b3Blocks.push({
+      kind: 'line',
+      boldPrefix: `• 练习册扫雷${workbookChecks.length > 1 ? ` ${idx + 1}` : ''}：`,
+      text: `${wb.bookName} ${pStr}`,
+    });
+    if (wb.actions?.length) {
+      b3Blocks.push({ kind: 'line', boldPrefix: '  发现：', text: wb.actions.join(' / ') });
+    }
+    if (wb.note) {
+      b3Blocks.push({ kind: 'line', boldPrefix: '  重点问题：', text: wb.note });
+    }
   });
-  if (b3Lines.length === 0) b3Lines.push('• 暂无记录');
+  if (b3Blocks.length === 0) {
+    b3Blocks.push({ kind: 'line', text: '• 暂无记录' });
+  }
   sections.push({
-    title: `区块三 · 学校下节课预习 & 练习册扫雷（用时 ${formatElapsedHuman(blocks.block_preview.elapsedSec)}${b3TimeTag}）`,
+    title:
+      adaptiveBlock3.mainTotal > 0
+        ? `区块三 · 四年级超前闯关 & 下节课预习（用时 ${formatElapsedHuman(blocks.block_preview.elapsedSec)}${b3TimeTag}）`
+        : `区块三 · 学校下节课预习 & 练习册扫雷（用时 ${formatElapsedHuman(blocks.block_preview.elapsedSec)}${b3TimeTag}）`,
     accent: '#6d28d9',
     bg: '#f5f3ff',
     border: '#ddd6fe',
-    lines: b3Lines,
+    blocks: b3Blocks,
   });
 
   // History Story Listening (Outside Block)
@@ -356,38 +606,93 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
       accent: '#1f4b43',
       bg: '#edf5f0',
       border: '#a7d3c0',
-      lines: [histLog.episodeNote || '已完成今日历史故事收听'],
+      blocks: [{ kind: 'line', text: histLog.episodeNote || '已完成今日历史故事收听' }],
     });
   }
 
-  // Wrap every section line & measure total height
+  // Layout measurement for structured SectionBlocks
+  const SEC_PAD_X = 32;
+  const SEC_PAD_Y = 26;
+  const CONTENT_W = INNER_W - SEC_PAD_X * 2;
   const LINE_H = 34;
-  const SEC_PAD_Y = 24;
-  const SEC_TITLE_H = 44;
+  const ITEM_GAP = 10;
+  const PILL_H = 34;
+  const PILL_GAP_X = 10;
+  const PILL_GAP_Y = 10;
+  const MINI_CARD_H = 92;
+
+  type LaidOutBlock =
+    | { kind: 'line'; lines: string[]; boldPrefix?: string; firstLinePrefixW: number; color?: string; h: number }
+    | { kind: 'subTitle'; text: string; color?: string; h: number }
+    | { kind: 'pills'; rows: Array<Array<PillSpec & { w: number }>>; h: number }
+    | { kind: 'miniGrid'; cards: MiniCardSpec[]; h: number }
+    | { kind: 'divider'; h: number };
+
   const wrappedSections = sections.map((sec) => {
     mctx.font = `800 24px ${FONT}`;
-    const titleLines = wrapTextLines(mctx, sec.title, INNER_W - 56);
-    mctx.font = `500 21px ${FONT}`;
-    const wrapped: string[] = [];
-    for (const l of sec.lines) {
-      wrapped.push(...wrapTextLines(mctx, l, INNER_W - 56));
+    const titleLines = wrapTextLines(mctx, sec.title, CONTENT_W);
+    const titleBlockH = titleLines.length * 34 + 14;
+
+    const laidOut: LaidOutBlock[] = [];
+    for (const blk of sec.blocks) {
+      if (blk.kind === 'miniGrid') {
+        laidOut.push({ kind: 'miniGrid', cards: blk.cards, h: MINI_CARD_H + 12 });
+      } else if (blk.kind === 'divider') {
+        laidOut.push({ kind: 'divider', h: 18 });
+      } else if (blk.kind === 'subTitle') {
+        laidOut.push({ kind: 'subTitle', text: blk.text, color: blk.color, h: 34 });
+      } else if (blk.kind === 'pills') {
+        mctx.font = `700 18px ${FONT}`;
+        const rows: Array<Array<PillSpec & { w: number }>> = [];
+        let curRow: Array<PillSpec & { w: number }> = [];
+        let curX = 0;
+        for (const p of blk.pills) {
+          const pw = Math.min(CONTENT_W, Math.ceil(mctx.measureText(p.text).width) + 24);
+          if (curRow.length > 0 && curX + pw > CONTENT_W) {
+            rows.push(curRow);
+            curRow = [{ ...p, w: pw }];
+            curX = pw + PILL_GAP_X;
+          } else {
+            curRow.push({ ...p, w: pw });
+            curX += pw + PILL_GAP_X;
+          }
+        }
+        if (curRow.length > 0) rows.push(curRow);
+        const h = rows.length * PILL_H + Math.max(0, rows.length - 1) * PILL_GAP_Y + 12;
+        laidOut.push({ kind: 'pills', rows, h });
+      } else {
+        const prefix = blk.boldPrefix || '';
+        mctx.font = `700 20px ${FONT}`;
+        const prefixW = prefix ? mctx.measureText(prefix).width : 0;
+        mctx.font = `500 20px ${FONT}`;
+        const fullText = prefix + blk.text;
+        const lines = wrapTextLines(mctx, fullText, CONTENT_W);
+        laidOut.push({
+          kind: 'line',
+          lines,
+          boldPrefix: blk.boldPrefix,
+          firstLinePrefixW: prefixW,
+          color: blk.color,
+          h: lines.length * LINE_H + ITEM_GAP,
+        });
+      }
     }
-    const titleBlockH = Math.max(SEC_TITLE_H, titleLines.length * 32 + 12);
-    const height = SEC_PAD_Y * 2 + titleBlockH + wrapped.length * LINE_H;
-    return { ...sec, titleLines, titleBlockH, wrapped, height };
+
+    const bodyH = laidOut.reduce((acc, b) => acc + b.h, 0);
+    const height = SEC_PAD_Y * 2 + titleBlockH + 14 + bodyH;
+    return { ...sec, titleLines, titleBlockH, laidOut, height };
   });
 
-  // Manual words section height (2 columns)
   const wordRows = Math.ceil(todayWords.length / 2);
-  const wordsBoxH = todayWords.length > 0 ? 94 + wordRows * 46 : 0;
+  const wordsBoxH = todayWords.length > 0 ? 94 + wordRows * 48 : 0;
 
   const HEADER_H = 260;
   const KPI_H = 148;
   const FOOTER_H = 110;
-  const totalSectionsH = wrappedSections.reduce((acc, s) => acc + s.height + 22, 0);
+  const totalSectionsH = wrappedSections.reduce((acc, s) => acc + s.height + 26, 0);
   const H = Math.max(
     1320,
-    PAD + HEADER_H + 26 + KPI_H + 26 + totalSectionsH + (wordsBoxH ? wordsBoxH + 24 : 0) + FOOTER_H
+    PAD + HEADER_H + 28 + KPI_H + 28 + totalSectionsH + (wordsBoxH ? wordsBoxH + 26 : 0) + FOOTER_H
   );
 
   // Create high-DPI canvas
@@ -437,7 +742,6 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     ctx.fillRect(PAD, cursorY, INNER_W, HEADER_H);
   }
 
-  // Leon real avatar
   if (avatarImg) {
     ctx.save();
     ctx.beginPath();
@@ -453,7 +757,6 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     ctx.stroke();
   }
 
-  // Title & Date
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
   ctx.font = `700 22px ${FONT}`;
   ctx.fillText(`${todayStr} · ${getWeekdayLabel(todayStr)} · 连续通关 ${streak} 天`, PAD + 160, cursorY + 86);
@@ -466,7 +769,6 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   ctx.font = `600 20px ${FONT}`;
   ctx.fillText('LEON GREEK COACH · 希腊时间学习明细单', PAD + 160, cursorY + 190);
 
-  // Rank Badge pill on right
   const rkW = 240;
   const rkH = 110;
   const rkX = PAD + INNER_W - rkW - 28;
@@ -492,14 +794,15 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   ctx.fillText(level.name.slice(0, 8), rkX + 102, rkY + 82);
   ctx.restore();
 
-  cursorY += HEADER_H + 26;
+  cursorY += HEADER_H + 28;
 
   // 3. 4-Card KPI Summary Row
+  const adaptiveTotal = adaptiveBlock1.mainTotal + adaptiveBlock3.mainTotal;
   const kpis = [
     {
       label: '三大区块总用时',
       val: formatElapsedHuman(totalBlockSec),
-      sub: '3×40分主学习',
+      sub: adaptiveTotal > 0 ? `校内阶梯 ${adaptiveTotal} 题` : '3×40分主学习',
       bg: '#f8fafc',
       border: '#cbd5e1',
       color: '#0f172a',
@@ -554,12 +857,12 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     ctx.fillText(subTrim, kx + 16, cursorY + 124);
   });
 
-  cursorY += KPI_H + 26;
+  cursorY += KPI_H + 28;
 
-  // 4. Detailed Cards
+  // 4. Detailed Structured Section Cards
   for (const sec of wrappedSections) {
     ctx.fillStyle = sec.bg;
-    drawRoundedRect(ctx, PAD, cursorY, INNER_W, sec.height, 20);
+    drawRoundedRect(ctx, PAD, cursorY, INNER_W, sec.height, 22);
     ctx.fill();
     ctx.strokeStyle = sec.border;
     ctx.lineWidth = 2;
@@ -569,25 +872,125 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     drawRoundedRect(ctx, PAD, cursorY + 18, 8, sec.height - 36, 4);
     ctx.fill();
 
+    // Section title
     ctx.fillStyle = sec.accent;
     ctx.font = `800 24px ${FONT}`;
     sec.titleLines.forEach((tl, ti) => {
-      ctx.fillText(tl, PAD + 26, cursorY + SEC_PAD_Y + 22 + ti * 32);
+      ctx.fillText(tl, PAD + SEC_PAD_X, cursorY + SEC_PAD_Y + 24 + ti * 34);
     });
 
-    ctx.fillStyle = '#1e293b';
-    ctx.font = `500 21px ${FONT}`;
-    sec.wrapped.forEach((line, i) => {
-      ctx.fillText(line, PAD + 26, cursorY + SEC_PAD_Y + sec.titleBlockH + 18 + i * LINE_H);
-    });
+    // Subtle divider below title
+    const titleBottomY = cursorY + SEC_PAD_Y + sec.titleBlockH - 4;
+    ctx.strokeStyle = sec.border;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(PAD + SEC_PAD_X, titleBottomY);
+    ctx.lineTo(PAD + INNER_W - SEC_PAD_X, titleBottomY);
+    ctx.stroke();
 
-    cursorY += sec.height + 22;
+    let by = titleBottomY + 18;
+    const bx = PAD + SEC_PAD_X;
+
+    for (const blk of sec.laidOut) {
+      if (blk.kind === 'miniGrid') {
+        const gap = 14;
+        const cw = (CONTENT_W - gap * (blk.cards.length - 1)) / blk.cards.length;
+        blk.cards.forEach((card, ci) => {
+          const cx = bx + ci * (cw + gap);
+          ctx.fillStyle = '#ffffff';
+          drawRoundedRect(ctx, cx, by, cw, MINI_CARD_H, 14);
+          ctx.fill();
+          ctx.strokeStyle = sec.border;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = `800 18px ${FONT}`;
+          ctx.fillText(card.title, cx + 14, by + 28);
+
+          // Status badge
+          ctx.font = `700 14px ${FONT}`;
+          const bw = Math.ceil(ctx.measureText(card.badge).width) + 16;
+          ctx.fillStyle = card.badgeBg;
+          drawRoundedRect(ctx, cx + cw - bw - 12, by + 10, bw, 24, 12);
+          ctx.fill();
+          ctx.fillStyle = card.badgeColor;
+          ctx.fillText(card.badge, cx + cw - bw - 4, by + 27);
+
+          ctx.fillStyle = '#475569';
+          ctx.font = `500 15px ${FONT}`;
+          ctx.fillText(card.line1, cx + 14, by + 56);
+
+          ctx.fillStyle = sec.accent;
+          ctx.font = `700 16px ${FONT}`;
+          ctx.fillText(card.line2, cx + 14, by + 79);
+        });
+        by += blk.h;
+      } else if (blk.kind === 'divider') {
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = sec.border;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(bx, by + 5);
+        ctx.lineTo(bx + CONTENT_W, by + 5);
+        ctx.stroke();
+        ctx.restore();
+        by += blk.h;
+      } else if (blk.kind === 'subTitle') {
+        ctx.fillStyle = blk.color || sec.accent;
+        ctx.font = `800 19px ${FONT}`;
+        ctx.fillText(blk.text, bx, by + 22);
+        by += blk.h;
+      } else if (blk.kind === 'pills') {
+        let py = by;
+        for (const row of blk.rows) {
+          let px = bx;
+          for (const p of row) {
+            ctx.fillStyle = p.bg;
+            drawRoundedRect(ctx, px, py, p.w, PILL_H, 10);
+            ctx.fill();
+            ctx.strokeStyle = p.border;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = p.color;
+            ctx.font = `700 18px ${FONT}`;
+            ctx.fillText(p.text, px + 12, py + 23);
+            px += p.w + PILL_GAP_X;
+          }
+          py += PILL_H + PILL_GAP_Y;
+        }
+        by += blk.h;
+      } else {
+        const lineColor = blk.color || '#1e293b';
+        blk.lines.forEach((line, li) => {
+          const ly = by + 22 + li * LINE_H;
+          if (li === 0 && blk.boldPrefix && line.startsWith(blk.boldPrefix)) {
+            const rest = line.slice(blk.boldPrefix.length);
+            ctx.fillStyle = blk.color || '#0f172a';
+            ctx.font = `700 20px ${FONT}`;
+            ctx.fillText(blk.boldPrefix, bx, ly);
+            ctx.fillStyle = lineColor;
+            ctx.font = `500 20px ${FONT}`;
+            ctx.fillText(rest, bx + blk.firstLinePrefixW, ly);
+          } else {
+            ctx.fillStyle = lineColor;
+            ctx.font = `500 20px ${FONT}`;
+            ctx.fillText(line, bx, ly);
+          }
+        });
+        by += blk.h;
+      }
+    }
+
+    cursorY += sec.height + 26;
   }
 
   // 5. Today's Manually Entered Words (2-column clean table)
   if (todayWords.length > 0) {
     ctx.fillStyle = '#ffffff';
-    drawRoundedRect(ctx, PAD, cursorY, INNER_W, wordsBoxH, 20);
+    drawRoundedRect(ctx, PAD, cursorY, INNER_W, wordsBoxH, 22);
     ctx.fill();
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 2;
@@ -595,24 +998,24 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
 
     ctx.fillStyle = '#0f172a';
     ctx.font = `800 24px ${FONT}`;
-    ctx.fillText(`今日 Leon 自录学校生词 & 课堂笔记（共 ${todayWords.length} 词）`, PAD + 28, cursorY + 46);
+    ctx.fillText(`今日 Leon 自录学校生词 & 课堂笔记（共 ${todayWords.length} 词）`, PAD + 30, cursorY + 46);
 
-    const colW = (INNER_W - 72) / 2;
+    const colW = (INNER_W - 76) / 2;
     todayWords.forEach((w: any, idx: number) => {
       const col = idx % 2;
       const row = Math.floor(idx / 2);
-      const wx = PAD + 28 + col * (colW + 16);
-      const wy = cursorY + 72 + row * 46;
+      const wx = PAD + 30 + col * (colW + 16);
+      const wy = cursorY + 72 + row * 48;
 
       ctx.fillStyle = '#f8fafc';
-      drawRoundedRect(ctx, wx, wy, colW, 38, 10);
+      drawRoundedRect(ctx, wx, wy, colW, 40, 10);
       ctx.fill();
       ctx.fillStyle = '#0f172a';
       ctx.font = `700 19px ${FONT}`;
       const pair = `${w.word_greek}  =  ${w.word_chinese}`;
-      ctx.fillText(pair.length > 26 ? `${pair.slice(0, 26)}…` : pair, wx + 14, wy + 26);
+      ctx.fillText(pair.length > 26 ? `${pair.slice(0, 26)}…` : pair, wx + 14, wy + 27);
     });
-    cursorY += wordsBoxH + 24;
+    cursorY += wordsBoxH + 26;
   }
 
   // 6. Footer stamp
@@ -667,7 +1070,18 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     customVocab,
     nowMs,
   });
-  const { totalBlockSec, totalVocabSec, vocabDoneCount, vocabSlots, blocks, paperVocab, srsVocab, practice } = report;
+  const {
+    totalBlockSec,
+    totalVocabSec,
+    vocabDoneCount,
+    vocabSlots,
+    blocks,
+    paperVocab,
+    srsVocab,
+    practice,
+    adaptiveBlock1,
+    adaptiveBlock3,
+  } = report;
 
   const schoolItems = mission.blockLogs?.school?.items || [];
   const tutorLog = mission.blockLogs?.tutor;
@@ -693,6 +1107,26 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
 
+  const renderAdaptiveHtml = (title: string, ad: AdaptiveBlockReportSummary) => {
+    if (ad.mainTotal <= 0) return '';
+    return `
+      <div class="subblock">
+        <p><strong>${esc(title)}：</strong>${esc(formatAdaptiveSummaryText('本场作答', ad).replace(/^本场作答：/, ''))}</p>
+        ${
+          ad.sections.length > 0
+            ? `<div class="pills">${ad.sections
+                .map((s) => {
+                  const cls = s.accuracy >= 80 ? 'good' : s.accuracy >= 60 ? 'warn' : 'bad';
+                  return `<span class="pill ${cls}">${esc(formatAdaptiveSectionPill(s))}</span>`;
+                })
+                .join('')}</div>`
+            : ''
+        }
+      </div>
+    `;
+  };
+
+  const adaptiveTotal = adaptiveBlock1.mainTotal + adaptiveBlock3.mainTotal;
   const html = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -710,15 +1144,21 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
   .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; }
   .kpi .lbl { font-size: 11px; color: #64748b; font-weight: 700; }
   .kpi .val { font-size: 17px; font-weight: 800; margin-top: 4px; }
-  .sec { background: #fff; border: 1px solid #cbd5e1; border-left: 5px solid #0071e3; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .sec { background: #fff; border: 1px solid #cbd5e1; border-left: 5px solid #0071e3; border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
   .sec.sv { border-left-color: #d97706; }
   .sec.s1 { border-left-color: #0f766e; }
   .sec.s3 { border-left-color: #6d28d9; }
   .sec.sh { border-left-color: #1f4b43; }
-  .sec h3 { margin: 0 0 8px; font-size: 15px; }
-  .sec p, .sec li { font-size: 12.5px; line-height: 1.65; margin: 3px 0; }
-  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-  .pill { font-size: 11.5px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 999px; padding: 2px 9px; font-weight: 600; }
+  .sec h3 { margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; font-size: 15px; }
+  .sec p, .sec li { font-size: 12.5px; line-height: 1.75; margin: 6px 0; }
+  .subblock { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #cbd5e1; }
+  .vocab-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .vcard { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 10px; font-size: 11.5px; }
+  .vcard .vt { font-weight: 800; color: #0f172a; margin-bottom: 3px; display: flex; justify-content: space-between; }
+  .pills { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0; }
+  .pill { font-size: 11.5px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 3px 10px; font-weight: 600; }
+  .pill.good { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+  .pill.warn { background: #fffbeb; border-color: #fde68a; color: #b45309; }
   .pill.bad { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
   .words { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
   .word { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }
@@ -741,7 +1181,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     </div>
 
     <div class="kpis">
-      <div class="kpi"><div class="lbl">三大区块总用时</div><div class="val">${esc(formatElapsedHuman(totalBlockSec))}</div></div>
+      <div class="kpi"><div class="lbl">三大区块总用时</div><div class="val">${esc(formatElapsedHuman(totalBlockSec))}</div>${adaptiveTotal > 0 ? `<div class="lbl" style="margin-top:3px;">校内阶梯 ${adaptiveTotal} 题</div>` : ''}</div>
       <div class="kpi"><div class="lbl">背单词 (${vocabDoneCount}/3次)</div><div class="val">${esc(formatElapsedHuman(totalVocabSec))}</div></div>
       <div class="kpi"><div class="lbl">网站刷题 (9模块)</div><div class="val">${practice.total > 0 ? `${practice.total}题 (${practice.accuracy}%)` : `${todayWebCompleted.length}/9 项`}</div></div>
       <div class="kpi"><div class="lbl">历史故事 &amp; 自录词</div><div class="val">${histLog?.listened ? histLog.episodesCount || 1 : 0}集 · ${todayWords.length}词</div></div>
@@ -749,21 +1189,23 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
 
     <div class="sec sv">
       <h3>今日背单词明细（${vocabDoneCount}/3 次 · 总用时 ${esc(formatElapsedHuman(totalVocabSec))}）</h3>
-      ${vocabSlots
-        .map(
-          (slot) =>
-            `<p><strong>${esc(slot.label)}</strong>（${slot.completed ? '已完成' : slot.elapsedSec > 0 ? '进行中' : '未开始'}）：${esc(slot.timeRange ? `希腊时间 ${slot.timeRange}` : '无时段记录')} · 用时 ${esc(formatElapsedHuman(slot.elapsedSec))}</p>`
-        )
-        .join('')}
+      <div class="vocab-grid">
+        ${vocabSlots
+          .map(
+            (slot) =>
+              `<div class="vcard"><div class="vt"><span>${esc(slot.label)}</span><span>${slot.completed ? '已完成' : slot.elapsedSec > 0 ? '进行中' : '未开始'}</span></div><div>${esc(slot.timeRange ? `希腊时间 ${slot.timeRange}` : '暂未计时')}</div><div style="font-weight:700;color:#b45309;margin-top:2px;">用时 ${esc(formatElapsedHuman(slot.elapsedSec))}</div></div>`
+          )
+          .join('')}
+      </div>
       <p><strong>纸质词表进度：</strong>A2 已背 ${paperVocab.a2Idx}/${paperVocab.a2Total} 词（剩 ${paperVocab.a2Remaining} 词未背）${paperVocab.b1Idx > 0 ? `；B 词表已背 ${paperVocab.b1Idx}/${paperVocab.b1Total} 词（剩 ${paperVocab.b1Remaining} 词）` : ''}</p>
-      ${paperVocab.todayNewWords.length > 0 ? `<p><strong>今日纸质词表推进（${paperVocab.todayNewWords.length} 词）：</strong>${esc(formatWordPairList(paperVocab.todayNewWords, 25))}</p>` : ''}
-      ${srsVocab.masteredToday.length > 0 ? `<p><strong>今日自测已记住（${srsVocab.masteredToday.length} 词）：</strong>${esc(formatWordPairList(srsVocab.masteredToday, 25))}</p>` : ''}
-      ${srsVocab.unmasteredToday.length > 0 ? `<p style="color:#b91c1c;"><strong>今日忘了 / 未背牢（${srsVocab.unmasteredToday.length} 词）：</strong>${esc(formatWordPairList(srsVocab.unmasteredToday, 25))}</p>` : ''}
-      ${srsVocab.unreviewedTodayEntered.length > 0 ? `<p><strong>今日新录尚未自测（${srsVocab.unreviewedTodayEntered.length} 词）：</strong>${esc(formatWordPairList(srsVocab.unreviewedTodayEntered, 15))}</p>` : ''}
+      ${paperVocab.todayNewWords.length > 0 ? `<p><strong>今日纸质词表推进（${paperVocab.todayNewWords.length} 词）：</strong>${esc(formatWordPairList(paperVocab.todayNewWords, 18))}</p>` : ''}
+      ${srsVocab.masteredToday.length > 0 ? `<p><strong>今日自测已记住（${srsVocab.masteredToday.length} 词）：</strong>${esc(formatWordPairList(srsVocab.masteredToday, 18))}</p>` : ''}
+      ${srsVocab.unmasteredToday.length > 0 ? `<p style="color:#b91c1c;"><strong>今日忘了 / 未背牢（${srsVocab.unmasteredToday.length} 词）：</strong>${esc(formatWordPairList(srsVocab.unmasteredToday, 18))}</p>` : ''}
+      ${srsVocab.unreviewedTodayEntered.length > 0 ? `<p><strong>今日新录尚未自测（${srsVocab.unreviewedTodayEntered.length} 词）：</strong>${esc(formatWordPairList(srsVocab.unreviewedTodayEntered, 12))}</p>` : ''}
     </div>
 
     <div class="sec s1">
-      <h3>${isHoliday || (holidayB1?.totalDone || 0) > 0 ? '区块一 · 假日新词与新语法强化营' : '区块一 · 学校复习与作业'}（用时 ${esc(formatElapsedHuman(blocks.block_school.elapsedSec))}${blocks.block_school.timeRange ? ` · ${esc(blocks.block_school.timeRange)}` : ''}）</h3>
+      <h3>${isHoliday || (holidayB1?.totalDone || 0) > 0 ? '区块一 · 假日新词与新语法强化营' : adaptiveBlock1.mainTotal > 0 ? '区块一 · 学校复习与三年级阶梯补课' : '区块一 · 学校复习与作业'}（用时 ${esc(formatElapsedHuman(blocks.block_school.elapsedSec))}${blocks.block_school.timeRange ? ` · ${esc(blocks.block_school.timeRange)}` : ''}）</h3>
       ${
         isHoliday || (holidayB1?.totalDone || 0) > 0
           ? `<p><strong>六大非选择题型复习：</strong>已完成 ${holidayB1?.totalDone || 0} / 60 题（答对 ${holidayB1?.totalCorrect || 0} 题）${holidayB1?.focusSummary ? `<br/>聚焦重点：${esc(holidayB1.focusSummary)}` : ''}</p>`
@@ -774,8 +1216,11 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
                     `<p><strong>${esc(it.subject)}</strong>（P.${it.fromPage}${it.toPage > it.fromPage ? `-${it.toPage}` : ''}${it.questionMarks ? ` · 问号 ${it.questionMarks} 个` : ''}）${it.hwActions?.length ? ` — ${esc(it.hwActions.join(' / '))}` : ''}${it.note ? `<br/>备注：${esc(it.note)}` : ''}</p>`
                 )
                 .join('')
-            : `<p>暂无记录</p>`
+            : adaptiveBlock1.mainTotal > 0
+              ? ''
+              : `<p>暂无记录</p>`
       }
+      ${renderAdaptiveHtml('三年级阶梯补课', adaptiveBlock1)}
     </div>
 
     <div class="sec">
@@ -784,19 +1229,34 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
       ${
         practice.total > 0
           ? `<p><strong>题量与正确率：</strong>共做 ${practice.total} 题（新词题 ${practice.newCount} · 复习巩固题 ${practice.reviewCount}），答对 ${practice.correct} 题 / 答错 ${practice.wrong} 题${practice.skipped > 0 ? ` / 跳过 ${practice.skipped} 题` : ''}，正确率 <strong>${practice.accuracy}%</strong>，答题净用时 ${esc(formatElapsedHuman(practice.activeSec))}</p>
-             <div class="pills">${practice.modules.map((m) => `<span class="pill">${esc(m.label)} ${m.correct}/${m.total} (${m.accuracy}%${m.activeSec > 0 ? ` · ${esc(formatElapsedHuman(m.activeSec))}` : ''})</span>`).join('')}</div>
-             ${practice.wrongItems.length > 0 ? `<div class="pills">${practice.wrongItems.slice(0, 20).map((w) => `<span class="pill bad">错/卡：${esc(w.q)}${w.chinese ? `(${esc(w.chinese)})` : ''} [${esc(w.moduleLabel)}${w.count > 1 ? `×${w.count}` : ''}]</span>`).join('')}</div>` : ''}`
+             <div class="pills">${practice.modules
+               .map((m) => {
+                 const cls = m.accuracy >= 80 ? 'good' : m.accuracy >= 60 ? 'warn' : 'bad';
+                 return `<span class="pill ${cls}">${esc(m.label)} ${m.correct}/${m.total} (${m.accuracy}%${m.activeSec > 0 ? ` · ${esc(formatElapsedHuman(m.activeSec))}` : ''})</span>`;
+               })
+               .join('')}</div>
+             ${
+               practice.wrongItems.length > 0
+                 ? `<div class="subblock"><p style="color:#b91c1c;"><strong>今日错题 / 卡壳词（共 ${practice.wrongItems.length} 项）：</strong></p><div class="pills">${practice.wrongItems
+                     .slice(0, 12)
+                     .map((w) => `<span class="pill bad">${esc(w.q)}${w.chinese ? ` (${esc(w.chinese)})` : ''} · ${esc(w.moduleLabel)}${w.count > 1 ? ` ×${w.count}` : ''}</span>`)
+                     .join('')}</div></div>`
+                 : ''
+             }`
           : `<p>今日暂无 /practice 答题明细日志</p>`
       }
+      <div class="subblock">
       ${
         tutorLog
           ? `<p><strong>希腊语私教课：</strong>${esc(TUTOR_MODE_LABEL[tutorLog.mode] || '备课')} · ${esc(tutorLog.book || 'B本')} P.${tutorLog.fromPage ?? ''}${tutorLog.toPage ? `-${tutorLog.toPage}` : ''} · 问号 ${tutorLog.questionMarks || 0} 个${tutorLog.actions?.length ? `<br/>动作：${esc(tutorLog.actions.join(' / '))}` : ''}${tutorLog.summary ? `<br/>备注：${esc(tutorLog.summary)}` : ''}</p>`
           : `<p><strong>希腊语私教课：</strong>暂无记录</p>`
       }
+      </div>
     </div>
 
     <div class="sec s3">
-      <h3>${isHoliday || holidayB3 ? '区块三 · 三年级闯关 + 希腊语阅读与历史精讲 + 轻预习' : '区块三 · 下节课多科预习 &amp; 练习册扫雷'}（用时 ${esc(formatElapsedHuman(blocks.block_preview.elapsedSec))}${blocks.block_preview.timeRange ? ` · ${esc(blocks.block_preview.timeRange)}` : ''}）</h3>
+      <h3>${isHoliday || holidayB3 ? '区块三 · 三年级闯关 + 希腊语阅读与历史精讲 + 轻预习' : adaptiveBlock3.mainTotal > 0 ? '区块三 · 四年级超前闯关 &amp; 下节课预习' : '区块三 · 下节课多科预习 &amp; 练习册扫雷'}（用时 ${esc(formatElapsedHuman(blocks.block_preview.elapsedSec))}${blocks.block_preview.timeRange ? ` · ${esc(blocks.block_preview.timeRange)}` : ''}）</h3>
+      ${renderAdaptiveHtml('四年级超前闯关', adaptiveBlock3)}
       ${
         holidayB3
           ? `<p><strong>希腊语阅读理解：</strong>已做 ${holidayB3.readingDone || 0}/5 题（答对 ${holidayB3.readingCorrect || 0}）｜<strong>希腊历史问答：</strong>已做 ${holidayB3.historyDone || 0}/5 题（答对 ${holidayB3.historyCorrect || 0}）｜<strong>下周预习题：</strong>已做 ${holidayB3.previewDone || 0}/6 题（答对 ${holidayB3.previewCorrect || 0}）</p>`
@@ -815,7 +1275,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
                   `<p><strong>科目 ${i + 1}：${esc(p.subject || '未选')}</strong> ${esc(p.pages || '')} · 新学 ${p.newWordsCount || 0} 词${p.actions?.length ? `（${esc(p.actions.join(' / '))}）` : ''}${p.summary ? `<br/>中文大意：${esc(p.summary)}` : ''}</p>`
               )
               .join('')
-          : holidayB3
+          : holidayB3 || adaptiveBlock3.mainTotal > 0
             ? ''
             : '<p>暂无预习记录</p>'
       }
@@ -850,10 +1310,12 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
 </body>
 </html>`;
 
-  const w = window.open('', '_blank', 'width=900,height=1000');
-  if (w) {
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
+  const w = window.open('', '_blank', 'width=900,height=1100');
+  if (!w) {
+    alert('浏览器拦截了弹出打印窗口，请允许弹窗后重试，或直接使用「导出长图 (PNG)」按钮。');
+    return;
   }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
 }

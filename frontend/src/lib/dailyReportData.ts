@@ -29,6 +29,82 @@ export const PRACTICE_MODULE_LABELS: Record<string, string> = {
   mg_greek: '示范中学语文',
 };
 
+export const ADAPTIVE_BLOCK1_MODULES = new Set(['adaptive_g3', 'adaptive_b1', 'adaptive_cycle']);
+export const ADAPTIVE_BLOCK3_MODULES = new Set(['adaptive_frontier', 'adaptive_mock']);
+
+const BOOK_ID_ZH_LABELS: Record<string, string> = {
+  'g3-glossa-wb-a': '三年级希腊语 Α',
+  'g3-glossa-wb-b': '三年级希腊语 Β',
+  'g3-math-wb-a': '三年级数学 Α',
+  'g3-math-wb-b': '三年级数学 Β',
+  'g3-math-wb-g': '三年级数学 Γ',
+  'g3-math-wb-d': '三年级数学 Δ',
+  'g3-istoria-wb': '三年级历史',
+  'g4-glossa-wb-a': '四年级希腊语 Α',
+  'g4-glossa-wb-b': '四年级希腊语 Β',
+  'g4-math-wb-a': '四年级数学 Α',
+  'g4-math-wb-b': '四年级数学 Β',
+  'g4-math-wb-g': '四年级数学 Γ',
+  'g4-math-wb-d': '四年级数学 Δ',
+  'g4-istoria-wb': '四年级历史',
+  'g4-agglika-sb': '四年级英语课本',
+  'g4-agglika-wb': '四年级英语活动手册',
+  'g3-glossa-a': '三年级希腊语课本 Α',
+  'g3-glossa-b': '三年级希腊语课本 Β',
+  'g4-glossa-a': '四年级希腊语课本 Α',
+  'g4-glossa-b': '四年级希腊语课本 Β',
+  'g3-math': '三年级数学课本',
+  'g4-math': '四年级数学课本',
+  'g3-istoria': '三年级历史课本',
+  'g4-istoria': '四年级历史课本',
+};
+
+const RAW_INTERNAL_QID_RE = /^(?:g[34]-[a-z]+-(?:wb|sb)|ret48h_|loc_)/i;
+
+function parseAdaptiveSectionLabel(entry: any): {
+  key: string;
+  label: string;
+  tier: 'base' | 'ext' | 'other';
+} {
+  const qStr = String(entry?.q || '').trim();
+  const bookCode = String(entry?.bookCode || '').trim();
+  const tier: 'base' | 'ext' | 'other' =
+    /-(?:e|ext)-\d/i.test(qStr) ? 'ext' : /-(?:b|base)-\d/i.test(qStr) ? 'base' : 'other';
+
+  let bookId = '';
+  let pagePart = '';
+
+  if (bookCode) {
+    const [bPart, pPart] = bookCode.split(':');
+    if (bPart) bookId = bPart.trim();
+    if (pPart) {
+      const m = pPart.match(/p(\d+)(?:-(\d+))?/i);
+      if (m) {
+        pagePart = m[2] && m[2] !== m[1] ? `P.${m[1]}-${m[2]}` : `P.${m[1]}`;
+      }
+    }
+  }
+
+  if (!bookId && qStr) {
+    const cleanQ = qStr.replace(/^ret48h_/, '');
+    const mBook = cleanQ.match(/^(g[34]-(?:glossa|math|istoria|agglika)(?:-wb(?:-[abgd])?|-sb)?)/i);
+    if (mBook) bookId = mBook[1].toLowerCase();
+  }
+
+  if (!pagePart && qStr) {
+    const mPage = qStr.match(/-p(\d+)(?:_(\d+))?/i);
+    if (mPage) {
+      pagePart = mPage[2] && mPage[2] !== mPage[1] ? `P.${mPage[1]}-${mPage[2]}` : `P.${mPage[1]}`;
+    }
+  }
+
+  const bookLabel =
+    BOOK_ID_ZH_LABELS[bookId] ||
+    (bookId ? bookId : String(entry?.m || '') === 'adaptive_frontier' ? '四年级超前推进' : '三年级阶梯补课');
+  const label = pagePart ? `${bookLabel} · ${pagePart}` : bookLabel;
+  return { key: label, label, tier };
+}
+
 export interface ReportWordPair {
   greek: string;
   chinese: string;
@@ -64,6 +140,31 @@ export interface PracticeWrongItem {
   chinese?: string;
   moduleLabel: string;
   count: number;
+}
+
+export interface AdaptiveSectionStat {
+  label: string;
+  total: number;
+  correct: number;
+  wrong: number;
+  accuracy: number;
+  baseWrong: number;
+  extWrong: number;
+  fuTotal: number;
+  fuCorrect: number;
+  activeSec: number;
+}
+
+export interface AdaptiveBlockReportSummary {
+  mainTotal: number;
+  mainCorrect: number;
+  mainWrong: number;
+  accuracy: number;
+  fuTotal: number;
+  fuCorrect: number;
+  activeSec: number;
+  timeRange: string;
+  sections: AdaptiveSectionStat[];
 }
 
 export interface DailyReportComputedData {
@@ -108,6 +209,8 @@ export interface DailyReportComputedData {
     modules: PracticeModuleStat[];
     wrongItems: PracticeWrongItem[];
   };
+  adaptiveBlock1: AdaptiveBlockReportSummary;
+  adaptiveBlock3: AdaptiveBlockReportSummary;
 }
 
 let staticDictCache: Map<string, { greek: string; chinese: string }> | null = null;
@@ -307,7 +410,7 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
     }
   }
 
-  // 5. Practice stats across ALL 9/9 modules (plus Model Gym)
+  // 5. Route today's answerLog into Block 1 adaptive, Block 3 adaptive, and Block 2 pure /practice (+ Model Gym)
   const rawLog = Array.isArray(answerLog) ? answerLog : [];
   const todayEntries = rawLog.filter((e: any) => e && String(e.d || '') === todayStr);
   let total = 0;
@@ -324,24 +427,122 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
   > = {};
   const wrongMap = new Map<string, PracticeWrongItem>();
 
+  interface AdaptiveBucket {
+    mainTotal: number;
+    mainCorrect: number;
+    mainWrong: number;
+    fuTotal: number;
+    fuCorrect: number;
+    totalMs: number;
+    timestamps: number[];
+    sections: Map<
+      string,
+      {
+        label: string;
+        total: number;
+        correct: number;
+        wrong: number;
+        baseWrong: number;
+        extWrong: number;
+        fuTotal: number;
+        fuCorrect: number;
+        ms: number;
+      }
+    >;
+  }
+  const createAdaptiveBucket = (): AdaptiveBucket => ({
+    mainTotal: 0,
+    mainCorrect: 0,
+    mainWrong: 0,
+    fuTotal: 0,
+    fuCorrect: 0,
+    totalMs: 0,
+    timestamps: [],
+    sections: new Map(),
+  });
+  const b1Adaptive = createAdaptiveBucket();
+  const b3Adaptive = createAdaptiveBucket();
+
+  const groupTimestamps = (tsList: number[]): string => {
+    if (!tsList.length) return '';
+    const sorted = [...tsList].sort((a, b) => a - b);
+    const segs: Array<{ startMs: number; endMs: number }> = [];
+    for (const ts of sorted) {
+      const last = segs[segs.length - 1];
+      if (last && ts - last.endMs <= 20 * 60 * 1000) {
+        last.endMs = ts;
+      } else {
+        segs.push({ startMs: ts, endMs: ts });
+      }
+    }
+    return formatSessionsGreece(segs, null);
+  };
+
   for (const e of todayEntries) {
-    total += 1;
+    const mKey = String(e.m || 'other');
     const isSkip = Boolean(e.s);
     const isOk = Boolean(e.ok);
     const isHint = Boolean(e.h);
+    const ms = Number(e.ms) || 0;
+    const validMs = ms > 0 && ms < 300000 ? ms : 0;
+    const ts = Number(e.t);
+    const validTs = Number.isFinite(ts) && ts > 1_600_000_000_000 ? ts : 0;
+    const qText = String(e.q || '').trim();
+
+    // Adaptive Block 1 / Block 3 entries are routed out of Block 2 /practice
+    if (ADAPTIVE_BLOCK1_MODULES.has(mKey) || ADAPTIVE_BLOCK3_MODULES.has(mKey)) {
+      const bucket = ADAPTIVE_BLOCK1_MODULES.has(mKey) ? b1Adaptive : b3Adaptive;
+      if (validMs > 0) bucket.totalMs += validMs;
+      if (validTs > 0) bucket.timestamps.push(validTs);
+      const secInfo = parseAdaptiveSectionLabel(e);
+      let sec = bucket.sections.get(secInfo.key);
+      if (!sec) {
+        sec = {
+          label: secInfo.label,
+          total: 0,
+          correct: 0,
+          wrong: 0,
+          baseWrong: 0,
+          extWrong: 0,
+          fuTotal: 0,
+          fuCorrect: 0,
+          ms: 0,
+        };
+        bucket.sections.set(secInfo.key, sec);
+      }
+      if (validMs > 0) sec.ms += validMs;
+      const isFu = Boolean(e.fu) || qText.endsWith('_fu');
+      if (isFu) {
+        bucket.fuTotal += 1;
+        sec.fuTotal += 1;
+        if (isOk) {
+          bucket.fuCorrect += 1;
+          sec.fuCorrect += 1;
+        }
+      } else if (!isSkip) {
+        bucket.mainTotal += 1;
+        sec.total += 1;
+        if (isOk) {
+          bucket.mainCorrect += 1;
+          sec.correct += 1;
+        } else {
+          bucket.mainWrong += 1;
+          sec.wrong += 1;
+          if (secInfo.tier === 'base') sec.baseWrong += 1;
+          else if (secInfo.tier === 'ext') sec.extWrong += 1;
+        }
+      }
+      continue;
+    }
+
+    total += 1;
     if (isSkip) skipped += 1;
     else if (isOk) correct += 1;
     else wrong += 1;
 
-    const ms = Number(e.ms) || 0;
-    if (ms > 0 && ms < 300000) totalMs += ms;
+    if (validMs > 0) totalMs += validMs;
+    if (validTs > 0) timestamps.push(validTs);
 
-    const ts = Number(e.t);
-    if (Number.isFinite(ts) && ts > 1_600_000_000_000) {
-      timestamps.push(ts);
-    }
-
-    const mKey = String(e.m || 'other');
     const label = PRACTICE_MODULE_LABELS[mKey] || mKey;
     if (!byMod[label]) {
       byMod[label] = { label, total: 0, correct: 0, wrong: 0, skipped: 0, ms: 0 };
@@ -350,9 +551,8 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
     if (isSkip) byMod[label].skipped += 1;
     else if (isOk) byMod[label].correct += 1;
     else byMod[label].wrong += 1;
-    if (ms > 0 && ms < 300000) byMod[label].ms += ms;
+    if (validMs > 0) byMod[label].ms += validMs;
 
-    const qText = String(e.q || '').trim();
     const qNorm = normalizeGreekKey(qText);
     if (qNorm && todayNewKeySet.has(qNorm)) {
       newCount += 1;
@@ -360,7 +560,7 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
       reviewCount += 1;
     }
 
-    if (!isOk || isHint || isSkip) {
+    if ((!isOk || isHint || isSkip) && !RAW_INTERNAL_QID_RE.test(qText)) {
       const wKey = `${label}::${qText || '(未命名题)'}`;
       const existing = wrongMap.get(wKey);
       if (existing) {
@@ -377,21 +577,33 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
     }
   }
 
+  const finalizeAdaptiveBucket = (b: AdaptiveBucket): AdaptiveBlockReportSummary => ({
+    mainTotal: b.mainTotal,
+    mainCorrect: b.mainCorrect,
+    mainWrong: b.mainWrong,
+    accuracy: b.mainTotal > 0 ? Math.round((b.mainCorrect / b.mainTotal) * 1000) / 10 : 0,
+    fuTotal: b.fuTotal,
+    fuCorrect: b.fuCorrect,
+    activeSec: Math.round(b.totalMs / 1000),
+    timeRange: groupTimestamps(b.timestamps),
+    sections: Array.from(b.sections.values())
+      .map((s) => ({
+        label: s.label,
+        total: s.total,
+        correct: s.correct,
+        wrong: s.wrong,
+        accuracy: s.total > 0 ? Math.round((s.correct / s.total) * 100) : 0,
+        baseWrong: s.baseWrong,
+        extWrong: s.extWrong,
+        fuTotal: s.fuTotal,
+        fuCorrect: s.fuCorrect,
+        activeSec: Math.round(s.ms / 1000),
+      }))
+      .sort((a, b2) => b2.total - a.total),
+  });
+
   // Group practice timestamps into Greece HH:MM-HH:MM segments (split if gap > 20 min)
-  let practiceTimeRange = '';
-  if (timestamps.length > 0) {
-    timestamps.sort((a, b) => a - b);
-    const segs: Array<{ startMs: number; endMs: number }> = [];
-    for (const ts of timestamps) {
-      const last = segs[segs.length - 1];
-      if (last && ts - last.endMs <= 20 * 60 * 1000) {
-        last.endMs = ts;
-      } else {
-        segs.push({ startMs: ts, endMs: ts });
-      }
-    }
-    practiceTimeRange = formatSessionsGreece(segs, null);
-  }
+  const practiceTimeRange = groupTimestamps(timestamps);
 
   const graded = correct + wrong;
   const accuracy = graded > 0 ? Math.round((correct / graded) * 1000) / 10 : 0;
@@ -455,5 +667,7 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
       modules,
       wrongItems,
     },
+    adaptiveBlock1: finalizeAdaptiveBucket(b1Adaptive),
+    adaptiveBlock3: finalizeAdaptiveBucket(b3Adaptive),
   };
 }
