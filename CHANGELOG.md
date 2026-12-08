@@ -4,6 +4,14 @@
 
 ---
 
+## [2.42.2] - 2026-12-08
+
+> 完整专题档案见：`docs/v2.42.2_版本更新说明_2026-12-08.md` · PR：[#11](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/11)
+
+- **学习日报补丁：修复区块归属混串、清除内部编码并重构疏朗排版**（`dailyReportData.ts`、`exportStudyReport.ts`、`DailyStudyReport.tsx`）：
+  - 严格分流区块一（`adaptive_g3`/`adaptive_b1`/`adaptive_cycle`）、区块二纯 `/practice` 9 模块（+示范中学）与区块三（`adaptive_frontier`/`adaptive_mock`），新增 16 册练习册中文映射，将内部题号转为 `三年级数学 Α · P.14-15` 等可读小节并阻断内部编码泄露进错题榜；
+  - 升级 PNG 与 PDF 导出排版：整词/整数字换行、背单词三列小卡片、各模块与错题彩色圆角胶囊分组、增大行距与卡片分隔，同步平衡区块一与区块二内容展示。
+
 ## [2.42.1] - 2026-12-06
 
 > 完整专题档案见：`docs/v2.42.1_版本更新说明_2026-12-06.md` · PR：[#10](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/10)
