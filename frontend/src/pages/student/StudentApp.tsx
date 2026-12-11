@@ -2811,6 +2811,10 @@ export default function StudentApp() {
     return getLocalPracticeProgress()[today] || {};
   });
   const practiceProgressRef = React.useRef<DailyPracticeProgressMap>(practiceProgressForDate);
+  /** 当前会话各模块锁定的题单 ID 顺序，避免云端异步推送导致题池中途重排、进度条乱跳 */
+  const activeSessionPinnedIdsRef = React.useRef<Record<string, string[]>>({});
+  /** 云端全量分片是否已完成首次水合（防止刷新后自动恢复模块抢跑在半截数据上算出错误题号） */
+  const [cloudShardsReady, setCloudShardsReady] = useState(false);
 
   const getModuleProgress = (mod: string): PracticeModuleProgress | undefined => {
     const entry = practiceProgressRef.current[mod];
@@ -2848,11 +2852,16 @@ export default function StudentApp() {
       if (!nextDone.includes(key)) nextDone.push(key);
     }
     const walkedFromRef = moduleStepsRef.current.mod === mod ? moduleStepsRef.current.steps : 0;
+    const pinnedIds =
+      prev.pinnedIds && prev.pinnedIds.length > 0
+        ? prev.pinnedIds
+        : activeSessionPinnedIdsRef.current[mod];
     const nextEntry: PracticeModuleProgress = {
       doneIds: nextDone,
       index: opts.index !== undefined ? opts.index : prev.index,
       score: opts.score !== undefined ? opts.score : prev.score,
       walked: Math.max(prev.walked || 0, opts.walked ?? walkedFromRef, nextDone.length),
+      ...(pinnedIds && pinnedIds.length > 0 ? { pinnedIds } : {}),
       ...(opts.matchedIds !== undefined
         ? { matchedIds: opts.matchedIds }
         : prev.matchedIds !== undefined
@@ -2869,21 +2878,30 @@ export default function StudentApp() {
     const dateStr = getGreeceDateString();
     const next = { ...practiceProgressRef.current };
     delete next[mod];
+    delete activeSessionPinnedIdsRef.current[mod];
     practiceProgressRef.current = next;
     setPracticeProgressForDate(next);
     clearPracticeModuleProgress(dateStr, mod);
   };
 
-  /** 依据已持久化 doneIds 定位第一道尚未完成的题目索引 */
+  /** 依据已持久化 saved.index 与 doneIds 稳健定位断点题号（优先从 saved.index 往后找未做题，杜绝进度倒退乱跳） */
   const findResumeIndex = <T,>(
     pool: T[],
     idOf: (x: T) => string,
     saved: PracticeModuleProgress | undefined
   ): number => {
-    if (!saved || !Array.isArray(saved.doneIds) || saved.doneIds.length === 0) return 0;
-    const doneSet = new Set(saved.doneIds.map(String));
-    const idx = pool.findIndex(item => !doneSet.has(idOf(item)));
-    if (idx >= 0) return idx;
+    if (!saved || pool.length === 0) return 0;
+    const doneSet = new Set(Array.isArray(saved.doneIds) ? saved.doneIds.map(String) : []);
+    const savedIdx =
+      typeof saved.index === 'number' && Number.isFinite(saved.index)
+        ? Math.max(0, Math.min(saved.index, pool.length - 1))
+        : 0;
+    if (doneSet.size === 0) return savedIdx;
+    for (let i = savedIdx; i < pool.length; i++) {
+      if (!doneSet.has(idOf(pool[i]))) return i;
+    }
+    const fallbackIdx = pool.findIndex(item => !doneSet.has(idOf(item)));
+    if (fallbackIdx >= 0) return fallbackIdx;
     return Math.max(0, pool.length - 1);
   };
 
@@ -2907,10 +2925,40 @@ export default function StudentApp() {
   const [makeupSnapshot, setMakeupSnapshot] = useState<{ mod: string; ids: string[] } | null>(null);
   const isMakeup = (mod: string) => !!makeupSnapshot && makeupSnapshot.mod === mod && makeupSnapshot.ids.length > 0;
   const applyMakeup = <T,>(mod: string, pool: T[], idOf: (x: T) => string): T[] => {
-    if (!isMakeup(mod)) return pool;
-    const want = new Set(makeupSnapshot!.ids);
-    const sub = pool.filter(x => want.has(idOf(x)));
-    return sub.length > 0 ? sub : pool;
+    if (isMakeup(mod)) {
+      const want = new Set(makeupSnapshot!.ids);
+      const sub = pool.filter(x => want.has(idOf(x)));
+      return sub.length > 0 ? sub : pool;
+    }
+    const saved = getModuleProgress(mod);
+    const pinned =
+      saved?.pinnedIds && saved.pinnedIds.length > 0
+        ? saved.pinnedIds
+        : activeSessionPinnedIdsRef.current[mod];
+    if (!pinned || pinned.length === 0) return pool;
+    const byId = new Map<string, T>();
+    for (const item of pool) {
+      const k = idOf(item);
+      if (!byId.has(k)) byId.set(k, item);
+    }
+    const ordered: T[] = [];
+    const used = new Set<string>();
+    for (const pid of pinned) {
+      const key = String(pid);
+      const hit = byId.get(key);
+      if (hit && !used.has(key)) {
+        ordered.push(hit);
+        used.add(key);
+      }
+    }
+    for (const item of pool) {
+      const k = idOf(item);
+      if (!used.has(k)) {
+        ordered.push(item);
+        used.add(k);
+      }
+    }
+    return ordered.slice(0, pool.length);
   };
 
   const [showTip, setShowTip] = useState(false);
@@ -3034,7 +3082,8 @@ export default function StudentApp() {
             existingGrKeys.add(ck);
             const addedDate = String(bf?.addedDate || '').slice(0, 10);
             mergedVocab.push({
-              id: 760000 + (textSeed(`bf:${ck}`) % 39000) + bIdx,
+              // 仅按归一化希腊词生成稳定确定性 ID（去掉会随数组增删漂移的 + bIdx）
+              id: 760000 + (textSeed(`bf:${ck}`) % 39000),
               book_id: '今日生词笔记',
               unit: 901,
               word_greek: rawEl,
@@ -3125,6 +3174,9 @@ export default function StudentApp() {
         const currentPP = (state.practice_progress || {})[dateStr] || {};
         practiceProgressRef.current = currentPP;
         setPracticeProgressForDate(currentPP);
+        if (state._shardsHydrated) {
+          setCloudShardsReady(true);
+        }
       },
       (status) => {
         setDbStatus(status);
@@ -5875,6 +5927,12 @@ export default function StudentApp() {
       }
     }
     else if (module === 'spelling') {
+      if (!enterMakeup) {
+        activeSessionPinnedIdsRef.current['spelling'] =
+          saved?.pinnedIds && saved.pinnedIds.length > 0
+            ? saved.pinnedIds
+            : spellingPool.map((x: any) => String(x.id));
+      }
       const resumeIdx = hasSavedProgress ? findResumeIndex(spellingPool, (x: any) => String(x.id), saved) : 0;
       setSpellingIndex(resumeIdx);
       setSpellInput([]);
@@ -5886,6 +5944,12 @@ export default function StudentApp() {
       setShowAnswer(false);
     }
     else if (module === 'quiz') {
+      if (!enterMakeup) {
+        activeSessionPinnedIdsRef.current['quiz'] =
+          saved?.pinnedIds && saved.pinnedIds.length > 0
+            ? saved.pinnedIds
+            : quizPool.map((x: any) => String(x.id));
+      }
       const resumeIdx = hasSavedProgress ? findResumeIndex(quizPool, (x: any) => String(x.id), saved) : 0;
       setQuizIndex(resumeIdx);
       setQuizScore(hasSavedProgress ? (saved?.score || 0) : 0);
@@ -5897,6 +5961,12 @@ export default function StudentApp() {
       setShowAnswer(false);
     }
     else if (module === 'truefalse') {
+      if (!enterMakeup) {
+        activeSessionPinnedIdsRef.current['truefalse'] =
+          saved?.pinnedIds && saved.pinnedIds.length > 0
+            ? saved.pinnedIds
+            : tfPool.map((x: any) => String(x.id));
+      }
       const resumeIdx = hasSavedProgress ? findResumeIndex(tfPool, (x: any) => String(x.id), saved) : 0;
       setTfIndex(resumeIdx);
       setTfScore(hasSavedProgress ? (saved?.score || 0) : 0);
@@ -5906,6 +5976,12 @@ export default function StudentApp() {
       setShowAnswer(false);
     }
     else if (module === 'translation_gr_zh') {
+      if (!enterMakeup) {
+        activeSessionPinnedIdsRef.current['translation_gr_zh'] =
+          saved?.pinnedIds && saved.pinnedIds.length > 0
+            ? saved.pinnedIds
+            : translationGrZhPool.map((x: any) => String(x.id));
+      }
       const resumeIdx = hasSavedProgress ? findResumeIndex(translationGrZhPool, (x: any) => String(x.id), saved) : 0;
       setTransGrZhIndex(resumeIdx);
       setUserTransGrZhInput('');
@@ -5918,6 +5994,12 @@ export default function StudentApp() {
       setShowAnswer(false);
     }
     else if (module === 'translation_zh_gr') {
+      if (!enterMakeup) {
+        activeSessionPinnedIdsRef.current['translation_zh_gr'] =
+          saved?.pinnedIds && saved.pinnedIds.length > 0
+            ? saved.pinnedIds
+            : translationZhGrPool.map((x: any) => String(x.id));
+      }
       const resumeIdx = hasSavedProgress ? findResumeIndex(translationZhGrPool, (x: any) => String(x.id), saved) : 0;
       setTransZhGrIndex(resumeIdx);
       setUserTransZhGrInput('');
@@ -5928,6 +6010,12 @@ export default function StudentApp() {
       setShowAnswer(false);
     }
     else if (module === 'glossary_review') {
+      if (!enterMakeup) {
+        activeSessionPinnedIdsRef.current['glossary_review'] =
+          saved?.pinnedIds && saved.pinnedIds.length > 0
+            ? saved.pinnedIds
+            : glossaryReviewPool.map((x: any) => String(x.id));
+      }
       const resumeIdx = hasSavedProgress ? findResumeIndex(glossaryReviewPool, (x: any) => String(x.id), saved) : 0;
       setGlossaryIndex(resumeIdx);
       setUserGlossaryInput('');
@@ -5940,6 +6028,12 @@ export default function StudentApp() {
       setShowGlossaryTip(false);
     }
     else if (module === 'grammar_drill') {
+      if (!enterMakeup) {
+        activeSessionPinnedIdsRef.current['grammar_drill'] =
+          saved?.pinnedIds && saved.pinnedIds.length > 0
+            ? saved.pinnedIds
+            : grammarDrillPool.map((x: any) => String(x.id));
+      }
       const resumeIdx = hasSavedProgress ? findResumeIndex(grammarDrillPool, (x: any) => String(x.id), saved) : 0;
       setGrammarDrillIndex(resumeIdx);
       setGrammarFollowUpDrill(null);
@@ -5972,9 +6066,16 @@ export default function StudentApp() {
     } catch (e) {}
   }, [activeModule]);
 
+  // 断网/弱网兜底：词库已有本地缓存后最多等 2 秒即放行自动恢复，正常联网通常 200~400ms 内全量分片就绪即刻放行
+  useEffect(() => {
+    if (cloudShardsReady || allVocab.length === 0) return;
+    const timer = window.setTimeout(() => setCloudShardsReady(true), 2000);
+    return () => window.clearTimeout(timer);
+  }, [cloudShardsReady, allVocab.length]);
+
   useEffect(() => {
     if (didAutoRestoreModuleRef.current) return;
-    if (allVocab.length === 0) return;
+    if (allVocab.length === 0 || !cloudShardsReady) return;
     didAutoRestoreModuleRef.current = true;
     try {
       const raw = sessionStorage.getItem('leon_practice_active_module');
@@ -6000,7 +6101,7 @@ export default function StudentApp() {
         startModule(mod);
       }
     } catch (e) {}
-  }, [allVocab.length]);
+  }, [allVocab.length, cloudShardsReady]);
 
   /**
    * 打卡闸门。
@@ -6041,6 +6142,7 @@ export default function StudentApp() {
     setMakeupSnapshot(null);
     setCompletedModulesForDate([]);
     practiceProgressRef.current = {};
+    activeSessionPinnedIdsRef.current = {};
     setPracticeProgressForDate({});
     clearAllPracticeProgressForDate(dateStr);
     moduleStepsRef.current = { mod: '', steps: 0 };
