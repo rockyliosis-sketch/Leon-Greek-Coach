@@ -3887,6 +3887,7 @@ export default function StudentApp() {
   const [spellInput, setSpellInput] = useState<string[]>([]);
   const [scrambledLetters, setScrambledLetters] = useState<string[]>([]);
   const [spellingCompleted, setSpellingCompleted] = useState(false);
+  const [spellingCompletedKey, setSpellingCompletedKey] = useState<string | null>(null);
 
   // Helper to shuffle and rotate word pools deterministically by date and module seed
   // This guarantees that every day, different words and question types are selected for each practice module!
@@ -4165,6 +4166,10 @@ export default function StudentApp() {
   const spellingWordKey = currentSpellingWord
     ? `${currentSpellingWord.word_greek || ''}|${currentSpellingWord.word_chinese || ''}`
     : '';
+  // 严格绑定题键：哪怕任何异步重绘发生在 useEffect 清理之前，也绝不允许把上一题的完成态串到下一题从而闪现答案
+  const isCurrentSpellingCompleted = Boolean(
+    spellingCompleted && spellingWordKey && spellingCompletedKey === spellingWordKey
+  );
   useEffect(() => {
     if (!spellingWordKey || !currentSpellingWord) return;
     const cleanWord = getCleanSpellingWord(currentSpellingWord.word_greek || '');
@@ -4188,9 +4193,11 @@ export default function StudentApp() {
     setScrambledLetters(seededShuffle(chars, seed));
     setSpellInput([]);
     setSpellingCompleted(false);
+    setSpellingCompletedKey(null);
     setSpellingMistakes(0);
     setSpellingWrongFlash(false);
     setShowTip(false);
+    setShowAnswer(false);
   }, [spellingWordKey]);
 
   const normSpellChar = (c: string) => {
@@ -4199,7 +4206,7 @@ export default function StudentApp() {
   };
 
   const processSpellingChar = (rawChar: string) => {
-    if (!currentSpellingWord || spellingCompleted) return;
+    if (!currentSpellingWord || isCurrentSpellingCompleted) return;
     const targets = getSpellingAcceptedTargets(currentSpellingWord);
     if (targets.length === 0) return;
     const prefixNorm = spellInput.map(normSpellChar).join('');
@@ -4220,6 +4227,7 @@ export default function StudentApp() {
       const newNorm = newInput.map(normSpellChar).join('');
       if (matchingTargets.some(t => t.length === newInput.length && t.split('').map(normSpellChar).join('') === newNorm)) {
         setSpellingCompleted(true);
+        setSpellingCompletedKey(spellingWordKey);
         noteQuestionDone('spelling', currentSpellingWord?.id, false);
         recordPracticeProgress('spelling', {
           doneId: currentSpellingWord?.id,
@@ -4238,7 +4246,7 @@ export default function StudentApp() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (activeModule !== 'spelling' || !currentSpellingWord || spellingCompleted) return;
+      if (activeModule !== 'spelling' || !currentSpellingWord || isCurrentSpellingCompleted) return;
       const key = e.key.toLowerCase();
       if (key === 'backspace') {
         setSpellInput(prev => prev.slice(0, -1));
@@ -4250,7 +4258,7 @@ export default function StudentApp() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeModule, currentSpellingWord, spellInput, spellingCompleted, spellingMistakes, showTip, showAnswer]);
+  }, [activeModule, currentSpellingWord, spellInput, isCurrentSpellingCompleted, spellingMistakes, showTip, showAnswer]);
 
   const isSentenceItem = (item: any) => {
     if (!item) return false;
@@ -4666,6 +4674,7 @@ export default function StudentApp() {
   const resetSpell = () => {
     setSpellInput([]);
     setSpellingCompleted(false);
+    setSpellingCompletedKey(null);
   };
 
   const nextSpelling = (opt?: { skipped?: boolean }) => {
@@ -4677,6 +4686,13 @@ export default function StudentApp() {
         index: spellingIndex + 1,
       });
       setSpellingIndex(prev => prev + 1);
+      setSpellInput([]);
+      setSpellingCompleted(false);
+      setSpellingCompletedKey(null);
+      setSpellingMistakes(0);
+      setSpellingWrongFlash(false);
+      setShowTip(false);
+      setShowAnswer(false);
     } else {
       handleGameComplete(40, spellingPool.length);
     }
@@ -4874,6 +4890,7 @@ export default function StudentApp() {
       setQuizMistakes(0);
       setWrongOptionsSelected([]);
       setShowTip(false);
+      setShowAnswer(false);
     } else {
       handleGameComplete(quizScore, quizPool.length);
     }
@@ -5031,6 +5048,7 @@ export default function StudentApp() {
       setUserTfChoice(null);
       setTfChecked(false);
       setShowTip(false);
+      setShowAnswer(false);
     } else {
       handleGameComplete(tfScore, tfPool.length);
     }
@@ -5233,6 +5251,7 @@ export default function StudentApp() {
       setTransGrZhWrongAttempt(false);
       setTransGrZhMistakes(0);
       setShowTip(false);
+      setShowAnswer(false);
     } else {
       handleGameComplete(transGrZhScore, translationGrZhPool.length);
     }
@@ -5488,6 +5507,7 @@ export default function StudentApp() {
       setTransZhGrWrongAttempt(false);
       setTransZhGrMistakes(0);
       setShowTip(false);
+      setShowAnswer(false);
     } else {
       handleGameComplete(transZhGrScore, translationZhGrPool.length);
     }
@@ -5738,6 +5758,7 @@ export default function StudentApp() {
       setIsGrammarChecked(false);
       setIsGrammarCorrect(false);
       setShowGrammarTip(false);
+      setShowGrammarAnswer(false);
     } else {
       handleGameComplete(grammarDrillScore * 15, grammarDrillPool.length);
       setActiveModule('dashboard');
@@ -5858,8 +5879,11 @@ export default function StudentApp() {
       setSpellingIndex(resumeIdx);
       setSpellInput([]);
       setSpellingCompleted(false);
+      setSpellingCompletedKey(null);
       setSpellingMistakes(0);
       setSpellingWrongFlash(false);
+      setShowTip(false);
+      setShowAnswer(false);
     }
     else if (module === 'quiz') {
       const resumeIdx = hasSavedProgress ? findResumeIndex(quizPool, (x: any) => String(x.id), saved) : 0;
@@ -5869,6 +5893,8 @@ export default function StudentApp() {
       setAnswerChecked(false);
       setQuizMistakes(0);
       setWrongOptionsSelected([]);
+      setShowTip(false);
+      setShowAnswer(false);
     }
     else if (module === 'truefalse') {
       const resumeIdx = hasSavedProgress ? findResumeIndex(tfPool, (x: any) => String(x.id), saved) : 0;
@@ -5876,6 +5902,8 @@ export default function StudentApp() {
       setTfScore(hasSavedProgress ? (saved?.score || 0) : 0);
       setUserTfChoice(null);
       setTfChecked(false);
+      setShowTip(false);
+      setShowAnswer(false);
     }
     else if (module === 'translation_gr_zh') {
       const resumeIdx = hasSavedProgress ? findResumeIndex(translationGrZhPool, (x: any) => String(x.id), saved) : 0;
@@ -5886,6 +5914,8 @@ export default function StudentApp() {
       setTransGrZhScore(hasSavedProgress ? (saved?.score || 0) : 0);
       setTransGrZhMistakes(0);
       setTransGrZhWrongAttempt(false);
+      setShowTip(false);
+      setShowAnswer(false);
     }
     else if (module === 'translation_zh_gr') {
       const resumeIdx = hasSavedProgress ? findResumeIndex(translationZhGrPool, (x: any) => String(x.id), saved) : 0;
@@ -5894,6 +5924,8 @@ export default function StudentApp() {
       setTransZhGrChecked(false);
       setTransZhGrScore(hasSavedProgress ? (saved?.score || 0) : 0);
       setTransZhGrMistakes(0);
+      setShowTip(false);
+      setShowAnswer(false);
     }
     else if (module === 'glossary_review') {
       const resumeIdx = hasSavedProgress ? findResumeIndex(glossaryReviewPool, (x: any) => String(x.id), saved) : 0;
@@ -5917,6 +5949,7 @@ export default function StudentApp() {
       setIsGrammarChecked(false);
       setIsGrammarCorrect(false);
       setShowGrammarTip(false);
+      setShowGrammarAnswer(false);
       setGrammarDrillScore(hasSavedProgress ? (saved?.score || 0) : 0);
     }
   };
@@ -7816,7 +7849,7 @@ export default function StudentApp() {
                 ))}
               </div>
 
-              {spellingCompleted && (
+              {isCurrentSpellingCompleted && (
                 <div style={{ margin: '-20px 0 30px 0', fontSize: '22px', fontWeight: 'bold', color: '#34C759', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                   <span>{currentSpellingWord.word_greek}</span>
                   <button 
@@ -7859,7 +7892,7 @@ export default function StudentApp() {
                   {(() => {
                     // 拼写是自己敲字母的开放题 -> 要错满 3 次, 还要在这道题上待够 3 秒
                     const gate = hintGate(spellingMistakes, OPEN_TRY_NEED);
-                    const tried = gate.unlocked || spellingCompleted;
+                    const tried = gate.unlocked || isCurrentSpellingCompleted;
                     const lockLabel = gateLabel(gate, '提示');
                     return (
                       <button
@@ -7912,7 +7945,7 @@ export default function StudentApp() {
                 >
                   ⏭️ 跳过此题
                 </button>
-                {spellingCompleted && (
+                {isCurrentSpellingCompleted && (
                   <button data-primary-action onClick={() => nextSpelling()} className="btn-premium btn-blue-filled" style={{ width: 'auto', padding: '10px 24px', fontWeight: 700 }}>
                     {spellingIndex === spellingPool.length - 1 ? '完成拼写 / Ολοκλήρωση' : '下一个 / Επόμενο →'}
                   </button>
@@ -7926,7 +7959,7 @@ export default function StudentApp() {
                   {renderHintWithAnswer(
                     getGuidingHint(currentSpellingWord, 'greek'),
                     getAnswerReveal(currentSpellingWord, 'greek'),
-                    showAnswer || spellingCompleted,
+                    showAnswer || isCurrentSpellingCompleted,
                     () => setShowAnswer(true),
                     answerGate(spellingMistakes, OPEN_TRY_NEED)
                   )}
