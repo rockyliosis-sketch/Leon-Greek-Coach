@@ -101,6 +101,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   const [phase, setPhase] = useState<
     'probe' | 'probe_correct' | 'teach_and_followup' | 'followup_done'
   >('probe');
+  const [phaseQuestionId, setPhaseQuestionId] = useState<string | null>(null);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [textAnswer, setTextAnswer] = useState('');
   const [fuChoice, setFuChoice] = useState<number | null>(null);
@@ -268,16 +269,26 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeQueue.length]);
 
-  useEffect(() => {
+  // 严格把答案/讲解阶段绑定到当前题目 ID，彻底杜绝切题首帧在 useEffect 清理前闪现下一题标准答案
+  const activePhase: 'probe' | 'probe_correct' | 'teach_and_followup' | 'followup_done' =
+    currentQuestion && phaseQuestionId === currentQuestion.id ? phase : 'probe';
+
+  const resetQuestionUiState = () => {
     setPhase('probe');
+    setPhaseQuestionId(null);
     setSelectedChoice(null);
     setTextAnswer('');
     setFuChoice(null);
     setFuTextAnswer('');
     setFuOk(null);
     setInputWarn(null);
+    setCalmCountdown(0);
     setShowSourceBook(false);
     questionStartMsRef.current = Date.now();
+  };
+
+  useEffect(() => {
+    resetQuestionUiState();
   }, [currentQuestion?.id]);
 
   // 5 秒强制精读三步中文讲解倒计时锁（家长铁律：答错必须看完讲解才允许提交变式与进入下一题！）
@@ -380,8 +391,10 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       });
 
       if (res.ok) {
+        setPhaseQuestionId(currentQuestion.id);
         setPhase('probe_correct');
       } else {
+        setPhaseQuestionId(currentQuestion.id);
         setPhase('teach_and_followup');
         // 强制 5 秒精读三步中文拆解讲解！
         setCalmCountdown(5);
@@ -409,6 +422,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       if (settled.frontierAdvanceBanner) {
         setAdvanceNotice(settled.frontierAdvanceBanner);
       }
+      resetQuestionUiState();
       onPersistMasteryAndLogs(settled.nextMasteryState, settled.newLogEntries);
     } finally {
       setSettling(false);
@@ -454,6 +468,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         cloudAltMap: sharedState.alternative_translations,
       });
       setFuOk(res.ok);
+      setPhaseQuestionId(currentQuestion.id);
       setPhase('followup_done');
     } finally {
       setGrading(false);
@@ -478,6 +493,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       if (settled.frontierAdvanceBanner) {
         setAdvanceNotice(settled.frontierAdvanceBanner);
       }
+      resetQuestionUiState();
       onPersistMasteryAndLogs(settled.nextMasteryState, settled.newLogEntries);
     } finally {
       setSettling(false);
@@ -497,6 +513,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         elapsedMs: Date.now() - questionStartMsRef.current,
         skipped: true,
       });
+      resetQuestionUiState();
       onPersistMasteryAndLogs(settled.nextMasteryState, []);
     } finally {
       setSettling(false);
@@ -507,7 +524,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   const handleReportCurrent = () => {
     if (!currentQuestion) return;
     const studentAttempt =
-      phase === 'teach_and_followup' || phase === 'followup_done'
+      activePhase === 'teach_and_followup' || activePhase === 'followup_done'
         ? currentQuestion.followUp.qType === 'choice'
           ? currentQuestion.followUp.options[fuChoice ?? -1] || '(未选)'
           : fuTextAnswer || '(空)'
@@ -1468,7 +1485,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           )}
 
           {/* Stage 1 Input Area */}
-          {phase === 'probe' && (
+          {activePhase === 'probe' && (
             <div>
               {currentQuestion.qType === 'choice' ? (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginBottom: 14 }}>
@@ -1604,7 +1621,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           )}
 
           {/* Stage 1 First-Try Correct */}
-          {phase === 'probe_correct' && (
+          {activePhase === 'probe_correct' && (
             <div
               style={{
                 padding: '14px 16px',
@@ -1643,7 +1660,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           )}
 
           {/* Stage 2 Wrong -> Mandatory 5s 3-Step Explanation Reading Lock + Immediate Same-Tier Twin Follow-Up */}
-          {(phase === 'teach_and_followup' || phase === 'followup_done') && (
+          {(activePhase === 'teach_and_followup' || activePhase === 'followup_done') && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div
                 style={{
@@ -1711,7 +1728,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                   {currentQuestion.followUp.promptZh}
                 </div>
 
-                {phase === 'teach_and_followup' ? (
+                {activePhase === 'teach_and_followup' ? (
                   <div>
                     {currentQuestion.followUp.qType === 'choice' ? (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8, marginBottom: 12 }}>
