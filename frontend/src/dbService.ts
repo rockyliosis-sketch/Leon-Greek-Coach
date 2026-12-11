@@ -268,6 +268,8 @@ export interface PracticeModuleProgress {
   score: number;
   /** 已真实走过的步数（供完成打卡闸门校验） */
   walked: number;
+  /** 本轮锁定的题目 ID 顺序（防云端分片补齐或当天加词导致题号与进度来回跳动） */
+  pinnedIds?: string[];
   /** 连连看专属：当前组内已配对成功的词 ID */
   matchedIds?: number[];
   /** 最后更新时间（毫秒时间戳） */
@@ -550,6 +552,8 @@ export interface SharedState {
   adaptive_mastery_state?: AdaptiveMasteryState;
   /** 每周综合学情报告邮件推送配置（家长邮箱与自动发信开关） */
   weekly_report_config?: WeeklyReportConfig;
+  /** 仅运行期内存标志（不落库）：全量云端分片是否已完成首次水合，防止刷新自动恢复模块抢跑 */
+  _shardsHydrated?: boolean;
 }
 
 export const getInitialLocalState = (): SharedState => {
@@ -1728,8 +1732,20 @@ class ShardedStoreHub {
       preferLocalForPending ? { ...baseMissions, ...(localFallback.daily_missions || {}) } : baseMissions
     );
 
+    const vocabShardIds = this.manifest?.vocabShards || ['vocab_bank_0'];
+    const circledShardIds = this.manifest?.circledShards || ['textbook_notes_0'];
+    const curMonthKey = monthKeyFromDate(greeceTodayStr());
+    const shardsHydrated = !sharded
+      ? this.mainDoc !== null
+      : this.mainDoc !== null &&
+        vocabShardIds.every((id) => this.vocabByShard.has(id)) &&
+        circledShardIds.every((id) => this.circledByShard.has(id)) &&
+        this.vocabSrsData !== null &&
+        this.answerLogByMonth.has(curMonthKey);
+
     return {
       ...(this.manifest ? { shard_manifest: this.manifest } : {}),
+      _shardsHydrated: shardsHydrated,
       unit_study_dates: m.unit_study_dates || localFallback.unit_study_dates || {},
       page_progress: m.page_progress || localFallback.page_progress || [],
       disabled_words: m.disabled_words || localFallback.disabled_words || [],
@@ -2475,11 +2491,16 @@ const mergeSingleModuleProgress = (
     sameIndex && (Array.isArray(l.matchedIds) || Array.isArray(r.matchedIds))
       ? Array.from(new Set([...(r.matchedIds || []), ...(l.matchedIds || [])]))
       : newer.matchedIds;
+  const mergedPinnedIds =
+    (newer.pinnedIds && newer.pinnedIds.length > 0 ? newer.pinnedIds : undefined) ||
+    (l.pinnedIds && l.pinnedIds.length > 0 ? l.pinnedIds : undefined) ||
+    (r.pinnedIds && r.pinnedIds.length > 0 ? r.pinnedIds : undefined);
   return {
     doneIds: mergedDone,
     index: Math.max(l.index || 0, r.index || 0),
     score: Math.max(l.score || 0, r.score || 0),
     walked: Math.max(l.walked || 0, r.walked || 0),
+    ...(mergedPinnedIds ? { pinnedIds: mergedPinnedIds } : {}),
     ...(mergedMatched !== undefined ? { matchedIds: mergedMatched } : {}),
     updatedAt: Math.max(l.updatedAt || 0, r.updatedAt || 0),
   };
