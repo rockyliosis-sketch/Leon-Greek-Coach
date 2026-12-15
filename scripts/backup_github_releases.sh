@@ -20,12 +20,17 @@ import shutil
 all_releases = []
 use_gh = shutil.which("gh") is not None
 for page in range(1, 5):
+    raw = None
     if use_gh:
-        raw = subprocess.check_output(
-            ["gh", "api", f"repos/{repo}/releases?per_page=100&page={page}"],
-            text=True,
-        )
-    else:
+        try:
+            raw = subprocess.check_output(
+                ["gh", "api", f"repos/{repo}/releases?per_page=100&page={page}"],
+                stderr=subprocess.DEVNULL,
+                text=True,
+            )
+        except Exception:
+            raw = None
+    if raw is None:
         raw = subprocess.check_output(
             [
                 "curl",
