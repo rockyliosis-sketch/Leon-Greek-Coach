@@ -10,6 +10,7 @@ import {
   type ReportWordPair,
 } from './dailyReportData';
 import { getScoutLevelInfo } from './levelSystem';
+import { getReportStationeryTheme } from './reportStationeryTheme';
 
 export interface ExportReportPayload {
   todayStr: string;
@@ -189,6 +190,7 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
 
   const nowMs = Date.now();
   const level = getScoutLevelInfo(score);
+  const theme = getReportStationeryTheme(score);
   const report = buildDailyReportData({
     todayStr,
     mission,
@@ -232,11 +234,11 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   const holidayB3 = mission.blockLogs?.holidayBlock3;
   const isHoliday = resolveActiveDayMode(todayStr, mission) === 'holiday';
 
-  const [posterBg, avatarImg, rankImg, bannerImg] = await Promise.all([
+  const [posterBg, avatarImg, rankImg, heroArtImg] = await Promise.all([
     loadImage('/images/ui/bg_report_poster.png'),
     loadImage('/leon_avatar.png'),
     loadImage(level.badgeUrl),
-    loadImage('/images/ui/banner_hero_greece.jpg'),
+    loadImage(theme.heroArtUrl),
   ]);
 
   const W = 1080;
@@ -686,12 +688,13 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   const wordRows = Math.ceil(todayWords.length / 2);
   const wordsBoxH = todayWords.length > 0 ? 94 + wordRows * 48 : 0;
 
-  const HEADER_H = 260;
+  // Grand cinema letterhead: 16:9 full artwork (968x544) for Gold Saints, elevated 320px honor banner for standard tiers
+  const HEADER_H = theme.isGoldSaint ? 544 : 320;
   const KPI_H = 148;
-  const FOOTER_H = 110;
+  const FOOTER_H = 132;
   const totalSectionsH = wrappedSections.reduce((acc, s) => acc + s.height + 26, 0);
   const H = Math.max(
-    1320,
+    1440,
     PAD + HEADER_H + 28 + KPI_H + 28 + totalSectionsH + (wordsBoxH ? wordsBoxH + 26 : 0) + FOOTER_H
   );
 
@@ -703,109 +706,260 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   const ctx = canvas.getContext('2d')!;
   ctx.scale(SCALE, SCALE);
 
-  // 1. Background
-  ctx.fillStyle = '#fdfcf8';
+  // 1. Bespoke Per-Level Stationery Paper Background
+  ctx.fillStyle = theme.paperBg;
   ctx.fillRect(0, 0, W, H);
   if (posterBg) {
     ctx.save();
-    ctx.globalAlpha = 0.92;
+    ctx.globalAlpha = 0.28;
     ctx.drawImage(posterBg, 0, 0, W, H);
     ctx.restore();
   }
+  // Subtle top paper wash glow
+  const topWash = ctx.createLinearGradient(0, 0, 0, HEADER_H + 180);
+  topWash.addColorStop(0, theme.paperWash);
+  topWash.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = topWash;
+  ctx.fillRect(0, 0, W, HEADER_H + 180);
 
-  // Outer gold decorative frame
-  ctx.strokeStyle = 'rgba(217, 160, 56, 0.45)';
-  ctx.lineWidth = 3;
-  drawRoundedRect(ctx, 22, 22, W - 44, H - 44, 28);
+  // Ornate Double Stationery Border (unique colors per level!)
+  ctx.strokeStyle = theme.frameOuter;
+  ctx.globalAlpha = 0.62;
+  ctx.lineWidth = 3.5;
+  drawRoundedRect(ctx, 18, 18, W - 36, H - 36, 28);
   ctx.stroke();
+
+  ctx.strokeStyle = theme.frameInner;
+  ctx.globalAlpha = 0.52;
+  ctx.lineWidth = 1.5;
+  drawRoundedRect(ctx, 28, 28, W - 56, H - 56, 22);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  // Four-Corner Greek Gilded Flourishes + 4-Point Constellation Stars
+  const drawCornerOrnament = (cx: number, cy: number, dx: number, dy: number) => {
+    ctx.save();
+    ctx.strokeStyle = theme.frameOuter;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + dy * 26);
+    ctx.lineTo(cx, cy);
+    ctx.lineTo(cx + dx * 26, cy);
+    ctx.stroke();
+
+    // Small 4-point star inside corner
+    const sx = cx + dx * 12;
+    const sy = cy + dy * 12;
+    const sr = 5.5;
+    ctx.fillStyle = theme.accentGold;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - sr);
+    ctx.quadraticCurveTo(sx + 1.2, sy - 1.2, sx + sr, sy);
+    ctx.quadraticCurveTo(sx + 1.2, sy + 1.2, sx, sy + sr);
+    ctx.quadraticCurveTo(sx - 1.2, sy + 1.2, sx - sr, sy);
+    ctx.quadraticCurveTo(sx - 1.2, sy - 1.2, sx, sy - sr);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  };
+  drawCornerOrnament(36, 36, 1, 1);
+  drawCornerOrnament(W - 36, 36, -1, 1);
+  drawCornerOrnament(36, H - 36, 1, -1);
+  drawCornerOrnament(W - 36, H - 36, -1, -1);
 
   let cursorY = PAD;
 
-  // 2. Hero Header Banner
+  // 2. Grand Per-Level Stationery Letterhead Banner
   ctx.save();
   drawRoundedRect(ctx, PAD, cursorY, INNER_W, HEADER_H, 28);
   ctx.clip();
+
   const grad = ctx.createLinearGradient(PAD, cursorY, PAD + INNER_W, cursorY + HEADER_H);
-  grad.addColorStop(0, '#005bb5');
-  grad.addColorStop(1, '#1d4ed8');
+  grad.addColorStop(0, theme.heroGradStart);
+  grad.addColorStop(1, theme.heroGradEnd);
   ctx.fillStyle = grad;
   ctx.fillRect(PAD, cursorY, INNER_W, HEADER_H);
-  if (bannerImg) {
-    ctx.globalAlpha = 0.85;
-    ctx.drawImage(bannerImg, PAD, cursorY, INNER_W, HEADER_H);
-    const scrim = ctx.createLinearGradient(PAD, cursorY, PAD + INNER_W, cursorY);
-    scrim.addColorStop(0, 'rgba(0, 72, 160, 0.78)');
-    scrim.addColorStop(0.65, 'rgba(11, 79, 156, 0.45)');
-    scrim.addColorStop(1, 'rgba(11, 79, 156, 0.15)');
+
+  if (heroArtImg) {
+    // Aspect-preserving cover draw so 16:9 Gold Saint art renders uncropped & razor sharp
+    const imgRatio = heroArtImg.width / Math.max(1, heroArtImg.height);
+    const boxRatio = INNER_W / HEADER_H;
+    let drawW = INNER_W;
+    let drawH = HEADER_H;
+    let drawX = PAD;
+    let drawY = cursorY;
+    if (imgRatio > boxRatio) {
+      drawH = HEADER_H;
+      drawW = HEADER_H * imgRatio;
+      drawX = PAD - (drawW - INNER_W) / 2;
+    } else {
+      drawW = INNER_W;
+      drawH = INNER_W / imgRatio;
+      drawY = cursorY - (drawH - HEADER_H) / 2;
+    }
+    ctx.globalAlpha = theme.isGoldSaint ? 0.98 : 0.42;
+    ctx.drawImage(heroArtImg, drawX, drawY, drawW, drawH);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = scrim;
+  }
+
+  if (theme.isGoldSaint) {
+    // Top subtle ribbon scrim (keeps center Gold Saint face & constellation 100% unobstructed!)
+    const topScrim = ctx.createLinearGradient(PAD, cursorY, PAD, cursorY + 104);
+    topScrim.addColorStop(0, `rgba(${theme.scrimRgb}, 0.72)`);
+    topScrim.addColorStop(1, `rgba(${theme.scrimRgb}, 0)`);
+    ctx.fillStyle = topScrim;
+    ctx.fillRect(PAD, cursorY, INNER_W, 104);
+
+    // Bottom velvet scrim for grand title & sanctuary rank crest
+    const botScrim = ctx.createLinearGradient(PAD, cursorY + HEADER_H * 0.56, PAD, cursorY + HEADER_H);
+    botScrim.addColorStop(0, `rgba(${theme.scrimRgb}, 0)`);
+    botScrim.addColorStop(0.42, `rgba(${theme.scrimRgb}, 0.68)`);
+    botScrim.addColorStop(1, `rgba(${theme.scrimRgb}, 0.92)`);
+    ctx.fillStyle = botScrim;
+    ctx.fillRect(PAD, cursorY + HEADER_H * 0.56, INNER_W, HEADER_H * 0.44);
+  } else {
+    const stdScrim = ctx.createLinearGradient(PAD, cursorY, PAD + INNER_W, cursorY + HEADER_H);
+    stdScrim.addColorStop(0, `rgba(${theme.scrimRgb}, 0.78)`);
+    stdScrim.addColorStop(0.6, `rgba(${theme.scrimRgb}, 0.52)`);
+    stdScrim.addColorStop(1, `rgba(${theme.scrimRgb}, 0.68)`);
+    ctx.fillStyle = stdScrim;
     ctx.fillRect(PAD, cursorY, INNER_W, HEADER_H);
   }
 
+  // Top Stationery Ribbon Capsules
+  const ribbonText = `✦ ${theme.stationeryRibbonEn}`;
+  ctx.font = `800 15px ${FONT}`;
+  const ribW = Math.min(540, Math.ceil(ctx.measureText(ribbonText).width) + 34);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
+  drawRoundedRect(ctx, PAD + 24, cursorY + 20, ribW, 34, 17);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#fef08a';
+  ctx.fillText(ribbonText, PAD + 41, cursorY + 42);
+
+  const dateRibbon = `${todayStr} · ${getWeekdayLabel(todayStr)} · 连续通关 ${streak} 天`;
+  ctx.font = `700 16px ${FONT}`;
+  const dateW = Math.ceil(ctx.measureText(dateRibbon).width) + 32;
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
+  drawRoundedRect(ctx, PAD + INNER_W - dateW - 24, cursorY + 20, dateW, 34, 17);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(dateRibbon, PAD + INNER_W - dateW - 8, cursorY + 42);
+
+  // Bottom Title Block & Rank Crest (positioned cleanly in bottom zone of letterhead)
+  const bottomBaseY = cursorY + HEADER_H - 148;
+
   if (avatarImg) {
+    const avCx = PAD + 74;
+    const avCy = bottomBaseY + 72;
+    const avR = 46;
     ctx.save();
     ctx.beginPath();
-    ctx.arc(PAD + 84, cursorY + 130, 52, 0, Math.PI * 2);
+    ctx.arc(avCx, avCy, avR, 0, Math.PI * 2);
     ctx.closePath();
     ctx.clip();
-    ctx.drawImage(avatarImg, PAD + 32, cursorY + 78, 104, 104);
+    ctx.drawImage(avatarImg, avCx - avR, avCy - avR, avR * 2, avR * 2);
     ctx.restore();
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.arc(PAD + 84, cursorY + 130, 52, 0, Math.PI * 2);
+    ctx.arc(avCx, avCy, avR + 1, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.font = `700 22px ${FONT}`;
-  ctx.fillText(`${todayStr} · ${getWeekdayLabel(todayStr)} · 连续通关 ${streak} 天`, PAD + 160, cursorY + 86);
-
+  // Main Headline + Bespoke Stationery Honor Title
+  const textX = PAD + 138;
   ctx.fillStyle = '#ffffff';
-  ctx.font = `800 42px ${FONT}`;
-  ctx.fillText('Leon 希腊语每日学习报告', PAD + 160, cursorY + 144);
+  ctx.font = `900 38px ${FONT}`;
+  ctx.fillText('Leon 希腊语每日学习报告', textX, bottomBaseY + 54);
 
-  ctx.fillStyle = 'rgba(255,255,255,0.88)';
-  ctx.font = `600 20px ${FONT}`;
-  ctx.fillText('LEON GREEK COACH · 希腊时间学习明细单', PAD + 160, cursorY + 190);
+  ctx.fillStyle = '#fde047';
+  ctx.font = `800 20px ${FONT}`;
+  const honorSub = theme.isGoldSaint
+    ? theme.stationeryTitleZh
+    : `${theme.stationeryTitleZh}  ${'★'.repeat(Math.min(9, level.stars || 1))}`;
+  ctx.fillText(honorSub, textX, bottomBaseY + 90);
 
-  const rkW = 240;
-  const rkH = 110;
-  const rkX = PAD + INNER_W - rkW - 28;
-  const rkY = cursorY + 75;
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+  ctx.fillStyle = 'rgba(241, 245, 249, 0.9)';
+  ctx.font = `600 17px ${FONT}`;
+  ctx.fillText(`${level.nameEl} · LEON GREEK COACH · 希腊时间学习明细单`, textX, bottomBaseY + 120);
+
+  // Right Floating Glassmorphic Rank Crest + Next-Level Charge Bar
+  const rkW = 282;
+  const rkH = 122;
+  const rkX = PAD + INNER_W - rkW - 24;
+  const rkY = bottomBaseY + 10;
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.56)';
   drawRoundedRect(ctx, rkX, rkY, rkW, rkH, 20);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(253, 224, 71, 0.56)';
+  ctx.lineWidth = 1.8;
   ctx.stroke();
+
   if (rankImg) {
     ctx.save();
-    drawRoundedRect(ctx, rkX + 16, rkY + 19, 72, 72, 16);
+    drawRoundedRect(ctx, rkX + 14, rkY + 16, 70, 70, 16);
     ctx.clip();
-    ctx.drawImage(rankImg, rkX + 16, rkY + 19, 72, 72);
+    ctx.drawImage(rankImg, rkX + 14, rkY + 16, 70, 70);
     ctx.restore();
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.7)';
+    ctx.lineWidth = 1.5;
+    drawRoundedRect(ctx, rkX + 14, rkY + 16, 70, 70, 16);
+    ctx.stroke();
   }
+
   ctx.fillStyle = '#fde047';
-  ctx.font = `800 22px ${FONT}`;
-  ctx.fillText(`${score} XP`, rkX + 102, rkY + 48);
+  ctx.font = `900 23px ${FONT}`;
+  ctx.fillText(`${score.toLocaleString()} XP`, rkX + 96, rkY + 42);
+
   ctx.fillStyle = '#ffffff';
-  ctx.font = `700 20px ${FONT}`;
-  ctx.fillText(level.name.slice(0, 8), rkX + 102, rkY + 82);
+  ctx.font = `700 17px ${FONT}`;
+  const shortRankName = (level.saintTitle || level.name).replace(/（.*?）/g, '');
+  ctx.fillText(shortRankName.length > 10 ? `${shortRankName.slice(0, 10)}…` : shortRankName, rkX + 96, rkY + 70);
+
+  // Mini progress bar inside crest
+  const barX = rkX + 14;
+  const barY = rkY + 96;
+  const barW = rkW - 28;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+  drawRoundedRect(ctx, barX, barY, barW, 8, 4);
+  ctx.fill();
+  ctx.fillStyle = '#fde047';
+  drawRoundedRect(ctx, barX, barY, Math.max(12, (barW * theme.levelProgressPct) / 100), 8, 4);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(254, 249, 195, 0.92)';
+  ctx.font = `700 12.5px ${FONT}`;
+  const nextLabel = theme.nextLevel
+    ? `距下一阶还差 ${theme.xpToNext.toLocaleString()} XP`
+    : '✦ 黄金十二宫终极巅峰 ✦';
+  ctx.fillText(nextLabel, rkX + 96, rkY + 89);
+
   ctx.restore();
+
+  // Gilded outer frame around hero letterhead
+  ctx.strokeStyle = theme.accentGold;
+  ctx.lineWidth = 2.5;
+  drawRoundedRect(ctx, PAD, cursorY, INNER_W, HEADER_H, 28);
+  ctx.stroke();
 
   cursorY += HEADER_H + 28;
 
-  // 3. 4-Card KPI Summary Row
+  // 3. 4-Card KPI Summary Row (harmonized with current level stationery theme)
   const adaptiveTotal = adaptiveBlock1.mainTotal + adaptiveBlock3.mainTotal;
   const kpis = [
     {
       label: '三大区块总用时',
       val: formatElapsedHuman(totalBlockSec),
       sub: adaptiveTotal > 0 ? `校内阶梯 ${adaptiveTotal} 题` : '3×40分主学习',
-      bg: '#f8fafc',
-      border: '#cbd5e1',
-      color: '#0f172a',
+      bg: theme.kpiTintBg,
+      border: theme.cardBorder,
+      color: theme.accentPrimary,
     },
     {
       label: `背单词 (${vocabDoneCount}/3次)`,
@@ -843,18 +997,23 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     ctx.lineWidth = 2;
     ctx.stroke();
 
+    // Top level-themed accent pinstripe
+    ctx.fillStyle = idx === 0 ? theme.accentPrimary : k.color;
+    drawRoundedRect(ctx, kx + 14, cursorY + 2, kpiW - 28, 4, 2);
+    ctx.fill();
+
     ctx.fillStyle = '#64748b';
     ctx.font = `700 17px ${FONT}`;
-    ctx.fillText(k.label, kx + 16, cursorY + 36);
+    ctx.fillText(k.label, kx + 16, cursorY + 38);
 
     ctx.fillStyle = k.color;
     ctx.font = `800 30px ${FONT}`;
-    ctx.fillText(k.val, kx + 16, cursorY + 86);
+    ctx.fillText(k.val, kx + 16, cursorY + 88);
 
     ctx.fillStyle = '#475569';
     ctx.font = `600 15px ${FONT}`;
     const subTrim = k.sub.length > 18 ? `${k.sub.slice(0, 18)}…` : k.sub;
-    ctx.fillText(subTrim, kx + 16, cursorY + 124);
+    ctx.fillText(subTrim, kx + 16, cursorY + 126);
   });
 
   cursorY += KPI_H + 28;
@@ -1018,19 +1177,50 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     cursorY += wordsBoxH + 26;
   }
 
-  // 6. Footer stamp
-  ctx.strokeStyle = 'rgba(203, 213, 225, 0.8)';
-  ctx.lineWidth = 1.5;
+  // 6. Bespoke Stationery Footer Seal & Motto
+  ctx.save();
+  ctx.setLineDash([8, 6]);
+  ctx.strokeStyle = theme.frameInner;
+  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(PAD, H - 78);
-  ctx.lineTo(W - PAD, H - 78);
+  ctx.moveTo(PAD, H - 102);
+  ctx.lineTo(W - PAD, H - 102);
   ctx.stroke();
+  ctx.restore();
 
-  ctx.fillStyle = '#64748b';
-  ctx.font = `600 19px ${FONT}`;
-  ctx.fillText('Leon Greek Coach · 雅典比雷埃夫斯54小学四年级专属学习日报（希腊时间）', PAD, H - 42);
+  // Official Stationery Seal Pill
+  ctx.font = `800 16px ${FONT}`;
+  const sealW = Math.min(480, Math.ceil(ctx.measureText(theme.sealText).width) + 28);
+  ctx.fillStyle = theme.paperWash;
+  drawRoundedRect(ctx, PAD, H - 88, sealW, 30, 15);
+  ctx.fill();
+  ctx.strokeStyle = theme.cardBorder;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.fillStyle = theme.accentPrimary;
+  ctx.fillText(theme.sealText, PAD + 14, H - 68);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = `600 17px ${FONT}`;
+  ctx.fillText(theme.mottoZh, PAD, H - 36);
+
   ctx.textAlign = 'right';
-  ctx.fillText(`生成日期：${todayStr}`, W - PAD, H - 42);
+  ctx.fillStyle = '#64748b';
+  ctx.font = `700 17px ${FONT}`;
+  ctx.fillText(`生成日期：${todayStr}（希腊时间）`, W - PAD, H - 68);
+  ctx.font = `600 16px ${FONT}`;
+  ctx.fillText('Leon Greek Coach · 雅典比雷埃夫斯54小学四年级专属日报', W - PAD, H - 36);
+  ctx.textAlign = 'left';
+
+  // Subtle corner zodiac watermark
+  ctx.save();
+  ctx.globalAlpha = 0.08;
+  ctx.fillStyle = theme.accentPrimary;
+  ctx.font = `900 72px ${FONT}`;
+  ctx.textAlign = 'right';
+  ctx.fillText(theme.zodiacWatermark, W - PAD + 6, H - 108);
+  ctx.restore();
 
   // Trigger download
   const dataUrl = canvas.toDataURL('image/png');
@@ -1060,6 +1250,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
   } = payload;
   const nowMs = Date.now();
   const level = getScoutLevelInfo(score);
+  const theme = getReportStationeryTheme(score);
   const report = buildDailyReportData({
     todayStr,
     mission,
@@ -1127,24 +1318,37 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
   };
 
   const adaptiveTotal = adaptiveBlock1.mainTotal + adaptiveBlock3.mainTotal;
+  const shortRankName = (level.saintTitle || level.name).replace(/（.*?）/g, '');
   const html = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
 <title>Leon 希腊语每日学习报告 - ${esc(todayStr)}</title>
 <style>
-  @page { size: A4 portrait; margin: 14mm; }
-  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #0f172a; margin: 0; background: #fff; }
-  .sheet { max-width: 780px; margin: 0 auto; border: 1.5px solid #e2c98d; border-radius: 18px; padding: 24px; background: #fdfcf8 url('/images/ui/bg_report_poster.png') center/cover no-repeat; }
-  .hero { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #005bb5, #1d4ed8); color: #fff; padding: 20px 24px; border-radius: 16px; margin-bottom: 18px; }
-  .hero h1 { margin: 4px 0 2px; font-size: 24px; }
-  .hero .sub { font-size: 12px; opacity: 0.9; }
-  .rank { background: rgba(15,23,42,0.3); padding: 10px 16px; border-radius: 12px; text-align: right; }
+  @page { size: A4 portrait; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #0f172a; margin: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sheet { max-width: 800px; margin: 0 auto; border: 2.5px solid ${esc(theme.frameOuter)}; box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5.5px ${esc(theme.frameInner)}; border-radius: 20px; padding: 24px; background: ${esc(theme.paperBg)}; }
+  .hero { position: relative; overflow: hidden; border-radius: 18px; border: 2px solid ${esc(theme.accentGold)}; margin-bottom: 18px; min-height: ${theme.isGoldSaint ? '370px' : '205px'}; background: linear-gradient(135deg, ${esc(theme.heroGradStart)}, ${esc(theme.heroGradEnd)}); color: #fff; display: flex; flex-direction: column; justify-content: space-between; }
+  .hero-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: ${theme.isGoldSaint ? '0.96' : '0.38'}; }
+  .hero-top-scrim { position: absolute; top: 0; left: 0; right: 0; height: 84px; background: linear-gradient(180deg, rgba(${esc(theme.scrimRgb)}, 0.72), rgba(${esc(theme.scrimRgb)}, 0)); }
+  .hero-bot-scrim { position: absolute; left: 0; right: 0; bottom: 0; height: ${theme.isGoldSaint ? '48%' : '100%'}; background: linear-gradient(180deg, rgba(${esc(theme.scrimRgb)}, ${theme.isGoldSaint ? '0' : '0.52'}) 0%, rgba(${esc(theme.scrimRgb)}, 0.88) 100%); }
+  .hero-top { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; gap: 8px; }
+  .ribbon-pill { font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; padding: 4px 12px; border-radius: 999px; background: rgba(15,23,42,0.6); border: 1px solid rgba(253,224,71,0.65); color: #fef08a; }
+  .date-pill { font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: rgba(15,23,42,0.58); border: 1px solid rgba(255,255,255,0.34); color: #fff; }
+  .hero-bottom { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; padding: 16px 20px; gap: 14px; }
+  .hero-title-wrap { display: flex; align-items: center; gap: 12px; }
+  .hero-avatar { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 2.5px solid #fde047; flex-shrink: 0; }
+  .hero h1 { margin: 0; font-size: 24px; line-height: 1.2; text-shadow: 0 2px 10px rgba(0,0,0,0.45); }
+  .hero .honor { font-size: 13px; font-weight: 800; color: #fde047; margin-top: 4px; }
+  .hero .sub { font-size: 11px; opacity: 0.9; margin-top: 2px; }
+  .rank { display: flex; align-items: center; gap: 10px; background: rgba(15,23,42,0.62); border: 1px solid rgba(253,224,71,0.55); padding: 9px 12px; border-radius: 14px; min-width: 196px; }
+  .rank img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; border: 1.5px solid rgba(253,224,71,0.7); }
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
-  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; }
+  .kpi { background: #fff; border: 1.5px solid ${esc(theme.cardBorder)}; border-top: 3.5px solid ${esc(theme.accentPrimary)}; border-radius: 12px; padding: 10px 12px; }
   .kpi .lbl { font-size: 11px; color: #64748b; font-weight: 700; }
-  .kpi .val { font-size: 17px; font-weight: 800; margin-top: 4px; }
-  .sec { background: #fff; border: 1px solid #cbd5e1; border-left: 5px solid #0071e3; border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
+  .kpi .val { font-size: 17px; font-weight: 800; margin-top: 4px; color: ${esc(theme.accentPrimary)}; }
+  .sec { background: #fff; border: 1px solid #cbd5e1; border-left: 5px solid ${esc(theme.accentPrimary)}; border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
   .sec.sv { border-left-color: #d97706; }
   .sec.s1 { border-left-color: #0f766e; }
   .sec.s3 { border-left-color: #6d28d9; }
@@ -1162,21 +1366,38 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
   .pill.bad { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
   .words { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
   .word { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; }
-  .foot { margin-top: 16px; padding-top: 10px; border-top: 1px dashed #cbd5e1; display: flex; justify-content: space-between; font-size: 11px; color: #64748b; }
-  @media print { .no-print { display: none; } .sheet { border: none; padding: 0; } }
+  .foot { margin-top: 16px; padding-top: 12px; border-top: 1.5px dashed ${esc(theme.frameInner)}; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 11px; color: #64748b; }
+  .seal { display: inline-block; padding: 3px 11px; border-radius: 999px; background: ${esc(theme.paperWash)}; border: 1px solid ${esc(theme.cardBorder)}; color: ${esc(theme.accentPrimary)}; font-weight: 800; font-size: 11.5px; margin-bottom: 4px; }
+  @media print { .no-print { display: none; } }
 </style>
 </head>
 <body>
   <div class="sheet">
     <div class="hero">
-      <div>
-        <div class="sub">${esc(todayStr)} · ${esc(getWeekdayLabel(todayStr))} · 连续通关 ${streak} 天</div>
-        <h1>Leon 希腊语每日学习报告</h1>
-        <div class="sub">Leon Greek Coach · 每日学习成果单（希腊时间）</div>
+      <img class="hero-art" src="${esc(theme.heroArtUrl)}" alt="" />
+      <div class="hero-top-scrim"></div>
+      <div class="hero-bot-scrim"></div>
+      <div class="hero-top">
+        <span class="ribbon-pill">✦ ${esc(theme.stationeryRibbonEn)}</span>
+        <span class="date-pill">${esc(todayStr)} · ${esc(getWeekdayLabel(todayStr))} · 连续通关 ${streak} 天</span>
       </div>
-      <div class="rank">
-        <div style="font-size:18px;font-weight:800;color:#fde047;">${score} XP</div>
-        <div style="font-size:13px;font-weight:700;">${esc(level.name)}</div>
+      <div class="hero-bottom">
+        <div class="hero-title-wrap">
+          <img class="hero-avatar" src="/leon_avatar.png" alt="" />
+          <div>
+            <h1>Leon 希腊语每日学习报告</h1>
+            <div class="honor">${esc(theme.stationeryTitleZh)}</div>
+            <div class="sub">${esc(level.nameEl)} · Leon Greek Coach · 希腊时间学习成果单</div>
+          </div>
+        </div>
+        <div class="rank">
+          <img src="${esc(level.badgeUrl)}" alt="" />
+          <div>
+            <div style="font-size:17px;font-weight:900;color:#fde047;">${score.toLocaleString()} XP</div>
+            <div style="font-size:12px;font-weight:800;color:#fff;">${esc(shortRankName)}</div>
+            <div style="font-size:10px;color:#fef08a;margin-top:2px;">${theme.nextLevel ? `距下一阶还差 ${theme.xpToNext.toLocaleString()} XP` : '✦ 圣域十二宫巅峰 ✦'}</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1302,8 +1523,14 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     }
 
     <div class="foot">
-      <span>Leon Greek Coach · 每日学习报告单（希腊时间）</span>
-      <span>日期：${esc(todayStr)}</span>
+      <div>
+        <div class="seal">${esc(theme.sealText)}</div>
+        <div>${esc(theme.mottoZh)}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-weight:700;color:#475569;">生成日期：${esc(todayStr)}（希腊时间）</div>
+        <div>Leon Greek Coach · 每日学习报告单</div>
+      </div>
     </div>
   </div>
   <script>window.onload = function() { setTimeout(function() { window.print(); }, 250); };</script>

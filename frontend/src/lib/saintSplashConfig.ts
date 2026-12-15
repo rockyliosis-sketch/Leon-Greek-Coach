@@ -42,12 +42,14 @@ export interface GoldSaintSplashPreset {
   camera: SaintSplashCameraPreset;
   signaturePhraseZh: string;
   signaturePhraseEl: string;
+  /** 16:9 high-res selected keyframe artwork used for next-palace preview, video poster & report letterhead */
+  previewArtUrl: string;
   portraitUrl: string;
   hasDedicatedPortrait: boolean;
-  /** Optional Google Flow cinematic video hosted on Firebase Storage */
-  videoUrl?: string;
-  /** Optional start second for the crisp 3s daily splash highlight */
-  dailyClipStartSec?: number;
+  /** Google Flow cinematic video hosted on Firebase Storage (unlocked palaces ONLY!) */
+  videoUrl: string;
+  /** Start second for the crisp 3.5s daily welcome splash highlight */
+  dailyClipStartSec: number;
 }
 
 const FIREBASE_STORAGE_OBJECTS =
@@ -82,7 +84,8 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     },
     signaturePhraseZh: '魔宫玫瑰绽放 · 双鱼座黄金圣衣觉醒！',
     signaturePhraseEl: 'Ιχθύες · Αφροδίτη — Ξύπνημα του Χρυσού Ιππότη!',
-    portraitUrl: '/images/saint_splash/portrait_01_pisces.webp',
+    previewArtUrl: '/images/saint_splash/cards/palace_01_pisces.webp',
+    portraitUrl: '/images/saint_splash/cards/palace_01_pisces.webp',
     hasDedicatedPortrait: true,
     videoUrl: firebaseSaintVideoUrl('awaken_01_pisces.mp4'),
     dailyClipStartSec: 2.2,
@@ -106,8 +109,11 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     },
     signaturePhraseZh: '积尸气冥界波 · 巨蟹座黄金圣衣觉醒！',
     signaturePhraseEl: 'Καρκίνος · Ντέθμασκ — Φλόγα του Κόσμου!',
-    portraitUrl: '/images/ranks/gold_02_cancer.png',
-    hasDedicatedPortrait: false,
+    previewArtUrl: '/images/saint_splash/cards/palace_02_cancer.webp',
+    portraitUrl: '/images/saint_splash/cards/palace_02_cancer.webp',
+    hasDedicatedPortrait: true,
+    videoUrl: firebaseSaintVideoUrl('awaken_02_cancer.mp4'),
+    dailyClipStartSec: 2.2,
   },
   gold_03_taurus: {
     palaceId: 'gold_03_taurus',
@@ -128,8 +134,11 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     },
     signaturePhraseZh: '巨型号角震彻圣域 · 金牛座黄金圣衣觉醒！',
     signaturePhraseEl: 'Ταύρος · Αλντεμπαράν — Ακατάβλητη Δύναμη!',
-    portraitUrl: '/images/ranks/gold_03_taurus.png',
-    hasDedicatedPortrait: false,
+    previewArtUrl: '/images/saint_splash/cards/palace_03_taurus.webp',
+    portraitUrl: '/images/saint_splash/cards/palace_03_taurus.webp',
+    hasDedicatedPortrait: true,
+    videoUrl: firebaseSaintVideoUrl('awaken_03_taurus.mp4'),
+    dailyClipStartSec: 2.2,
   },
   gold_04_capricorn: {
     palaceId: 'gold_04_capricorn',
@@ -150,8 +159,11 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     },
     signaturePhraseZh: '圣剑斩裂星河 · 摩羯座黄金圣衣觉醒！',
     signaturePhraseEl: 'Αιγόκερως · Σούρα — Ιερό Σπαθί!',
-    portraitUrl: '/images/ranks/gold_04_capricorn.png',
-    hasDedicatedPortrait: false,
+    previewArtUrl: '/images/saint_splash/cards/palace_04_capricorn.webp',
+    portraitUrl: '/images/saint_splash/cards/palace_04_capricorn.webp',
+    hasDedicatedPortrait: true,
+    videoUrl: firebaseSaintVideoUrl('awaken_04_capricorn.mp4'),
+    dailyClipStartSec: 2.2,
   },
   gold_05_aquarius: {
     palaceId: 'gold_05_aquarius',
@@ -172,8 +184,11 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     },
     signaturePhraseZh: '曙光女神之宽恕 · 水瓶座黄金圣衣觉醒！',
     signaturePhraseEl: 'Υδροχόος · Κάμους — Απόλυτο Μηδέν!',
-    portraitUrl: '/images/ranks/gold_05_aquarius.png',
-    hasDedicatedPortrait: false,
+    previewArtUrl: '/images/saint_splash/cards/palace_05_aquarius.webp',
+    portraitUrl: '/images/saint_splash/cards/palace_05_aquarius.webp',
+    hasDedicatedPortrait: true,
+    videoUrl: firebaseSaintVideoUrl('awaken_05_aquarius.mp4'),
+    dailyClipStartSec: 2.2,
   },
   gold_06_scorpio: {
     palaceId: 'gold_06_scorpio',
@@ -194,8 +209,11 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     },
     signaturePhraseZh: '猩红毒针贯穿星宿 · 天蝎座黄金圣衣觉醒！',
     signaturePhraseEl: 'Σκορπιός · Μίλο — Κόκκινη Βελόνα!',
-    portraitUrl: '/images/ranks/gold_06_scorpio.png',
-    hasDedicatedPortrait: false,
+    previewArtUrl: '/images/saint_splash/cards/palace_06_scorpio.webp',
+    portraitUrl: '/images/saint_splash/cards/palace_06_scorpio.webp',
+    hasDedicatedPortrait: true,
+    videoUrl: firebaseSaintVideoUrl('awaken_06_scorpio.mp4'),
+    dailyClipStartSec: 2.2,
   },
   gold_07_leo: {
     palaceId: 'gold_07_leo',
@@ -204,7 +222,7 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     secondaryColor: '#FDE047',
     glowColor: 'rgba(249, 115, 22, 0.8)',
     particleShape: 'lightning',
-    particlePalette: ['#FDE047', '#F97316', '#FBBF24', '#FFFFFF'],
+    particlePalette: ['#FDE047', '#F97316', '#38BDF8', '#FFFFFF'],
     particleCountDaily: 52,
     particleCountAwaken: 120,
     motionStyle: 'burst_out',
@@ -216,8 +234,11 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     },
     signaturePhraseZh: '闪电光速拳闪耀 · 狮子座黄金圣衣觉醒！',
     signaturePhraseEl: 'Λέων · Αιόλια — Αστραπή του Κόσμου!',
-    portraitUrl: '/images/ranks/gold_07_leo.png',
-    hasDedicatedPortrait: false,
+    previewArtUrl: '/images/saint_splash/cards/palace_07_leo.webp',
+    portraitUrl: '/images/saint_splash/cards/palace_07_leo.webp',
+    hasDedicatedPortrait: true,
+    videoUrl: firebaseSaintVideoUrl('awaken_07_leo.mp4'),
+    dailyClipStartSec: 2.2,
   },
   gold_08_aries: {
     palaceId: 'gold_08_aries',
@@ -238,8 +259,11 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     },
     signaturePhraseZh: '星光灭绝与水晶墙 · 白羊座黄金圣衣觉醒！',
     signaturePhraseEl: 'Κριός · Μου — Φως των Άστρων!',
-    portraitUrl: '/images/ranks/gold_08_aries.png',
-    hasDedicatedPortrait: false,
+    previewArtUrl: '/images/saint_splash/cards/palace_08_aries.webp',
+    portraitUrl: '/images/saint_splash/cards/palace_08_aries.webp',
+    hasDedicatedPortrait: true,
+    videoUrl: firebaseSaintVideoUrl('awaken_08_aries.mp4'),
+    dailyClipStartSec: 2.2,
   },
   gold_09_sagittarius: {
     palaceId: 'gold_09_sagittarius',
@@ -260,8 +284,11 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     },
     signaturePhraseZh: '黄金之箭划破长夜 · 射手座黄金圣衣觉醒！',
     signaturePhraseEl: 'Τοξότης · Αίολος — Χρυσό Βέλος!',
-    portraitUrl: '/images/ranks/gold_09_sagittarius.png',
-    hasDedicatedPortrait: false,
+    previewArtUrl: '/images/saint_splash/cards/palace_09_sagittarius.webp',
+    portraitUrl: '/images/saint_splash/cards/palace_09_sagittarius.webp',
+    hasDedicatedPortrait: true,
+    videoUrl: firebaseSaintVideoUrl('awaken_09_sagittarius.mp4'),
+    dailyClipStartSec: 2.2,
   },
   gold_10_libra: {
     palaceId: 'gold_10_libra',
@@ -282,8 +309,11 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     },
     signaturePhraseZh: '庐山百龙霸天 · 天秤座黄金圣衣觉醒！',
     signaturePhraseEl: 'Ζυγός · Ντόκο — Δύναμη των Εκατό Δράκων!',
-    portraitUrl: '/images/ranks/gold_10_libra.png',
-    hasDedicatedPortrait: false,
+    previewArtUrl: '/images/saint_splash/cards/palace_10_libra.webp',
+    portraitUrl: '/images/saint_splash/cards/palace_10_libra.webp',
+    hasDedicatedPortrait: true,
+    videoUrl: firebaseSaintVideoUrl('awaken_10_libra.mp4'),
+    dailyClipStartSec: 2.8,
   },
   gold_11_virgo: {
     palaceId: 'gold_11_virgo',
@@ -304,8 +334,11 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     },
     signaturePhraseZh: '天舞宝轮照耀星穹 · 处女座黄金圣衣觉醒！',
     signaturePhraseEl: 'Παρθένος · Σάκα — Ουράνιο Φως!',
-    portraitUrl: '/images/ranks/gold_11_virgo.png',
-    hasDedicatedPortrait: false,
+    previewArtUrl: '/images/saint_splash/cards/palace_11_virgo.webp',
+    portraitUrl: '/images/saint_splash/cards/palace_11_virgo.webp',
+    hasDedicatedPortrait: true,
+    videoUrl: firebaseSaintVideoUrl('awaken_11_virgo.mp4'),
+    dailyClipStartSec: 2.8,
   },
   gold_12_gemini: {
     palaceId: 'gold_12_gemini',
@@ -326,8 +359,11 @@ export const GOLD_SAINT_SPLASH_PRESETS: Record<string, GoldSaintSplashPreset> = 
     },
     signaturePhraseZh: '银河星爆登临圣域之巅 · 双子座撒加觉醒！',
     signaturePhraseEl: 'Δίδυμοι · Σάγκα — Έκρηξη του Γαλαξία!',
-    portraitUrl: '/images/ranks/gold_12_gemini.png',
-    hasDedicatedPortrait: false,
+    previewArtUrl: '/images/saint_splash/cards/palace_12_gemini.webp',
+    portraitUrl: '/images/saint_splash/cards/palace_12_gemini.webp',
+    hasDedicatedPortrait: true,
+    videoUrl: firebaseSaintVideoUrl('awaken_12_gemini.mp4'),
+    dailyClipStartSec: 2.8,
   },
 };
 
@@ -348,9 +384,9 @@ export function getHighestUnlockedPalaceNo(score: number): number {
 export type PalaceCinemaAccess = 'unlocked' | 'previewable' | 'locked';
 
 /**
- * 家长定案「已觉醒 + 1 预告」核心规则：
- * - 已达标宫位：unlocked（可随时无限重播，且当前最高宫位启用每日开屏）
- * - 下一宫（highestUnlocked + 1）：previewable（可抢先观看觉醒大片，片尾带 XP 倒计时封印）
+ * 家长定案「已觉醒视频 + 下一宫原画封印预告（取消视频剧透）」核心规则：
+ * - 已达标宫位：unlocked（可随时重播完整觉醒大片，当前最高宫位启用每日开屏欢迎视频与专属荣誉信纸）
+ * - 下一宫（highestUnlocked + 1）：previewable（仅可抢先预览该宫专属动态原画海报，绝不提前播放视频）
  * - 更后宫位（>= highestUnlocked + 2）：locked（不可观看）
  */
 export function getGoldSaintCinemaAccess(score: number, palaceLevel: LevelInfo): PalaceCinemaAccess {
@@ -381,6 +417,22 @@ export function getFeaturedSplashPalace(score: number): {
     level: first,
     access: 'previewable',
     preset: GOLD_SAINT_SPLASH_PRESETS[first.id] || GOLD_SAINT_SPLASH_PRESETS.gold_01_pisces,
+  };
+}
+
+export function getNextPreviewPalace(score: number): {
+  level: LevelInfo;
+  preset: GoldSaintSplashPreset;
+  xpRemaining: number;
+} | null {
+  const goldSaints = getGoldSaintLevels();
+  const highest = getHighestUnlockedPalaceNo(score);
+  const next = goldSaints.find((l) => l.palaceNo === highest + 1);
+  if (!next) return null;
+  return {
+    level: next,
+    preset: GOLD_SAINT_SPLASH_PRESETS[next.id] || GOLD_SAINT_SPLASH_PRESETS.gold_01_pisces,
+    xpRemaining: Math.max(0, next.minPoints - score),
   };
 }
 
