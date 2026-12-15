@@ -3,9 +3,11 @@ import { Award, BookOpen, CheckCircle2, ChevronDown, ChevronUp, Loader2, Trophy,
 import {
   compactAdaptiveMasteryState,
   type AdaptiveMasteryState,
+  type AnswerLogEntry,
   type SharedState,
   type TextbookPreferencesState,
 } from '../dbService';
+import { LiveAccuracyBar } from './LiveAccuracyBar';
 import { normalizeGreekKey } from '../lib/dailyMissionHelpers';
 import { ensureAdaptiveMasteryState, gradeMasteryAnswer } from '../lib/adaptiveMasteryService';
 import {
@@ -28,7 +30,11 @@ interface G4GlossaWarmupPanelProps {
     addedCount: number
   ) => void;
   onUpdateTextbookPrefs: (nextPrefs: TextbookPreferencesState) => void;
-  onPassWarmup: (nextMasteryState: AdaptiveMasteryState, passedSectionId: string) => void;
+  onPassWarmup: (
+    nextMasteryState: AdaptiveMasteryState,
+    passedSectionId: string,
+    newLogEntries?: AnswerLogEntry[]
+  ) => void;
 }
 
 export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
@@ -75,10 +81,11 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
     void loadSectionQuestions(targetSec.sectionId)
       .then((res) => {
         if (cancelled || !res) return;
-        // 挑 3 道代表性 Base 题（优先四选一以利快速热身过关）
+        // 挑 6 道代表性题目（优先 Base 选择题，再补 Base 其他题与 Extension，确保稳定 6 题独立参与正确率连击）
         const choiceBase = res.baseQs.filter((q) => q.qType === 'choice');
         const otherBase = res.baseQs.filter((q) => q.qType !== 'choice');
-        setWarmupQs([...choiceBase, ...otherBase].slice(0, 3));
+        const extFallback = res.extQs.filter((q) => q.qType === 'choice');
+        setWarmupQs([...choiceBase, ...otherBase, ...extFallback, ...res.extQs].slice(0, 6));
         setKeyTerms(res.allKeyTerms.slice(0, 12));
         setChoiceAns({});
         setTextAns({});
@@ -120,8 +127,11 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
   const handleCheckAll = async () => {
     if (!targetSec || warmupQs.length === 0) return;
     const nextRes: Record<string, boolean> = {};
-    let allOk = true;
-    for (const q of warmupQs) {
+    let correctCnt = 0;
+    const nowMs = Date.now();
+    const warmupLogs: AnswerLogEntry[] = [];
+    for (let i = 0; i < warmupQs.length; i++) {
+      const q = warmupQs[i];
       const graded = await gradeMasteryAnswer({
         qType: q.qType,
         userAnswer: textAns[q.id] || '',
@@ -135,21 +145,30 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
         cloudAltMap: sharedState.alternative_translations,
       });
       nextRes[q.id] = graded.ok;
-      if (!graded.ok) allOk = false;
+      if (graded.ok) correctCnt += 1;
+      warmupLogs.push({
+        d: todayStr,
+        m: 'g4_warmup',
+        q: String(q.id).slice(0, 40),
+        ok: graded.ok,
+        h: false,
+        ms: 8000,
+        t: nowMs + i,
+        bookCode: `${targetSec.bookId}:p${targetSec.fromPage}-${targetSec.toPage}`,
+      });
     }
     setResults(nextRes);
     setSubmitted(true);
 
-    if (allOk) {
+    const passedRatio = warmupQs.length > 0 ? correctCnt / warmupQs.length : 0;
+    if (passedRatio >= 0.75) {
       const secProg = getEffectiveSectionProgress(mastery, targetSec, todayStr);
-      const mergedOk = Array.from(
-        new Set([...(secProg.okIds || []), ...warmupQs.map((q) => q.id)])
-      );
+      const passedIds = warmupQs.filter((q) => nextRes[q.id]).map((q) => q.id);
+      const mergedOk = Array.from(new Set([...(secProg.okIds || []), ...passedIds]));
       const nextSections = {
         ...(mastery.tieredSections || {}),
         [targetSec.sectionId]: {
           ...secProg,
-          // 在 Step 1 已经读完课本并答对 3 道 Base 热身题，Step 4 直接免重复看前哨卡并计入已答对 Base 进度！
           preReadDone: true,
           okIds: mergedOk,
           updatedAt: todayStr,
@@ -165,7 +184,7 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
         g4DailyWarmupByDate: nextWarmupMap,
         updatedAt: todayStr,
       });
-      onPassWarmup(nextState, targetSec.sectionId);
+      onPassWarmup(nextState, targetSec.sectionId, warmupLogs);
     }
   };
 
@@ -198,7 +217,7 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
             <span>
               {isPassed
                 ? `🎉 今日四年级前沿课文热身已通关：《${targetSec.unitTitle}》`
-                : `📖 四年级《希腊语》前沿单元认词 & 3 题热身闯关：《${targetSec.unitTitle}》`}
+                : `📖 四年级《希腊语》前沿单元认词 & 6 题热身闯关：《${targetSec.unitTitle}》`}
             </span>
           </div>
           <div style={{ fontSize: 13, color: '#475569', marginTop: 4, fontWeight: 600 }}>
@@ -429,6 +448,15 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
               );
             })}
 
+            <LiveAccuracyBar
+              label="四年级课文热身"
+              correct={Object.values(results).filter(Boolean).length}
+              total={submitted ? warmupQs.length : 0}
+              targetPct={75}
+              minRequired={6}
+              goalTarget={warmupQs.length}
+            />
+
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
               <button
                 type="button"
@@ -444,7 +472,7 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
                   cursor: 'pointer',
                 }}
               >
-                {isPassed ? '✓ 今日四年级热身已通过（可再次核验）' : '核验 3 道热身题并解锁下一步 →'}
+                {isPassed ? '✓ 今日四年级热身已通过（可再次核验）' : '核验 6 道热身题并解锁下一步 →'}
               </button>
             </div>
           </div>

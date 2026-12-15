@@ -247,10 +247,13 @@ for (const e of logs) {
 const topWrongVocab = Array.from(wrongVocabCount.entries()).sort((a, b) => b[1] - a[1]).slice(0, 25);
 const topWrongAdaptive = Array.from(wrongAdaptiveTopics.entries()).sort((a, b) => b[1] - a[1]).slice(0, 20);
 
-// Attendance & missions
+// Attendance, history real distinct episodes, block question volume & tutor notes
 let activeMissionDays = 0;
 let vocabFullDays = 0;
 let historyDays = 0;
+const historyEpFreq = {};
+let lowVolBlockDays = 0;
+const tutorNotes = [];
 for (let i = 0; i < WINDOW_DAYS; i++) {
   const dt = getGreeceDateStr(-i);
   const m = allMissions[dt];
@@ -258,8 +261,23 @@ for (let i = 0; i < WINDOW_DAYS; i++) {
   activeMissionDays++;
   const vc = m.vocabChecks || {};
   if (vc.morning && vc.afternoon && vc.night) vocabFullDays++;
-  if (m.historyLog?.listened) historyDays++;
+  if (m.historyLog?.listened) {
+    historyDays++;
+    for (const eid of m.historyLog.episodeIds || []) {
+      historyEpFreq[eid] = (historyEpFreq[eid] || 0) + 1;
+    }
+  }
+  const dayG3 = logs.filter((e) => e.d === dt && !e.fu && !e.s && ['adaptive_g3', 'adaptive_b1', 'adaptive_cycle'].includes(e.m)).length;
+  const dayG4 = logs.filter((e) => e.d === dt && !e.fu && !e.s && e.m === 'adaptive_frontier').length;
+  if (m.blocks?.block_school?.status === 'done' && dayG3 < 10 && logs.some((e) => e.d === dt)) lowVolBlockDays++;
+  if (m.blocks?.block_preview?.status === 'done' && dayG4 < 10 && logs.some((e) => e.d === dt)) lowVolBlockDays++;
+  const tut = m.blockLogs?.tutor;
+  if (tut && (tut.extraContent || tut.summary || tut.advancedToPage)) {
+    tutorNotes.push(`${dt}: ${tut.pages || 'B册'}${tut.advancedToPage ? ` (推至P.${tut.advancedToPage})` : tut.noPageAdvance ? ' (页码未推进)' : ''} · ${tut.extraContent || tut.summary || ''}`);
+  }
 }
+const distinctHistoryEps = Object.keys(historyEpFreq).length;
+const stuckHistoryEntry = Object.entries(historyEpFreq).sort((a, b) => b[1] - a[1])[0];
 
 // Tiered section graduation snapshot
 const ts = mastery.tieredSections || {};
@@ -282,6 +300,8 @@ const snapshot = {
   activeMissionDays,
   vocabFullDays,
   historyDays,
+  distinctHistoryEps,
+  lowVolBlockDays,
   g3SubjectMix: g3Subj,
   g4SubjectMix: g4Subj,
   g3FollowUpAccPct: g3FuTot ? Number(((g3FuOk / g3FuTot) * 100).toFixed(1)) : null,
@@ -339,9 +359,12 @@ const reportLines = [
   `- **累计已毕业小节**：三年级希腊语 **${gradByGS.G3_glossa || 0}** 节 ｜ 三年级历史 **${gradByGS.G3_istoria || 0}** 节 ｜ 三年级数学 **${gradByGS.G3_math || 0}** 课 ｜ 四年级希腊语 **${gradByGS.G4_glossa || 0}** 节 ｜ 四年级数学 **${gradByGS.G4_math || 0}** 课 ｜ 四年级历史 **${gradByGS.G4_istoria || 0}** 节 ｜ 四年级英语 **${gradByGS.G4_agglika || 0}** 节。`,
   '',
   '## 三、学习习惯关键预警指标',
+  `- **历史故事真实推进核查**：统计期内打卡 **${historyDays}** 天，实际覆盖不同集数 **${distinctHistoryEps}** 集${stuckHistoryEntry && stuckHistoryEntry[1] >= 3 ? `（⚠️ 警惕：\`${stuckHistoryEntry[0]}\` 重复出现 **${stuckHistoryEntry[1]}** 天）` : '（推进正常）'}`,
+  `- **区块一/三题量饱满度**：通关区块中当日真实作答低于 10 题的区块次为 **${lowVolBlockDays}** 次`,
   `- **错题变式追问掌握率**：三年级 **${snapshot.g3FollowUpAccPct ?? '暂无'}%**（${g3FuOk}/${g3FuTot}） ｜ 四年级 **${snapshot.g4FollowUpAccPct ?? '暂无'}%**（${g4FuOk}/${g4FuTot}）`,
   `- **示范中学题中文提示依赖率**：**${mgHintRatePct}%**（目标逐步压到 40% 以下）`,
   `- **开放默写题习惯**：诚实点「我忘了」 **${honestForgotCnt}** 次 ｜ 疑似套提示乱敲 **${suspectedMashCnt}** 次`,
+  ...(tutorNotes.length ? ['', '### 私教课（B 册与额外补充）近期记录', ...tutorNotes.slice(0, 10).map((t) => `- ${t}`)] : []),
   '',
   '### 新词 vs 老熟词掌握对比',
   ...Object.entries(ageBuckets).map(([label, [t, o]]) =>

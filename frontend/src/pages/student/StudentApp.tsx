@@ -41,6 +41,7 @@ import { builtinPageDate, hasBuiltinCalendar, BOOK_WINDOW } from '../../lib/stud
 import examQuestionsData from '../../data/exam_questions.json';
 import microReadingWarmupData from '../../data/micro_reading_warmup.json';
 import { ModelGymnasiumExamPanel } from '../../components/ModelGymnasiumExamPanel';
+import { LiveAccuracyBar } from '../../components/LiveAccuracyBar';
 import localAlternatives from '../../data/alternative_translations.json';
 import unitKnowledgeData from '../../data/unit_knowledge_drills.json';
 import {
@@ -10550,6 +10551,38 @@ export default function StudentApp() {
             </div>
           </div>
         )}
+        {/* 实时正确率进度条（在九大日常模块作答时常驻下方） */}
+        {activeModule !== 'dashboard' && (() => {
+          const modKeyMap: Record<string, { logKey: string; label: string; target?: number }> = {
+            matching: { logKey: 'matching', label: '配对连连看', target: MATCHING_PER_DAY },
+            spelling: { logKey: 'spelling', label: '拼字大作战', target: 24 },
+            quiz: { logKey: 'quiz', label: '词义选择题', target: 24 },
+            truefalse: { logKey: 'tf', label: '词义判断题', target: TF_PER_DAY },
+            translation_gr_zh: { logKey: 'grzh', label: '希→中翻译', target: TRANS_GR_ZH_PER_DAY },
+            translation_zh_gr: { logKey: 'zhgr', label: '中→希翻译', target: TRANS_ZH_GR_PER_DAY },
+            glossary_review: { logKey: 'glossary', label: '单词表默写', target: 24 },
+            grammar_drill: { logKey: 'grammar_drill', label: '语法与句型特训', target: DRILLS_PER_DAY },
+          };
+          const meta = modKeyMap[activeModule];
+          if (!meta) return null;
+          const todayS = getGreeceDateString();
+          const modLogs = (answerLogRef.current || []).filter(
+            (e: any) => e && e.d === todayS && !e.fu && !e.s && String(e.m || '') === meta.logKey
+          );
+          const okCnt = modLogs.filter((e: any) => e.ok).length;
+          return (
+            <div style={{ maxWidth: 680, margin: '18px auto 0 auto' }}>
+              <LiveAccuracyBar
+                label={meta.label}
+                correct={okCnt}
+                total={modLogs.length}
+                targetPct={75}
+                minRequired={6}
+                goalTarget={meta.target}
+              />
+            </div>
+          );
+        })()}
       </main>
 
       {/* Premium Footer with Parent Portal Link */}

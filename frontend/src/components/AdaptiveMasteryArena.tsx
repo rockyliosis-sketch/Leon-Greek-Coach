@@ -43,6 +43,9 @@ import {
 import { getBookById, speakTextbookWord } from '../lib/textbookService';
 import { GeminiBadge } from './GeminiBadge';
 import { InteractiveTextbookViewer } from './InteractiveTextbookViewer';
+import { LiveAccuracyBar } from './LiveAccuracyBar';
+import { ensureSanctuaryState } from '../lib/goldSaintSanctuary';
+import { saveSharedState } from '../dbService';
 
 interface AdaptiveMasteryArenaProps {
   scene: MasteryScene;
@@ -106,6 +109,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   const [fuTextAnswer, setFuTextAnswer] = useState('');
   const [fuOk, setFuOk] = useState<boolean | null>(null);
   const [fuAttempts, setFuAttempts] = useState(0);
+  const [usedHourglassThisQ, setUsedHourglassThisQ] = useState(false);
   const [grading, setGrading] = useState(false);
   const [inputWarn, setInputWarn] = useState<string | null>(null);
   const [calmCountdown, setCalmCountdown] = useState(0);
@@ -282,6 +286,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     setFuTextAnswer('');
     setFuOk(null);
     setFuAttempts(0);
+    setUsedHourglassThisQ(false);
     setInputWarn(null);
     setCalmCountdown(0);
     setShowSourceBook(false);
@@ -776,7 +781,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                 fontWeight: 800,
               }}
             >
-              🧭 系统防偏科自动排课：优先补强希腊语与历史，三科全通关
+              🧭 三科均衡智能排课：希腊语 · 历史 · 数学稳步通关（今日目标 ≥ 10 题）
             </div>
           </div>
 
@@ -878,7 +883,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                 fontWeight: 800,
               }}
             >
-              🧭 自动对齐学校当前页码 · 语 / 数 / 史 / 英全科均衡推进
+              🧭 同步对齐学校当前进度 · 语 / 数 / 史 / 英全科均衡推进（今日目标 ≥ 10 题）
             </div>
           </div>
 
@@ -1898,6 +1903,64 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           )}
         </div>
       )}
+      {(() => {
+        const modKey =
+          scene === 'g3_graduation'
+            ? 'adaptive_g3'
+            : scene === 'g4_frontier'
+              ? 'adaptive_frontier'
+              : scene === 'mini_mock'
+                ? 'adaptive_mock'
+                : 'adaptive_cycle';
+        const todaySceneLogs = (sharedState.answer_log || []).filter(
+          (e) => e && e.d === todayStr && !e.fu && !e.s && String(e.m || '') === modKey
+        );
+        const todayOk = todaySceneLogs.filter((e) => e.ok).length;
+        const sanctuary = ensureSanctuaryState(sharedState.gold_saint_sanctuary);
+        const hourglassCount = sanctuary.items.hourglass;
+        const canUseHourglass =
+          activePhase === 'teach_and_followup' && !usedHourglassThisQ && hourglassCount > 0;
+        const handleUseHourglass = () => {
+          if (!canUseHourglass) return;
+          const nextSanctuary = {
+            ...sanctuary,
+            items: {
+              ...sanctuary.items,
+              hourglass: Math.max(0, sanctuary.items.hourglass - 1),
+            },
+            hourglassUsedByDate: {
+              ...(sanctuary.hourglassUsedByDate || {}),
+              [todayStr]: (sanctuary.hourglassUsedByDate?.[todayStr] || 0) + 1,
+            },
+          };
+          saveSharedState({ gold_saint_sanctuary: nextSanctuary });
+          setUsedHourglassThisQ(true);
+          setPhase('probe');
+          setPhaseQuestionId(null);
+          setSelectedChoice(null);
+          setTextAnswer('');
+          setCalmCountdown(0);
+          setInputWarn('🔄 时空逆转沙漏已生效！本次失误已撤销，请认真再做一遍这道题！');
+        };
+        return (
+          <LiveAccuracyBar
+            label={
+              scene === 'g3_graduation'
+                ? '三年级阶梯闯关'
+                : scene === 'g4_frontier'
+                  ? '四年级同步超前'
+                  : '本场闯关'
+            }
+            correct={todayOk}
+            total={todaySceneLogs.length}
+            targetPct={75}
+            minRequired={scene === 'g3_graduation' || scene === 'g4_frontier' ? 10 : 6}
+            hourglassCount={hourglassCount}
+            canUseHourglass={canUseHourglass}
+            onUseHourglass={handleUseHourglass}
+          />
+        );
+      })()}
       <Compass style={{ display: 'none' }} size={0} />
     </div>
   );

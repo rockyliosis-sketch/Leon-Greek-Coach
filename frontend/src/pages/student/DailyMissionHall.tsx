@@ -74,8 +74,13 @@ import { getScoutLevelInfo, RANK_STAR_URL, SCOUT_LEVELS, type LevelInfo } from '
 import { getFeaturedSplashPalace } from '../../lib/saintSplashConfig';
 import glossaryV2Data from '../../data/glossary_v2.json';
 import historyCatalogData from '../../data/history_catalog.json';
-import historyVocabIndexData from '../../data/history_vocab_index.json';
 import { QuickVocabRecorder } from '../../components/QuickVocabRecorder';
+import {
+  ensureSanctuaryState,
+  evaluateGoldSaintDailySummary,
+  evaluateGoldSaintXpIncrement,
+  syncPalaceRelicGrants,
+} from '../../lib/goldSaintSanctuary';
 import { DailyFlashcardModal, type VocabSlot } from '../../components/DailyFlashcardModal';
 import { DailyStudyReport } from '../../components/DailyStudyReport';
 import { primeLockScreenTimerBar, stopLockScreenTimerBar } from '../../lib/lockScreenTimerBar';
@@ -535,41 +540,41 @@ function buildBlocksForMode(
     id: 'block_web',
     iconName: 'icon_block_web',
     bgImage: '/images/ui/bg_block_web_tutor.png',
-    title: isLight
-      ? '区块二：网站刷题 + 希腊语私教课（轻享 25 分）'
-      : '区块二：网站刷题 + 希腊语私教课',
-    subtitle: '40 分钟 · 内置矢量精排《私教 B 本 / A2》与 Gemini 讲题助学',
-    minutes: isLight ? 25 : 40,
-    accent: '#0071E3',
-    bg: '#eff6ff',
-    steps: [
-      {
-        title: 'Step 1：完成今日网站九大模块刷题',
-        shortLabel: '完成今日网站九大模块日常刷题',
-        whyShort: '听、说、拼、译四维反复提取（含你在电子课本点选入库的生词），记忆效率翻 3 倍！',
-        checklist: [
-          '点下方按钮进入刷题中心，完成今日九大模块（含示范中学双主科专项）',
-          '卡壳时先想 3 秒再点提示，不胡乱按键',
-          '刷完返回首页，继续推进私教课清单',
-        ],
-        buttonText: '网站刷题完成，去做私教课',
-        kind: 'website_drills',
-        linkTo: '/practice',
-        linkLabel: '去刷题 →',
-      },
-      {
-        title: 'Step 2：希腊语私教课（互动《B 本 / A2》复习与预习）',
-        shortLabel: '对照互动版《B本/A2》完成复习自测与新课预习清单',
-        whyShort: '用好电子版《B 本》的语法放大镜、遮中文自测和 Gemini 题干讲解，上课全程学新干货、进度翻倍！',
-        checklist: [
-          '先选今天私教课模式（只复习 / 预习 + 复习），选好《B 本》或《A2》页码区间',
-          '点开下方电子书页码条：结合【🔍 语法放大镜】【🙈 遮中文自测】与【✦ Gemini 重点/讲题】逐项打勾',
-          '记录单元号、页码与纸质书上标的 ? 数量，自动记入今日学习报告',
-        ],
-        buttonText: '区块二全部通关！',
-        kind: 'tutor_prep',
-      },
-    ],
+      title: isLight
+        ? '区块二：网站刷题 + 希腊语私教课（轻享 25 分）'
+        : '区块二：网站刷题 + 希腊语私教课',
+      subtitle: '40 分钟 · 内置矢量精排《私教 B 册》与 Gemini 讲题助学',
+      minutes: isLight ? 25 : 40,
+      accent: '#0071E3',
+      bg: '#eff6ff',
+      steps: [
+        {
+          title: 'Step 1：完成今日网站九大模块刷题',
+          shortLabel: '完成今日网站九大模块日常刷题',
+          whyShort: '听、说、拼、译四维反复提取（含你在电子课本点选入库的生词），记忆效率翻 3 倍！',
+          checklist: [
+            '点下方按钮进入刷题中心，完成今日九大模块（含示范中学双主科 8 题专项）',
+            '认真看清每道题并关注下方实时正确率条',
+            '刷完返回首页，继续推进私教课清单',
+          ],
+          buttonText: '网站刷题完成，去做私教课',
+          kind: 'website_drills',
+          linkTo: '/practice',
+          linkLabel: '去刷题 →',
+        },
+        {
+          title: 'Step 2：希腊语私教课（互动《B 册》复习、页码推进与补充内容记录）',
+          shortLabel: '对照互动版《B 册》复习自测，记录本次私教课学习内容与额外补充，并同步推进页码',
+          whyShort: '把每次私教课学到的《B 册》进度与老师额外补充的语法/内容完整记录下来，复习更有条理！',
+          checklist: [
+            '选好今天私教课模式（只复习 / 预习 + 复习），对照《B 册》电子书完成语法与生词复习',
+            '把本次私教课学到的内容和老师额外补充的知识点写进下方记录框',
+            '如有推进《B 册》页码，点「同步推进页码」更新学习进度；若今日主讲额外补充内容则勾选页码暂未推进',
+          ],
+          buttonText: '区块二全部通关！',
+          kind: 'tutor_prep',
+        },
+      ],
   };
 
   const blockPreview: MissionBlockDef = isLongHoliday
@@ -651,8 +656,8 @@ function buildBlocksForMode(
           bg: '#f5f3ff',
           steps: [
             {
-              title: 'Step 1：四年级《希腊语》前沿课文认词 & 3 题热身闯关（必过解锁下一步！）',
-              shortLabel: '通读四年级前沿课文认清生词 + 3 道 Base 热身全对解锁',
+              title: 'Step 1：四年级《希腊语》前沿课文认词 & 6 题热身闯关（≥75% 解锁下一步！）',
+              shortLabel: '通读四年级前沿课文认清生词 + 6 道热身题达标解锁',
               whyShort: '彻底聚焦四年级！先认清前沿单元重点词汇并读通课文，与 Step 4 超前进度无缝衔接！',
               checklist: [
                 '点听本节重点生词（陌生词点「+ 入库」），展开四年级课本页通读课文',
@@ -714,8 +719,8 @@ function buildBlocksForMode(
           bg: '#f5f3ff',
           steps: [
             {
-              title: 'Step 1：四年级《希腊语》前沿课文认词 & 3 题热身闯关（必过解锁下一步！）',
-              shortLabel: '通读四年级前沿课文认清生词 + 3 道 Base 热身全对解锁（与 Step 4 联动）',
+              title: 'Step 1：四年级《希腊语》前沿课文认词 & 6 题热身闯关（≥75% 解锁下一步！）',
+              shortLabel: '通读四年级前沿课文认清生词 + 6 道热身题达标解锁（与 Step 4 联动）',
               whyShort: '三年级复习已全部归入区块一！区块三 100% 聚焦四年级：先读通前沿课文、认清重点词，答对 3 道基石热身直接计入 Step 4 进度！',
               checklist: [
                 '点听上方【本课重点词】（陌生词点「+ 入库」直接进每日 3 次背词与 Practice），并展开四年级电子课本通读课文',
@@ -818,6 +823,25 @@ const DailyMissionHall: React.FC = () => {
   const [glossarySavedMsg, setGlossarySavedMsg] = useState<string | null>(null);
   const [historyGradeFilter, setHistoryGradeFilter] = useState<3 | 4>(4);
   const [historySyncMsg, setHistorySyncMsg] = useState<string | null>(null);
+  const [sanctuaryToast, setSanctuaryToast] = useState<string | null>(null);
+
+  const goldSummary = useMemo(
+    () => evaluateGoldSaintDailySummary(todayStr, sharedState),
+    [todayStr, sharedState]
+  );
+
+  // 晋级黄金十二宫各宫时自动发放对应圣域道具礼包（每宫精确发放一次，可永久累积）
+  useEffect(() => {
+    if ((sharedState.score || 0) < 3401) return;
+    const res = syncPalaceRelicGrants(sharedState.score || 0, sharedState.gold_saint_sanctuary);
+    if (res.newlyClaimedPalaces.length > 0) {
+      saveSharedState({ gold_saint_sanctuary: res.nextSanctuary });
+      setSharedState((prev) => ({ ...prev, gold_saint_sanctuary: res.nextSanctuary }));
+      setSanctuaryToast(
+        `🎁 黄金第 ${res.newlyClaimedPalaces.join('/')} 宫圣域礼包已自动入包：时空逆转沙漏 +${res.grantedTotals.hourglass}、黄金圣衣护盾 +${res.grantedTotals.shield}、雅典娜续命火种 +${res.grantedTotals.flame}！`
+      );
+    }
+  }, [sharedState.score, sharedState.gold_saint_sanctuary]);
 
   // Subscribe to Firebase shared_state
   useEffect(() => {
@@ -1167,6 +1191,11 @@ const DailyMissionHall: React.FC = () => {
 
         totalNewlyEarnedXp += res.newlyEarnedXp;
         rollingRewards = res.nextDailyRewardsAwarded;
+
+        // 黄金十二宫（>=3,401 XP）专属精准连击 A/B/C 三轨增量结算
+        const gsInc = evaluateGoldSaintXpIncrement(date, state, rollingRewards);
+        totalNewlyEarnedXp += gsInc.newlyEarnedXp;
+        rollingRewards = gsInc.nextDailyRewardsAwarded;
       }
 
       const hasMissingFlag = Object.keys(rollingRewards).some(
@@ -1698,7 +1727,34 @@ const DailyMissionHall: React.FC = () => {
       const deficitSec = Math.max(0, targetSec - liveElapsed);
       const deficitMin = Math.floor(deficitSec / 60);
 
-      // 单休/周末与长假防提前空转锁单：未开启忙碌轻享模式且距达标尚差 >= 3 分钟时，引导继续在充能题池做题，防提前收工干等！
+      // 区块一（三年级阶梯闯关）与区块三（四年级同步/超前闯关）每日必做至少 10 题方可通关
+      const todayLogs = (sharedStateRef.current.answer_log || []).filter(
+        (e) => e && e.d === todayStr && !e.fu && !e.s
+      );
+      if (activeBlock.id === 'block_school') {
+        const g3DoneToday = todayLogs.filter((e) =>
+          ['adaptive_g3', 'adaptive_b1', 'adaptive_cycle'].includes(String(e.m || ''))
+        ).length;
+        if (g3DoneToday < 10) {
+          setG3GateWarn(
+            `📘 三年级阶梯闯关今日任务为至少完成 10 题（当前已完成 ${g3DoneToday} / 10 题，还差 ${10 - g3DoneToday} 题），完成后即可点亮区块一通关徽章！`
+          );
+          return;
+        }
+      }
+      if (activeBlock.id === 'block_preview') {
+        const g4DoneToday = todayLogs.filter(
+          (e) => String(e.m || '') === 'adaptive_frontier'
+        ).length;
+        if (g4DoneToday < 10) {
+          setG3GateWarn(
+            `🚀 四年级同步超前闯关今日任务为至少完成 10 题（当前已完成 ${g4DoneToday} / 10 题，还差 ${10 - g4DoneToday} 题），完成后即可点亮区块三通关徽章！`
+          );
+          return;
+        }
+      }
+
+      // 假日模式下距区块目标时长尚差 >= 3 分钟时提示继续完成当前练习池
       if (
         detailedMode !== 'weekday' &&
         !todayMission.lightPreviewMode &&
@@ -1706,7 +1762,7 @@ const DailyMissionHall: React.FC = () => {
         deficitSec >= 180
       ) {
         setG3GateWarn(
-          `⏳ 假日充实防空转提醒：本区块距满时还剩 ${formatDurationMinSec(deficitSec)}！请先点「上一步」回到以题代学充能题池继续闯关（未做完的题会自动顺延保存），满时后再结块通关！`
+          `⏳ 距离本区块今日目标时长还差 ${formatDurationMinSec(deficitSec)}，请先返回练习池继续闯关，满时即可通关！`
         );
         return;
       }
@@ -2768,7 +2824,7 @@ const DailyMissionHall: React.FC = () => {
               {stepDef.kind === 'tutor_prep' && (
                 <div style={{ marginBottom: 22, padding: 18, borderRadius: 16, background: '#eff6ff', border: '1px solid #bfdbfe', display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <div style={{ fontSize: 14, fontWeight: 800, color: '#1d4ed8' }}>
-                    私教课模式选择（后台 B 本当前已上到第 {b1Frontier} 页 · 只有「只复习」或「预习 + 复习」）：
+                    私教课模式选择（当前《B 册》已学至第 {b1Frontier} 页 · 只有「只复习」或「预习 + 复习」）：
                   </div>
 
                   {/* Only 2 modes: Review Only OR Preview + Review */}
@@ -2863,9 +2919,8 @@ const DailyMissionHall: React.FC = () => {
                         }}
                         style={{ padding: '8px 10px', borderRadius: 10, border: '1.5px solid #cbd5e1', fontSize: 14, fontWeight: 700, background: '#f8fafc' }}
                       >
-                        <option value="B 本 (Ελληνικά Β΄)">B 本 (Ελληνικά Β΄) · 在学</option>
-                        <option value="A2 (ΚΛΙΚ Α2)">A2 (ΚΛΙΚ Α2)</option>
-                        <option value="私教补充讲义">私教补充讲义</option>
+                        <option value="B 本 (Ελληνικά Β΄)">B 册 (Ελληνικά Β΄) · 在学</option>
+                        <option value="私教补充讲义">私教补充讲义 / 老师额外拓展</option>
                       </select>
 
                       <NumberStepper
@@ -2966,8 +3021,87 @@ const DailyMissionHall: React.FC = () => {
                           tutor: { ...tutorLog, mode: effectiveTutorMode, summary: e.target.value },
                         }))
                       }
-                      style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px', borderRadius: 10, border: '1px solid #cbd5e1', fontSize: 14, background: '#fff' }}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px', borderRadius: 10, border: '1px solid #cbd5e1', fontSize: 14, background: '#fff', marginBottom: 10 }}
                     />
+
+                    {/* 本次私教课学习内容与老师额外补充 + 同步推进 B 册页码 */}
+                    <div style={{ padding: '12px 14px', borderRadius: 12, background: '#f8fafc', border: '1.5px solid #93c5fd', marginBottom: 10 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 800, color: '#1e40af', marginBottom: 6 }}>
+                        📝 本次私教课学习内容与老师额外补充（页码未推进时也请记在这里）：
+                      </div>
+                      <textarea
+                        rows={2}
+                        placeholder="输入今天私教课学了什么、老师额外补充了哪些语法/句型/课外练习（支持 iPad 语音输入）…"
+                        value={tutorLog.extraContent || ''}
+                        onChange={(e) =>
+                          updateBlockLogs((prev) => ({
+                            ...prev,
+                            tutor: { ...tutorLog, mode: effectiveTutorMode, extraContent: e.target.value },
+                          }))
+                        }
+                        style={{ width: '100%', boxSizing: 'border-box', padding: '9px 12px', borderRadius: 10, border: '1px solid #cbd5e1', fontSize: 14, background: '#fff', resize: 'vertical', marginBottom: 8 }}
+                      />
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: '#334155', cursor: 'pointer' }}>
+                          <input
+                            type="checkbox"
+                            checked={Boolean(tutorLog.noPageAdvance)}
+                            onChange={(e) =>
+                              updateBlockLogs((prev) => ({
+                                ...prev,
+                                tutor: { ...tutorLog, mode: effectiveTutorMode, noPageAdvance: e.target.checked },
+                              }))
+                            }
+                          />
+                          今日老师主讲额外拓展内容，《B 册》页码暂未推进
+                        </label>
+                        {!tutorLog.noPageAdvance && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const targetPg = Math.max(b1Frontier, tutorLog.toPage ?? b1Frontier);
+                              if (targetPg > b1Frontier) {
+                                const prevMarks = Array.isArray(sharedStateRef.current.page_progress)
+                                  ? [...sharedStateRef.current.page_progress]
+                                  : [];
+                                const newMark = {
+                                  id: makeMarkId(),
+                                  bookId: 'b1',
+                                  upToPage: targetPg,
+                                  date: todayStr,
+                                  note: '私教课推进',
+                                };
+                                const nextMarks = [...prevMarks, newMark];
+                                saveSharedState({ page_progress: nextMarks });
+                                setSharedState((prev) => ({ ...prev, page_progress: nextMarks }));
+                              }
+                              updateBlockLogs((prev) => ({
+                                ...prev,
+                                tutor: {
+                                  ...tutorLog,
+                                  mode: effectiveTutorMode,
+                                  advancedToPage: targetPg,
+                                  noPageAdvance: false,
+                                },
+                              }));
+                            }}
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: 9,
+                              border: 'none',
+                              background: '#2563eb',
+                              color: '#fff',
+                              fontSize: 12.5,
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            📘 同步推进《B 册》进度至第 {Math.max(b1Frontier, tutorLog.toPage ?? b1Frontier)} 页
+                            {tutorLog.advancedToPage ? `（已同步至 P.${tutorLog.advancedToPage} ✓）` : ''}
+                          </button>
+                        )}
+                      </div>
+                    </div>
 
                     {getTutorBookId(tutorLog.book || 'B 本 (Ελληνικά Β΄)') && (
                       <InteractiveTextbookViewer
@@ -3174,9 +3308,9 @@ const DailyMissionHall: React.FC = () => {
                     sharedState={sharedState}
                     onSaveVocab={handleSaveVocab}
                     onUpdateTextbookPrefs={handleUpdateTextbookPrefs}
-                    onPassWarmup={(nextMasteryState, passedSectionId) => {
+                    onPassWarmup={(nextMasteryState, passedSectionId, newLogEntries) => {
                       setG3GateWarn(null);
-                      handlePersistMasteryAndLogs(nextMasteryState, []);
+                      handlePersistMasteryAndLogs(nextMasteryState, newLogEntries || []);
                       updateBlockLogs((prev) => ({
                         ...prev,
                         g3Challenge: {
@@ -4491,7 +4625,7 @@ const DailyMissionHall: React.FC = () => {
                 <span>
                   🔄 单休/周末周期清账模式：自动锁定上一周期（{cycleWindowInfo.label}）所学课本、练习册与错题进行集中过筛！
                 </span>
-                <span style={{ opacity: 0.92 }}>⏳ 题池充沛防空转 · 未做完自动顺延</span>
+                <span style={{ opacity: 0.92 }}>⏳ 题池充沛 · 未做完自动顺延</span>
               </div>
             )}
 
@@ -4966,85 +5100,25 @@ const DailyMissionHall: React.FC = () => {
             lesson: number;
             titleZh: string;
           }>;
-          const filteredCatalog = catalog.filter((c) => c.grade === historyGradeFilter);
           const selectedIds = todayMission.historyLog?.episodeIds || [];
           const selectedEpisodes = selectedIds
             .map((id) => catalog.find((c) => c.id === id))
             .filter(Boolean) as typeof catalog;
+          const trackCompletion = todayMission.historyLog?.trackCompletion || {};
 
-          const updateHistoryEpisodes = (nextIds: string[], newlyAddedId?: string) => {
-            const nextEps = nextIds
-              .map((id) => catalog.find((c) => c.id === id))
-              .filter(Boolean) as typeof catalog;
-            const noteStr = nextEps
-              .map((e) => `${e.grade}年级U${e.unit}L${e.lesson}《${e.titleZh}》`)
-              .join('、');
+          // 汇总历史所有已完整双语听完的集数，自动推荐下一集新故事
+          const heardBefore = new Set<string>();
+          Object.values(sharedState.daily_missions || {}).forEach((rec) => {
+            (rec?.historyLog?.episodeIds || []).forEach((id) => heardBefore.add(id));
+          });
+          const nextRecommendedEp =
+            catalog.find((c) => c.grade === historyGradeFilter && !heardBefore.has(c.id)) ||
+            catalog.find((c) => !heardBefore.has(c.id)) ||
+            catalog[0];
 
-            // Auto-inject that episode's history vocabulary into custom_vocab for daily training!
-            let extraVocabUpdate: Partial<SharedState> | undefined = undefined;
-            if (newlyAddedId) {
-              const vocabIdx = historyVocabIndexData as Record<string, Array<{ el: string; zh: string }>>;
-              const epWords = vocabIdx[newlyAddedId] || [];
-              if (epWords.length > 0) {
-                const existingCustom = sharedState.custom_vocab || [];
-                const seenNorm = new Set(
-                  existingCustom.map((w: any) => normalizeGreekKey(w?.word_greek || ''))
-                );
-                let maxId = existingCustom.reduce((acc: number, w: any) => {
-                  const n = Number(w?.id);
-                  return Number.isFinite(n) && n > acc ? n : acc;
-                }, 90000);
-                const toAdd: any[] = [];
-                const histUnitNum = getWeeklyNoteUnit(todayStr, 500);
-                for (const ew of epWords) {
-                  const cleanEl = stripLeadingArticleParens(ew.el);
-                  const cleanZh = String(ew.zh || '').replace(/[\u0370-\u03FF\u1F00-\u1FFF]/g, '').trim();
-                  if (!cleanEl || !cleanZh) continue;
-                  const norm = normalizeGreekKey(cleanEl);
-                  if (!norm || seenNorm.has(norm)) continue;
-                  seenNorm.add(norm);
-                  maxId += 1;
-                  toAdd.push({
-                    id: maxId,
-                    book_id: '历史故事词汇',
-                    unit: histUnitNum,
-                    word_greek: cleanEl,
-                    word_chinese: cleanZh,
-                    pronunciation: 'new',
-                    example_greek: '',
-                    example_chinese: '',
-                    note_date: todayStr,
-                    source: 'history_story',
-                    history_lesson_id: newlyAddedId,
-                  });
-                }
-                if (toAdd.length > 0) {
-                  extraVocabUpdate = {
-                    custom_vocab: [...existingCustom, ...toAdd],
-                    unit_study_dates: {
-                      ...(sharedState.unit_study_dates || {}),
-                      [`历史故事词汇_${histUnitNum}`]: getMondayDateStr(todayStr),
-                    },
-                  };
-                  setHistorySyncMsg(`已自动将该课 ${toAdd.length} 个希腊语历史核心词排入艾宾浩斯遗忘曲线与每日刷题词库！`);
-                  setTimeout(() => setHistorySyncMsg(null), 5000);
-                }
-              }
-            }
-
-            updateTodayMission(
-              (prev) => ({
-                ...prev,
-                historyLog: {
-                  listened: nextIds.length > 0,
-                  episodesCount: nextIds.length,
-                  episodeNote: noteStr,
-                  episodeIds: nextIds,
-                },
-              }),
-              extraVocabUpdate
-            );
-          };
+          const inProgressEntries = Object.entries(trackCompletion).filter(
+            ([epId, tc]) => tc && (tc.zh || tc.el) && !selectedIds.includes(epId)
+          );
 
           return (
             <section
@@ -5062,87 +5136,83 @@ const DailyMissionHall: React.FC = () => {
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 10 }}>
                 <div style={{ fontSize: 16, fontWeight: 800, color: '#13312c', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <UiIcon name="icon_history" size={24} />
-                  区块外日常 2：听希腊语历史故事（直接选择今天听了哪几集）
+                  区块外日常 2：听希腊语历史故事（中/希双语 1.0× 原速完整播完自动点亮）
                 </div>
-                <Link
-                  to="/history"
-                  style={{
-                    padding: '7px 14px',
-                    borderRadius: 10,
-                    border: '1px solid #224943',
-                    background: '#fff',
-                    color: '#224943',
-                    fontWeight: 700,
-                    fontSize: 13,
-                    textDecoration: 'none',
-                  }}
-                >
-                  去故事馆听故事 →
-                </Link>
-              </div>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                <div style={{ display: 'inline-flex', gap: 4 }}>
-                  {([4, 3] as const).map((g) => (
+                <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                  {([3, 4] as const).map((g) => (
                     <button
                       key={g}
                       type="button"
                       onClick={() => setHistoryGradeFilter(g)}
                       style={{
-                        padding: '8px 12px',
-                        borderRadius: 10,
-                        border: historyGradeFilter === g ? '2px solid #224943' : '1px solid #a7d3c0',
+                        padding: '5px 10px',
+                        borderRadius: 9,
+                        border: historyGradeFilter === g ? '1.5px solid #224943' : '1px solid #a7d3c0',
                         background: historyGradeFilter === g ? '#224943' : '#fff',
                         color: historyGradeFilter === g ? '#fff' : '#224943',
                         fontWeight: 700,
-                        fontSize: 13,
+                        fontSize: 12,
                         cursor: 'pointer',
                       }}
                     >
-                      {g === 4 ? '四年级 (44集)' : '三年级 (47集)'}
+                      {g === 4 ? '四年级' : '三年级'}
                     </button>
                   ))}
+                  <Link
+                    to={nextRecommendedEp ? `/history?lesson=${encodeURIComponent(nextRecommendedEp.id)}` : '/history'}
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: 10,
+                      border: 'none',
+                      background: '#0f766e',
+                      color: '#fff',
+                      fontWeight: 800,
+                      fontSize: 13.5,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    🎧 去故事馆听今日故事 →
+                  </Link>
                 </div>
-
-                <select
-                  value=""
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    if (!id || selectedIds.includes(id)) return;
-                    updateHistoryEpisodes([...selectedIds, id], id);
-                  }}
-                  style={{
-                    flex: 1,
-                    minWidth: 240,
-                    padding: '9px 12px',
-                    borderRadius: 10,
-                    border: '1.5px solid #a7d3c0',
-                    background: '#fff',
-                    fontSize: 14,
-                    fontWeight: 600,
-                    color: '#13312c',
-                  }}
-                >
-                  <option value="">＋ 点这里选择今天听了哪一集（可连续选多集）…</option>
-                  {filteredCatalog.map((ep) => (
-                    <option key={ep.id} value={ep.id} disabled={selectedIds.includes(ep.id)}>
-                      {selectedIds.includes(ep.id) ? '✓ ' : ''}
-                      第{ep.unit}单元 第{ep.lesson}课 · {ep.titleZh}
-                    </option>
-                  ))}
-                </select>
               </div>
 
-              {historySyncMsg && (
-                <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 10, background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#047857', fontSize: 13, fontWeight: 700 }}>
-                  {historySyncMsg}
+              {nextRecommendedEp && selectedEpisodes.length === 0 && (
+                <div style={{ fontSize: 13, color: '#134e4a', fontWeight: 700, background: 'rgba(255,255,255,0.82)', padding: '9px 12px', borderRadius: 11, border: '1px solid #a7d3c0' }}>
+                  📖 推荐今日新故事：<strong>{nextRecommendedEp.grade}年级 U{nextRecommendedEp.unit}L{nextRecommendedEp.lesson}《{nextRecommendedEp.titleZh}》</strong>（进入故事馆完整听完「中文故事版 + 希腊语磨耳朵版」两遍后自动点亮）
+                </div>
+              )}
+
+              {inProgressEntries.length > 0 && (
+                <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {inProgressEntries.map(([epId, tc]) => {
+                    const ep = catalog.find((c) => c.id === epId);
+                    if (!ep) return null;
+                    return (
+                      <Link
+                        key={epId}
+                        to={`/history?lesson=${encodeURIComponent(epId)}`}
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: 10,
+                          background: '#fffbeb',
+                          border: '1px solid #fcd34d',
+                          color: '#92400e',
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        ⏳ 进行中：{ep.grade}年级 U{ep.unit}L{ep.lesson}《{ep.titleZh}》 · 中文版{tc.zh ? ' ✅' : ' 未完'} · 希腊语版{tc.el ? ' ✅' : ' 未完'}（点此继续听另一遍 →）
+                      </Link>
+                    );
+                  })}
                 </div>
               )}
 
               {selectedEpisodes.length > 0 && (
                 <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 7, alignItems: 'center' }}>
                   <span style={{ fontSize: 12.5, fontWeight: 800, color: '#047857' }}>
-                    ✓ 今日已听 {selectedEpisodes.length} 集：
+                    ✓ 今日已完成双语完整听读（{selectedEpisodes.length} 集）：
                   </span>
                   {selectedEpisodes.map((ep) => (
                     <span
@@ -5160,15 +5230,215 @@ const DailyMissionHall: React.FC = () => {
                         color: '#13312c',
                       }}
                     >
-                      {ep.grade}年级 U{ep.unit}L{ep.lesson} · {ep.titleZh}
-                      <button
-                        type="button"
-                        onClick={() => updateHistoryEpisodes(selectedIds.filter((x) => x !== ep.id))}
-                        style={{ border: 'none', background: 'transparent', color: '#dc2626', cursor: 'pointer', fontSize: 12, padding: 0 }}
-                        title="移除"
-                      >
-                        ✕
-                      </button>
+                      {ep.grade}年级 U{ep.unit}L{ep.lesson} · {ep.titleZh}（中/希 100%）
+                    </span>
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })()}
+
+        {/* 黄金十二宫 · 今日精准连击与三大圣域道具看板 */}
+        {(() => {
+          const sanctuary = ensureSanctuaryState(sharedState.gold_saint_sanctuary);
+          const shieldableParts = goldSummary.parts.filter(
+            (p) => p.eligible && !p.shielded && p.rawAccPct < 100
+          );
+          const canUseFlameToday =
+            goldSummary.unlocked &&
+            sanctuary.items.flame > 0 &&
+            !goldSummary.flameSavedToday &&
+            goldSummary.precisionStreakDays >= 1 &&
+            goldSummary.overallAccPct !== null &&
+            goldSummary.overallAccPct < 80;
+
+          const handleApplyShield = (partKey: string, partLabel: string) => {
+            if (sanctuary.items.shield <= 0) return;
+            const prevList = sanctuary.shieldedPartsByDate[todayStr] || [];
+            if (prevList.includes(partKey)) return;
+            const nextSanctuary = {
+              ...sanctuary,
+              items: { ...sanctuary.items, shield: sanctuary.items.shield - 1 },
+              shieldedPartsByDate: {
+                ...sanctuary.shieldedPartsByDate,
+                [todayStr]: [...prevList, partKey],
+              },
+            };
+            saveSharedState({ gold_saint_sanctuary: nextSanctuary });
+            setSharedState((prev) => ({ ...prev, gold_saint_sanctuary: nextSanctuary }));
+            setSanctuaryToast(`🛡️ 已为「${partLabel}」启动黄金圣衣护盾，该部分正确率已提升 +5%！`);
+            setTimeout(() => void triggerDailyXpSettlement(), 300);
+          };
+
+          const handleApplyFlame = () => {
+            if (!canUseFlameToday) return;
+            const nextSanctuary = {
+              ...sanctuary,
+              items: { ...sanctuary.items, flame: sanctuary.items.flame - 1 },
+              flameSavedDates: Array.from(new Set([...sanctuary.flameSavedDates, todayStr])),
+            };
+            saveSharedState({ gold_saint_sanctuary: nextSanctuary });
+            setSharedState((prev) => ({ ...prev, gold_saint_sanctuary: nextSanctuary }));
+            setSanctuaryToast(`🔥 雅典娜续命火种已点燃！你当前的 80% 精准连胜纪录已成功保级不断档！`);
+          };
+
+          return (
+            <section
+              style={{
+                borderRadius: 20,
+                padding: '15px 18px',
+                marginBottom: 20,
+                background: goldSummary.unlocked
+                  ? 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)'
+                  : 'linear-gradient(135deg, #f8fafc 0%, #fffbeb 100%)',
+                border: goldSummary.unlocked ? '2px solid #f59e0b' : '1.5px solid #fde68a',
+              }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                <div style={{ fontSize: 15.5, fontWeight: 900, color: '#92400e', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span>⚔️ 黄金十二宫 · 今日精准连击与圣域道具</span>
+                  <span
+                    style={{
+                      padding: '2px 9px',
+                      borderRadius: 999,
+                      background: goldSummary.unlocked ? '#b45309' : '#64748b',
+                      color: '#fff',
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                    }}
+                  >
+                    {goldSummary.unlocked
+                      ? `已觉醒（第 ${goldSummary.palaceNo} 宫 · 今日已获 +${goldSummary.totalGoldXpToday} XP）`
+                      : `3,401 XP 觉醒解锁（当前 ${sharedState.score || 0} XP）`}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowRulesModal(true)}
+                  style={{
+                    padding: '5px 11px',
+                    borderRadius: 9,
+                    border: '1px solid #f59e0b',
+                    background: '#fff',
+                    color: '#92400e',
+                    fontSize: 12,
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  查看完整黄金加分规则 →
+                </button>
+              </div>
+
+              {sanctuaryToast && (
+                <div style={{ marginBottom: 10, padding: '8px 12px', borderRadius: 10, background: '#ecfdf5', border: '1px solid #6ee7b7', color: '#065f46', fontSize: 12.5, fontWeight: 800 }}>
+                  {sanctuaryToast}
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))', gap: 10 }}>
+                <div style={{ padding: '10px 12px', borderRadius: 12, background: '#fff', border: '1px solid #fde68a' }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 700, color: '#64748b' }}>A 轨 · 今日 ≥75% 达标部分</div>
+                  <div style={{ fontSize: 18, fontWeight: 900, color: '#b45309', marginTop: 2 }}>
+                    {goldSummary.passed75Count} 个达标 {goldSummary.unlocked ? `(+${goldSummary.trackAXp} / 5 XP)` : ''}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: '#78350f', marginTop: 2 }}>
+                    {goldSummary.nextAMilestone
+                      ? `还差 ${goldSummary.nextAMilestone.target - goldSummary.passed75Count} 个部分触发 ${goldSummary.nextAMilestone.target} 连击 (+${goldSummary.nextAMilestone.reward} XP)`
+                      : '🎉 今日 10 连击已全部达成！'}
+                  </div>
+                </div>
+
+                <div style={{ padding: '10px 12px', borderRadius: 12, background: '#fff', border: '1px solid #fde68a' }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 700, color: '#64748b' }}>B 轨 · 全天综合正确率</div>
+                  <div style={{ fontSize: 18, fontWeight: 900, color: (goldSummary.overallAccPct ?? 0) >= 80 ? '#059669' : '#0f172a', marginTop: 2 }}>
+                    {goldSummary.overallAccPct === null ? '待作答' : `${goldSummary.overallAccPct}%`}{' '}
+                    {goldSummary.unlocked ? `(+${goldSummary.trackBXp} / 5 XP)` : ''}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }}>
+                    ≥80% 奖 +2 XP · ≥88% 再奖 +3 XP（已做 {goldSummary.totalQuestions} 题）
+                  </div>
+                </div>
+
+                <div style={{ padding: '10px 12px', borderRadius: 12, background: '#fff', border: '1px solid #fde68a' }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 700, color: '#64748b' }}>C 轨 · 80% 精准连胜 Combo</div>
+                  <div style={{ fontSize: 18, fontWeight: 900, color: '#dc2626', marginTop: 2 }}>
+                    连续 {goldSummary.precisionStreakDays} 天 {goldSummary.unlocked && goldSummary.trackCXp > 0 ? `(+${goldSummary.trackCXp} XP)` : ''}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }}>
+                    连续 2 天起 +2/天，最高 +20 XP/天
+                  </div>
+                </div>
+
+                <div style={{ padding: '10px 12px', borderRadius: 12, background: '#fff', border: '1px solid #fde68a' }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 700, color: '#64748b' }}>🎁 圣域道具背包（可永久累积）</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 900, color: '#0f172a', marginTop: 4, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    <span title="单题重做卡">🔄 沙漏 {sanctuary.items.hourglass}</span>
+                    <span title="单部分正确率 +5%">🛡️ 护盾 {sanctuary.items.shield}</span>
+                    <span title="80%精准连胜保级">🔥 火种 {sanctuary.items.flame}</span>
+                  </div>
+                  {canUseFlameToday && (
+                    <button
+                      type="button"
+                      onClick={handleApplyFlame}
+                      style={{
+                        marginTop: 6,
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        border: 'none',
+                        background: '#ea580c',
+                        color: '#fff',
+                        fontSize: 11.5,
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      🔥 用续命火种保住今日精准连胜
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {goldSummary.parts.length > 0 && (
+                <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                  {goldSummary.parts.map((p) => (
+                    <span
+                      key={p.key}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        padding: '4px 9px',
+                        borderRadius: 999,
+                        fontSize: 12,
+                        fontWeight: 700,
+                        background: p.passed75 ? '#dcfce7' : p.eligible ? '#fff7ed' : '#f1f5f9',
+                        color: p.passed75 ? '#166534' : p.eligible ? '#9a3412' : '#475569',
+                        border: `1px solid ${p.passed75 ? '#86efac' : p.eligible ? '#fdba74' : '#cbd5e1'}`,
+                      }}
+                    >
+                      {p.label} {p.effectiveAccPct}%（{p.correct}/{p.total}）{p.shielded ? '🛡️' : ''}
+                      {goldSummary.unlocked && sanctuary.items.shield > 0 && shieldableParts.some((sp) => sp.key === p.key) && !p.passed75 && (
+                        <button
+                          type="button"
+                          onClick={() => handleApplyShield(p.key, p.label)}
+                          style={{
+                            marginLeft: 2,
+                            padding: '1px 6px',
+                            borderRadius: 999,
+                            border: 'none',
+                            background: '#d97706',
+                            color: '#fff',
+                            fontSize: 11,
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                          }}
+                          title="消耗 1 枚黄金圣衣护盾，将该部分正确率提升 +5%"
+                        >
+                          🛡️+5%
+                        </button>
+                      )}
                     </span>
                   ))}
                 </div>

@@ -436,7 +436,7 @@ export const WeeklyDiagnosticReportPanel: React.FC<WeeklyDiagnosticReportPanelPr
         </div>
       )}
 
-      {/* 2026-12-15 学习习惯与防偏科体检卡（家长大白话版） */}
+      {/* 2026-12-15 学习习惯与各科均衡体检卡（家长大白话版） */}
       {report.habitSignals && (
         <div
           style={{
@@ -448,7 +448,7 @@ export const WeeklyDiagnosticReportPanel: React.FC<WeeklyDiagnosticReportPanelPr
           }}
         >
           <div style={{ fontSize: 14, fontWeight: 900, color: '#92400e', marginBottom: 8 }}>
-            🩺 学习习惯与防偏科体检（定期复盘专用指标）
+            🩺 学习习惯与各科均衡体检（定期复盘专用指标）
           </div>
           <div style={{ fontSize: 12.5, color: '#334155', fontWeight: 700, marginBottom: 10 }}>
             {report.habitSignals.subjectBalanceAlertZh}

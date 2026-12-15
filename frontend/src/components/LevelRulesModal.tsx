@@ -269,6 +269,59 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
           </div>
         </div>
 
+        {/* Gold Saints Exclusive Accuracy Combo & 3 Relics Rules */}
+        <div
+          style={{
+            padding: '15px 17px',
+            borderRadius: 16,
+            background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
+            border: '1.5px solid #f59e0b',
+            marginBottom: 20,
+            fontSize: 12.5,
+            color: '#78350f',
+            lineHeight: 1.7,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+            <strong style={{ fontSize: 14.5, color: '#92400e' }}>
+              ⚔️ 黄金十二宫专属规则 · 精准连击加分 &amp; 三大圣域道具（3,401 XP 觉醒解锁）
+            </strong>
+            <span
+              style={{
+                padding: '2px 9px',
+                borderRadius: 999,
+                background: score >= 3401 ? '#059669' : '#92400e',
+                color: '#fff',
+                fontSize: 11.5,
+                fontWeight: 800,
+              }}
+            >
+              {score >= 3401 ? '✨ 已觉醒生效' : `距觉醒还差 ${Math.max(0, 3401 - score)} XP`}
+            </span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <div>
+              <strong>① A 轨 · 当日精准部分连击（每日封顶 +5 XP）：</strong>
+              全站每个有效做题部分（≥ 6 题，区块一/三闯关 ≥ 10 题）正确率达 <strong>75%</strong> 即计 1 个达标部分（不要求连续不断）：
+              累计 <strong>3 部分 → +1 分</strong> · <strong>5 部分 → 再 +1 分</strong> · <strong>7 部分 → 再 +1 分</strong> · <strong>10 部分 → 再 +2 分</strong>。
+            </div>
+            <div>
+              <strong>② B 轨 · 全天综合正确率奖（每日封顶 +5 XP）：</strong>
+              全天综合正确率 <strong>≥ 80% → +2 分</strong>；<strong>≥ 88% → 再 +3 分</strong>（A+B 合计最高 +10 分）。
+            </div>
+            <div>
+              <strong>③ C 轨 · 80% 精准连胜 Combo（最高 +20 XP/天）：</strong>
+              每天综合正确率保持 <strong>≥ 80%</strong>：<strong>连续第 2 天 +2 分</strong> → <strong>第 3 天 +4 分</strong> → 每天递增 +2 分 → <strong>第 11 天起每天多加 +20 分</strong>！若中断则重新累计。
+            </div>
+            <div style={{ marginTop: 4, padding: '9px 11px', borderRadius: 11, background: 'rgba(255,255,255,0.8)', border: '1px solid #fcd34d' }}>
+              <strong>🎁 晋级黄金十二宫赠送「三大圣域道具」（可永久累积背包）：</strong>
+              <div>• <strong>🔄 时空逆转沙漏（单题重做卡）</strong>：答错一瞬间点它撤销本次失误并重做本题（第 1 宫一次送 <strong>10 个</strong>，随宫位递增）。</div>
+              <div>• <strong>🛡️ 黄金圣衣护盾（正确率 +5% 卡）</strong>：为当天任意 1 个有效做题部分直接提升 <strong>+5% 正确率</strong>以弥补遗憾（第 1 宫送 <strong>1 个</strong>，随宫位递增）。</div>
+              <div>• <strong>🔥 雅典娜续命火种（精准连胜保级卡）</strong>：某天综合正确率不满 80% 时使用，保住 <strong>80% 精准连胜 Combo</strong> 不中断（第 1 宫送 <strong>1 个</strong>，随宫位递增）。</div>
+            </div>
+          </div>
+        </div>
+
         {/* Saint Seiya 12 Gold Saints Hall (Combat Power Order + Awakening Cinema) */}
         <div style={{ marginBottom: 22 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
