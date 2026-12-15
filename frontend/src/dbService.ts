@@ -534,6 +534,9 @@ export interface SharedState {
     ret48h?: boolean; // 探针2b：48小时超前新知跨日回访测验标记
     bookCode?: string; // 关联课本页码段如 g4-math:p28-30
     conceptSlug?: string; // 知识点标签
+    slips?: number;   // 拼字题中途误触次数（≤1 次且最终独立拼对记为通过但留痕统计）
+    forgot?: boolean; // 主动诚实点击「我忘了，先看答案并明日重练」
+    fuAttempts?: number; // 错题变式追问实际尝试次数
     v?: string;       // 当时页面的版本号
   }>;
   /** 永久高频易错与不熟悉题账本（存于 answer_log_mistakes，跨月跨年永久保留） */

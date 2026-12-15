@@ -239,8 +239,9 @@ export const QuickVocabRecorder: React.FC<QuickVocabRecorderProps> = ({
 
     const errors: string[] = [];
     const validPairs: Array<{ greek: string; chinese: string; uid: string }> = [];
-    const seenToday = new Set(
-      todayEntries.map((w: any) => normalizeGreekKey(w.word_greek || ''))
+    // 全库查重（不仅查今天，还查历史已录入全部生词），彻底杜绝跨天重复入库污染词库
+    const seenAll = new Set(
+      (customVocab || []).map((w: any) => normalizeGreekKey(w?.word_greek || ''))
     );
     let skippedDup = 0;
 
@@ -251,11 +252,11 @@ export const QuickVocabRecorder: React.FC<QuickVocabRecorderProps> = ({
         return;
       }
       const norm = normalizeGreekKey(res.greek);
-      if (seenToday.has(norm)) {
+      if (seenAll.has(norm)) {
         skippedDup++;
         return;
       }
-      seenToday.add(norm);
+      seenAll.add(norm);
       validPairs.push({ greek: res.greek, chinese: res.chinese, uid: r.uid });
     });
 

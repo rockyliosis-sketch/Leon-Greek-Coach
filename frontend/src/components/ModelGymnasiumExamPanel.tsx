@@ -288,14 +288,16 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
   const [reportedIds, setReportedIds] = useState<Record<string, boolean>>({});
   const [makeupNotice, setMakeupNotice] = useState<string | null>(null);
   const [wrongReadUnlockAt, setWrongReadUnlockAt] = useState<number>(0);
+  const [zhHintUnlockAt, setZhHintUnlockAt] = useState<number>(() => Date.now() + 10000);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const qShownAtRef = React.useRef<number>(Date.now());
 
   useEffect(() => {
-    if (wrongReadUnlockAt <= Date.now()) return;
+    const needTick = wrongReadUnlockAt > Date.now() || zhHintUnlockAt > Date.now();
+    if (!needTick) return;
     const t = setInterval(() => setNowTick(Date.now()), 300);
     return () => clearInterval(t);
-  }, [wrongReadUnlockAt]);
+  }, [wrongReadUnlockAt, zhHintUnlockAt]);
 
   const sharedState = useMemo(() => getInitialLocalState(), [seedBump, subject, mode]);
   const progressInfo = useMemo(() => detectLeonSubjectProgress(sharedState), [sharedState]);
@@ -390,6 +392,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
     setRoundDone(false);
     setShowZhHint(false);
     setWrongReadUnlockAt(0);
+    setZhHintUnlockAt(Date.now() + 10000);
     clearPracticeModuleProgress(getTodayStr(), 'model_gymnasium');
   };
 
@@ -436,6 +439,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         setQIdx(roundQuestions.length);
         setSelectedOpt(null);
         setShowZhHint(false);
+        setZhHintUnlockAt(Date.now() + 10000);
         return;
       }
       setRoundDone(true);
@@ -445,6 +449,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
       setQIdx((i) => i + 1);
       setSelectedOpt(null);
       setShowZhHint(false);
+      setZhHintUnlockAt(Date.now() + 10000);
     }
   };
 
@@ -472,6 +477,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         setQIdx(roundQuestions.length);
         setSelectedOpt(null);
         setShowZhHint(false);
+        setZhHintUnlockAt(Date.now() + 10000);
         return;
       }
     }
@@ -910,22 +916,37 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
               >
                 <Volume2 size={14} /> 听读题干
               </button>
-              <button
-                type="button"
-                onClick={() => setShowZhHint((v) => !v)}
-                style={{
-                  padding: '5px 10px',
-                  borderRadius: 8,
-                  border: '1px solid #fcd34d',
-                  background: showZhHint ? '#fef3c7' : '#fffbeb',
-                  color: '#92400e',
-                  fontSize: 12,
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                }}
-              >
-                {showZhHint ? '隐藏题意辅助' : '💡 帮我看懂题干'}
-              </button>
+              {(() => {
+                const zhLockLeftSec =
+                  selectedOpt === null && !showZhHint
+                    ? Math.max(0, Math.ceil((zhHintUnlockAt - nowTick) / 1000))
+                    : 0;
+                const zhLocked = zhLockLeftSec > 0;
+                return (
+                  <button
+                    type="button"
+                    disabled={zhLocked}
+                    onClick={() => setShowZhHint((v) => !v)}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: 8,
+                      border: `1px solid ${zhLocked ? '#cbd5e1' : '#fcd34d'}`,
+                      background: zhLocked ? '#f1f5f9' : showZhHint ? '#fef3c7' : '#fffbeb',
+                      color: zhLocked ? '#64748b' : '#92400e',
+                      fontSize: 12,
+                      fontWeight: 800,
+                      cursor: zhLocked ? 'not-allowed' : 'pointer',
+                    }}
+                    title="先自己读一遍希腊语原题，10 秒后开放中文题意辅助"
+                  >
+                    {showZhHint
+                      ? '隐藏题意辅助'
+                      : zhLocked
+                        ? `🔒 先读希腊语题干 (${zhLockLeftSec}s)`
+                        : '💡 帮我看懂题干'}
+                  </button>
+                );
+              })()}
             </div>
           </div>
 

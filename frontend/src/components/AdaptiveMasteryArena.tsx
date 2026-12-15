@@ -88,9 +88,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   onSaveVocab,
   onUpdateTextbookPrefs,
 }) => {
-  const [preferredTrack, setPreferredTrack] = useState<
-    'glossa' | 'math' | 'istoria' | 'agglika' | undefined
-  >(undefined);
+  const preferredTrack: 'glossa' | 'math' | 'istoria' | 'agglika' | undefined = undefined;
   const [loading, setLoading] = useState(false);
   const [settling, setSettling] = useState(false);
   const [sourceBanner, setSourceBanner] = useState('');
@@ -107,6 +105,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   const [fuChoice, setFuChoice] = useState<number | null>(null);
   const [fuTextAnswer, setFuTextAnswer] = useState('');
   const [fuOk, setFuOk] = useState<boolean | null>(null);
+  const [fuAttempts, setFuAttempts] = useState(0);
   const [grading, setGrading] = useState(false);
   const [inputWarn, setInputWarn] = useState<string | null>(null);
   const [calmCountdown, setCalmCountdown] = useState(0);
@@ -120,6 +119,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   const [addedTermSet, setAddedTermSet] = useState<Set<string>>(new Set());
 
   const questionStartMsRef = useRef<number>(Date.now());
+  const fuStartMsRef = useRef<number>(Date.now());
   const sharedStateRef = useRef<SharedState>(sharedState);
   sharedStateRef.current = sharedState;
 
@@ -281,10 +281,12 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     setFuChoice(null);
     setFuTextAnswer('');
     setFuOk(null);
+    setFuAttempts(0);
     setInputWarn(null);
     setCalmCountdown(0);
     setShowSourceBook(false);
     questionStartMsRef.current = Date.now();
+    fuStartMsRef.current = Date.now();
   };
 
   useEffect(() => {
@@ -357,7 +359,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     if (
       currentQuestion.qType === 'short_el' ||
       currentQuestion.qType === 'short_zh' ||
-      currentQuestion.qType === 'short_en'
+      currentQuestion.qType === 'short_en' ||
+      currentQuestion.qType === 'math_input'
     ) {
       const check = validateSeriousAttempt(
         textAnswer,
@@ -365,7 +368,9 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           ? 'el'
           : currentQuestion.qType === 'short_en'
             ? 'en'
-            : 'zh',
+            : currentQuestion.qType === 'math_input'
+              ? 'math'
+              : 'zh',
         currentQuestion.expectedAnswer
       );
       if (!check.ok) {
@@ -396,6 +401,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       } else {
         setPhaseQuestionId(currentQuestion.id);
         setPhase('teach_and_followup');
+        setFuAttempts(0);
+        fuStartMsRef.current = Date.now();
         // 强制 5 秒精读三步中文拆解讲解！
         setCalmCountdown(5);
       }
@@ -440,10 +447,21 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       setInputWarn('请先填写「同类变式追问」的答案！');
       return;
     }
-    if (fu.qType === 'short_el' || fu.qType === 'short_zh' || fu.qType === 'short_en') {
+    if (
+      fu.qType === 'short_el' ||
+      fu.qType === 'short_zh' ||
+      fu.qType === 'short_en' ||
+      fu.qType === 'math_input'
+    ) {
       const check = validateSeriousAttempt(
         fuTextAnswer,
-        fu.qType === 'short_el' ? 'el' : fu.qType === 'short_en' ? 'en' : 'zh',
+        fu.qType === 'short_el'
+          ? 'el'
+          : fu.qType === 'short_en'
+            ? 'en'
+            : fu.qType === 'math_input'
+              ? 'math'
+              : 'zh',
         fu.expectedAnswer
       );
       if (!check.ok) {
@@ -467,19 +485,34 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         promptZh: fu.promptZh,
         cloudAltMap: sharedState.alternative_translations,
       });
-      setFuOk(res.ok);
-      setPhaseQuestionId(currentQuestion.id);
-      setPhase('followup_done');
+      const nextAttempts = fuAttempts + 1;
+      setFuAttempts(nextAttempts);
+      if (res.ok) {
+        setFuOk(nextAttempts === 1);
+        setPhaseQuestionId(currentQuestion.id);
+        setPhase('followup_done');
+      } else if (nextAttempts < 2) {
+        // 堵住“乱填秒过”漏洞：第 1 次追问算错绝不直接放行，要求再看一遍上面三步解析重新认真作答！
+        setFuChoice(null);
+        setFuTextAnswer('');
+        setInputWarn('还不对哦！别靠猜，请再对照上方橙色【分步拆解】认真算/选一遍，再提交一次！');
+      } else {
+        setFuOk(false);
+        setCalmCountdown(4);
+        setPhaseQuestionId(currentQuestion.id);
+        setPhase('followup_done');
+      }
     } finally {
       setGrading(false);
     }
   };
 
   const handleCompleteAfterFollowUp = async () => {
-    if (!currentQuestion || settling) return;
+    if (!currentQuestion || settling || calmCountdown > 0) return;
     setSettling(true);
     try {
       const elapsedMs = Date.now() - questionStartMsRef.current;
+      const followUpElapsedMs = Math.max(500, Date.now() - fuStartMsRef.current);
       const settled = await settleMasteryQuestionOutcome({
         sharedState: sharedStateRef.current,
         todayStr,
@@ -487,6 +520,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         question: currentQuestion,
         firstTryOk: false,
         followUpOk: Boolean(fuOk),
+        followUpElapsedMs,
+        followUpAttempts: Math.max(1, fuAttempts),
         elapsedMs,
       });
       setSessionSolvedCount((c) => c + 1);
@@ -730,36 +765,18 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
               </span>
             </div>
 
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {(
-                [
-                  { k: undefined, label: '三科智能轮转' },
-                  { k: 'glossa' as const, label: '专刷三年级语文' },
-                  { k: 'math' as const, label: '专刷三年级数学' },
-                  { k: 'istoria' as const, label: '专刷三年级历史' },
-                ] as const
-              ).map((tab) => {
-                const active = preferredTrack === tab.k;
-                return (
-                  <button
-                    key={tab.label}
-                    type="button"
-                    onClick={() => setPreferredTrack(tab.k)}
-                    style={{
-                      padding: '4px 10px',
-                      borderRadius: 999,
-                      border: active ? '1.5px solid #0f766e' : '1px solid #cbd5e1',
-                      background: active ? '#0f766e' : '#fff',
-                      color: active ? '#fff' : '#334155',
-                      fontSize: 12,
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
+            <div
+              style={{
+                padding: '4px 11px',
+                borderRadius: 999,
+                background: '#fff',
+                border: '1.5px solid #0f766e',
+                color: '#0f766e',
+                fontSize: 12,
+                fontWeight: 800,
+              }}
+            >
+              🧭 系统防偏科自动排课：优先补强希腊语与历史，三科全通关
             </div>
           </div>
 
@@ -850,37 +867,18 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
               )}
             </div>
 
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {(
-                [
-                  { k: undefined, label: '双主科均衡超前（语+数）' },
-                  { k: 'glossa' as const, label: '专推四年级语文' },
-                  { k: 'math' as const, label: '专推四年级数学' },
-                  { k: 'istoria' as const, label: '四年级历史' },
-                  { k: 'agglika' as const, label: '四年级英语' },
-                ] as const
-              ).map((tab) => {
-                const active = preferredTrack === tab.k;
-                return (
-                  <button
-                    key={tab.label}
-                    type="button"
-                    onClick={() => setPreferredTrack(tab.k)}
-                    style={{
-                      padding: '4px 10px',
-                      borderRadius: 999,
-                      border: active ? '1.5px solid #6d28d9' : '1px solid #cbd5e1',
-                      background: active ? '#6d28d9' : '#fff',
-                      color: active ? '#fff' : '#475569',
-                      fontSize: 12,
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
+            <div
+              style={{
+                padding: '4px 11px',
+                borderRadius: 999,
+                background: '#fff',
+                border: '1.5px solid #6d28d9',
+                color: '#6d28d9',
+                fontSize: 12,
+                fontWeight: 800,
+              }}
+            >
+              🧭 自动对齐学校当前页码 · 语 / 数 / 史 / 英全科均衡推进
             </div>
           </div>
 
@@ -1874,20 +1872,24 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                     )}
                     <button
                       type="button"
-                      disabled={settling}
+                      disabled={settling || calmCountdown > 0}
                       onClick={() => void handleCompleteAfterFollowUp()}
                       style={{
                         padding: '9px 20px',
                         borderRadius: 10,
                         border: 'none',
-                        background: '#6d28d9',
+                        background: calmCountdown > 0 ? '#94a3b8' : '#6d28d9',
                         color: '#fff',
                         fontWeight: 800,
                         fontSize: 14,
-                        cursor: settling ? 'wait' : 'pointer',
+                        cursor: settling ? 'wait' : calmCountdown > 0 ? 'not-allowed' : 'pointer',
                       }}
                     >
-                      {settling ? '同步进度中…' : '收入囊中，继续下一题 →'}
+                      {settling
+                        ? '同步进度中…'
+                        : calmCountdown > 0
+                          ? `🔒 请看懂解析 (${calmCountdown}s)…`
+                          : '收入囊中，继续下一题 →'}
                     </button>
                   </div>
                 )}

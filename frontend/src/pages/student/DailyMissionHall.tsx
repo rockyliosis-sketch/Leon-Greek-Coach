@@ -929,9 +929,10 @@ const DailyMissionHall: React.FC = () => {
       afternoon: { elapsedSec: 0, completed: Boolean(todayMission.vocabChecks?.afternoon) },
       night: { elapsedSec: 0, completed: Boolean(todayMission.vocabChecks?.night) },
     };
-    const mLive = getLiveElapsedSec(raw.morning?.elapsedSec, raw.morning?.runningSinceMs, nowMs);
-    const aLive = getLiveElapsedSec(raw.afternoon?.elapsedSec, raw.afternoon?.runningSinceMs, nowMs);
-    const nLive = getLiveElapsedSec(raw.night?.elapsedSec, raw.night?.runningSinceMs, nowMs);
+    const MAX_VOCAB_SLOT_SEC = 25 * 60; // 防止锁屏忘停计时器导致单段漂移至 80 分钟
+    const mLive = Math.min(MAX_VOCAB_SLOT_SEC, getLiveElapsedSec(raw.morning?.elapsedSec, raw.morning?.runningSinceMs, nowMs));
+    const aLive = Math.min(MAX_VOCAB_SLOT_SEC, getLiveElapsedSec(raw.afternoon?.elapsedSec, raw.afternoon?.runningSinceMs, nowMs));
+    const nLive = Math.min(MAX_VOCAB_SLOT_SEC, getLiveElapsedSec(raw.night?.elapsedSec, raw.night?.runningSinceMs, nowMs));
 
     const mTarget = DEFAULT_VOCAB_SLOT_SEC;
     const mDeficit =
@@ -1272,7 +1273,18 @@ const DailyMissionHall: React.FC = () => {
           : previewLogs;
       return {
         ...prev,
-        previews: base.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+        previews: base.map((p) => {
+          if (p.id !== id) return p;
+          const subjectChanged =
+            patch.subject !== undefined && patch.subject !== p.subject;
+          return {
+            ...p,
+            ...patch,
+            ...(subjectChanged
+              ? { bookId: undefined, aiKeyPoints: [] }
+              : {}),
+          };
+        }),
       };
     });
   };
@@ -1409,7 +1421,10 @@ const DailyMissionHall: React.FC = () => {
         vocabTimers: {
           ...prevTimers,
           [slot]: {
-            elapsedSec: getLiveElapsedSec(curSlot.elapsedSec, curSlot.runningSinceMs, serverNow),
+            elapsedSec: Math.min(
+              25 * 60,
+              getLiveElapsedSec(curSlot.elapsedSec, curSlot.runningSinceMs, serverNow)
+            ),
             runningSinceMs: null,
             sessions: appendTimerSession(curSlot.sessions, curSlot.runningSinceMs, serverNow),
             completed: true,
@@ -1770,16 +1785,25 @@ const DailyMissionHall: React.FC = () => {
     nextUnitDates: Record<string, string>,
     _addedCount: number
   ) => {
+    // 全局入口强制按归一化希腊语去重，从源头杜绝任何入口把同一单词重复写入 vocab_bank_0
+    const seen = new Set<string>();
+    const dedupedVocab: any[] = [];
+    for (const w of Array.isArray(nextCustomVocab) ? nextCustomVocab : []) {
+      const k = normalizeGreekKey(String(w?.word_greek || ''));
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      dedupedVocab.push(w);
+    }
     const latest = sharedStateRef.current;
     const nextState: SharedState = {
       ...latest,
-      custom_vocab: nextCustomVocab,
+      custom_vocab: dedupedVocab,
       unit_study_dates: nextUnitDates,
     };
     sharedStateRef.current = nextState;
     setSharedState(nextState);
     saveSharedState({
-      custom_vocab: nextCustomVocab,
+      custom_vocab: dedupedVocab,
       unit_study_dates: nextUnitDates,
     });
   };

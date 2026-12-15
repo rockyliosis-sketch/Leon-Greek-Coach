@@ -385,12 +385,19 @@ export function isLenientChineseMatch(
 /** 拦截乱敲键盘凑次数：不仅检查语种，还拦截单字母敷衍、无元音乱按及左手区 αψφ/啊1 凑次数 */
 export function validateSeriousAttempt(
   input: string,
-  lang: 'el' | 'zh' | 'en',
+  lang: 'el' | 'zh' | 'en' | 'math',
   expectedSample?: string
 ): { ok: true } | { ok: false; reason: string } {
   const s = String(input || '').trim();
   if (!s) {
     return { ok: false, reason: '请先输入答案再提交哦（实在不会可点提示或跳过）！' };
+  }
+  if (lang === 'math') {
+    const expHasDigit = /\d/.test(String(expectedSample || ''));
+    if (expHasDigit && !/\d/.test(s)) {
+      return { ok: false, reason: '这道数学题需要填写数字算式结果哦，请先在草稿纸算一算再填数字！' };
+    }
+    return { ok: true };
   }
   if (lang === 'en') {
     if (!/[A-Za-z0-9]/.test(s)) {

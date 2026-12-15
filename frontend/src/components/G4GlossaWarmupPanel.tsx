@@ -9,6 +9,7 @@ import {
 import { normalizeGreekKey } from '../lib/dailyMissionHelpers';
 import { ensureAdaptiveMasteryState, gradeMasteryAnswer } from '../lib/adaptiveMasteryService';
 import {
+  extractG4SchoolAnchors,
   getAllIndexedSections,
   getEffectiveSectionProgress,
   loadSectionQuestions,
@@ -50,8 +51,9 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
       const found = g4GlossaSecs.find((s) => s.sectionId === passedTodaySectionId);
       if (found) return found;
     }
-    return pickActiveG4Section(mastery, todayStr, 'glossa') || g4GlossaSecs[0];
-  }, [mastery, todayStr, passedTodaySectionId]);
+    const anchors = extractG4SchoolAnchors(sharedState);
+    return pickActiveG4Section(mastery, todayStr, 'glossa', anchors) || g4GlossaSecs[0];
+  }, [mastery, todayStr, passedTodaySectionId, sharedState]);
 
   const tbBook = targetSec ? getBookById(targetSec.tbBookId) : null;
   const wbBook = targetSec ? getBookById(targetSec.bookId) : null;

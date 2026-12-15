@@ -1,0 +1,32 @@
+[
+  {
+    "date": "2026-12-15",
+    "windowDays": 14,
+    "range": "2026-12-02 ~ 2026-12-15",
+    "totalQuestions": 2172,
+    "overallAccPct": 69.3,
+    "activeMissionDays": 14,
+    "vocabFullDays": 13,
+    "historyDays": 14,
+    "g3SubjectMix": {
+      "数学": 237,
+      "希腊语": 29
+    },
+    "g4SubjectMix": {
+      "数学": 129,
+      "英语": 3
+    },
+    "g3FollowUpAccPct": 11.6,
+    "g4FollowUpAccPct": 23.5,
+    "mgChineseHintRatePct": 85.7,
+    "honestForgotCnt": 0,
+    "suspectedMashCnt": 46,
+    "graduatedByGradeSubject": {
+      "G3_math": 14,
+      "G3_glossa": 2,
+      "G4_math": 4
+    },
+    "vocabBankSize": 1225,
+    "pendingFeedbackCount": 0
+  }
+]

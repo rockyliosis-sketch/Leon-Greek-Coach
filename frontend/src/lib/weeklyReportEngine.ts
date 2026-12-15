@@ -146,6 +146,18 @@ export interface WeeklyDiagnosticReport {
     };
   };
 
+  /** 2026-12-15 新增：学习习惯与防偏科体检指标（供家长每半月/每周定期复盘与组卷） */
+  habitSignals: {
+    g3SubjectCounts: { glossa: number; istoria: number; math: number };
+    g4SubjectCounts: { glossa: number; math: number; istoria: number; agglika: number };
+    subjectBalanceAlertZh: string;
+    mgChineseHintRatePct: number | null;
+    honestForgotCount: number;
+    suspectedProbeMashCount: number;
+    spellingSlipPassCount: number;
+    followUpAvgAttempts: number | null;
+  };
+
   dailyRows: WeeklyDailyRow[];
   executiveConclusions: string[];
 }
@@ -572,6 +584,73 @@ export function computeWeeklyDiagnosticReport(params: {
         (mastery?.practiceBackflowItems || []).filter((it) => (it.consecutiveOk || 0) < 2).length,
       paceVerdict,
     },
+    habitSignals: (() => {
+      const g3SubjectCounts = { glossa: 0, istoria: 0, math: 0 };
+      const g4SubjectCounts = { glossa: 0, math: 0, istoria: 0, agglika: 0 };
+      for (const e of nonSkipLogs) {
+        const q = String(e.q || '');
+        if (e.m === 'adaptive_g3') {
+          if (q.includes('glossa')) g3SubjectCounts.glossa++;
+          else if (q.includes('istoria')) g3SubjectCounts.istoria++;
+          else if (q.includes('math')) g3SubjectCounts.math++;
+        } else if (e.m === 'adaptive_frontier') {
+          if (q.includes('glossa')) g4SubjectCounts.glossa++;
+          else if (q.includes('istoria')) g4SubjectCounts.istoria++;
+          else if (q.includes('agglika')) g4SubjectCounts.agglika++;
+          else if (q.includes('math')) g4SubjectCounts.math++;
+        }
+      }
+      const g3Tot = g3SubjectCounts.glossa + g3SubjectCounts.istoria + g3SubjectCounts.math;
+      const g4Tot =
+        g4SubjectCounts.glossa +
+        g4SubjectCounts.math +
+        g4SubjectCounts.istoria +
+        g4SubjectCounts.agglika;
+      let subjectBalanceAlertZh = '各科推进较为均衡，继续保持！';
+      if (g3Tot >= 10 && g3SubjectCounts.math / g3Tot >= 0.65) {
+        subjectBalanceAlertZh = `注意偏科：三年级本周数学占 ${Math.round((g3SubjectCounts.math / g3Tot) * 100)}%，语文/历史偏少，系统已自动提高语史优先级。`;
+      } else if (g4Tot >= 10 && g4SubjectCounts.math / g4Tot >= 0.7) {
+        subjectBalanceAlertZh = `注意偏科：四年级本周数学占 ${Math.round((g4SubjectCounts.math / g4Tot) * 100)}%，系统已自动向四年级语文/历史倾斜。`;
+      } else if (g3Tot + g4Tot === 0) {
+        subjectBalanceAlertZh = '本周尚未产生年级闯关记录。';
+      }
+
+      const mgAll = [...mgMathLogs, ...mgGreekLogs];
+      const mgChineseHintRatePct = mgAll.length
+        ? Math.round((mgAll.filter((x) => x.h).length / mgAll.length) * 100)
+        : null;
+
+      const honestForgotCount = nonSkipLogs.filter((x) => Boolean(x.forgot)).length;
+      const suspectedProbeMashCount = nonSkipLogs.filter((x) => {
+        if (x.ok || !['zhgr', 'grzh', 'glossary'].includes(String(x.m || ''))) return false;
+        const ws = Array.isArray(x.w) ? x.w.map((s) => String(s || '').trim()) : [];
+        return ws.some(
+          (w) =>
+            ['Η', 'η', 'Σ', 'σ', 'Ης', 'Σησηση', 'Σηησης', 'Ησιης', 'Ηση', '嫉妒', '我', '男'].includes(w) ||
+            (x.m !== 'grzh' && w.length <= 1)
+        );
+      }).length;
+      const spellingSlipPassCount = nonSkipLogs.filter(
+        (x) => x.m === 'spelling' && x.ok && (Number(x.slips) || 0) > 0
+      ).length;
+      const fuWithAtt = followUpLogs.filter((x) => typeof x.fuAttempts === 'number' && x.fuAttempts > 0);
+      const followUpAvgAttempts = fuWithAtt.length
+        ? Math.round(
+            (fuWithAtt.reduce((s, x) => s + (Number(x.fuAttempts) || 1), 0) / fuWithAtt.length) * 10
+          ) / 10
+        : null;
+
+      return {
+        g3SubjectCounts,
+        g4SubjectCounts,
+        subjectBalanceAlertZh,
+        mgChineseHintRatePct,
+        honestForgotCount,
+        suspectedProbeMashCount,
+        spellingSlipPassCount,
+        followUpAvgAttempts,
+      };
+    })(),
     dailyRows,
     executiveConclusions: conclusions,
   };

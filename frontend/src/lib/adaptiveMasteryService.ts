@@ -36,6 +36,7 @@ import {
 import {
   buildNextQuestionsForSection,
   evaluateSectionTransitionAfterAnswer,
+  extractG4SchoolAnchors,
   getAllIndexedSections,
   getEffectiveSectionProgress,
   getSectionMetaById,
@@ -976,9 +977,15 @@ export async function loadOrTopUpMasteryQueue(params: {
     }
 
     const otherScenesQueue = mastery.recentOverflowQueue.filter(
-      (q) => q.sourceKind !== 'g3_graduation'
+      (q) => q.sourceKind !== 'g3_graduation' && !(q.grade === 3 && q.is48hCheck)
     );
-    const g3ActiveQueue = [...due48hG3, ...validExistingG3, ...appended];
+    const existingDueG3 = mastery.recentOverflowQueue.filter(
+      (q) => q.grade === 3 && q.is48hCheck
+    );
+    const mergedDueG3Map = new Map<string, AdaptiveMasteryQuestion>();
+    for (const q of [...existingDueG3, ...due48hG3]) mergedDueG3Map.set(q.id, q);
+    const mergedDueG3 = Array.from(mergedDueG3Map.values());
+    const g3ActiveQueue = [...mergedDueG3, ...validExistingG3, ...appended];
     const nextSections = {
       ...(mastery.tieredSections || {}),
       [activeSec.sectionId]: secProg,
@@ -986,7 +993,8 @@ export async function loadOrTopUpMasteryQueue(params: {
     const nextState = compactAdaptiveMasteryState({
       ...mastery,
       tieredSections: nextSections,
-      recentOverflowQueue: [...otherScenesQueue, ...validExistingG3, ...appended],
+      // 修复原 Bug：将到期的 48h 留存核验题真正写入队列，防止弹出后蒸发！
+      recentOverflowQueue: [...otherScenesQueue, ...mergedDueG3, ...validExistingG3, ...appended],
       due48hQueue: keepFuture48h,
       updatedAt: todayStr,
     });
@@ -1014,12 +1022,13 @@ export async function loadOrTopUpMasteryQueue(params: {
       (q) => !(q.grade === 4 && (!q.dueDate || q.dueDate <= todayStr))
     );
 
-    const activeSec = pickActiveG4Section(mastery, todayStr, preferredTrack);
+    const schoolAnchors = extractG4SchoolAnchors(sharedState);
+    const activeSec = pickActiveG4Section(mastery, todayStr, preferredTrack, schoolAnchors);
     if (!activeSec) {
       return {
         nextMasteryState: mastery,
         activeQueue: due48hG4,
-        sourceBannerZh: '🏆 四年级当前所选学科全册已 100% 双阶通关！可切换其他四年级学科继续冲刺！',
+        sourceBannerZh: '🏆 四年级全册已 100% 双阶通关！',
       };
     }
 
@@ -1048,9 +1057,15 @@ export async function loadOrTopUpMasteryQueue(params: {
     }
 
     const otherScenesQueue = mastery.recentOverflowQueue.filter(
-      (q) => q.sourceKind !== 'g4_frontier'
+      (q) => q.sourceKind !== 'g4_frontier' && !(q.grade === 4 && q.is48hCheck)
     );
-    const g4ActiveQueue = [...due48hG4, ...validExistingG4, ...appended];
+    const existingDueG4 = mastery.recentOverflowQueue.filter(
+      (q) => q.grade === 4 && q.is48hCheck
+    );
+    const mergedDueG4Map = new Map<string, AdaptiveMasteryQuestion>();
+    for (const q of [...existingDueG4, ...due48hG4]) mergedDueG4Map.set(q.id, q);
+    const mergedDueG4 = Array.from(mergedDueG4Map.values());
+    const g4ActiveQueue = [...mergedDueG4, ...validExistingG4, ...appended];
     const nextSections = {
       ...(mastery.tieredSections || {}),
       [activeSec.sectionId]: secProg,
@@ -1058,7 +1073,8 @@ export async function loadOrTopUpMasteryQueue(params: {
     const nextState = compactAdaptiveMasteryState({
       ...mastery,
       tieredSections: nextSections,
-      recentOverflowQueue: [...otherScenesQueue, ...validExistingG4, ...appended],
+      // 修复原 Bug：将到期的四年级 48h 留存核验题真正写入队列，确保错题/大意题必复查！
+      recentOverflowQueue: [...otherScenesQueue, ...mergedDueG4, ...validExistingG4, ...appended],
       due48hQueue: keepFuture48h,
       updatedAt: todayStr,
     });
@@ -1965,6 +1981,8 @@ export async function settleMasteryQuestionOutcome(params: {
   question: AdaptiveMasteryQuestion;
   firstTryOk: boolean;
   followUpOk?: boolean;
+  followUpElapsedMs?: number;
+  followUpAttempts?: number;
   elapsedMs: number;
   skipped?: boolean;
 }): Promise<{
@@ -1979,6 +1997,8 @@ export async function settleMasteryQuestionOutcome(params: {
     question,
     firstTryOk,
     followUpOk,
+    followUpElapsedMs,
+    followUpAttempts,
     elapsedMs,
     skipped = false,
   } = params;
@@ -2017,15 +2037,22 @@ export async function settleMasteryQuestionOutcome(params: {
       conceptSlug: question.conceptSlug,
     });
     if (!firstTryOk && typeof followUpOk === 'boolean') {
+      const safeFuMs =
+        typeof followUpElapsedMs === 'number' && followUpElapsedMs > 0
+          ? Math.min(300000, Math.max(500, Math.round(followUpElapsedMs)))
+          : 6000;
       newLogs.push({
         d: todayStr,
         m: modName,
         q: `${String(question.id).slice(0, 36)}_fu`,
         ok: followUpOk,
         h: false,
-        ms: 6000,
+        ms: safeFuMs,
         t: nowMs + 1,
         fu: true,
+        ...(typeof followUpAttempts === 'number' && followUpAttempts > 0
+          ? { fuAttempts: followUpAttempts }
+          : {}),
         bookCode,
         conceptSlug: question.conceptSlug,
       });
@@ -2038,13 +2065,14 @@ export async function settleMasteryQuestionOutcome(params: {
     remainingQueue.push(question);
   }
 
-  // 错题自动回流到 /practice 九大模块（背词/语法/翻译）艾宾浩斯循环（英语严格隔离不回流）
-  let nextBackflow = [...mastery.practiceBackflowItems];
+  // 错题自动回流到 /practice 九大模块（仅限希腊语与历史，防止数学题滞留死队列；数学错题走 due48hQueue + 本节重测闭环）
+  let nextBackflow = [...mastery.practiceBackflowItems].filter(
+    (b) => b && (b.subject === 'glossa' || b.subject === 'istoria')
+  );
   if (
     !skipped &&
     !firstTryOk &&
-    question.subject !== 'agglika' &&
-    (question.subject === 'glossa' || question.subject === 'istoria' || (question.keyTerms?.length || 0) > 0)
+    (question.subject === 'glossa' || question.subject === 'istoria')
   ) {
     const keyTerm = question.keyTerms?.[0];
     const isChoice =
@@ -2109,23 +2137,33 @@ export async function settleMasteryQuestionOutcome(params: {
     }
   }
 
-  // Stage 3 48h 跨日留存排期：任何在阶梯闯关或周期清账中曾答错的题，在 +2 天排一道留存复验题！
+  // Stage 3 隔日/48h 跨日留存排期：任何在阶梯闯关答错的题（含大意做错的数学/语文/历史题），
+  // 若变式追问也吃力则明天(+1天)重考，若追问当场过关则后天(+2天)重考；若复查题又错，再排+2天直至真会！
   let nextDue48h = [...mastery.due48hQueue];
-  if (!skipped && !firstTryOk && !question.is48hCheck) {
+  if (!skipped && !firstTryOk) {
+    const baseKey = String(question.id).replace(/^ret48h_/, '').replace(/_\d{4}-\d{2}-\d{2}$/, '');
+    const delayDays = !question.is48hCheck && (followUpOk === false || (followUpAttempts || 1) > 1) ? 1 : 2;
     const dueItem: AdaptiveMasteryQuestion = {
       ...question,
-      id: `ret48h_${question.id}_${todayStr}`,
+      id: `ret48h_${baseKey}_${todayStr}`,
       sourceKind: 'due_48h',
       is48hCheck: true,
-      dueDate: addDaysStr(todayStr, 2),
-      qType: question.followUp.qType,
-      promptEl: question.followUp.promptEl,
-      promptZh: `【48h 跨日留存核验】${question.followUp.promptZh}`,
-      options: question.followUp.options,
-      answerIndex: question.followUp.answerIndex,
-      expectedAnswer: question.followUp.expectedAnswer,
-      acceptableAnswers: question.followUp.acceptableAnswers,
+      dueDate: addDaysStr(todayStr, delayDays),
+      qType: question.is48hCheck ? question.qType : question.followUp.qType,
+      promptEl: question.is48hCheck ? question.promptEl : question.followUp.promptEl,
+      promptZh: question.is48hCheck
+        ? question.promptZh
+        : `【错题跨日复查】${question.followUp.promptZh}`,
+      options: question.is48hCheck ? question.options : question.followUp.options,
+      answerIndex: question.is48hCheck ? question.answerIndex : question.followUp.answerIndex,
+      expectedAnswer: question.is48hCheck ? question.expectedAnswer : question.followUp.expectedAnswer,
+      acceptableAnswers: question.is48hCheck
+        ? question.acceptableAnswers
+        : question.followUp.acceptableAnswers,
     };
+    nextDue48h = nextDue48h.filter(
+      (x) => !String(x.id || '').includes(baseKey)
+    );
     nextDue48h.push(dueItem);
   }
 
@@ -2212,10 +2250,11 @@ export async function settleMasteryQuestionOutcome(params: {
           tieredSections: nextTieredSections,
           curriculumFrontier: nextFrontier,
         };
+        const schoolAnchors = extractG4SchoolAnchors(sharedState);
         const nextSec =
           question.sourceKind === 'g3_graduation'
             ? pickActiveG3Section(tempMastery, todayStr)
-            : pickActiveG4Section(tempMastery, todayStr);
+            : pickActiveG4Section(tempMastery, todayStr, undefined, schoolAnchors);
         if (nextSec) {
           const nextProg = getEffectiveSectionProgress(tempMastery, nextSec, todayStr);
           nextTieredSections[nextSec.sectionId] = nextProg;
