@@ -837,8 +837,13 @@ const DailyMissionHall: React.FC = () => {
     if (res.newlyClaimedPalaces.length > 0) {
       saveSharedState({ gold_saint_sanctuary: res.nextSanctuary });
       setSharedState((prev) => ({ ...prev, gold_saint_sanctuary: res.nextSanctuary }));
+      const partsMsg = [
+        `时空逆转沙漏 +${res.grantedTotals.hourglass}`,
+        `黄金圣衣护盾 +${res.grantedTotals.shield}`,
+        ...(res.grantedTotals.flame > 0 ? [`雅典娜续命火种 +${res.grantedTotals.flame}`] : []),
+      ];
       setSanctuaryToast(
-        `🎁 黄金第 ${res.newlyClaimedPalaces.join('/')} 宫圣域礼包已自动入包：时空逆转沙漏 +${res.grantedTotals.hourglass}、黄金圣衣护盾 +${res.grantedTotals.shield}、雅典娜续命火种 +${res.grantedTotals.flame}！`
+        `🎁 黄金第 ${res.newlyClaimedPalaces.join('/')} 宫圣域礼包已自动入包：${partsMsg.join('、')}！`
       );
     }
   }, [sharedState.score, sharedState.gold_saint_sanctuary]);

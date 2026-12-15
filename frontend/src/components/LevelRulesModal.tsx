@@ -315,9 +315,9 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
             </div>
             <div style={{ marginTop: 4, padding: '9px 11px', borderRadius: 11, background: 'rgba(255,255,255,0.8)', border: '1px solid #fcd34d' }}>
               <strong>🎁 晋级黄金十二宫赠送「三大圣域道具」（可永久累积背包）：</strong>
-              <div>• <strong>🔄 时空逆转沙漏（单题重做卡）</strong>：答错一瞬间点它撤销本次失误并重做本题（第 1 宫一次送 <strong>10 个</strong>，随宫位递增）。</div>
-              <div>• <strong>🛡️ 黄金圣衣护盾（正确率 +5% 卡）</strong>：为当天任意 1 个有效做题部分直接提升 <strong>+5% 正确率</strong>以弥补遗憾（第 1 宫送 <strong>1 个</strong>，随宫位递增）。</div>
-              <div>• <strong>🔥 雅典娜续命火种（精准连胜保级卡）</strong>：某天综合正确率不满 80% 时使用，保住 <strong>80% 精准连胜 Combo</strong> 不中断（第 1 宫送 <strong>1 个</strong>，随宫位递增）。</div>
+              <div>• <strong>🔄 时空逆转沙漏（单题重做卡）</strong>：答错一瞬间点它撤销本次失误并重做本题（第 1 宫送 <strong>10 个</strong>，每升 1 宫多送 <strong>+5 个</strong>）。</div>
+              <div>• <strong>🛡️ 黄金圣衣护盾（正确率 +5% 卡）</strong>：为当天任意 1 个有效做题部分直接提升 <strong>+5% 正确率</strong>以弥补遗憾（第 1 宫送 <strong>1 个</strong>，每升 1 宫多送 <strong>+1 个</strong>）。</div>
+              <div>• <strong>🔥 雅典娜续命火种（精准连胜保级卡）</strong>：某天综合正确率不满 80% 时使用，保住 <strong>80% 精准连胜 Combo</strong> 不中断（<strong>第 3 宫起送 1 个</strong>，每升 2 宫多送 <strong>+1 个</strong>）。</div>
             </div>
           </div>
         </div>

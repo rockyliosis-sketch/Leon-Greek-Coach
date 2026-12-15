@@ -98,8 +98,9 @@ export function ensureSanctuaryState(
 
 /**
  * 每晋级一宫（palaceNo = 1..12）赠送的三大圣域道具数量：
- * - 第 1 宫（双鱼座）：沙漏 10、护盾 1、火种 1
- * - 每升一宫在三样道具中轮流 +1（第2宫沙漏+1、第3宫护盾+1、第4宫火种+1、第5宫沙漏+1…）
+ * - 🔄 时空逆转沙漏：第 1 宫 10 个，每升 1 宫 +5 个（10, 15, 20, ..., 65）
+ * - 🛡️ 黄金圣衣护盾：第 1 宫 1 个，每升 1 宫 +1 个（1, 2, 3, ..., 12）
+ * - 🔥 雅典娜续命火种：第 3 宫起赠送 1 个，每升 2 宫 +1 个（第1-2宫 0、第3-4宫 1、第5-6宫 2、...、第11-12宫 5）
  */
 export function getPalaceRelicGrant(palaceNo: number): {
   hourglass: number;
@@ -107,15 +108,9 @@ export function getPalaceRelicGrant(palaceNo: number): {
   flame: number;
 } {
   const p = Math.max(1, Math.min(12, Math.floor(palaceNo)));
-  let hourglass = 10;
-  let shield = 1;
-  let flame = 1;
-  for (let i = 2; i <= p; i++) {
-    const mod = (i - 2) % 3;
-    if (mod === 0) hourglass += 1;
-    else if (mod === 1) shield += 1;
-    else flame += 1;
-  }
+  const hourglass = 10 + (p - 1) * 5;
+  const shield = p;
+  const flame = p < 3 ? 0 : Math.floor((p - 1) / 2);
   return { hourglass, shield, flame };
 }
 
