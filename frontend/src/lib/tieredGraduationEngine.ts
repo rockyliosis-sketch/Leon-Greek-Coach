@@ -450,44 +450,146 @@ export function evaluateSectionTransitionAfterAnswer(params: {
   };
 }
 
-/** 挑选三年级当前最该推进的下一个未毕业小节（支持全部轮转或锁定单科） */
+export interface SchoolSubjectAnchor {
+  bookId: string;
+  latestPage: number;
+}
+
+export interface G4SchoolAnchors {
+  glossa?: SchoolSubjectAnchor;
+  math?: SchoolSubjectAnchor;
+  istoria?: SchoolSubjectAnchor;
+  agglika?: SchoolSubjectAnchor;
+}
+
+/** 从近期每日学校作业 / 预习日志中自动提取各科当前在校课本页码，用于将四年级练习对齐到学校当前进度 */
+export function extractG4SchoolAnchors(sharedState?: SharedState | null): G4SchoolAnchors {
+  const anchors: G4SchoolAnchors = {};
+  const missions = sharedState?.daily_missions || {};
+  const dates = Object.keys(missions).sort().reverse().slice(0, 21);
+
+  const matchSubject = (rawSubj: string): keyof G4SchoolAnchors | null => {
+    const s = String(rawSubj || '');
+    if (s.includes('希腊语') || s.includes('Γλώσσα') || s.includes('语文')) return 'glossa';
+    if (s.includes('数学') || s.includes('Μαθηματικά')) return 'math';
+    if (s.includes('历史') || s.includes('Ιστορία')) return 'istoria';
+    if (s.includes('英语') || s.includes('Αγγλικά')) return 'agglika';
+    return null;
+  };
+
+  const defaultBookBySubj: Record<keyof G4SchoolAnchors, string> = {
+    glossa: 'g4-glossa-a',
+    math: 'g4-math',
+    istoria: 'g4-istoria',
+    agglika: 'g4-agglika',
+  };
+
+  for (const dt of dates) {
+    const m = missions[dt];
+    const items = m?.blockLogs?.school?.items || [];
+    for (const it of items) {
+      const subj = matchSubject(it?.subject || '');
+      if (!subj || anchors[subj]) continue;
+      const pg = Math.max(Number(it?.toPage) || 0, Number(it?.fromPage) || 0);
+      if (pg >= 4) {
+        const bk =
+          it?.bookId && String(it.bookId).startsWith('g4-')
+            ? String(it.bookId)
+            : defaultBookBySubj[subj];
+        anchors[subj] = { bookId: bk, latestPage: pg };
+      }
+    }
+    const previews = m?.blockLogs?.previews || [];
+    for (const pv of previews) {
+      const subj = matchSubject(pv?.subject || '');
+      if (!subj || anchors[subj]) continue;
+      const pg = Math.max(Number(pv?.toPage) || 0, Number(pv?.fromPage) || 0);
+      if (pg >= 4) {
+        const bk =
+          pv?.bookId && String(pv.bookId).startsWith('g4-')
+            ? String(pv.bookId)
+            : defaultBookBySubj[subj];
+        anchors[subj] = { bookId: bk, latestPage: pg };
+      }
+    }
+  }
+
+  return anchors;
+}
+
+/** 挑选三年级当前最该推进的下一个未毕业小节（防偏科：严格优先补强薄弱的希腊语与历史，绝不让数学独占） */
 export function pickActiveG3Section(
   mastery: AdaptiveMasteryState,
   todayStr: string,
   preferredSubject?: 'glossa' | 'math' | 'istoria'
 ): IndexedSectionMeta | null {
+  void todayStr;
   const g3All = getAllIndexedSections({ grade: 3 }).filter((s) =>
     preferredSubject ? s.subject === preferredSubject : true
   );
   if (g3All.length === 0) return null;
 
-  // 1) 若已有正在半途推进中（已有已做题但未毕业）的小节，优先把它做完毕业（绝不半途而废乱跳！）
-  const inProgress = g3All.find((s) => {
-    const p = mastery.tieredSections?.[s.sectionId];
-    return (
-      p &&
-      p.stage !== 'graduated' &&
-      ((p.okIds?.length || 0) > 0 || (p.wrongIds?.length || 0) > 0)
-    );
-  });
-  if (inProgress) return inProgress;
+  const subjectPriority: Record<'glossa' | 'istoria' | 'math', number> = {
+    glossa: 0,
+    istoria: 1,
+    math: 2,
+  };
 
-  // 2) 若未锁定单科：按「已毕业比例最低的学科优先（希腊语 / 数学为主，兼顾历史）」均衡推进三年级三科毕业
+  // 计算三科已毕业比例，防止数学大幅超前而把语/史甩在后面
+  const subjects: Array<'glossa' | 'math' | 'istoria'> = ['glossa', 'istoria', 'math'];
+  const ratioBySubj: Record<'glossa' | 'math' | 'istoria', number> = {
+    glossa: 0,
+    math: 0,
+    istoria: 0,
+  };
+  for (const subj of subjects) {
+    const secs = g3All.filter((s) => s.subject === subj);
+    const gradCnt = secs.filter(
+      (s) => mastery.tieredSections?.[s.sectionId]?.stage === 'graduated'
+    ).length;
+    ratioBySubj[subj] = secs.length > 0 ? gradCnt / secs.length : 1;
+  }
+
+  // 1) 若已有正在半途推进中（已有已做题但未毕业）的小节：
+  //    按「希腊语 > 历史 > 数学」排序，且若数学毕业率明显领先语/史（超前 >= 6%），不让半途数学插队压住语/史！
+  const inProgressList = g3All
+    .filter((s) => {
+      const p = mastery.tieredSections?.[s.sectionId];
+      return (
+        p &&
+        p.stage !== 'graduated' &&
+        ((p.okIds?.length || 0) > 0 || (p.wrongIds?.length || 0) > 0)
+      );
+    })
+    .sort((a, b) => {
+      const pa = subjectPriority[a.subject as 'glossa' | 'istoria' | 'math'] ?? 9;
+      const pb = subjectPriority[b.subject as 'glossa' | 'istoria' | 'math'] ?? 9;
+      return pa - pb;
+    });
+
+  if (inProgressList.length > 0) {
+    const top = inProgressList[0];
+    const mathTooFarAhead =
+      !preferredSubject &&
+      top.subject === 'math' &&
+      ratioBySubj.math > Math.min(ratioBySubj.glossa, ratioBySubj.istoria) + 0.06;
+    if (!mathTooFarAhead) {
+      return top;
+    }
+  }
+
+  // 2) 未锁定单科：按「补短板加权毕业比例」严格轮转（希腊语权重最高，历史次之，数学只有当语/史追上来才轮到）
   if (!preferredSubject) {
-    const subjects: Array<'glossa' | 'math' | 'istoria'> = ['glossa', 'math', 'istoria'];
     const scored = subjects
       .map((subj) => {
         const secs = g3All.filter((s) => s.subject === subj);
-        const gradCnt = secs.filter(
-          (s) => mastery.tieredSections?.[s.sectionId]?.stage === 'graduated'
-        ).length;
         const nextUnfinished = secs.find(
           (s) => mastery.tieredSections?.[s.sectionId]?.stage !== 'graduated'
         );
-        // 给希腊语和数学更高权重（历史已有音频故事馆辅助，占比约 20%）
-        const weightAdjust = subj === 'istoria' ? 0.12 : 0;
-        const ratio = secs.length > 0 ? gradCnt / secs.length + weightAdjust : 1;
-        return { subj, ratio, nextUnfinished };
+        // 语 0.00 / 史 +0.02 / 数 +0.15：彻底堵死数学一路独走、语史归零的偏科漏洞
+        const weightAdjust = subj === 'glossa' ? 0 : subj === 'istoria' ? 0.02 : 0.15;
+        const effectiveScore = ratioBySubj[subj] + weightAdjust;
+        return { subj, ratio: effectiveScore, nextUnfinished };
       })
       .filter((x) => Boolean(x.nextUnfinished))
       .sort((a, b) => a.ratio - b.ratio);
@@ -502,55 +604,115 @@ export function pickActiveG3Section(
   );
 }
 
-/** 挑选四年级当前最该推进的下一个未毕业小节（默认主攻希腊语 + 数学双主科，也可手动切四年级历史/英语） */
+/** 结合学校当前课本页码，为一门四年级学科挑选最贴合课堂进度的未毕业小节（学完当前与后续后自动回头补清前置未毕业小节） */
+function pickSchoolAlignedSectionForSubject(
+  secs: IndexedSectionMeta[],
+  mastery: AdaptiveMasteryState,
+  anchor?: SchoolSubjectAnchor
+): IndexedSectionMeta | null {
+  const unfinished = secs.filter(
+    (s) => mastery.tieredSections?.[s.sectionId]?.stage !== 'graduated'
+  );
+  if (unfinished.length === 0) return null;
+
+  const isInProgress = (s: IndexedSectionMeta) => {
+    const p = mastery.tieredSections?.[s.sectionId];
+    return Boolean(
+      p &&
+        p.stage !== 'graduated' &&
+        (Boolean(p.preReadDone) || (p.okIds?.length || 0) > 0 || (p.wrongIds?.length || 0) > 0)
+    );
+  };
+
+  if (anchor && anchor.latestPage >= 6) {
+    const glossaOrder: Record<string, number> = {
+      'g4-glossa-a': 0,
+      'g4-glossa-b': 100,
+      'g4-glossa-g': 200,
+    };
+    const absPage = (bookId: string, page: number) => (glossaOrder[bookId] || 0) + page;
+    const anchorAbs = absPage(anchor.bookId, anchor.latestPage);
+
+    // 1) 优先完成「处于学校当前进度窗口 [anchor-8, anchor+16] 内」且已开刷的半途小节
+    const inWindow = unfinished.filter((s) => {
+      const sStart = absPage(s.tbBookId, s.tbFrom);
+      const sEnd = absPage(s.tbBookId, s.tbTo);
+      return sEnd >= anchorAbs - 8 && sStart <= anchorAbs + 16;
+    });
+    const inWindowActive = inWindow.find(isInProgress);
+    if (inWindowActive) return inWindowActive;
+    if (inWindow.length > 0) return inWindow[0];
+
+    // 2) 若当前窗口内小节已全部毕业，优先顺着学校进度向后超前
+    const ahead = unfinished.filter((s) => absPage(s.tbBookId, s.tbFrom) >= anchorAbs - 8);
+    const aheadActive = ahead.find(isInProgress);
+    if (aheadActive) return aheadActive;
+    if (ahead.length > 0) return ahead[0];
+  }
+
+  // 3) 若后续章节已全部通关（或暂无学校页码记录），自动回扫所有尚未毕业的早先小节，保证全册 100% 通关不留死角
+  const anyActive = unfinished.find(isInProgress);
+  if (anyActive) return anyActive;
+  return unfinished[0];
+}
+
+/** 挑选四年级当前最该推进的下一个未毕业小节（自动对齐学校当前页码 + 语/数/史/英全科加权均衡推进，绝不偏科） */
 export function pickActiveG4Section(
   mastery: AdaptiveMasteryState,
   todayStr: string,
-  preferredSubject?: 'glossa' | 'math' | 'istoria' | 'agglika'
+  preferredSubject?: 'glossa' | 'math' | 'istoria' | 'agglika',
+  schoolAnchors?: G4SchoolAnchors
 ): IndexedSectionMeta | null {
+  void todayStr;
   const allowedSubjects: Array<'glossa' | 'math' | 'istoria' | 'agglika'> = preferredSubject
     ? [preferredSubject]
-    : ['glossa', 'math']; // 默认聚焦未来希腊语 & 数学双主科，不分散火力！
+    : ['glossa', 'math', 'istoria', 'agglika'];
 
   const g4Pool = getAllIndexedSections({ grade: 4 }).filter((s) =>
     allowedSubjects.includes(s.subject)
   );
   if (g4Pool.length === 0) return null;
 
-  // 1) 优先完成已点过「新课前哨卡」或已开始答题但尚未毕业的小节
-  const inProgress = g4Pool.find((s) => {
-    const p = mastery.tieredSections?.[s.sectionId];
-    return (
-      p &&
-      p.stage !== 'graduated' &&
-      (Boolean(p.preReadDone) || (p.okIds?.length || 0) > 0 || (p.wrongIds?.length || 0) > 0)
+  if (preferredSubject) {
+    return pickSchoolAlignedSectionForSubject(
+      g4Pool,
+      mastery,
+      schoolAnchors?.[preferredSubject]
     );
-  });
-  if (inProgress) return inProgress;
+  }
 
-  // 2) 未指定单科时，在四年级希腊语和四年级数学之间按已完成比例交替均衡推进
-  if (!preferredSubject) {
-    const pair: Array<'glossa' | 'math'> = ['glossa', 'math'];
-    const scored = pair
-      .map((subj) => {
-        const secs = g4Pool.filter((s) => s.subject === subj);
-        const gradCnt = secs.filter(
-          (s) => mastery.tieredSections?.[s.sectionId]?.stage === 'graduated'
-        ).length;
-        const nextUnfinished = secs.find(
-          (s) => mastery.tieredSections?.[s.sectionId]?.stage !== 'graduated'
-        );
-        return {
-          subj,
-          ratio: secs.length > 0 ? gradCnt / secs.length : 1,
-          nextUnfinished,
-        };
-      })
-      .filter((x) => Boolean(x.nextUnfinished))
-      .sort((a, b) => a.ratio - b.ratio);
-    if (scored.length > 0 && scored[0].nextUnfinished) {
-      return scored[0].nextUnfinished;
-    }
+  // 全科加权均衡推进：四年级希腊语权重最高(0.00)，数学(+0.04)，历史(+0.08)，英语(+0.12)
+  // 若某科已有「学校当前窗口内」半途未毕业小节，按语>史>数>英优先把它做完毕业
+  const subjWeights: Record<'glossa' | 'math' | 'istoria' | 'agglika', number> = {
+    glossa: 0,
+    math: 0.04,
+    istoria: 0.08,
+    agglika: 0.12,
+  };
+
+  const candidates = allowedSubjects
+    .map((subj) => {
+      const secs = g4Pool.filter((s) => s.subject === subj);
+      const gradCnt = secs.filter(
+        (s) => mastery.tieredSections?.[s.sectionId]?.stage === 'graduated'
+      ).length;
+      const nextSec = pickSchoolAlignedSectionForSubject(secs, mastery, schoolAnchors?.[subj]);
+      const p = nextSec ? mastery.tieredSections?.[nextSec.sectionId] : undefined;
+      const started = Boolean(
+        p &&
+          p.stage !== 'graduated' &&
+          ((p.okIds?.length || 0) > 0 || (p.wrongIds?.length || 0) > 0)
+      );
+      const ratio = secs.length > 0 ? gradCnt / secs.length : 1;
+      // 如果数学毕业比例已高于语文 + 5%，不让半途数学抢在语文前面
+      const score = ratio + subjWeights[subj] - (started && subj !== 'math' ? 0.03 : 0);
+      return { subj, score, nextSec };
+    })
+    .filter((x) => Boolean(x.nextSec))
+    .sort((a, b) => a.score - b.score);
+
+  if (candidates.length > 0 && candidates[0].nextSec) {
+    return candidates[0].nextSec;
   }
 
   return (

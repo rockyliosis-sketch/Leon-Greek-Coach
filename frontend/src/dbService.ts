@@ -155,6 +155,10 @@ export interface DailyBlockLogs {
     previewQuestionMarks?: number;
     previewActions?: string[];
     previewSummary?: string;
+    /** 2026-12-15 私教课学习内容与老师额外补充（哪怕 B 册页码暂未推进也完整记录） */
+    extraContent?: string;
+    noPageAdvance?: boolean;
+    advancedToPage?: number;
   };
   oldNotesReview?: {
     subject: string;
@@ -200,6 +204,16 @@ export interface DailyMissionRecord {
     episodesCount: number;
     episodeNote: string;
     episodeIds?: string[];
+    /** 2026-12-15 双语故事 100% 完整播放认证明细（按集 ID 索引：中文 + 希腊语两轨均播完自动点亮） */
+    trackCompletion?: Record<
+      string,
+      {
+        zh?: boolean;
+        el?: boolean;
+        zhHeardSec?: number;
+        elHeardSec?: number;
+      }
+    >;
   };
   blockLogs?: DailyBlockLogs;
   /** 当日各板块操作清单的勾选状态（跨设备云端持久化，满 7 天自动清理） */
@@ -473,6 +487,23 @@ export interface WeeklyReportConfig {
   lastSentAt?: string;
 }
 
+export interface GoldSaintSanctuaryState {
+  /** 已领取晋级道具礼包的黄金宫位号（1..12），确保每升一宫精确发一次 */
+  claimedPalaces: number[];
+  /** 黄金圣域三大道具背包（可永久累积） */
+  items: {
+    hourglass: number; // 🔄 时空逆转沙漏（单题重做卡，第 1 宫起一次送 10 个）
+    shield: number;    // 🛡️ 黄金圣衣护盾（为任一有效做题部分正确率 +5%，第 1 宫起一次送 1 个）
+    flame: number;     // 🔥 雅典娜续命火种（当日综合未满 80% 时保住精准连胜不断，第 1 宫起一次送 1 个）
+  };
+  /** 已使用黄金圣衣护盾提升 +5% 的有效部分（按日期索引） */
+  shieldedPartsByDate: Record<string, string[]>;
+  /** 已使用雅典娜续命火种保住 80% 精准连胜的日期列表 */
+  flameSavedDates: string[];
+  /** 每日已使用沙漏重做次数统计 */
+  hourglassUsedByDate?: Record<string, number>;
+}
+
 export interface SharedState {
   shard_manifest?: ShardManifest;
   unit_study_dates: Record<string, string>;
@@ -534,6 +565,9 @@ export interface SharedState {
     ret48h?: boolean; // 探针2b：48小时超前新知跨日回访测验标记
     bookCode?: string; // 关联课本页码段如 g4-math:p28-30
     conceptSlug?: string; // 知识点标签
+    slips?: number;   // 拼字题中途误触次数（≤1 次且最终独立拼对记为通过但留痕统计）
+    forgot?: boolean; // 主动诚实点击「我忘了，先看答案并明日重练」
+    fuAttempts?: number; // 错题变式追问实际尝试次数
     v?: string;       // 当时页面的版本号
   }>;
   /** 永久高频易错与不熟悉题账本（存于 answer_log_mistakes，跨月跨年永久保留） */
@@ -552,6 +586,8 @@ export interface SharedState {
   adaptive_mastery_state?: AdaptiveMasteryState;
   /** 每周综合学情报告邮件推送配置（家长邮箱与自动发信开关） */
   weekly_report_config?: WeeklyReportConfig;
+  /** 黄金十二宫专属精准连击与三大圣域道具状态 */
+  gold_saint_sanctuary?: GoldSaintSanctuaryState;
   /** 仅运行期内存标志（不落库）：全量云端分片是否已完成首次水合，防止刷新自动恢复模块抢跑 */
   _shardsHydrated?: boolean;
 }
@@ -578,6 +614,7 @@ export const getInitialLocalState = (): SharedState => {
   let textbook_preferences: TextbookPreferencesState = {};
   let practice_progress: Record<string, DailyPracticeProgressMap> = {};
   let adaptive_mastery_state: AdaptiveMasteryState | undefined = undefined;
+  let gold_saint_sanctuary: GoldSaintSanctuaryState | undefined = undefined;
   let shard_manifest: ShardManifest | undefined = undefined;
 
   try {
@@ -598,6 +635,11 @@ export const getInitialLocalState = (): SharedState => {
   try {
     const g3p = localStorage.getItem("leon_g3_glossa_progress");
     if (g3p) g3_glossa_progress = JSON.parse(g3p);
+  } catch (e) {}
+
+  try {
+    const gss = localStorage.getItem("leon_gold_saint_sanctuary");
+    if (gss) gold_saint_sanctuary = JSON.parse(gss);
   } catch (e) {}
 
   try {
@@ -688,6 +730,7 @@ export const getInitialLocalState = (): SharedState => {
     g3_glossa_progress,
     textbook_preferences,
     practice_progress,
+    ...(gold_saint_sanctuary ? { gold_saint_sanctuary } : {}),
     ...(adaptive_mastery_state ? { adaptive_mastery_state } : {}),
   };
 };
@@ -1767,6 +1810,14 @@ class ShardedStoreHub {
           dailyCompletedLesson: {},
         },
       textbook_preferences: textbookPreferences,
+      ...(m.gold_saint_sanctuary || localFallback.gold_saint_sanctuary
+        ? {
+            gold_saint_sanctuary:
+              (preferLocalForPending && localFallback.gold_saint_sanctuary) ||
+              m.gold_saint_sanctuary ||
+              localFallback.gold_saint_sanctuary,
+          }
+        : {}),
       practice_progress: mergePracticeProgressMaps(
         getLocalPracticeProgress(),
         m.practice_progress || {}

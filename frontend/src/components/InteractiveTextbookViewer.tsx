@@ -309,9 +309,15 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
     : textbookPrefs?.selectedBookBySubject;
 
   const activeBookId = useMemo(() => {
-    if (explicitBookId) return explicitBookId;
+    if (explicitBookId) {
+      const subjBooks = getBooksForSubject(subject, isWorkbook);
+      // 防止切换科目后残留上一科的 explicitBookId（如切到数学却仍加载语文第1-2页版权页）
+      if (!onSelectBookId || subjBooks.length === 0 || subjBooks.some((b) => b.id === explicitBookId)) {
+        return explicitBookId;
+      }
+    }
     return getDefaultBookIdForSubject(subject, isWorkbook, savedBookMap);
-  }, [explicitBookId, subject, isWorkbook, savedBookMap]);
+  }, [explicitBookId, subject, isWorkbook, savedBookMap, onSelectBookId]);
 
   const activeBook = useMemo(() => getBookById(activeBookId), [activeBookId]);
 
@@ -439,7 +445,12 @@ export const InteractiveTextbookViewer: React.FC<InteractiveTextbookViewerProps>
 
     setPreviewGuide(cachedPv);
     setPreviewOpen(Boolean(cachedPv));
-    if (cachedPv && onPreviewKeyPointsReady && Array.isArray(cachedPv.keyPointsForCheck)) {
+    if (
+      cachedPv &&
+      onPreviewKeyPointsReady &&
+      Array.isArray(cachedPv.keyPointsForCheck) &&
+      clampedRange[0] >= 3
+    ) {
       onPreviewKeyPointsReady(cachedPv.keyPointsForCheck);
     }
 

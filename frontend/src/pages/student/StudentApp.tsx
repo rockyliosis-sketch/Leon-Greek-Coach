@@ -41,8 +41,14 @@ import { builtinPageDate, hasBuiltinCalendar, BOOK_WINDOW } from '../../lib/stud
 import examQuestionsData from '../../data/exam_questions.json';
 import microReadingWarmupData from '../../data/micro_reading_warmup.json';
 import { ModelGymnasiumExamPanel } from '../../components/ModelGymnasiumExamPanel';
+import { LiveAccuracyBar } from '../../components/LiveAccuracyBar';
 import localAlternatives from '../../data/alternative_translations.json';
 import unitKnowledgeData from '../../data/unit_knowledge_drills.json';
+import {
+  getEffectiveSectionProgress,
+  loadSectionQuestions,
+  pickActiveG3Section,
+} from '../../lib/tieredGraduationEngine';
 import bGrammarDrills from '../../data/b_grammar_drills.json';
 import schoolGlossaGrammarDrills from '../../data/school_glossa_grammar_drills.json';
 import a1UnitMap from '../../data/a1_unit_map.json';
@@ -440,20 +446,20 @@ const getUnitGrammarPoints = (bookId: string, unitNum: number): string => {
 /** 前几天出过的题, 今天要避开。三天足以满足「至少连续三次不重样」 */
 const LOOKBACK_DAYS = 3;
 
-const MATCHING_PER_DAY = 25;
-const TF_PER_DAY = 25;
-const TRANS_GR_ZH_PER_DAY = 25;
-const TRANS_ZH_GR_PER_DAY = 25;
+const MATCHING_PER_DAY = 16;
+const TF_PER_DAY = 16;
+const TRANS_GR_ZH_PER_DAY = 20;
+const TRANS_ZH_GR_PER_DAY = 20;
 
 const MODULE_SPECS_CONST: Array<{ key: string; want: number; ok?: (w: any) => boolean }> = [
   { key: 'matching', want: MATCHING_PER_DAY, ok: w => String(w.word_greek || '').length <= 25 },
-  { key: 'spelling', want: 40, ok: w => !String(w.word_greek || '').includes(' ') && String(w.word_greek || '').length <= 15 },
-  // 2026-12-04 升级：下线已形成肌肉记忆的 15 道私教老原句填空(92.4%正确率)，腾出名额消化 1,157+ 自录生词与课本圈词（22 道词汇四选一 + 8 道语法选择题 = 30 道）
-  { key: 'quiz',     want: 22 },
-  // 希译中升级为 25 道（含 4 道示范中学微阅读 + 21 道短句/自录词）
-  { key: 'grzh',     want: 21 },
-  // 中译希升级为 25 道（含 8 道句法/变位写句 + 17 道核心生词产出）
-  { key: 'zhgr',     want: 17 },
+  { key: 'spelling', want: 24, ok: w => !String(w.word_greek || '').includes(' ') && String(w.word_greek || '').length <= 15 },
+  // 2026-12-15 精准减负提质：削减过量老熟词，将日常刷题收拢至 ~30 分钟高密度区间，腾出时间补强希腊语/历史通关
+  { key: 'quiz',     want: 16 },
+  // 希译中 20 道（含 4 道示范中学微阅读 + 16 道短句/自录词）
+  { key: 'grzh',     want: 16 },
+  // 中译希 20 道（含 6 道句法/变位写句 + 14 道核心生词产出）
+  { key: 'zhgr',     want: 14 },
   { key: 'tf',       want: TF_PER_DAY },
 ];
 
@@ -566,8 +572,8 @@ const partitionModules = (
   });
 
   const dedupPriorityAll = filterDuplicateTranslations(rawPriority.map(x => x.w));
-  // 2026-12-04 升级：当自录生词/圈词到期池较大(>80词)时自动上调优先消化配额至 72%，加速消化 1,157+ 词库积压，同时保留 ~28% 远期课本滚动复习
-  const priorityRatio = dedupPriorityAll.length > 80 ? 0.72 : 0.62;
+  // 2026-12-15 升级：大幅压缩 60 天+老熟词占比，优先池（新词 + 近期错题 + 遗忘曲线到期词）配额提至 80%，加速把 0–15 天新词消化率从 50% 拉到 80%
+  const priorityRatio = dedupPriorityAll.length > 40 ? 0.8 : 0.72;
   const maxPrioritySlots = Math.floor(totalWant * priorityRatio);
   const cappedPriority = dedupPriorityAll.slice(0, maxPrioritySlots);
   const overflowPriority = dedupPriorityAll.slice(maxPrioritySlots);
@@ -592,10 +598,30 @@ const partitionModules = (
   const rot = dayCount % specs.length;
   const order = [...specs.slice(rot), ...specs.slice(0, rot)];
 
+  // 2026-12-15 分龄题型智能分流：
+  //  - 0–3 天刚学新词优先分给「认读/选词/判断/连线/希译中」，先认熟意思降低阻力；
+  //  - 4–15 天巩固期词优先分给「拼字/中译希」，扎实锤炼拼写与主动产出！
+  const RECOGNITION_KEYS = new Set(['matching', 'tf', 'quiz', 'grzh']);
+  const PRODUCTION_KEYS = new Set(['spelling', 'zhgr']);
+
   const assignWord = (w: any) => {
     const cands = order.filter(m => res[m.key].length < m.want && (!m.ok || m.ok(w)));
     if (cands.length === 0) return false;
-    cands.sort((a, b) => (res[a.key].length / (a.want || 1)) - (res[b.key].length / (b.want || 1)));
+    const ageDays = w?.note_date ? daysBetween(w.note_date, dateStr) : 999;
+    cands.sort((a, b) => {
+      const aFill = res[a.key].length / (a.want || 1);
+      const bFill = res[b.key].length / (b.want || 1);
+      let aBias = 0;
+      let bBias = 0;
+      if (ageDays >= 0 && ageDays <= 3) {
+        aBias = RECOGNITION_KEYS.has(a.key) ? -0.35 : 0.25;
+        bBias = RECOGNITION_KEYS.has(b.key) ? -0.35 : 0.25;
+      } else if (ageDays >= 4 && ageDays <= 15) {
+        aBias = PRODUCTION_KEYS.has(a.key) ? -0.30 : 0.15;
+        bBias = PRODUCTION_KEYS.has(b.key) ? -0.30 : 0.15;
+      }
+      return (aFill + aBias) - (bFill + bBias);
+    });
     res[cands[0].key].push(w);
     return true;
   };
@@ -2649,6 +2675,8 @@ export default function StudentApp() {
   const [attemptNote, setAttemptNote] = useState<{ kind: 'same' | 'other' | 'wrong'; text: string } | null>(null);
   /** 本题上一次交的错答案(归一化后), 用来认出「同一个答案又按了一遍」 */
   const lastWrongKeyRef = React.useRef<string>('');
+  /** 跨题检测连续重复敲同一个敷衍词（如连续多题都打「嫉妒」「我」套提示） */
+  const crossQuestionProbeRef = React.useRef<{ key: string; streak: number }>({ key: '', streak: 0 });
   /** 本题的作答记录: 交过哪些错答案、有没有已经写进 answer_log(一道题只记一条) */
   const attemptLogRef = React.useRef<{ logged: boolean; wrong: string[] }>({ logged: false, wrong: [] });
 
@@ -2679,9 +2707,41 @@ export default function StudentApp() {
       : /[Ͱ-Ͽἀ-῿]/.test(raw);
     if (!looksReal) {
       setAttemptNote({ kind: 'same', text: dir === 'toChinese'
-        ? `「${raw.slice(0, 20)}」里没有中文，不算一次。写一个你觉得对的中文意思再交；实在不会，可以点「跳过此题」。`
-        : `「${raw.slice(0, 20)}」里没有希腊字母，不算一次。用希腊语写一个你觉得对的答案再交；实在不会，可以点「跳过此题」。` });
+        ? `「${raw.slice(0, 20)}」里没有中文，不算一次。写一个你觉得对的中文意思再交；真忘了请直接点「🤔 我忘了，看答案」。`
+        : `「${raw.slice(0, 20)}」里没有希腊字母，不算一次。用希腊语写一个你觉得对的答案再交；真忘了请直接点「🤔 我忘了，看答案」。` });
       return false;
+    }
+
+    // 2026-12-15 堵住单字母试探（如 Η / Σ）与跨题连续重复敷衍词（如连着多题打「嫉妒」「我」）套提示
+    if (dir === 'toGreek') {
+      const cleanTarget = cleanGreekForComparison(targetGreek || '');
+      if (key.length <= 1 && cleanTarget.length >= 3) {
+        setAttemptNote({
+          kind: 'same',
+          text: `只敲单个字母「${raw}」不算认真作答哦！真忘了可以直接点旁边的「🤔 我忘了，看答案」，系统会帮你记住明天再练。`,
+        });
+        return false;
+      }
+      if (key.length >= 4 && new Set(key.split('')).size <= 2 && cleanTarget.length >= 4 && new Set(cleanTarget.split('')).size >= 3) {
+        setAttemptNote({
+          kind: 'same',
+          text: `「${raw.slice(0, 16)}」看起来像是重复按了两个键哦！真忘了直接点「🤔 我忘了，看答案」就好，不用凑次数。`,
+        });
+        return false;
+      }
+    } else if (key) {
+      if (crossQuestionProbeRef.current.key === key) {
+        crossQuestionProbeRef.current.streak += 1;
+      } else {
+        crossQuestionProbeRef.current = { key, streak: 1 };
+      }
+      if (crossQuestionProbeRef.current.streak >= 2) {
+        setAttemptNote({
+          kind: 'same',
+          text: `连续好几题都填「${raw}」不算认真作答哦！真忘了直接点「🤔 我忘了，看答案」，系统明天会安排你轻松认读巩固。`,
+        });
+        return false;
+      }
     }
 
     if (isWordItem) {
@@ -2971,6 +3031,7 @@ export default function StudentApp() {
   const [showAnswer, setShowAnswer] = useState(false);
   const [showGrammarAnswer, setShowGrammarAnswer] = useState(false);
   const [practiceBackflowItems, setPracticeBackflowItems] = useState<any[]>([]);
+  const [g3StaticPracticeDrills, setG3StaticPracticeDrills] = useState<any[]>([]);
   const adaptiveMasteryRef = React.useRef<any>(null);
 
   // Load vocabulary and activation history from Firestore
@@ -3064,6 +3125,46 @@ export default function StudentApp() {
           : [];
         adaptiveMasteryRef.current = state.adaptive_mastery_state || null;
         setPracticeBackflowItems(bfList);
+        // 2026-12-15 升级：将三年级希腊语 & 历史当前未毕业小节的 6 道静态大题库核心题（附完整三步中文解析）接入 /practice 语法特训，让每日刷题真正同步补齐薄弱语史进度
+        if (state.adaptive_mastery_state) {
+          const mSt = state.adaptive_mastery_state;
+          const todayS = getGreeceDateString();
+          const activeG3Glossa = pickActiveG3Section(mSt, todayS, 'glossa');
+          const activeG3Istoria = pickActiveG3Section(mSt, todayS, 'istoria');
+          Promise.all([
+            activeG3Glossa ? loadSectionQuestions(activeG3Glossa.sectionId) : Promise.resolve(null),
+            activeG3Istoria ? loadSectionQuestions(activeG3Istoria.sectionId) : Promise.resolve(null),
+          ]).then(([glRes, hiRes]) => {
+            const picked: any[] = [];
+            const pushFrom = (res: Awaited<ReturnType<typeof loadSectionQuestions>>, label: string, limit: number) => {
+              if (!res) return;
+              const prog = getEffectiveSectionProgress(mSt, res.sec, todayS);
+              const okSet = new Set(prog.okIds || []);
+              const pool = (prog.stage === 'extension' ? res.extQs : res.baseQs)
+                .filter((q) => !okSet.has(q.id) && q.qType === 'choice' && Array.isArray(q.options) && q.options.length >= 2);
+              pool.slice(0, limit).forEach((q, idx) => {
+                const ans = q.options[q.answerIndex] || q.expectedAnswer || '';
+                if (!ans || !q.options.includes(ans)) return;
+                picked.push({
+                  id: 970000 + (textSeed(q.id) % 25000) + idx,
+                  book_id: `static_${q.subject}`,
+                  unit: q.unit,
+                  drill_type: 'choice',
+                  skill_type: q.conceptSlug || `${q.subject}_catchup`,
+                  question: `${q.promptEl}\n（${q.promptZh || ''}）`,
+                  translation: `${label} · ${res.sec.unitTitle} (P.${res.sec.fromPage}-${res.sec.toPage})`,
+                  options: q.options,
+                  answer: ans,
+                  acceptable_answers: q.acceptableAnswers?.length ? q.acceptableAnswers : [ans],
+                  detailed_tip: `🎯 ${q.explanation?.coreRuleZh || ''}\n🪜 ${q.explanation?.stepByStepZh || ''}\n⚠️ ${q.explanation?.trapTipZh || ''}`.trim(),
+                });
+              });
+            };
+            pushFrom(glRes, '📘 三年级希腊语补基', 4);
+            pushFrom(hiRes, '📙 三年级历史补基', 2);
+            setG3StaticPracticeDrills(picked);
+          }).catch(() => {});
+        }
         if (bfList.length > 0) {
           const existingGrKeys = new Set(
             mergedVocab.map(w => cleanGreekForComparison(w.word_greek || '')).filter(Boolean)
@@ -4058,8 +4159,18 @@ export default function StudentApp() {
       d?.drill_type !== 'choice' ||
       (Array.isArray(d.options) && d.options.length >= 2 && d.options.includes(d.answer));
 
-    return [...dueBackflowDrills, ...fresh, ...reused].filter(isValidChoiceDrill);
-  }, [selectedDateStr, unitStudyDates, todayReviewUnits, allReviewUnits, pageMarksState, disabledDrillSet, pastAnswerInsights, practiceBackflowItems]);
+    // 去重合并：先测后教错题回流 -> 三年级语/史静态核心补基题 -> 常规语法特训
+    const seenPrompt = new Set<string>();
+    const merged: any[] = [];
+    for (const d of [...dueBackflowDrills, ...g3StaticPracticeDrills, ...fresh, ...reused]) {
+      if (!isValidChoiceDrill(d)) continue;
+      const pk = grammarNormKey(String(d?.question || '').split('\n')[0]).slice(0, 32);
+      if (pk && seenPrompt.has(pk)) continue;
+      if (pk) seenPrompt.add(pk);
+      merged.push(d);
+    }
+    return merged;
+  }, [selectedDateStr, unitStudyDates, todayReviewUnits, allReviewUnits, pageMarksState, disabledDrillSet, pastAnswerInsights, practiceBackflowItems, g3StaticPracticeDrills]);
 
   // v2.0 Grammar & Communicative Dialogue Daily Pool (30 Questions Daily Workout)
   const grammarDrillPoolAll = useMemo(
@@ -4285,8 +4396,9 @@ export default function StudentApp() {
           doneId: currentSpellingWord?.id,
           index: spellingIndex + 1,
         });
-        logAnswer('spelling', currentSpellingWord?.word_greek || '', spellingMistakes === 0, showTip || showAnswer, {
-          a: newInput.join('')
+        logAnswer('spelling', currentSpellingWord?.word_greek || '', spellingMistakes <= 1 && !showAnswer, showTip || showAnswer, {
+          a: newInput.join(''),
+          slips: spellingMistakes,
         });
       }
     } else {
@@ -4508,15 +4620,15 @@ export default function StudentApp() {
         if (a.diff !== b.diff) return a.diff - b.diff;
         return dailyHash(a.w.id, daySeed) - dailyHash(b.w.id, daySeed);
       });
-      // 单日新背/近期到期词表词最多占 20 题（50%），剩余 20 题留给全词表远期轮转，超出部分次日顺延
-      const topPrio = prio.slice(0, 20).map(x => x.w);
-      const overflowPrio = prio.slice(20).map(x => x.w);
+      // 2026-12-15 减负提质：每日词表特训收拢至 24 词（16 个新背/近期错题到期词 + 8 个远期巩固词），拒绝老熟词灌水
+      const topPrio = prio.slice(0, 16).map(x => x.w);
+      const overflowPrio = prio.slice(16).map(x => x.w);
       const sortedReg = [...reg].sort((a, b) => {
         const aa = avoidIds.has(a.id) ? 1 : 0, ab = avoidIds.has(b.id) ? 1 : 0;
         if (aa !== ab) return aa - ab;
         return dailyHash(a.id, daySeed) - dailyHash(b.id, daySeed);
       });
-      return [...topPrio, ...sortedReg, ...overflowPrio].slice(0, 40);
+      return [...topPrio, ...sortedReg, ...overflowPrio].slice(0, 24);
     };
 
     const avoidIds = new Set<number>();
@@ -4577,6 +4689,8 @@ export default function StudentApp() {
       msOverride?: number;
       csOverride?: boolean;
       bfId?: string;
+      slips?: number;
+      forgot?: boolean;
     }
   ) => {
     const now = Date.now();
@@ -4601,6 +4715,8 @@ export default function StudentApp() {
     if (extra?.s) entry.s = true;
     if (extra?.fu) entry.fu = true;
     if (extra?.ai) entry.ai = true;
+    if (typeof extra?.slips === 'number' && extra.slips > 0) entry.slips = extra.slips;
+    if (extra?.forgot) entry.forgot = true;
     const ageDays = extra?.ageDays !== undefined ? extra.ageDays : resolveItemAgeDays(qLabel);
     if (!extra?.fu && (extra?.csOverride || (typeof ageDays === 'number' && ageDays >= 3))) {
       entry.cs = true;
@@ -5287,6 +5403,31 @@ export default function StudentApp() {
     }
   };
 
+  const handleForgotTransGrZh = () => {
+    if (!currentTransGrZh || transGrZhChecked) return;
+    if (!attemptLogRef.current.logged) {
+      attemptLogRef.current.logged = true;
+      logAnswer('grzh', currentTransGrZh?.wordGreek || currentTransGrZh?.greek || '', false, true, {
+        forgot: true,
+        w: attemptLogRef.current.wrong,
+      });
+    }
+    setShowAnswer(true);
+    setTransGrZhChecked(true);
+    setIsCorrectTransGrZh(false);
+    setTransGrZhWrongAttempt(false);
+    setAttemptNote({
+      kind: 'other',
+      text: `没关系，记住这个意思：${currentTransGrZh.chinese}。系统已记入明日认读复习！`,
+    });
+    noteQuestionDone('translation_gr_zh', currentTransGrZh?.id, false);
+    recordPracticeProgress('translation_gr_zh', {
+      doneId: currentTransGrZh?.id,
+      index: transGrZhIndex + 1,
+      score: transGrZhScore,
+    });
+  };
+
   const handleNextTransGrZh = (opt?: { skipped?: boolean }) => {
     logUnsolved('grzh', currentTransGrZh?.greek || '', showTip || showAnswer, !!opt?.skipped);
     noteQuestionDone('translation_gr_zh', currentTransGrZh?.id, opt?.skipped);
@@ -5539,6 +5680,35 @@ export default function StudentApp() {
     }
   };
 
+  const handleForgotTransZhGr = () => {
+    if (!currentTransZhGr || transZhGrChecked) return;
+    const isGrammarItem = !!(currentTransZhGr as any)?.isGrammar;
+    const zhgrLogLabel = isGrammarItem
+      ? String(currentTransZhGr?.word_greek || currentTransZhGr?.greek || '').split('\n')[0]
+      : String(currentTransZhGr?.greek || '').split('\n')[0];
+    if (!attemptLogRef.current.logged) {
+      attemptLogRef.current.logged = true;
+      logAnswer('zhgr', zhgrLogLabel, false, true, {
+        forgot: true,
+        w: attemptLogRef.current.wrong,
+      });
+    }
+    setShowAnswer(true);
+    setTransZhGrChecked(true);
+    setIsCorrectTransZhGrInput(false);
+    setTransZhGrWrongAttempt(false);
+    setAttemptNote({
+      kind: 'other',
+      text: `没关系，记住它的希腊语说法：${currentTransZhGr.greek}。系统已排入明日认读巩固！`,
+    });
+    noteQuestionDone('translation_zh_gr', currentTransZhGr?.id, false);
+    recordPracticeProgress('translation_zh_gr', {
+      doneId: currentTransZhGr?.id,
+      index: transZhGrIndex + 1,
+      score: transZhGrScore,
+    });
+  };
+
   const handleNextTransZhGr = (opt?: { skipped?: boolean }) => {
     const isGrammarItem = !!(currentTransZhGr as any)?.isGrammar;
     const zhgrLogLabel = isGrammarItem
@@ -5648,12 +5818,40 @@ export default function StudentApp() {
     return allTargets.some(v => /\s/.test(String(v || '').trim()) && isGreekSentenceClose(userRaw, v));
   };
 
-  const handleCheckGlossary = () => {
-    if (!currentGlossaryWord) return;
-    const correct = checkGlossaryAnswer(userGlossaryInput, currentGlossaryWord);
+  const handleCheckGlossary = async () => {
+    if (!currentGlossaryWord || isSemanticChecking) return;
+    let correct = checkGlossaryAnswer(userGlossaryInput, currentGlossaryWord);
+    let usedSemanticAi = false;
+    let semanticWrongReason = '';
+
+    // 2026-12-15 补齐单词表默写 Gemini AI 语义宽容判卷（消除同义词误杀，如 άδειος vs κενό、σινεμά vs κινηματογράφος）
+    if (!correct) {
+      const rawTrim = userGlossaryInput.trim();
+      const normKey = cleanGreekForComparison(rawTrim);
+      const looksReal = /[Ͱ-Ͽἀ-῿]/.test(rawTrim) && normKey.length >= 2 && normKey !== lastWrongKeyRef.current;
+      if (looksReal) {
+        setIsSemanticChecking(true);
+        const aiRes = await judgeTranslationSemanticApi(
+          'zh_to_gr',
+          glossaryPromptZh(currentGlossaryWord.word_chinese || ''),
+          currentGlossaryWord.word_greek || '',
+          rawTrim
+        );
+        setIsSemanticChecking(false);
+        if (aiRes?.equivalent) {
+          correct = true;
+          usedSemanticAi = true;
+          setSemanticPassNote(aiRes.reasonZh || '同义希腊语表达准确，已自动纳入正确白名单！');
+          persistAcceptedAlternative(currentGlossaryWord.word_greek || '', rawTrim);
+        } else if (aiRes?.reasonZh) {
+          semanticWrongReason = aiRes.reasonZh;
+        }
+      }
+    }
+
     if (correct) {
       logSolved('glossary', currentGlossaryWord.word_greek || '', glossaryMistakes === 0,
-                showGlossaryTip || isGlossaryRevealed, userGlossaryInput);
+                showGlossaryTip || isGlossaryRevealed, userGlossaryInput, { ai: usedSemanticAi });
       setAttemptNote(null);
       setGlossaryChecked(true);
       setIsCorrectGlossaryInput(true);
@@ -5670,12 +5868,43 @@ export default function StudentApp() {
     } else {
       if (!registerWrongAttempt(userGlossaryInput, 'toGreek', currentGlossaryWord.word_greek || '',
                                 true, glossaryMistakes, currentGlossaryWord.word_chinese)) return;
+      if (semanticWrongReason) {
+        setAttemptNote({
+          kind: 'other',
+          text: `✨ 智能点评：${semanticWrongReason}`,
+        });
+      }
       setGlossaryWrongAttempt(true);
       setGlossaryMistakes(prev => {
         const next = prev + 1;
         return next;
       });
     }
+  };
+
+  const handleForgotGlossary = () => {
+    if (!currentGlossaryWord || glossaryChecked) return;
+    if (!attemptLogRef.current.logged) {
+      attemptLogRef.current.logged = true;
+      logAnswer('glossary', currentGlossaryWord.word_greek || '', false, true, {
+        forgot: true,
+        w: attemptLogRef.current.wrong,
+      });
+    }
+    setIsGlossaryRevealed(true);
+    setGlossaryChecked(true);
+    setIsCorrectGlossaryInput(false);
+    setGlossaryWrongAttempt(false);
+    setAttemptNote({
+      kind: 'other',
+      text: `没关系，记住这个词：${currentGlossaryWord.word_greek}（${glossaryPromptZh(currentGlossaryWord.word_chinese || '')}），明天再轻松练一次！`,
+    });
+    noteQuestionDone('glossary_review', currentGlossaryWord?.id, false);
+    recordPracticeProgress('glossary_review', {
+      doneId: currentGlossaryWord?.id,
+      index: glossaryIndex + 1,
+      score: glossaryScore,
+    });
   };
 
   const handleRevealGlossary = () => {
@@ -9013,6 +9242,14 @@ export default function StudentApp() {
                     >
                       🚩 {isFeedbackSubmitted(currentTransGrZh?.id) ? '已上报' : '一键报错'}
                     </button>
+                    <button
+                      onClick={handleForgotTransGrZh}
+                      className="btn-premium"
+                      style={{ width: 'auto', padding: '12px 16px', background: '#EFF6FF', border: '1px solid #93C5FD', color: '#1D4ED8', fontWeight: 700 }}
+                      title="真忘了就老实点这里：直接看中文意思，系统自动安排明天轻松认读"
+                    >
+                      🤔 我忘了，看答案
+                    </button>
                     <button 
                       onClick={handleSkipTransGrZh} 
                       className="btn-premium" 
@@ -9232,6 +9469,14 @@ export default function StudentApp() {
                       title="任何题目问题均可一键反馈给家长后台"
                     >
                       🚩 {isFeedbackSubmitted(currentTransZhGr?.id) ? '已上报' : '一键报错'}
+                    </button>
+                    <button
+                      onClick={handleForgotTransZhGr}
+                      className="btn-premium"
+                      style={{ width: 'auto', padding: '12px 16px', background: '#EFF6FF', border: '1px solid #93C5FD', color: '#1D4ED8', fontWeight: 700 }}
+                      title="真忘了就老实点这里：直接看希腊语答案，系统自动安排明天认读巩固"
+                    >
+                      🤔 我忘了，看答案
                     </button>
                     <button 
                       onClick={handleSkipTransZhGr} 
@@ -9563,6 +9808,23 @@ export default function StudentApp() {
 
                           <button
                             type="button"
+                            onClick={handleForgotGlossary}
+                            className="btn-premium"
+                            style={{
+                              background: '#EFF6FF',
+                              border: '1px solid #93C5FD',
+                              color: '#1D4ED8',
+                              padding: '12px 16px',
+                              fontSize: '14px',
+                              fontWeight: 700
+                            }}
+                            title="真忘了就老实点这里：直接看答案，系统自动排进明天巩固"
+                          >
+                            🤔 我忘了，看答案
+                          </button>
+
+                          <button
+                            type="button"
                             onClick={handleSkipGlossary}
                             className="btn-premium"
                             style={{ 
@@ -9581,18 +9843,18 @@ export default function StudentApp() {
                           <button
                             type="button"
                             onClick={handleCheckGlossary}
-                            disabled={!userGlossaryInput.trim()}
+                            disabled={!userGlossaryInput.trim() || isSemanticChecking}
                             data-primary-action
                             className="btn-premium btn-blue-filled"
                             style={{ 
-                              background: userGlossaryInput.trim() ? 'linear-gradient(135deg, #9333EA 0%, #7E22CE 100%)' : '#E5E5EA',
-                              borderColor: userGlossaryInput.trim() ? '#7E22CE' : '#E5E5EA',
+                              background: (userGlossaryInput.trim() && !isSemanticChecking) ? 'linear-gradient(135deg, #9333EA 0%, #7E22CE 100%)' : '#E5E5EA',
+                              borderColor: (userGlossaryInput.trim() && !isSemanticChecking) ? '#7E22CE' : '#E5E5EA',
                               padding: '12px 28px',
                               fontSize: '15px',
                               fontWeight: 700
                             }}
                           >
-                            检查答案 / Έλεγχος
+                            {isSemanticChecking ? '✨ 智能判分中...' : '检查答案 / Έλεγχος'}
                           </button>
                         </>
                       ) : (
@@ -10289,6 +10551,38 @@ export default function StudentApp() {
             </div>
           </div>
         )}
+        {/* 实时正确率进度条（在九大日常模块作答时常驻下方） */}
+        {activeModule !== 'dashboard' && (() => {
+          const modKeyMap: Record<string, { logKey: string; label: string; target?: number }> = {
+            matching: { logKey: 'matching', label: '配对连连看', target: MATCHING_PER_DAY },
+            spelling: { logKey: 'spelling', label: '拼字大作战', target: 24 },
+            quiz: { logKey: 'quiz', label: '词义选择题', target: 24 },
+            truefalse: { logKey: 'tf', label: '词义判断题', target: TF_PER_DAY },
+            translation_gr_zh: { logKey: 'grzh', label: '希→中翻译', target: TRANS_GR_ZH_PER_DAY },
+            translation_zh_gr: { logKey: 'zhgr', label: '中→希翻译', target: TRANS_ZH_GR_PER_DAY },
+            glossary_review: { logKey: 'glossary', label: '单词表默写', target: 24 },
+            grammar_drill: { logKey: 'grammar_drill', label: '语法与句型特训', target: DRILLS_PER_DAY },
+          };
+          const meta = modKeyMap[activeModule];
+          if (!meta) return null;
+          const todayS = getGreeceDateString();
+          const modLogs = (answerLogRef.current || []).filter(
+            (e: any) => e && e.d === todayS && !e.fu && !e.s && String(e.m || '') === meta.logKey
+          );
+          const okCnt = modLogs.filter((e: any) => e.ok).length;
+          return (
+            <div style={{ maxWidth: 680, margin: '18px auto 0 auto' }}>
+              <LiveAccuracyBar
+                label={meta.label}
+                correct={okCnt}
+                total={modLogs.length}
+                targetPct={75}
+                minRequired={6}
+                goalTarget={meta.target}
+              />
+            </div>
+          );
+        })()}
       </main>
 
       {/* Premium Footer with Parent Portal Link */}

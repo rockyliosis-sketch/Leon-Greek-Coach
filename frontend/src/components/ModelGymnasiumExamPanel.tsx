@@ -29,6 +29,7 @@ import {
   validateNewVocabEntry,
 } from '../lib/dailyMissionHelpers';
 import { speakTextbookWord } from '../lib/textbookService';
+import { LiveAccuracyBar } from './LiveAccuracyBar';
 
 export interface ModelGymQuestion {
   id: string;
@@ -58,7 +59,7 @@ const MATH_BANK = mathBankRaw as ModelGymQuestion[];
 const GREEK_BANK = greekBankRaw as ModelGymQuestion[];
 const ALL_MG_BANK = [...MATH_BANK, ...GREEK_BANK];
 const ROUND_SIZE = 5;
-const DAILY_LOCKED_ROUND_SIZE = 6; // 2道四年级数学 + 1道三年级数学 + 2道四年级希腊语 + 1道三年级希腊语
+const DAILY_LOCKED_ROUND_SIZE = 8; // 4道数学（3四年级+1三年级） + 4道希腊语（3四年级+1三年级）
 
 export interface ModelGymAttemptMeta {
   ms: number;
@@ -235,9 +236,9 @@ function selectLockedDaily6Round(
     return chosen;
   };
 
-  const mathG4 = pickBucket(MATH_BANK, 4, 2, progressInfo.mathMaxPage);
+  const mathG4 = pickBucket(MATH_BANK, 4, 3, progressInfo.mathMaxPage);
   const mathG3 = pickBucket(MATH_BANK, 3, 1, 999);
-  const greekG4 = pickBucket(GREEK_BANK, 4, 2, progressInfo.greekMaxPage);
+  const greekG4 = pickBucket(GREEK_BANK, 4, 3, progressInfo.greekMaxPage);
   const greekG3 = pickBucket(GREEK_BANK, 3, 1, 999);
 
   return [...mathG4, ...mathG3, ...greekG4, ...greekG3].slice(0, DAILY_LOCKED_ROUND_SIZE);
@@ -288,14 +289,16 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
   const [reportedIds, setReportedIds] = useState<Record<string, boolean>>({});
   const [makeupNotice, setMakeupNotice] = useState<string | null>(null);
   const [wrongReadUnlockAt, setWrongReadUnlockAt] = useState<number>(0);
+  const [zhHintUnlockAt, setZhHintUnlockAt] = useState<number>(() => Date.now() + 10000);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const qShownAtRef = React.useRef<number>(Date.now());
 
   useEffect(() => {
-    if (wrongReadUnlockAt <= Date.now()) return;
+    const needTick = wrongReadUnlockAt > Date.now() || zhHintUnlockAt > Date.now();
+    if (!needTick) return;
     const t = setInterval(() => setNowTick(Date.now()), 300);
     return () => clearInterval(t);
-  }, [wrongReadUnlockAt]);
+  }, [wrongReadUnlockAt, zhHintUnlockAt]);
 
   const sharedState = useMemo(() => getInitialLocalState(), [seedBump, subject, mode]);
   const progressInfo = useMemo(() => detectLeonSubjectProgress(sharedState), [sharedState]);
@@ -390,6 +393,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
     setRoundDone(false);
     setShowZhHint(false);
     setWrongReadUnlockAt(0);
+    setZhHintUnlockAt(Date.now() + 10000);
     clearPracticeModuleProgress(getTodayStr(), 'model_gymnasium');
   };
 
@@ -436,6 +440,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         setQIdx(roundQuestions.length);
         setSelectedOpt(null);
         setShowZhHint(false);
+        setZhHintUnlockAt(Date.now() + 10000);
         return;
       }
       setRoundDone(true);
@@ -445,6 +450,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
       setQIdx((i) => i + 1);
       setSelectedOpt(null);
       setShowZhHint(false);
+      setZhHintUnlockAt(Date.now() + 10000);
     }
   };
 
@@ -472,6 +478,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         setQIdx(roundQuestions.length);
         setSelectedOpt(null);
         setShowZhHint(false);
+        setZhHintUnlockAt(Date.now() + 10000);
         return;
       }
     }
@@ -591,10 +598,10 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontWeight: 900, fontSize: 15, color: '#1e3a8a' }}>
               <Lock size={16} color="#2563eb" />
-              今日必做双主科锁单（共 6 题：四年级 2数+2语 · 三年级 1数+1语）
+              今日必做双主科锁单（共 8 题：数学 4 题 + 希腊语 4 题）
             </div>
             <span style={{ fontSize: 12, fontWeight: 700, color: '#475569' }}>
-              完成本轮 6 题自动点亮今日通关章并解锁自由加练区
+              完成本轮 8 题自动点亮今日通关章（对 6/8 即 75% 达标）并解锁自由加练区
             </span>
           </div>
 
@@ -910,22 +917,37 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
               >
                 <Volume2 size={14} /> 听读题干
               </button>
-              <button
-                type="button"
-                onClick={() => setShowZhHint((v) => !v)}
-                style={{
-                  padding: '5px 10px',
-                  borderRadius: 8,
-                  border: '1px solid #fcd34d',
-                  background: showZhHint ? '#fef3c7' : '#fffbeb',
-                  color: '#92400e',
-                  fontSize: 12,
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                }}
-              >
-                {showZhHint ? '隐藏题意辅助' : '💡 帮我看懂题干'}
-              </button>
+              {(() => {
+                const zhLockLeftSec =
+                  selectedOpt === null && !showZhHint
+                    ? Math.max(0, Math.ceil((zhHintUnlockAt - nowTick) / 1000))
+                    : 0;
+                const zhLocked = zhLockLeftSec > 0;
+                return (
+                  <button
+                    type="button"
+                    disabled={zhLocked}
+                    onClick={() => setShowZhHint((v) => !v)}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: 8,
+                      border: `1px solid ${zhLocked ? '#cbd5e1' : '#fcd34d'}`,
+                      background: zhLocked ? '#f1f5f9' : showZhHint ? '#fef3c7' : '#fffbeb',
+                      color: zhLocked ? '#64748b' : '#92400e',
+                      fontSize: 12,
+                      fontWeight: 800,
+                      cursor: zhLocked ? 'not-allowed' : 'pointer',
+                    }}
+                    title="先自己读一遍希腊语原题，10 秒后开放中文题意辅助"
+                  >
+                    {showZhHint
+                      ? '隐藏题意辅助'
+                      : zhLocked
+                        ? `🔒 先读希腊语题干 (${zhLockLeftSec}s)`
+                        : '💡 帮我看懂题干'}
+                  </button>
+                );
+              })()}
             </div>
           </div>
 
@@ -1228,6 +1250,15 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
               <SkipForward size={13} /> 跳过此题
             </button>
           </div>
+
+          <LiveAccuracyBar
+            label="示范中学双主科"
+            correct={roundCorrect}
+            total={selectedOpt !== null ? qIdx + 1 : qIdx}
+            targetPct={75}
+            minRequired={6}
+            goalTarget={roundQuestions.length}
+          />
         </div>
       ) : null}
     </div>

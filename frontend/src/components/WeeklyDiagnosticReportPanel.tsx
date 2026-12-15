@@ -436,6 +436,52 @@ export const WeeklyDiagnosticReportPanel: React.FC<WeeklyDiagnosticReportPanelPr
         </div>
       )}
 
+      {/* 2026-12-15 学习习惯与各科均衡体检卡（家长大白话版） */}
+      {report.habitSignals && (
+        <div
+          style={{
+            marginBottom: 16,
+            padding: '14px 16px',
+            borderRadius: 14,
+            background: 'linear-gradient(135deg, #fffbeb 0%, #f8fafc 100%)',
+            border: '1.5px solid #fde68a',
+          }}
+        >
+          <div style={{ fontSize: 14, fontWeight: 900, color: '#92400e', marginBottom: 8 }}>
+            🩺 学习习惯与各科均衡体检（定期复盘专用指标）
+          </div>
+          <div style={{ fontSize: 12.5, color: '#334155', fontWeight: 700, marginBottom: 10 }}>
+            {report.habitSignals.subjectBalanceAlertZh}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: 8 }}>
+            <div style={{ padding: '8px 10px', borderRadius: 10, background: '#fff', border: '1px solid #e2e8f0', fontSize: 12 }}>
+              <div style={{ color: '#64748b', fontWeight: 700 }}>三年级各科出题比</div>
+              <div style={{ fontWeight: 900, color: '#0f172a', marginTop: 2 }}>
+                语 {report.habitSignals.g3SubjectCounts.glossa} · 史 {report.habitSignals.g3SubjectCounts.istoria} · 数 {report.habitSignals.g3SubjectCounts.math}
+              </div>
+            </div>
+            <div style={{ padding: '8px 10px', borderRadius: 10, background: '#fff', border: '1px solid #e2e8f0', fontSize: 12 }}>
+              <div style={{ color: '#64748b', fontWeight: 700 }}>四年级各科出题比</div>
+              <div style={{ fontWeight: 900, color: '#0f172a', marginTop: 2 }}>
+                语 {report.habitSignals.g4SubjectCounts.glossa} · 数 {report.habitSignals.g4SubjectCounts.math} · 史 {report.habitSignals.g4SubjectCounts.istoria} · 英 {report.habitSignals.g4SubjectCounts.agglika}
+              </div>
+            </div>
+            <div style={{ padding: '8px 10px', borderRadius: 10, background: '#fff', border: '1px solid #e2e8f0', fontSize: 12 }}>
+              <div style={{ color: '#64748b', fontWeight: 700 }}>示范中学中文依赖率</div>
+              <div style={{ fontWeight: 900, color: (report.habitSignals.mgChineseHintRatePct ?? 0) >= 60 ? '#dc2626' : '#047857', marginTop: 2 }}>
+                {report.habitSignals.mgChineseHintRatePct === null ? '暂无' : `${report.habitSignals.mgChineseHintRatePct}%`}
+              </div>
+            </div>
+            <div style={{ padding: '8px 10px', borderRadius: 10, background: '#fff', border: '1px solid #e2e8f0', fontSize: 12 }}>
+              <div style={{ color: '#64748b', fontWeight: 700 }}>默写诚实度 / 拼字手误救回</div>
+              <div style={{ fontWeight: 900, color: '#0f172a', marginTop: 2 }}>
+                诚实点忘 {report.habitSignals.honestForgotCount} · 疑似乱敲 {report.habitSignals.suspectedProbeMashCount} · 拼字手误 {report.habitSignals.spellingSlipPassCount}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Executive Conclusions Callout */}
       <div
         style={{

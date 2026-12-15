@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, BookOpen, ChevronDown, Headphones, Maximize2, Moon, Pause, Play, SkipBack, SkipForward, Sun, Volume2, RotateCcw, RotateCw, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChevronDown, Headphones, Maximize2, Moon, Pause, Play, SkipBack, SkipForward, Sun, Volume2, RotateCcw, X } from 'lucide-react'
 import { artwork, clock, defaultHistoryArtwork, lessons, progress, read, write } from '../../data/history'
 import paragraphTimings from '../../data/history/timings.json'
 import type { HistoryLesson, Track } from '../../data/history'
 import HistoryPractice from './HistoryPractice'
-import { speeds, useHistoryPlayer } from './useHistoryPlayer'
+import { useHistoryPlayer } from './useHistoryPlayer'
 import type { PlayMode } from './useHistoryPlayer'
 import './HistoryStoryHall.css'
 
@@ -109,21 +109,29 @@ export default function HistoryStoryHall() {
               <p className="hh-subtitle" lang="el">{lesson.titleEl}</p>
             </div>
             <div className="hh-controls">
-              <div className="hh-tracks">{(['zh', 'el'] as const).map(t => <button key={t} aria-pressed={track === t} onClick={() => { if (t !== track) choose(lesson, t, p.playing) }}>{t === 'zh' ? '中文故事版' : '希腊语磨耳朵版'}</button>)}</div>
-              <div className="hh-scrub"><input type="range" aria-label="播放进度" min="0" max={p.duration || 1} step="0.1" value={Math.min(p.position, p.duration || 1)} disabled={p.wordIndex !== null} onChange={e => p.seek(Number(e.target.value))}/><div><span>{clock(p.position)}</span><span>{clock(p.duration)}</span></div></div>
+              <div style={{ padding: '8px 12px', borderRadius: 10, background: 'rgba(15,118,110,0.08)', border: '1px solid rgba(15,118,110,0.2)', fontSize: 12.5, fontWeight: 700, color: '#0f766e', marginBottom: 10 }}>
+                🎧 每日历史听读规则：同一集的「中文故事版」与「希腊语磨耳朵版」均以 1.0× 原速完整听完 100%，自动点亮今日历史故事徽章
+              </div>
+              <div className="hh-tracks">{(['zh', 'el'] as const).map(t => (
+                <button key={t} aria-pressed={track === t} onClick={() => { if (t !== track) choose(lesson, t, p.playing) }}>
+                  {t === 'zh' ? '中文故事版' : '希腊语磨耳朵版'}
+                  {(t === 'zh' ? p.todayTrackDone.zh : p.todayTrackDone.el) ? ' ✓' : ''}
+                </button>
+              ))}</div>
+              <div className="hh-scrub"><input type="range" aria-label="播放进度（支持往回重听）" min="0" max={p.duration || 1} step="0.1" value={Math.min(p.position, p.duration || 1)} disabled={p.wordIndex !== null} onChange={e => p.seek(Number(e.target.value))}/><div><span>{clock(p.position)}</span><span>已听 {p.duration > 0 ? Math.min(100, Math.round((p.maxHeard / p.duration) * 100)) : 0}%</span><span>{clock(p.duration)}</span></div></div>
               <div className="hh-transport">
                 <button aria-label="上一集" title="上一集" disabled={index === 0} onClick={() => p.move(-1, true)}><SkipBack/></button>
-                <button aria-label="快退15秒" title="快退15秒" disabled={p.wordIndex !== null} onClick={() => p.seek((p.audio.current?.currentTime || 0) - 15)}><RotateCcw/><small>15</small></button>
+                <button aria-label="回退15秒重听" title="回退15秒重听" disabled={p.wordIndex !== null} onClick={() => p.seek((p.audio.current?.currentTime || 0) - 15)}><RotateCcw/><small>15</small></button>
                 <button className="hh-play" aria-label={p.playing ? '暂停' : '播放'} onClick={() => p.playing ? p.pause() : p.play()}>{p.playing ? <Pause/> : <Play/>}</button>
-                <button aria-label="快进15秒" title="快进15秒" disabled={p.wordIndex !== null} onClick={() => p.seek((p.audio.current?.currentTime || 0) + 15)}><RotateCw/><small>15</small></button>
                 <button aria-label="下一集" title="下一集" disabled={index === lessons.length - 1} onClick={() => p.move(1, true)}><SkipForward/></button>
               </div>
               <div className="hh-settings">
-                <label>播放倍速<select value={p.rate} onChange={e => p.changeRate(Number(e.target.value))}>{speeds.map(s => <option key={s} value={s}>{s === 1 ? '1.0' : s}×</option>)}</select></label>
-                <label>播放顺序<select value={p.mode} onChange={e => p.changeMode(e.target.value as PlayMode)}><option value="next">自动连播下一集</option><option value="loop">单集循环</option><option value="stop">播完停止</option></select></label>
+                <label>播放倍速<span style={{ fontWeight: 800, padding: '4px 10px', borderRadius: 8, background: 'rgba(0,0,0,0.06)' }}>1.0× 原速</span></label>
+                <label>播放顺序<select value={p.mode} onChange={e => p.changeMode(e.target.value as PlayMode)}><option value="next">双语连播</option><option value="loop">单集循环</option><option value="stop">播完停止</option></select></label>
                 <label>定时关闭<select value={p.timer} onChange={e => p.changeTimer(e.target.value)}><option value="off">不定时</option><option value="episode">播完本集</option>{[10, 15, 20, 30, 45, 60].map(n => <option value={n} key={n}>{n} 分钟</option>)}</select></label>
               </div>
-              {p.timer !== 'off' && <p className="hh-caption">定时剩余 {clock(p.timer === 'episode' ? (p.duration - p.position) / p.rate : p.remaining)}</p>}
+              {p.statusToast && <p style={{ marginTop: 8, padding: '8px 12px', borderRadius: 10, background: '#ecfdf5', border: '1px solid #6ee7b7', color: '#065f46', fontSize: 13, fontWeight: 700 }}>{p.statusToast}</p>}
+              {p.timer !== 'off' && <p className="hh-caption">定时剩余 {clock(p.timer === 'episode' ? (p.duration - p.position) : p.remaining)}</p>}
               {p.error && <p role="alert">{p.error}</p>}
             </div>
           </section>
@@ -140,9 +148,8 @@ export default function HistoryStoryHall() {
         <div className="hh-lightbox-bar">
           <div><strong>{lesson.titleZh}</strong><small lang="el">{lesson.titleEl}</small></div>
           <div className="hh-lightbox-controls">
-            <button type="button" aria-label="快退15秒" disabled={p.wordIndex !== null} onClick={() => p.seek((p.audio.current?.currentTime || 0) - 15)}><RotateCcw size={20}/></button>
+            <button type="button" aria-label="回退15秒重听" disabled={p.wordIndex !== null} onClick={() => p.seek((p.audio.current?.currentTime || 0) - 15)}><RotateCcw size={20}/></button>
             <button type="button" className="hh-play" aria-label={p.playing ? '暂停' : '播放'} onClick={() => p.playing ? p.pause() : p.play()}>{p.playing ? <Pause size={22}/> : <Play size={22}/>}</button>
-            <button type="button" aria-label="快进15秒" disabled={p.wordIndex !== null} onClick={() => p.seek((p.audio.current?.currentTime || 0) + 15)}><RotateCw size={20}/></button>
           </div>
         </div>
       </div>
