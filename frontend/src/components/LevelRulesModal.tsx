@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Shield, CheckCircle2, Clock, Play, Lock } from 'lucide-react';
+import { X, Shield, CheckCircle2, Clock, Play, Lock, Sparkles } from 'lucide-react';
 import { getScoutLevelInfo, RANK_STAR_URL, SCOUT_LEVELS, type LevelInfo } from '../lib/levelSystem';
 import { getGoldSaintCinemaAccess } from '../lib/saintSplashConfig';
 import type { DailyXpBreakdown } from '../lib/dailyMissionHelpers';
@@ -275,11 +275,11 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
               <Shield size={18} color="#d97706" />
               <h3 style={{ margin: 0, fontSize: 17, color: '#92400e' }}>
-                圣域殿堂 · 圣斗士星矢黄金十二宫（已觉醒永久回看 + 下一宫抢先预告）
+                圣域殿堂 · 圣斗士星矢黄金十二宫（已觉醒回看大片 · 下一宫原画预览）
               </h3>
             </div>
             <span style={{ fontSize: 12, fontWeight: 700, color: '#b45309' }}>
-              3,401 XP 起开启黄金圣衣每日开屏动画
+              3,401 XP 起开启专属开屏视频与荣誉信纸 · 每宫跨度递增 +100 XP
             </span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(236px, 1fr))', gap: 10 }}>
@@ -383,8 +383,8 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
                             cursor: 'pointer',
                           }}
                         >
-                          <Play size={13} fill="#fff" />
-                          抢先看觉醒预告（还差 {Math.max(0, lvl.minPoints - score).toLocaleString()} XP）
+                          <Sparkles size={13} color="#fef08a" />
+                          抢先预览觉醒原画（还差 {Math.max(0, lvl.minPoints - score).toLocaleString()} XP）
                         </button>
                       ) : (
                         <div
@@ -402,7 +402,7 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
                           }}
                         >
                           <Lock size={12} />
-                          觉醒第 {(lvl.palaceNo || 2) - 1} 宫后解锁抢先预告
+                          觉醒第 {(lvl.palaceNo || 2) - 1} 宫后解锁原画预览
                         </div>
                       )}
                     </div>

@@ -8,6 +8,7 @@ import {
 } from '../lib/dailyMissionHelpers';
 import { buildDailyReportData } from '../lib/dailyReportData';
 import { exportDailyReportPdf, exportDailyReportPng } from '../lib/exportStudyReport';
+import { getReportStationeryTheme } from '../lib/reportStationeryTheme';
 
 interface DailyStudyReportProps {
   todayStr: string;
@@ -54,6 +55,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [exportingPng, setExportingPng] = useState(false);
+  const stationeryTheme = useMemo(() => getReportStationeryTheme(score), [score]);
 
   const effectiveAnswerLog = useMemo(() => {
     if (Array.isArray(answerLog)) return answerLog;
@@ -231,28 +233,164 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
   return (
     <section
       style={{
-        backgroundColor: '#f8fafc',
-        backgroundImage: 'url(/images/ui/bg_card_report.png)',
-        backgroundSize: 'cover',
-        backgroundPosition: 'right bottom',
-        borderRadius: 22,
+        backgroundColor: stationeryTheme.uiCardBg,
+        borderRadius: 24,
         padding: 22,
-        border: '1.5px solid #cbd5e1',
-        boxShadow: '0 8px 24px rgba(15, 23, 42, 0.05)',
+        border: `2px solid ${stationeryTheme.frameOuter}`,
+        boxShadow: `inset 0 0 0 4px #ffffff, inset 0 0 0 5px ${stationeryTheme.cardBorder}, 0 10px 28px rgba(15, 23, 42, 0.08)`,
       }}
     >
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img src="/images/ui/icon_report.png" alt="" style={{ width: 32, height: 32, objectFit: 'contain' }} />
-          <div>
-            <h2 style={{ margin: 0, fontSize: 20, color: '#0f172a' }}>
-              {title}（{todayStr}）
-            </h2>
-            <p style={{ margin: '3px 0 0', fontSize: 13, color: '#64748b' }}>
-              实时汇总希腊时间学习时段、背词掌握度、九大模块刷题数据与中文复述，家长不用懂希腊语也能一眼看清学习质量
-            </p>
+      {/* Bespoke Per-Level Stationery Grand Letterhead Banner (matches PNG/PDF export!) */}
+      <div
+        style={{
+          position: 'relative',
+          overflow: 'hidden',
+          borderRadius: 18,
+          border: `2px solid ${stationeryTheme.accentGold}`,
+          marginBottom: 16,
+          minHeight: stationeryTheme.isGoldSaint ? 240 : 148,
+          background: `linear-gradient(135deg, ${stationeryTheme.heroGradStart}, ${stationeryTheme.heroGradEnd})`,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          color: '#ffffff',
+        }}
+      >
+        <img
+          src={stationeryTheme.heroArtUrl}
+          alt={stationeryTheme.stationeryTitleZh}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            objectPosition: 'center 28%',
+            opacity: stationeryTheme.isGoldSaint ? 0.94 : 0.36,
+            pointerEvents: 'none',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: stationeryTheme.isGoldSaint
+              ? `linear-gradient(180deg, rgba(${stationeryTheme.scrimRgb}, 0.62) 0%, rgba(${stationeryTheme.scrimRgb}, 0.06) 36%, rgba(${stationeryTheme.scrimRgb}, 0.86) 100%)`
+              : `linear-gradient(135deg, rgba(${stationeryTheme.scrimRgb}, 0.78) 0%, rgba(${stationeryTheme.scrimRgb}, 0.54) 100%)`,
+            pointerEvents: 'none',
+          }}
+        />
+
+        <div
+          style={{
+            position: 'relative',
+            zIndex: 2,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 8,
+            padding: '12px 16px 0',
+          }}
+        >
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: '0.08em',
+              padding: '4px 11px',
+              borderRadius: 999,
+              background: 'rgba(15, 23, 42, 0.58)',
+              border: '1px solid rgba(253, 224, 71, 0.65)',
+              color: '#fef08a',
+            }}
+          >
+            ✦ {stationeryTheme.stationeryRibbonEn}
+          </span>
+          <span
+            style={{
+              fontSize: 11.5,
+              fontWeight: 700,
+              padding: '4px 11px',
+              borderRadius: 999,
+              background: 'rgba(15, 23, 42, 0.54)',
+              border: '1px solid rgba(255, 255, 255, 0.3)',
+              color: '#f8fafc',
+            }}
+          >
+            {stationeryTheme.sealText}
+          </span>
+        </div>
+
+        <div
+          style={{
+            position: 'relative',
+            zIndex: 2,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            flexWrap: 'wrap',
+            gap: 12,
+            padding: '18px 18px 14px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <img
+              src="/leon_avatar.png"
+              alt="Leon"
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: '50%',
+                objectFit: 'cover',
+                border: '2px solid #fde047',
+                flexShrink: 0,
+              }}
+            />
+            <div>
+              <h2 style={{ margin: 0, fontSize: 21, color: '#ffffff', textShadow: '0 2px 10px rgba(0,0,0,0.45)' }}>
+                {title}（{todayStr}）
+              </h2>
+              <div style={{ marginTop: 3, fontSize: 13, fontWeight: 800, color: '#fde047' }}>
+                {stationeryTheme.stationeryTitleZh}
+              </div>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 10,
+              padding: '7px 12px',
+              borderRadius: 14,
+              background: 'rgba(15, 23, 42, 0.58)',
+              border: '1px solid rgba(253, 224, 71, 0.52)',
+            }}
+          >
+            <img
+              src={stationeryTheme.level.badgeUrl}
+              alt={stationeryTheme.level.name}
+              style={{ width: 38, height: 38, borderRadius: 10, objectFit: 'cover', border: '1.5px solid #fde047' }}
+            />
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 900, color: '#fde047', lineHeight: 1.15 }}>
+                {score.toLocaleString()} XP
+              </div>
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: '#f8fafc', marginTop: 2 }}>
+                {stationeryTheme.nextLevel
+                  ? `距下一级信纸还差 ${stationeryTheme.xpToNext.toLocaleString()} XP`
+                  : '✦ 黄金十二宫巅峰信纸 ✦'}
+              </div>
+            </div>
           </div>
         </div>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+        <p style={{ margin: 0, fontSize: 12.5, color: '#475569', fontWeight: 600 }}>
+          {stationeryTheme.mottoZh} · 导出高清 PNG / PDF 将自动套用当前级别专属大表头荣誉信纸
+        </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <button
             type="button"

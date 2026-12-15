@@ -15,6 +15,7 @@ interface GoldSaintSplashOverlayProps {
   streak?: number;
   initialMode?: SaintSplashMode;
   isPreview?: boolean;
+  isPromotion?: boolean;
   /** True when auto-triggered on page load so daily mode auto-dismisses cleanly */
   autoCloseDaily?: boolean;
   onClose: () => void;
@@ -147,6 +148,7 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
   streak = 0,
   initialMode = 'awakening',
   isPreview = false,
+  isPromotion = false,
   autoCloseDaily = false,
   onClose,
 }) => {
@@ -156,7 +158,7 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
   const [closing, setClosing] = useState(false);
   const [muted, setMuted] = useState(initialMode === 'daily' && autoCloseDaily);
   const [videoFailed, setVideoFailed] = useState(false);
-  const [videoLoading, setVideoLoading] = useState(Boolean(preset.videoUrl));
+  const [videoLoading, setVideoLoading] = useState(!isPreview && Boolean(preset.videoUrl));
   const [videoProgress, setVideoProgress] = useState(0);
   const [showVideoPlaque, setShowVideoPlaque] = useState(false);
   const [needsUnmuteTap, setNeedsUnmuteTap] = useState(false);
@@ -172,7 +174,8 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
     startTs: performance.now(),
   });
 
-  const useNativeVideo = Boolean(preset.videoUrl) && !videoFailed;
+  // Strict rule: Next-palace preview (isPreview === true) NEVER plays video — keyframe artwork showcase only!
+  const useNativeVideo = !isPreview && Boolean(preset.videoUrl) && !videoFailed;
   const palaceNo = palace.palaceNo || preset.palaceNo || 1;
   const targetWheelDeg = -((palaceNo - 1) * 30);
   const xpRemaining = Math.max(0, palace.minPoints - score);
@@ -222,8 +225,8 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
     setVideoProgress(0);
     setNeedsUnmuteTap(false);
 
-    const startSec = mode === 'daily' ? preset.dailyClipStartSec ?? 2.0 : 0;
-    const dailyDuration = 3.0;
+    const startSec = mode === 'daily' ? preset.dailyClipStartSec ?? 2.2 : 0;
+    const dailyDuration = 3.5;
 
     const startPlayback = async () => {
       try {
@@ -305,9 +308,15 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
     }
   }, [muted]);
 
-  // Multi-act choreography timeline (fallback only when no Google Flow video is available)
+  // Multi-act choreography timeline (fallback only when no Google Flow video is available; preview plays gentle chime only)
   useEffect(() => {
     if (useNativeVideo) return;
+    if (isPreview) {
+      const stopAudio = !muted ? playCinematicAudio('daily') : () => {};
+      return () => {
+        stopAudio();
+      };
+    }
     actRef.current = {
       mode,
       awakenAct: 'act1_constellation',
@@ -366,9 +375,9 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
       stopAudio();
       timers.forEach((id) => window.clearTimeout(id));
     };
-  }, [mode, runKey, autoCloseDaily]);
+  }, [useNativeVideo, isPreview, muted, mode, runKey, autoCloseDaily]);
 
-  // High-impact 60fps Canvas 2D Director (Constellation drawing, Energy vortex, Burst rays, 3D Rose Petals)
+  // High-impact 60fps Canvas 2D Director (Preview ambient particles OR fallback animation)
   useEffect(() => {
     if (useNativeVideo) return;
     const canvas = canvasRef.current;
@@ -392,6 +401,74 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
     window.addEventListener('resize', resize);
 
     const palette = preset.particlePalette.length > 0 ? preset.particlePalette : ['#F43F5E', '#FDE047', '#FFFFFF'];
+
+    // Clean, unobtrusive ambient stardust/petal layer for Next-Palace Still-Art Preview
+    if (isPreview) {
+      const count = 42;
+      const amb = Array.from({ length: count }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        vx: (Math.random() - 0.5) * 0.55,
+        vy: -(0.22 + Math.random() * 0.65),
+        r: 1.6 + Math.random() * 3.0,
+        alpha: 0.25 + Math.random() * 0.55,
+        phase: Math.random() * Math.PI * 2,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        isPetal: preset.particleShape === 'petal' || preset.particleShape === 'lotus' || preset.particleShape === 'feather',
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.03,
+      }));
+      let t = 0;
+      const renderAmbient = () => {
+        t += 1;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        ctx.clearRect(0, 0, w, h);
+        for (const p of amb) {
+          p.x += p.vx + Math.sin(t * 0.015 + p.phase) * 0.25;
+          p.y += p.vy;
+          p.rot += p.vRot;
+          if (p.y < -20) {
+            p.y = h + 20;
+            p.x = Math.random() * w;
+          }
+          if (p.x < -20) p.x = w + 20;
+          if (p.x > w + 20) p.x = -20;
+
+          const twinkle = 0.45 + 0.55 * Math.sin(t * 0.05 + p.phase);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = p.alpha * twinkle;
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 10;
+          if (p.isPetal && p.r > 2.6) {
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.r * 2.0, p.r * 0.9, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            const rr = p.r;
+            ctx.beginPath();
+            ctx.moveTo(0, -rr * 2.1);
+            ctx.quadraticCurveTo(rr * 0.24, -rr * 0.24, rr * 2.1, 0);
+            ctx.quadraticCurveTo(rr * 0.24, rr * 0.24, 0, rr * 2.1);
+            ctx.quadraticCurveTo(-rr * 0.24, rr * 0.24, -rr * 2.1, 0);
+            ctx.quadraticCurveTo(-rr * 0.24, -rr * 0.24, 0, -rr * 2.1);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        rafId = window.requestAnimationFrame(renderAmbient);
+      };
+      rafId = window.requestAnimationFrame(renderAmbient);
+      return () => {
+        window.cancelAnimationFrame(rafId);
+        window.removeEventListener('resize', resize);
+      };
+    }
+
     const constellation = getConstellationData(palaceNo);
 
     const makeParticle = (burstFromCenter = false): Particle => {
@@ -637,11 +714,372 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [mode, runKey, preset, palaceNo]);
+  }, [useNativeVideo, isPreview, mode, runKey, preset, palaceNo]);
 
   // Derived visual states per mode
   const isAwakening = mode === 'awakening';
 
+  // =========================================================================
+  // MODE A: Next-Palace Sealed Keyframe Artwork Showcase (ZERO Video Spoiler!)
+  // =========================================================================
+  if (isPreview) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${palace.name} 下一宫觉醒原画抢先预览`}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 9999,
+          overflow: 'hidden',
+          background: '#030614',
+          opacity: closing ? 0 : 1,
+          transition: 'opacity 320ms ease',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+        }}
+      >
+        <style>{`
+          @keyframes saintPreviewKenBurns {
+            0% { transform: scale(1.07) translate3d(0, 0, 0); }
+            100% { transform: scale(1.0) translate3d(0, -1%, 0); }
+          }
+          @keyframes saintPreviewWheelSpin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+          }
+          @keyframes saintPreviewShimmer {
+            0% { transform: translateX(-140%) skewX(-18deg); }
+            100% { transform: translateX(340%) skewX(-18deg); }
+          }
+          @keyframes saintPreviewFadeUp {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+          }
+        `}</style>
+
+        {/* Full-bleed Blurred Ambient Backdrop from Selected Keyframe */}
+        <img
+          src={preset.previewArtUrl}
+          alt=""
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            filter: 'blur(28px) brightness(0.36) saturate(1.25)',
+            transform: 'scale(1.1)',
+            pointerEvents: 'none',
+          }}
+        />
+
+        {/* Soft Rotating Sanctuary Zodiac Ring Aura */}
+        <img
+          src={SAINT_SPLASH_COMMON_ASSETS.zodiacWheelSvg}
+          alt=""
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: '46%',
+            width: 'min(92vw, 92vh)',
+            height: 'min(92vw, 92vh)',
+            opacity: 0.16,
+            filter: `drop-shadow(0 0 28px ${preset.glowColor})`,
+            animation: 'saintPreviewWheelSpin 48s linear infinite',
+            pointerEvents: 'none',
+            zIndex: 1,
+          }}
+        />
+
+        {/* Hero 16:9 Cinema Frame with Gentle Ken Burns Motion */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 'clamp(56px, 8vh, 84px) clamp(12px, 3vw, 40px) clamp(150px, 23vh, 210px)',
+            zIndex: 2,
+          }}
+        >
+          <div
+            style={{
+              position: 'relative',
+              width: '100%',
+              maxWidth: 1120,
+              aspectRatio: '16 / 9',
+              maxHeight: '100%',
+              borderRadius: 22,
+              overflow: 'hidden',
+              border: '2px solid rgba(253, 224, 71, 0.62)',
+              boxShadow: `0 24px 72px rgba(0, 0, 0, 0.78), 0 0 46px ${preset.glowColor}`,
+              background: '#050816',
+            }}
+          >
+            <img
+              src={preset.previewArtUrl}
+              alt={`${palace.saintTitle || palace.name} 觉醒原画`}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+                animation: 'saintPreviewKenBurns 11s ease-in-out infinite alternate',
+              }}
+            />
+
+            {/* Subtle Golden Foil Light Sweep */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                pointerEvents: 'none',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  bottom: 0,
+                  width: '26%',
+                  background:
+                    'linear-gradient(90deg, transparent, rgba(254, 240, 138, 0.16), rgba(255, 255, 255, 0.24), rgba(254, 240, 138, 0.16), transparent)',
+                  animation: 'saintPreviewShimmer 5.2s ease-in-out infinite',
+                }}
+              />
+            </div>
+
+            {/* Corner Sanctuary Seal Tag inside Artwork */}
+            <div
+              style={{
+                position: 'absolute',
+                top: 14,
+                right: 14,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 12px',
+                borderRadius: 999,
+                background: 'rgba(15, 23, 42, 0.74)',
+                backdropFilter: 'blur(8px)',
+                border: '1px solid rgba(253, 224, 71, 0.52)',
+                color: '#fef08a',
+                fontSize: 12,
+                fontWeight: 800,
+              }}
+            >
+              <Lock size={13} color="#fda4af" />
+              <span>觉醒动画大片封印中 · 仅展示原画</span>
+            </div>
+
+            {/* Subtle Bottom Frame Vignette */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background:
+                  'linear-gradient(180deg, rgba(2, 6, 23, 0.14) 0%, rgba(2, 6, 23, 0) 22%, rgba(2, 6, 23, 0) 76%, rgba(2, 6, 23, 0.56) 100%)',
+                pointerEvents: 'none',
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Live Constellation Particle Overlay (makes the keyframe painting breathe!) */}
+        <canvas
+          ref={canvasRef}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none',
+            zIndex: 6,
+          }}
+        />
+
+        {/* Top Bar (No video mode switcher!) */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 'max(14px, env(safe-area-inset-top))',
+            left: 16,
+            right: 16,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 10,
+            zIndex: 25,
+          }}
+        >
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '7px 14px',
+              borderRadius: 999,
+              background: 'rgba(136, 19, 55, 0.68)',
+              backdropFilter: 'blur(10px)',
+              border: '1px solid rgba(251, 113, 133, 0.55)',
+              color: '#ffe4e6',
+              fontSize: 12.5,
+              fontWeight: 800,
+            }}
+          >
+            <Sparkles size={14} color="#fde047" />
+            <span>
+              下一宫封印预览 · 第 {palaceNo} 宫 觉醒原画
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => setMuted((prev) => !prev)}
+              title={muted ? '开启星域音效' : '静音'}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                border: '1px solid rgba(255, 255, 255, 0.28)',
+                background: 'rgba(15, 23, 42, 0.65)',
+                color: '#f8fafc',
+                cursor: 'pointer',
+              }}
+            >
+              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            </button>
+
+            <button
+              type="button"
+              onClick={triggerClose}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                padding: '7px 14px',
+                borderRadius: 999,
+                border: '1px solid rgba(255, 255, 255, 0.35)',
+                background: 'rgba(255, 255, 255, 0.16)',
+                color: '#ffffff',
+                fontSize: 12.5,
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              <span>返回大厅</span>
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom Sealed Unlock Plaque */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 16,
+            right: 16,
+            bottom: 'max(18px, env(safe-area-inset-bottom))',
+            display: 'flex',
+            justifyContent: 'center',
+            zIndex: 25,
+            animation: 'saintPreviewFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: 680,
+              padding: '14px 22px',
+              borderRadius: 20,
+              background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.86) 0%, rgba(30, 27, 75, 0.82) 100%)',
+              backdropFilter: 'blur(14px)',
+              border: '1.5px solid rgba(253, 224, 71, 0.56)',
+              boxShadow: `0 16px 42px rgba(0, 0, 0, 0.62), 0 0 28px ${preset.glowColor}`,
+              textAlign: 'center',
+              color: '#fff',
+            }}
+          >
+            <div style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.16em', color: '#fde047' }}>
+              第 {palaceNo} 宫 · {palace.nameEl} · {palace.range}
+            </div>
+            <div
+              style={{
+                fontSize: 'clamp(21px, 3.2vw, 27px)',
+                fontWeight: 900,
+                background: 'linear-gradient(180deg, #ffffff 0%, #fef08a 58%, #f59e0b 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                marginTop: 2,
+              }}
+            >
+              {palace.saintTitle || palace.name}
+            </div>
+            <div style={{ fontSize: 12.5, color: '#e2e8f0', fontWeight: 600, marginTop: 3 }}>
+              {preset.signaturePhraseZh}
+            </div>
+
+            <div
+              style={{
+                marginTop: 10,
+                padding: '9px 14px',
+                borderRadius: 13,
+                background: 'rgba(159, 18, 57, 0.36)',
+                border: '1px solid rgba(251, 113, 133, 0.56)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexWrap: 'wrap',
+                  gap: 6,
+                  fontSize: 12.5,
+                  fontWeight: 800,
+                  color: '#fecdd3',
+                }}
+              >
+                <Lock size={13} color="#fda4af" />
+                <span>
+                  当前 {score.toLocaleString()} XP · 再攒{' '}
+                  <strong style={{ color: '#fde047' }}>{xpRemaining.toLocaleString()} XP</strong>{' '}
+                  解封本宫专属开屏视频与荣誉信纸！
+                </span>
+              </div>
+              <div style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.18)', overflow: 'hidden' }}>
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${progressToUnlockPct}%`,
+                    background: 'linear-gradient(90deg, #f43f5e, #f59e0b, #fde047)',
+                    borderRadius: 999,
+                    transition: 'width 500ms ease',
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // MODE B: Unlocked Palace Native Google Flow Video Cinema
+  // =========================================================================
   if (useNativeVideo && preset.videoUrl) {
     return (
       <div
@@ -671,9 +1109,9 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
           }
         `}</style>
 
-        {/* Blurred Ambient Cosmos Backdrop (fills vertical iPad/phone screens gracefully) */}
+        {/* Blurred Ambient Cosmos Backdrop (matched to current palace artwork!) */}
         <img
-          src={SAINT_SPLASH_COMMON_ASSETS.cosmosBg}
+          src={preset.previewArtUrl || SAINT_SPLASH_COMMON_ASSETS.cosmosBg}
           alt=""
           style={{
             position: 'absolute',
@@ -691,7 +1129,7 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
         <video
           ref={videoRef}
           src={preset.videoUrl}
-          poster={SAINT_SPLASH_COMMON_ASSETS.cosmosBg}
+          poster={preset.previewArtUrl || SAINT_SPLASH_COMMON_ASSETS.cosmosBg}
           playsInline
           preload="auto"
           muted={muted}
@@ -786,7 +1224,7 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
           >
             <Sparkles size={14} color="#fde047" />
             <span>
-              第 {palaceNo} 宫 · {isAwakening ? '圣域觉醒大片（完整原声）' : '日常开屏（3 秒高燃）'}
+              第 {palaceNo} 宫 · {isPromotion ? '新宫晋升觉醒加冕' : isAwakening ? '圣域觉醒大片（完整原声）' : '欢迎归来 · 每日开屏'}
             </span>
           </div>
 
@@ -849,7 +1287,7 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
                 }}
               >
                 <Zap size={12} />
-                日常开屏 3s
+                日常开屏 3.5s
               </button>
               <button
                 type="button"
@@ -1039,8 +1477,10 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
                         gap: 6,
                         padding: '5px 12px',
                         borderRadius: 999,
-                        background: 'rgba(245, 158, 11, 0.22)',
-                        border: '1px solid rgba(253, 224, 71, 0.48)',
+                        background: isPromotion ? 'rgba(225, 29, 72, 0.34)' : 'rgba(245, 158, 11, 0.22)',
+                        border: isPromotion
+                          ? '1px solid rgba(253, 224, 71, 0.78)'
+                          : '1px solid rgba(253, 224, 71, 0.48)',
                         fontSize: 12,
                         fontWeight: 800,
                         color: '#fef08a',
@@ -1048,8 +1488,9 @@ export const GoldSaintSplashOverlay: React.FC<GoldSaintSplashOverlayProps> = ({
                     >
                       <Flame size={13} color="#fb923c" />
                       <span>
-                        黄金圣衣已觉醒 · {score.toLocaleString()} XP
-                        {streak > 0 ? ` · 连续满分第 ${streak} 天` : ''}
+                        {isPromotion
+                          ? `恭喜晋升第 ${palaceNo} 宫！专属开屏视频与荣誉信纸已解锁 · ${score.toLocaleString()} XP`
+                          : `黄金圣衣已觉醒 · ${score.toLocaleString()} XP${streak > 0 ? ` · 连续满分第 ${streak} 天` : ''}`}
                       </span>
                     </div>
                   )}

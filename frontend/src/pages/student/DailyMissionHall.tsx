@@ -991,24 +991,47 @@ const DailyMissionHall: React.FC = () => {
     palace: LevelInfo;
     mode: SaintSplashMode;
     isPreview: boolean;
+    isPromotion?: boolean;
     autoCloseDaily: boolean;
   } | null>(null);
 
-  // Auto-play daily Gold Saint opening splash once per session after unlocking >= 3,401 XP
+  // Auto-play Gold Saint welcome splash on site open (>= 3,401 XP) & full awakening coronation on live palace promotion
   useEffect(() => {
     if (currentLevel.tier !== 'gold_saint') return;
     if (typeof window === 'undefined') return;
-    const sessionKey = `leon_gold_saint_daily_splash_v1_${todayStr}`;
+    const palaceNo = currentLevel.palaceNo || 1;
+    const promotionKey = 'leon_gold_saint_last_palace_v1';
+    const sessionKey = `leon_gold_saint_daily_splash_v2_${todayStr}`;
+
     try {
+      const prevRaw = window.localStorage.getItem(promotionKey);
+      const prevPalace = prevRaw ? Number(prevRaw) : 0;
+      if (prevPalace > 0 && palaceNo > prevPalace) {
+        window.localStorage.setItem(promotionKey, String(palaceNo));
+        window.sessionStorage.setItem(sessionKey, currentLevel.id);
+        setActiveSaintSplash({
+          palace: currentLevel,
+          mode: 'awakening',
+          isPreview: false,
+          isPromotion: true,
+          autoCloseDaily: false,
+        });
+        return;
+      }
+      if (!prevRaw) {
+        window.localStorage.setItem(promotionKey, String(palaceNo));
+      }
       if (window.sessionStorage.getItem(sessionKey)) return;
       window.sessionStorage.setItem(sessionKey, currentLevel.id);
     } catch {
       // Ignore storage restrictions
     }
+
     setActiveSaintSplash({
       palace: currentLevel,
       mode: 'daily',
       isPreview: false,
+      isPromotion: false,
       autoCloseDaily: true,
     });
   }, [currentLevel, todayStr]);
@@ -4164,14 +4187,15 @@ const DailyMissionHall: React.FC = () => {
                       </div>
                     </button>
 
-                    {/* Gold Saint Splash & Awakening Cinema Quick Trigger */}
+                    {/* Gold Saint Splash & Next-Palace Keyframe Preview Quick Trigger */}
                     <button
                       type="button"
                       onClick={() =>
                         setActiveSaintSplash({
                           palace: featuredSaintSplash.level,
-                          mode: featuredSaintSplash.access === 'unlocked' ? 'daily' : 'awakening',
+                          mode: 'awakening',
                           isPreview: featuredSaintSplash.access !== 'unlocked',
+                          isPromotion: false,
                           autoCloseDaily: false,
                         })
                       }
@@ -4191,7 +4215,11 @@ const DailyMissionHall: React.FC = () => {
                         cursor: 'pointer',
                         textAlign: 'left',
                       }}
-                      title="观看黄金十二宫开屏动画与觉醒大片"
+                      title={
+                        featuredSaintSplash.access === 'unlocked'
+                          ? '重播当前宫位黄金圣斗士觉醒大片'
+                          : '抢先预览下一宫觉醒原画（升级解锁完整开屏视频）'
+                      }
                     >
                       <img
                         src={featuredSaintSplash.level.badgeUrl}
@@ -4207,12 +4235,12 @@ const DailyMissionHall: React.FC = () => {
                       />
                       <div>
                         <div style={{ fontSize: 11, fontWeight: 800, color: '#fde047', letterSpacing: '0.03em' }}>
-                          {featuredSaintSplash.access === 'unlocked' ? '黄金圣衣登场特效' : '圣域影院 · 抢先预告'}
+                          {featuredSaintSplash.access === 'unlocked' ? '黄金圣衣开屏大片' : '圣域预告 · 觉醒原画'}
                         </div>
                         <div style={{ fontSize: 13.5, fontWeight: 800, color: '#ffffff', marginTop: 2 }}>
                           {featuredSaintSplash.access === 'unlocked'
-                            ? `重播第 ${featuredSaintSplash.level.palaceNo} 宫开屏 ▶`
-                            : `抢先看第 ${featuredSaintSplash.level.palaceNo} 宫开屏 ▶`}
+                            ? `重播第 ${featuredSaintSplash.level.palaceNo} 宫大片 ▶`
+                            : `预览第 ${featuredSaintSplash.level.palaceNo} 宫原画 ✨`}
                         </div>
                       </div>
                     </button>
@@ -5547,6 +5575,7 @@ const DailyMissionHall: React.FC = () => {
           streak={streak}
           initialMode={activeSaintSplash.mode}
           isPreview={activeSaintSplash.isPreview}
+          isPromotion={activeSaintSplash.isPromotion}
           autoCloseDaily={activeSaintSplash.autoCloseDaily}
           onClose={() => setActiveSaintSplash(null)}
         />
