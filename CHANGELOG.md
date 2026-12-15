@@ -4,6 +4,16 @@
 
 ---
 
+## [2.43.0] - 2026-12-15
+
+> 完整专题档案见：`docs/v2.43.0_版本更新说明_2026-12-15.md` · PR：[#14](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/14)（含前置修复 [#12](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/12)、[#13](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/13)）
+
+- **黄金十二宫全套 12 宫开屏视频上线 + 晋升全片加冕**（`saintSplashConfig.ts`、`GoldSaintSplashOverlay.tsx`、`DailyMissionHall.tsx`）：12 部定稿视频压缩为 720p H.264 `+faststart`（合计 56.31 MB）全部上传 Firebase Storage 并通过 12/12 公网直链校验，清理早期 `portrait_01_pisces.webp`；跨入 `3,401 XP` 后每次打开自动播放当前宫位 3.5 秒开屏，实时晋升新宫自动触发完整版觉醒大片。
+- **取消下一宫视频剧透，升级为「动态星图原画封印预览」**（`GoldSaintSplashOverlay.tsx`、`LevelRulesModal.tsx`、`frontend/public/images/saint_splash/cards/*.webp`）：12 张指定中/尾帧压制为 `1600×900` 同源 WebP，下一宫严格不挂载 `<video>`，呈现 Ken Burns 缓推镜、鎏金扫光、实时星座粒子 Canvas 与解封充能铭牌。
+- **每级专属圣域荣誉信纸三端统一**（新增 `reportStationeryTheme.ts`，升级 `exportStudyReport.ts`、`DailyStudyReport.tsx`）：黄金十二宫 12 宫各自配有独立纸色、双线鎏金框与四角星饰、`968×544` (16:9) 超大电影表头画作、悬浮充能勋章卡与页脚星座印鉴；基础 6 大段位同步升级专属色系与星标信纸，覆盖 PNG 长图、PDF 打印与网页端报告。
+- **黄金十二宫 `+100 XP` 严格递增分数曲线**（`levelSystem.ts`）：1→12 宫跨度严格按 `500 → 1,500 XP` 每级递增 100 分，第 12 宫双子座撒加门槛升级至 `14,401+ XP`。
+- **含前置核心稳定性修复**：PR #12（根治拼字与全站切题首帧闪现下一题答案）与 PR #13（根治 `/practice` 刷新进度乱跳与分片水合抢跑）。
+
 ## [2.42.2] - 2026-12-08
 
 > 完整专题档案见：`docs/v2.42.2_版本更新说明_2026-12-08.md` · PR：[#11](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/11)
