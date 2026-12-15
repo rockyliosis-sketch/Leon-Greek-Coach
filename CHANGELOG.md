@@ -4,6 +4,16 @@
 
 ---
 
+## [2.44.0] - 2026-12-15
+
+> 完整专题档案见：`docs/v2.44.0_版本更新说明_2026-12-15.md` · PR：[#15](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/15)
+
+- **黄金十二宫专属精准连击（A/B/C 三轨）+ 三大圣域道具 + 全站实时正确率条**（新增 `goldSaintSanctuary.ts`、`LiveAccuracyBar.tsx`，接入 `DailyMissionHall.tsx`、`StudentApp.tsx`、`AdaptiveMasteryArena.tsx`、`LevelRulesModal.tsx`）：`3,401 XP` 觉醒 **A 轨**（累计 ≥75% 有效部分 3/5/7/10 个分别 +1/+1/+1/+2，封顶 5 分）+ **B 轨**（全天综合 ≥80% +2 / ≥88% +3，封顶 5 分）+ **C 轨**（每日 80% 精准连胜 Combo 连续第 2 天起 +2/天，最高 +20/天）；晋级赠送三大圣域道具（沙漏第 1 宫 10 个起每升 1 宫 +5、护盾第 1 宫 1 个起每升 1 宫 +1、雅典娜续命火种第 3 宫起送 1 个每升 2 宫 +1）。
+- **历史故事馆双语 100% 原速听读加固**（`useHistoryPlayer.ts`、`HistoryStoryHall.tsx`、`DailyMissionHall.tsx`）：移除首页手动选集打卡，锁定 `1.0×` 原速并禁快进，同一集中/希双语均真实播满 100% 自动点亮今日历史故事徽章并同步生词。
+- **全站无 `< 6 题` 碎块、区块一/三 10 题门禁与学科均衡对齐学校进度**（`ModelGymnasiumExamPanel.tsx`、`G4GlossaWarmupPanel.tsx`、`tieredGraduationEngine.ts`、`adaptiveMasteryService.ts`）：示范中学双主科扩至 8 题（4 数 + 4 语）并加 10 秒纯希腊语读题引导；区块三热身扩至 6 题；区块一/三设每日 ≥ 10 题通关门禁；三年级优先补齐语史、四年级自动对齐学校当前页码；修复 `due48hQueue` 丢失 Bug 与错题追问门禁。
+- **日常刷题减老增新、AI 判卷补齐与私教《B 册》升级**（`StudentApp.tsx`、`api/translate.mjs`、`QuickVocabRecorder.tsx`、`DailyMissionHall.tsx`）：压缩老熟词并按词龄分流题型，将三年级语/史核心题注入语法特训；拼字允许 1 次手误独立拼对即过关；开放默写新增诚实「我忘了」按钮；单词表默写补齐 Gemini AI 语义宽容判卷；录新词自动还原原型与全库去重；私教课聚焦《B 册》并支持记录额外补充内容与一键同步推进页码。
+- **云端词库与死队列大扫除、暗病修复及定期学情抓取体系**（新增 `scripts/clean_cloud_vocab_and_queues.mjs`、`scripts/generate_learning_audit.mjs`，升级 `InteractiveTextbookViewer.tsx`、`weeklyReportEngine.ts`、`WeeklyDiagnosticReportPanel.tsx`）：无损合并 90 条重复词与清理 6 条脏词条、清理 73 条数学死回流与 60 条旧版队列、修复数学预习串抓语文版权页与背词计时器漂移，建立定期学情复盘与错题巩固清单流水线。
+
 ## [2.43.0] - 2026-12-15
 
 > 完整专题档案见：`docs/v2.43.0_版本更新说明_2026-12-15.md` · PR：[#14](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/14)（含前置修复 [#12](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/12)、[#13](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/13)）
