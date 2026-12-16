@@ -289,6 +289,10 @@ export interface PracticeModuleProgress {
   walked: number;
   /** 本轮锁定的题目 ID 顺序（防云端分片补齐或当天加词导致题号与进度来回跳动） */
   pinnedIds?: string[];
+  /** 首答已判错/看答案的题目 ID（即时落盘锁账，防退回大厅或刷新洗白为一次答对） */
+  failedIds?: string[];
+  /** 已消耗时空逆转沙漏重做过的题目 ID（每题限用 1 次） */
+  hourglassIds?: string[];
   /** 连连看专属：当前组内已配对成功的词 ID */
   matchedIds?: number[];
   /** 最后更新时间（毫秒时间戳） */
@@ -304,6 +308,8 @@ export interface ModelGymSessionProgress {
   seedBump: number;
   roundQuestionIds: string[];
   skippedIds?: string[];
+  /** 已消耗时空逆转沙漏重做过的题目 ID（每题限用 1 次） */
+  hourglassIds?: string[];
   qIdx: number;
   selectedOpt: number | null;
   combo: number;
@@ -468,6 +474,16 @@ export interface AdaptiveMasteryState {
   tieredSections?: Record<string, TieredSectionProgress>;
   /** v3.0 已在平日区块三 Step 1 完成每日必过热身的四年级小节映射 { 'YYYY-MM-DD': sectionId } */
   g4DailyWarmupByDate?: Record<string, string>;
+  /** v2.44.2 四年级热身首次提交即锁定的首答正确率记录（防改答案刷正确率与重复灌水） */
+  g4WarmupLockedByDate?: Record<
+    string,
+    { sectionId: string; total: number; firstTryCorrect: number; loggedAt: number }
+  >;
+  /** v2.44.2 阶梯闯关首答判错即时锁账（按 questionId 索引，防答错看到解析后刷新/切页免费重做） */
+  lockedProbeWrong?: Record<
+    string,
+    { at: number; elapsedMs: number; modName: string; loggedAt?: number; hourglassUsed?: boolean }
+  >;
   /** v3.0 每日主干题完成计数 { 'YYYY-MM-DD': { g3: number, g4: number } } 用于近 7 天真实毕业日期预测 */
   dailySolvedStats?: Record<string, { g3: number; g4: number }>;
   /** 未做完自动顺延总队列（按 sourceKind 路由至三年级毕业池、四年级超前池或结营模考） */
@@ -573,6 +589,8 @@ export interface SharedState {
     slips?: number;   // 拼字题中途误触次数（≤1 次且最终独立拼对记为通过但留痕统计）
     forgot?: boolean; // 主动诚实点击「我忘了，先看答案并明日重练」
     fuAttempts?: number; // 错题变式追问实际尝试次数
+    extra?: boolean;  // 自由加练区记录（不计入今日正确率进度条与黄金十二宫结算，防止刷简单题稀释分母）
+    hg?: boolean;     // 已被「🔄 时空逆转沙漏」撤销重做的失误记录（不计入正确率统计）
     v?: string;       // 当时页面的版本号
   }>;
   /** 永久高频易错与不熟悉题账本（存于 answer_log_mistakes，跨月跨年永久保留） */
@@ -974,6 +992,23 @@ export const compactAdaptiveMasteryState = (raw: AdaptiveMasteryState | undefine
       slimWarmup[k] = safe.g4DailyWarmupByDate[k];
     }
   }
+  const slimWarmupLocked: NonNullable<AdaptiveMasteryState['g4WarmupLockedByDate']> = {};
+  if (safe.g4WarmupLockedByDate && typeof safe.g4WarmupLockedByDate === 'object') {
+    for (const k of Object.keys(safe.g4WarmupLockedByDate).sort().slice(-14)) {
+      const row = safe.g4WarmupLockedByDate[k];
+      if (row && typeof row === 'object') slimWarmupLocked[k] = row;
+    }
+  }
+  const slimLockedProbeWrong: NonNullable<AdaptiveMasteryState['lockedProbeWrong']> = {};
+  if (safe.lockedProbeWrong && typeof safe.lockedProbeWrong === 'object') {
+    const entries = Object.entries(safe.lockedProbeWrong)
+      .filter(([, v]) => v && typeof v === 'object')
+      .sort((a, b) => (a[1]?.at || 0) - (b[1]?.at || 0))
+      .slice(-20);
+    for (const [k, v] of entries) {
+      slimLockedProbeWrong[k] = v;
+    }
+  }
   const slimStats: Record<string, { g3: number; g4: number }> = {};
   if (safe.dailySolvedStats && typeof safe.dailySolvedStats === 'object') {
     for (const k of Object.keys(safe.dailySolvedStats).sort().slice(-21)) {
@@ -986,6 +1021,8 @@ export const compactAdaptiveMasteryState = (raw: AdaptiveMasteryState | undefine
     curriculumFrontier: safe.curriculumFrontier || {},
     tieredSections: slimSections,
     g4DailyWarmupByDate: slimWarmup,
+    g4WarmupLockedByDate: slimWarmupLocked,
+    lockedProbeWrong: slimLockedProbeWrong,
     dailySolvedStats: slimStats,
     recentOverflowQueue: Array.isArray(safe.recentOverflowQueue) ? safe.recentOverflowQueue.slice(0, 100) : [],
     due48hQueue: Array.isArray(safe.due48hQueue) ? safe.due48hQueue.slice(0, 50) : [],
@@ -2540,8 +2577,19 @@ const mergeSingleModuleProgress = (
   }
   const l = localEntry as PracticeModuleProgress;
   const r = remoteEntry as PracticeModuleProgress;
-  const mergedDone = Array.from(new Set([...(r.doneIds || []), ...(l.doneIds || [])]));
   const newer = (l.updatedAt || 0) >= (r.updatedAt || 0) ? l : r;
+  const older = newer === l ? r : l;
+  const mergedHourglass = Array.from(new Set([...(r.hourglassIds || []), ...(l.hourglassIds || [])]));
+  const hgSet = new Set(mergedHourglass);
+  const newerDoneSet = new Set(newer.doneIds || []);
+  const newerFailedSet = new Set(newer.failedIds || []);
+  const mergedDone = Array.from(new Set([...(r.doneIds || []), ...(l.doneIds || [])])).filter(
+    (id) => !hgSet.has(id) || newerDoneSet.has(id)
+  );
+  const mergedFailed = Array.from(new Set([...(r.failedIds || []), ...(l.failedIds || [])])).filter(
+    (id) => !hgSet.has(id) || newerFailedSet.has(id)
+  );
+  const rewoundByHourglass = (newer.hourglassIds?.length || 0) > (older.hourglassIds?.length || 0);
   const sameIndex = (l.index || 0) === (r.index || 0);
   const mergedMatched =
     sameIndex && (Array.isArray(l.matchedIds) || Array.isArray(r.matchedIds))
@@ -2553,10 +2601,12 @@ const mergeSingleModuleProgress = (
     (r.pinnedIds && r.pinnedIds.length > 0 ? r.pinnedIds : undefined);
   return {
     doneIds: mergedDone,
-    index: Math.max(l.index || 0, r.index || 0),
+    index: rewoundByHourglass ? (newer.index || 0) : Math.max(l.index || 0, r.index || 0),
     score: Math.max(l.score || 0, r.score || 0),
     walked: Math.max(l.walked || 0, r.walked || 0),
     ...(mergedPinnedIds ? { pinnedIds: mergedPinnedIds } : {}),
+    ...(mergedFailed.length > 0 ? { failedIds: mergedFailed } : {}),
+    ...(mergedHourglass.length > 0 ? { hourglassIds: mergedHourglass } : {}),
     ...(mergedMatched !== undefined ? { matchedIds: mergedMatched } : {}),
     updatedAt: Math.max(l.updatedAt || 0, r.updatedAt || 0),
   };

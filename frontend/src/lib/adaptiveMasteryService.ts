@@ -1985,6 +1985,7 @@ export async function settleMasteryQuestionOutcome(params: {
   followUpAttempts?: number;
   elapsedMs: number;
   skipped?: boolean;
+  probeAlreadyLogged?: boolean;
 }): Promise<{
   nextMasteryState: AdaptiveMasteryState;
   newLogEntries: AnswerLogEntry[];
@@ -2001,6 +2002,7 @@ export async function settleMasteryQuestionOutcome(params: {
     followUpAttempts,
     elapsedMs,
     skipped = false,
+    probeAlreadyLogged = false,
   } = params;
 
   const mastery = ensureAdaptiveMasteryState(sharedState, todayStr);
@@ -2022,20 +2024,22 @@ export async function settleMasteryQuestionOutcome(params: {
 
   const newLogs: AnswerLogEntry[] = [];
   if (!skipped) {
-    newLogs.push({
-      d: todayStr,
-      m: modName,
-      q: String(question.id).slice(0, 40),
-      ok: firstTryOk,
-      h: false,
-      ms: safeMs,
-      t: nowMs,
-      cs: scene === 'cycle_clearing' || scene === 'g3_graduation' || Boolean(question.is48hCheck),
-      bc: !firstTryOk && safeMs < 2500 ? true : undefined,
-      ret48h: Boolean(question.is48hCheck || question.sourceKind === 'due_48h'),
-      bookCode,
-      conceptSlug: question.conceptSlug,
-    });
+    if (!probeAlreadyLogged) {
+      newLogs.push({
+        d: todayStr,
+        m: modName,
+        q: String(question.id).slice(0, 40),
+        ok: firstTryOk,
+        h: false,
+        ms: safeMs,
+        t: nowMs,
+        cs: scene === 'cycle_clearing' || scene === 'g3_graduation' || Boolean(question.is48hCheck),
+        bc: !firstTryOk && safeMs < 2500 ? true : undefined,
+        ret48h: Boolean(question.is48hCheck || question.sourceKind === 'due_48h'),
+        bookCode,
+        conceptSlug: question.conceptSlug,
+      });
+    }
     if (!firstTryOk && typeof followUpOk === 'boolean') {
       const safeFuMs =
         typeof followUpElapsedMs === 'number' && followUpElapsedMs > 0
@@ -2316,11 +2320,15 @@ export async function settleMasteryQuestionOutcome(params: {
     }
   }
 
+  const nextLockedProbeWrong = { ...(mastery.lockedProbeWrong || {}) };
+  delete nextLockedProbeWrong[question.id];
+
   const nextState = compactAdaptiveMasteryState({
     ...mastery,
     curriculumFrontier: nextFrontier,
     tieredSections: nextTieredSections,
     dailySolvedStats: nextDailySolved,
+    lockedProbeWrong: nextLockedProbeWrong,
     recentOverflowQueue: remainingQueue,
     due48hQueue: nextDue48h,
     practiceBackflowItems: nextBackflow,

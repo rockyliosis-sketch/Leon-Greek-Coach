@@ -412,7 +412,7 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
 
   // 5. Route today's answerLog into Block 1 adaptive, Block 3 adaptive, and Block 2 pure /practice (+ Model Gym)
   const rawLog = Array.isArray(answerLog) ? answerLog : [];
-  const todayEntries = rawLog.filter((e: any) => e && String(e.d || '') === todayStr);
+  const todayEntries = rawLog.filter((e: any) => e && String(e.d || '') === todayStr && !e.hg);
   let total = 0;
   let correct = 0;
   let wrong = 0;

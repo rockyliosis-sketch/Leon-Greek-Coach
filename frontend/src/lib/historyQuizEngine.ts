@@ -132,14 +132,16 @@ export function applyHistoryStepToMission(params: {
       curEntry.elHeardSec = Math.max(curEntry.elHeardSec || 0, Math.round(update.heardSec));
     }
   } else {
-    curEntry.quizPassed = true;
-    curEntry.quizTotal = Math.max(0, Math.round(update.outcome.total));
-    curEntry.quizFirstTryCorrect = Math.max(
-      0,
-      Math.min(curEntry.quizTotal, Math.round(update.outcome.firstTryCorrect))
-    );
-    curEntry.quizSkipped = Math.max(0, Math.round(update.outcome.skipped));
-    curEntry.quizPassedAt = update.outcome.passedAt || nowIso || new Date().toISOString();
+    if (!curEntry.quizPassed) {
+      curEntry.quizPassed = true;
+      curEntry.quizTotal = Math.max(0, Math.round(update.outcome.total));
+      curEntry.quizFirstTryCorrect = Math.max(
+        0,
+        Math.min(curEntry.quizTotal, Math.round(update.outcome.firstTryCorrect))
+      );
+      curEntry.quizSkipped = Math.max(0, Math.round(update.outcome.skipped));
+      curEntry.quizPassedAt = update.outcome.passedAt || nowIso || new Date().toISOString();
+    }
   }
 
   prevTrackMap[lesson.id] = curEntry;

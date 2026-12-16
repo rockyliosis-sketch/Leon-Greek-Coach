@@ -229,7 +229,7 @@ export function computeWeeklyDiagnosticReport(params: {
 
   const missions = sharedState.daily_missions || {};
   const campConfig = sharedState.adaptive_mastery_state?.longHolidayCamp;
-  const inWeekLogs = (answerLog || []).filter((e) => e?.d && daySet.has(e.d));
+  const inWeekLogs = (answerLog || []).filter((e) => e?.d && daySet.has(e.d) && !e.hg);
 
   const isAdaptiveMod = (m: string) => String(m || '').startsWith('adaptive_');
   const practiceLogs = inWeekLogs.filter((e) => !isAdaptiveMod(e.m));

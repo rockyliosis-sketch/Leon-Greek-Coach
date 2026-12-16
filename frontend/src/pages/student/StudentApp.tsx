@@ -55,17 +55,23 @@ import a1UnitMap from '../../data/a1_unit_map.json';
 import {
   subscribeToSharedState,
   saveSharedState,
+  getInitialLocalState,
   getLocalPracticeProgress,
   savePracticeModuleProgress,
   clearPracticeModuleProgress,
-  clearAllPracticeProgressForDate,
   type DbConnectionStatus,
+  type GoldSaintSanctuaryState,
   type PracticeModuleProgress,
   type DailyPracticeProgressMap,
   type ModelGymSessionProgress,
 } from '../../dbService';
 import { APP_VERSION, LONG_AWAY_MS, reloadToBuild, watchForNewVersion } from '../../lib/autoUpdate';
 import { getScoutLevelInfo } from '../../lib/levelSystem';
+import {
+  consumeHourglassInSanctuary,
+  ensureSanctuaryState,
+  GOLD_SAINT_UNLOCK_XP,
+} from '../../lib/goldSaintSanctuary';
 import { LevelRulesModal } from '../../components/LevelRulesModal';
 
 const speakGreek = (text: string) => {
@@ -2875,6 +2881,14 @@ export default function StudentApp() {
   const activeSessionPinnedIdsRef = React.useRef<Record<string, string[]>>({});
   /** 云端全量分片是否已完成首次水合（防止刷新后自动恢复模块抢跑在半截数据上算出错误题号） */
   const [cloudShardsReady, setCloudShardsReady] = useState(false);
+  /** 黄金十二宫圣域道具背包（支持实时沙漏重做扣减） */
+  const [goldSanctuary, setGoldSanctuary] = useState<GoldSaintSanctuaryState>(() =>
+    ensureSanctuaryState(getInitialLocalState().gold_saint_sanctuary)
+  );
+  const goldSanctuaryRef = React.useRef<GoldSaintSanctuaryState>(goldSanctuary);
+  goldSanctuaryRef.current = goldSanctuary;
+  /** 作答流水更新脉冲，确保实时正确率进度条与沙漏撤销即时重绘 */
+  const [answerLogTick, setAnswerLogTick] = useState(0);
 
   const getModuleProgress = (mod: string): PracticeModuleProgress | undefined => {
     const entry = practiceProgressRef.current[mod];
@@ -2890,6 +2904,10 @@ export default function StudentApp() {
     mod: string,
     opts: {
       doneId?: string | number | null;
+      undoneId?: string | number | null;
+      failedId?: string | number | null;
+      unfailId?: string | number | null;
+      hourglassId?: string | number | null;
       index?: number;
       score?: number;
       walked?: number;
@@ -2906,10 +2924,28 @@ export default function StudentApp() {
       walked: 0,
       updatedAt: 0,
     };
-    const nextDone = [...(prev.doneIds || [])];
+    let nextDone = [...(prev.doneIds || [])];
     if (opts.doneId !== null && opts.doneId !== undefined && opts.doneId !== '') {
       const key = String(opts.doneId);
       if (!nextDone.includes(key)) nextDone.push(key);
+    }
+    if (opts.undoneId !== null && opts.undoneId !== undefined && opts.undoneId !== '') {
+      const key = String(opts.undoneId);
+      nextDone = nextDone.filter((x) => x !== key);
+    }
+    let nextFailed = [...(prev.failedIds || [])];
+    if (opts.failedId !== null && opts.failedId !== undefined && opts.failedId !== '') {
+      const key = String(opts.failedId);
+      if (!nextFailed.includes(key)) nextFailed.push(key);
+    }
+    if (opts.unfailId !== null && opts.unfailId !== undefined && opts.unfailId !== '') {
+      const key = String(opts.unfailId);
+      nextFailed = nextFailed.filter((x) => x !== key);
+    }
+    const nextHourglass = [...(prev.hourglassIds || [])];
+    if (opts.hourglassId !== null && opts.hourglassId !== undefined && opts.hourglassId !== '') {
+      const key = String(opts.hourglassId);
+      if (!nextHourglass.includes(key)) nextHourglass.push(key);
     }
     const walkedFromRef = moduleStepsRef.current.mod === mod ? moduleStepsRef.current.steps : 0;
     const pinnedIds =
@@ -2922,6 +2958,8 @@ export default function StudentApp() {
       score: opts.score !== undefined ? opts.score : prev.score,
       walked: Math.max(prev.walked || 0, opts.walked ?? walkedFromRef, nextDone.length),
       ...(pinnedIds && pinnedIds.length > 0 ? { pinnedIds } : {}),
+      ...(nextFailed.length > 0 ? { failedIds: nextFailed } : {}),
+      ...(nextHourglass.length > 0 ? { hourglassIds: nextHourglass } : {}),
       ...(opts.matchedIds !== undefined
         ? { matchedIds: opts.matchedIds }
         : prev.matchedIds !== undefined
@@ -2932,6 +2970,24 @@ export default function StudentApp() {
     practiceProgressRef.current = { ...practiceProgressRef.current, [mod]: nextEntry };
     setPracticeProgressForDate(practiceProgressRef.current);
     savePracticeModuleProgress(dateStr, mod, nextEntry);
+  };
+
+  const isQuestionLockedFailed = (mod: string, qid: string | number | null | undefined): boolean => {
+    if (qid === null || qid === undefined || qid === '') return false;
+    const prog = getModuleProgress(mod);
+    return Boolean(prog?.failedIds?.includes(String(qid)));
+  };
+
+  const isQuestionHourglassUsed = (mod: string, qid: string | number | null | undefined): boolean => {
+    if (qid === null || qid === undefined || qid === '') return false;
+    const prog = getModuleProgress(mod);
+    return Boolean(prog?.hourglassIds?.includes(String(qid)));
+  };
+
+  const markQuestionFirstTryFailed = (mod: string, qid: string | number | null | undefined) => {
+    if (qid === null || qid === undefined || qid === '' || isMakeup(mod)) return;
+    if (isQuestionLockedFailed(mod, qid)) return;
+    recordPracticeProgress(mod, { failedId: qid });
   };
 
   const clearModuleProgress = (mod: string) => {
@@ -3211,20 +3267,32 @@ export default function StudentApp() {
         // 改成按「日期+模块+题目+耗时」并集合并, 只补不删。
         if (Array.isArray(state.answer_log)) {
           const sig = (e: any) => `${e?.d}|${e?.m}|${e?.q}|${e?.ms}`;
-          const seen = new Set(state.answer_log.map(sig));
+          const localHgSigs = new Set(
+            (answerLogRef.current || []).filter((e: any) => e?.hg).map(sig)
+          );
+          const remoteNormalized = state.answer_log.map((e: any) =>
+            localHgSigs.has(sig(e)) ? { ...e, hg: true } : e
+          );
+          const seen = new Set(remoteNormalized.map(sig));
           const todayNow = getGreeceDateString();
           const minPendingDate = shiftDateStr(todayNow, -1);
-          // 仅合并今天（或跨零点昨天）尚未走完 4 秒防抖上传的本地新题，绝不把更早旧缓存倒灌回云端
+          // 仅合并今天（或跨零点昨天）尚未同步完的本地新题，绝不把更早旧缓存倒灌回云端
           const pendingLocal = (answerLogRef.current || []).filter(
             (e: any) => e?.d && e.d >= minPendingDate && !seen.has(sig(e))
           );
-          answerLogRef.current = [...state.answer_log, ...pendingLocal].slice(-12000);
+          answerLogRef.current = [...remoteNormalized, ...pendingLocal].slice(-12000);
+          setAnswerLogTick((t) => t + 1);
           const pastOnly = answerLogRef.current.filter((e: any) => e?.d && e.d < todayNow);
           const nextPastSig = `${pastOnly.length}:${pastOnly[pastOnly.length - 1]?.d || ''}:${pastOnly[pastOnly.length - 1]?.q || ''}`;
           if (nextPastSig !== pastAnswerLogSigRef.current) {
             pastAnswerLogSigRef.current = nextPastSig;
             setPastAnswerLog(pastOnly);
           }
+        }
+        if (state.gold_saint_sanctuary) {
+          const ensured = ensureSanctuaryState(state.gold_saint_sanctuary);
+          goldSanctuaryRef.current = ensured;
+          setGoldSanctuary(ensured);
         }
         if (state.vocab_srs) {
           let nextSrsSig = '';
@@ -3997,8 +4065,9 @@ export default function StudentApp() {
       // 每连对一对就记一步并记入刷题日志（完整覆盖 9/9 模块题数、正确率与易错词沉淀）
       bumpModuleStep('matching');
       const matchedWord = matchingPool.find(w => w.id === gId);
+      const hadPriorError = (matchErrors[gId] || 0) > 0 || isQuestionLockedFailed('matching', gId);
       if (matchedWord) {
-        logAnswer('matching', matchedWord.word_greek || '', (matchErrors[gId] || 0) === 0, false);
+        logAnswer('matching', matchedWord.word_greek || '', !hadPriorError, false);
       }
       const newMatched = [...matchedIds, gId];
       setMatchedIds(newMatched);
@@ -4022,6 +4091,8 @@ export default function StudentApp() {
       // 它看的是屏幕上真实发出来的牌, 不会因为组号和牌错位就永远推不动。
     } else {
       setWrongMatch(true);
+      markQuestionFirstTryFailed('matching', gId);
+      markQuestionFirstTryFailed('matching', cId);
       setMatchErrors(prev => ({
         ...prev,
         [gId]: (prev[gId] || 0) + 1,
@@ -4396,14 +4467,25 @@ export default function StudentApp() {
           doneId: currentSpellingWord?.id,
           index: spellingIndex + 1,
         });
-        logAnswer('spelling', currentSpellingWord?.word_greek || '', spellingMistakes <= 1 && !showAnswer, showTip || showAnswer, {
-          a: newInput.join(''),
-          slips: spellingMistakes,
-        });
+        const lockedFailed = isQuestionLockedFailed('spelling', currentSpellingWord?.id);
+        logAnswer(
+          'spelling',
+          currentSpellingWord?.word_greek || '',
+          !lockedFailed && spellingMistakes <= 1 && !showAnswer,
+          showTip || showAnswer,
+          {
+            a: newInput.join(''),
+            slips: spellingMistakes,
+          }
+        );
       }
     } else {
       setSpellingWrongFlash(true);
-      setSpellingMistakes(prev => prev + 1);
+      const nextMistakes = spellingMistakes + 1;
+      setSpellingMistakes(nextMistakes);
+      if (nextMistakes > 1) {
+        markQuestionFirstTryFailed('spelling', currentSpellingWord?.id);
+      }
       setTimeout(() => setSpellingWrongFlash(false), 500);
     }
   };
@@ -4691,6 +4773,7 @@ export default function StudentApp() {
       bfId?: string;
       slips?: number;
       forgot?: boolean;
+      extra?: boolean;
     }
   ) => {
     const now = Date.now();
@@ -4715,6 +4798,7 @@ export default function StudentApp() {
     if (extra?.s) entry.s = true;
     if (extra?.fu) entry.fu = true;
     if (extra?.ai) entry.ai = true;
+    if (extra?.extra) entry.extra = true;
     if (typeof extra?.slips === 'number' && extra.slips > 0) entry.slips = extra.slips;
     if (extra?.forgot) entry.forgot = true;
     const ageDays = extra?.ageDays !== undefined ? extra.ageDays : resolveItemAgeDays(qLabel);
@@ -4729,6 +4813,11 @@ export default function StudentApp() {
     }
     const next = [...answerLogRef.current, entry].slice(-12000);
     answerLogRef.current = next;
+    // v2.44.2：同步立即落盘 localStorage，彻底杜绝答错后 4 秒内刷新页面导致错题记录蒸发！
+    try {
+      localStorage.setItem('leon_answer_log', JSON.stringify(next));
+    } catch {}
+    setAnswerLogTick((t) => t + 1);
     // 若当前回答命中了先测后教回流项（practiceBackflowItems），同步更新连对次数，连对 2 次即真销账毕业！
     if (!extra?.s && adaptiveMasteryRef.current?.practiceBackflowItems?.length) {
       const qNorm = cleanGreekForComparison(String(qLabel || ''));
@@ -4762,9 +4851,68 @@ export default function StudentApp() {
     }
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = null;
       saveSharedState({ answer_log: answerLogRef.current });
-    }, 4000);
+    }, 800);
   };
+
+  /** 消耗时空逆转沙漏时，把刚产生的那一条当日错题流水标为 hg: true 并立即同步落盘 */
+  const undoLatestWrongLog = (moduleKeys: string[], qLabel?: string) => {
+    const today = getGreeceDateString();
+    const qSlice = qLabel ? String(qLabel).slice(0, 40) : '';
+    const cur = [...(answerLogRef.current || [])];
+    let changed = false;
+    for (let i = cur.length - 1; i >= 0; i--) {
+      const e = cur[i];
+      if (
+        e &&
+        e.d === today &&
+        moduleKeys.includes(String(e.m || '')) &&
+        !e.fu &&
+        !e.s &&
+        !e.extra &&
+        !e.hg &&
+        !e.ok &&
+        (!qSlice || e.q === qSlice)
+      ) {
+        cur[i] = { ...e, hg: true };
+        changed = true;
+        break;
+      }
+    }
+    if (changed) {
+      answerLogRef.current = cur;
+      try {
+        localStorage.setItem('leon_answer_log', JSON.stringify(cur));
+      } catch {}
+      setAnswerLogTick((t) => t + 1);
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      saveSharedState({ answer_log: cur });
+    }
+  };
+
+  // 页面切走/刷新瞬间立即强刷尚未上传的 answer_log
+  useEffect(() => {
+    const flushNow = () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+        void saveSharedState({ answer_log: answerLogRef.current });
+      }
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') flushNow();
+    };
+    window.addEventListener('pagehide', flushNow);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('pagehide', flushNow);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
 
   // ── 网站更新了, 把开着的旧页面换成新版(见 lib/autoUpdate.ts) ──
   // 只在「安全」的时候刷新: 回到首页且没开报错弹窗, 或者离开超过 30 分钟再回来(算新的一次学习)。
@@ -5016,6 +5164,7 @@ export default function StudentApp() {
     if (opt === correctAns) {
       setSelectedOption(opt);
     } else {
+      markQuestionFirstTryFailed('quiz', currentQuizWord?.id);
       if (!wrongOptionsSelected.includes(opt)) {
         setWrongOptionsSelected(prev => [...prev, opt]);
         setQuizMistakes(prev => {
@@ -5029,7 +5178,9 @@ export default function StudentApp() {
   const checkQuizAnswer = () => {
     if (!selectedOption) return;
     setAnswerChecked(true);
-    const points = quizMistakes === 0 ? 5 : (quizMistakes === 1 ? 3 : 1);
+    const lockedFailed = isQuestionLockedFailed('quiz', currentQuizWord?.id);
+    const firstTryOk = !lockedFailed && quizMistakes === 0 && !showTip && !showAnswer;
+    const points = firstTryOk ? 5 : (quizMistakes === 1 ? 3 : 1);
     const nextScore = quizScore + points;
     setQuizScore(nextScore);
     noteQuestionDone('quiz', currentQuizWord?.id, false);
@@ -5040,7 +5191,7 @@ export default function StudentApp() {
     });
     logAnswer((currentQuizWord as any)?.isGrammar ? 'grammar_drill'
         : (currentQuizWord?.isCloze ? 'cloze' : 'quiz'),
-      currentQuizWord?.word_greek || '', quizMistakes === 0, showTip || showAnswer);
+      currentQuizWord?.word_greek || '', firstTryOk, showTip || showAnswer);
   };
 
   const nextQuiz = (opt?: { skipped?: boolean }) => {
@@ -5183,7 +5334,8 @@ export default function StudentApp() {
     if (tfChecked) return;
     setUserTfChoice(choice);
     setTfChecked(true);
-    const correct = choice === tfQuestionData.isCorrect;
+    const lockedFailed = isQuestionLockedFailed('truefalse', currentTfWord?.id);
+    const correct = choice === tfQuestionData.isCorrect && !lockedFailed && !showAnswer;
     setTfIsCorrect(correct);
     logAnswer('tf', currentTfWord?.word_greek || '', correct, showTip || showAnswer);
     const nextScore = correct ? tfScore + 5 : tfScore;
@@ -5369,10 +5521,11 @@ export default function StudentApp() {
     }
 
     if (correct) {
+      const lockedFailed = isQuestionLockedFailed('translation_gr_zh', currentTransGrZh?.id);
       logSolved(
         'grzh',
         currentTransGrZh?.wordGreek || currentTransGrZh?.greek || '',
-        transGrZhMistakes === 0,
+        !lockedFailed && transGrZhMistakes === 0 && !showTip && !showAnswer,
         showTip || showAnswer,
         userTransGrZhInput,
         { ai: usedSemanticAi }
@@ -5392,6 +5545,7 @@ export default function StudentApp() {
     } else {
       if (!registerWrongAttempt(userTransGrZhInput, 'toChinese', currentTransGrZh.greek,
                                 !isSentenceItem(currentTransGrZh), transGrZhMistakes)) return;
+      markQuestionFirstTryFailed('translation_gr_zh', currentTransGrZh?.id);
       if (semanticWrongReason) {
         setAttemptNote({
           kind: 'other',
@@ -5651,7 +5805,8 @@ export default function StudentApp() {
       const zhgrLogLabel = isGrammarItem
         ? String(currentTransZhGr.word_greek || currentTransZhGr.greek || '').split('\n')[0]
         : String(currentTransZhGr.greek || '').split('\n')[0];
-      logSolved('zhgr', zhgrLogLabel, transZhGrMistakes === 0,
+      const lockedFailed = isQuestionLockedFailed('translation_zh_gr', currentTransZhGr?.id);
+      logSolved('zhgr', zhgrLogLabel, !lockedFailed && transZhGrMistakes === 0 && !showTip && !showAnswer,
                 showTip || showAnswer, userTransZhGrInput, { ai: usedSemanticAi });
       setAttemptNote(null);
       setTransZhGrChecked(true);
@@ -5669,6 +5824,7 @@ export default function StudentApp() {
       if (!registerWrongAttempt(userTransZhGrInput, 'toGreek', currentTransZhGr.greek,
                                 !isGrammarItem && !isSentenceItem(currentTransZhGr), transZhGrMistakes,
                                 currentTransZhGr.chinese)) return;
+      markQuestionFirstTryFailed('translation_zh_gr', currentTransZhGr?.id);
       if (semanticWrongReason) {
         setAttemptNote({
           kind: 'other',
@@ -5850,7 +6006,9 @@ export default function StudentApp() {
     }
 
     if (correct) {
-      logSolved('glossary', currentGlossaryWord.word_greek || '', glossaryMistakes === 0,
+      const lockedFailed = isQuestionLockedFailed('glossary_review', currentGlossaryWord?.id);
+      logSolved('glossary', currentGlossaryWord.word_greek || '',
+                !lockedFailed && glossaryMistakes === 0 && !showGlossaryTip && !isGlossaryRevealed,
                 showGlossaryTip || isGlossaryRevealed, userGlossaryInput, { ai: usedSemanticAi });
       setAttemptNote(null);
       setGlossaryChecked(true);
@@ -5868,6 +6026,7 @@ export default function StudentApp() {
     } else {
       if (!registerWrongAttempt(userGlossaryInput, 'toGreek', currentGlossaryWord.word_greek || '',
                                 true, glossaryMistakes, currentGlossaryWord.word_chinese)) return;
+      markQuestionFirstTryFailed('glossary_review', currentGlossaryWord?.id);
       if (semanticWrongReason) {
         setAttemptNote({
           kind: 'other',
@@ -6056,8 +6215,18 @@ export default function StudentApp() {
     }
   };
 
+  /** 当日已完成且无跳过欠账的核心模块立即锁定，禁止重复重刷稀释正确率 */
+  const isModuleLockedCompleted = (mod: string): boolean => {
+    const owedIds = skippedRef.current[mod] || [];
+    if (owedIds.length > 0) return false;
+    return completedModulesForDate.includes(mod);
+  };
+
   // Switch Module handler
   const startModule = (module: 'matching' | 'spelling' | 'quiz' | 'truefalse' | 'translation_gr_zh' | 'translation_zh_gr' | 'glossary_review' | 'grammar_drill') => {
+    if (isModuleLockedCompleted(module)) {
+      return;
+    }
     const saved = getModuleProgress(module);
     const hasSavedProgress = !!saved && (
       (Array.isArray(saved.doneIds) && saved.doneIds.length > 0) ||
@@ -6327,6 +6496,10 @@ export default function StudentApp() {
         mod === 'glossary_review' ||
         mod === 'grammar_drill'
       ) {
+        if (isModuleLockedCompleted(mod)) {
+          sessionStorage.removeItem('leon_practice_active_module');
+          return;
+        }
         startModule(mod);
       }
     } catch (e) {}
@@ -6344,38 +6517,6 @@ export default function StudentApp() {
   const bumpModuleStep = (mod: string) => {
     if (moduleStepsRef.current.mod !== mod) moduleStepsRef.current = { mod, steps: 0 };
     moduleStepsRef.current.steps += 1;
-  };
-
-  /**
-   * 清掉今天的打卡记录。
-   *
-   * 打卡是存在云端的一个标记, 一旦因为任何原因被误打上, 首页九张卡片就一直
-   * 挂着绿勾, 学生和家长都没有办法自己弄掉。这里给一个出口:
-   * 只清今天这一天的记录和今天的 10 分大奖标记, 不动历史、不动积分总数。
-   */
-  const handleResetTodayCheckins = () => {
-    const dateStr = getGreeceDateString();
-    if (!window.confirm(`确定要清除 ${dateStr} 的全部打卡记录吗？\n（连同「跳过没做」的欠账一起清，红圈会消失。历史记录和总积分都不动，清完可以重新做。）`)) return;
-    let completed: any = {};
-    let rewards: any = {};
-    try { completed = JSON.parse(localStorage.getItem('leon_completed_date_modules') || '{}'); } catch (e) {}
-    try { rewards = JSON.parse(localStorage.getItem('leon_daily_rewards_awarded') || '{}'); } catch (e) {}
-    delete completed[dateStr];
-    delete rewards[dateStr];
-    delete rewards[`${dateStr}:drills`];
-    let skipped: any = {};
-    try { skipped = JSON.parse(localStorage.getItem('leon_skipped_date_modules') || '{}'); } catch (e) {}
-    delete skipped[dateStr];
-    skippedRef.current = {};
-    setSkippedForDate({});
-    setMakeupSnapshot(null);
-    setCompletedModulesForDate([]);
-    practiceProgressRef.current = {};
-    activeSessionPinnedIdsRef.current = {};
-    setPracticeProgressForDate({});
-    clearAllPracticeProgressForDate(dateStr);
-    moduleStepsRef.current = { mod: '', steps: 0 };
-    saveSharedState({ completed_date_modules: completed, daily_rewards_awarded: rewards, skipped_date_modules: skipped });
   };
 
   /**
@@ -6612,7 +6753,43 @@ export default function StudentApp() {
     );
   };
 
+  const MODULE_TO_LOG_KEYS: Record<string, string[]> = {
+    matching: ['matching'],
+    spelling: ['spelling'],
+    quiz: ['quiz', 'cloze'],
+    truefalse: ['tf'],
+    translation_gr_zh: ['grzh'],
+    translation_zh_gr: ['zhgr'],
+    glossary_review: ['glossary'],
+    grammar_drill: ['grammar_drill'],
+    writing_speaking: ['mg_math', 'mg_greek'],
+  };
+
+  const getTodayModuleAccPct = (mod: string): { ok: number; total: number; pct: number } | null => {
+    void answerLogTick;
+    const keys = MODULE_TO_LOG_KEYS[mod];
+    if (!keys) return null;
+    const todayS = getGreeceDateString();
+    const entries = (answerLogRef.current || []).filter(
+      (e: any) =>
+        e &&
+        e.d === todayS &&
+        !e.fu &&
+        !e.s &&
+        !e.extra &&
+        !e.hg &&
+        keys.includes(String(e.m || ''))
+    );
+    if (entries.length === 0) return null;
+    const ok = entries.filter((e: any) => e.ok).length;
+    return { ok, total: entries.length, pct: Math.round((ok / entries.length) * 100) };
+  };
+
   const getModuleActionText = (mod: string, defaultLabel = '开始') => {
+    if (isModuleLockedCompleted(mod)) {
+      const acc = getTodayModuleAccPct(mod);
+      return acc ? `🔒 今日已锁定 · 正确率 ${acc.pct}%` : '🔒 今日已完成（已锁定）';
+    }
     const prog = practiceProgressForDate[mod] as PracticeModuleProgress | undefined;
     if (prog && 'doneIds' in prog) {
       const done = prog.doneIds?.length || 0;
@@ -6627,6 +6804,37 @@ export default function StudentApp() {
     const owed = skippedCount(mod);
     if (owed > 0) return `补做跳过的 ${owed} 题`;
     return defaultLabel;
+  };
+
+  const renderCoreModuleButton = (
+    mod: 'matching' | 'spelling' | 'quiz' | 'truefalse' | 'translation_gr_zh' | 'translation_zh_gr' | 'glossary_review' | 'grammar_drill',
+    defaultLabel = '开始',
+    customStyle?: React.CSSProperties
+  ) => {
+    const locked = isModuleLockedCompleted(mod);
+    return (
+      <button
+        type="button"
+        disabled={locked}
+        onClick={() => startModule(mod)}
+        className="btn-premium btn-blue-filled"
+        style={
+          locked
+            ? {
+                background: '#ecfdf5',
+                color: '#065f46',
+                border: '1.5px solid #86efac',
+                boxShadow: 'none',
+                cursor: 'default',
+                opacity: 0.95,
+              }
+            : customStyle
+        }
+        title={locked ? '今日已完成并锁定成绩，明天希腊午夜自动开启新一轮练习' : undefined}
+      >
+        {getModuleActionText(mod, defaultLabel)} {!locked && <ChevronRight size={16} />}
+      </button>
+    );
   };
 
   // --- Views ---
@@ -7481,22 +7689,8 @@ export default function StudentApp() {
                       {/* 打卡按希腊日历日清零。孩子在希腊、家长可能在中国或美国登录,
                           三边看到的必须是同一个「今天」—— 索性直接写出来, 不让人猜。 */}
                       <span style={{ fontSize: '10.5px', color: '#AEAEB2', marginTop: '1px' }}>
-                        🇬🇷 当前学习日（希腊时间）：{getGreeceDateString()} · 每天希腊午夜自动清零
+                        🇬🇷 当前学习日（希腊时间）：{getGreeceDateString()} · 每项完成后当日自动锁账
                       </span>
-                      {doneCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={handleResetTodayCheckins}
-                          style={{
-                            marginTop: '3px', padding: 0, border: 'none', background: 'none',
-                            color: '#FF9500', fontSize: '11px', fontWeight: 700,
-                            cursor: 'pointer', textAlign: 'left', textDecoration: 'underline'
-                          }}
-                          title="今天其实没做，却被打上了勾？点这里清掉今天的打卡重来"
-                        >
-                          其实还没做？清除今日打卡
-                        </button>
-                      )}
                     </div>
                     {/* Mini Progress Bar */}
                     <div style={{
@@ -7542,12 +7736,7 @@ export default function StudentApp() {
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
                 题量：5 组对碰 (共 25 词 · 精选热身)
               </div>
-              <button 
-                onClick={() => startModule('matching')} 
-                className="btn-premium btn-blue-filled"
-              >
-                {getModuleActionText('matching')} <ChevronRight size={16} />
-              </button>
+              {renderCoreModuleButton('matching')}
             </div>
 
             {/* Spelling */}
@@ -7571,12 +7760,7 @@ export default function StudentApp() {
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
                 题量：40 道题
               </div>
-              <button 
-                onClick={() => startModule('spelling')} 
-                className="btn-premium btn-blue-filled"
-              >
-                {getModuleActionText('spelling')} <ChevronRight size={16} />
-              </button>
+              {renderCoreModuleButton('spelling')}
             </div>
 
             {/* MCQ */}
@@ -7600,12 +7784,7 @@ export default function StudentApp() {
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
                 题量：30 道题
               </div>
-              <button 
-                onClick={() => startModule('quiz')} 
-                className="btn-premium btn-blue-filled"
-              >
-                {getModuleActionText('quiz')} <ChevronRight size={16} />
-              </button>
+              {renderCoreModuleButton('quiz')}
             </div>
 
             {/* True/False */}
@@ -7629,12 +7808,7 @@ export default function StudentApp() {
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
                 题量：25 道题 (防盲点 · 词义与句子辨析)
               </div>
-              <button 
-                onClick={() => startModule('truefalse')} 
-                className="btn-premium btn-blue-filled"
-              >
-                {getModuleActionText('truefalse')} <ChevronRight size={16} />
-              </button>
+              {renderCoreModuleButton('truefalse')}
             </div>
 
             {/* Greek to Chinese Translation */}
@@ -7658,12 +7832,7 @@ export default function StudentApp() {
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
                 题量：25 道题 (短句语境 + 4 道微阅读 + AI 宽容判分)
               </div>
-              <button 
-                onClick={() => startModule('translation_gr_zh')} 
-                className="btn-premium btn-blue-filled"
-              >
-                {getModuleActionText('translation_gr_zh')} <ChevronRight size={16} />
-              </button>
+              {renderCoreModuleButton('translation_gr_zh')}
             </div>
 
             {/* Chinese to Greek Translation */}
@@ -7687,12 +7856,7 @@ export default function StudentApp() {
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
                 题量：25 道题 (含 8 道句法写句 + AI 语义宽容判分)
               </div>
-              <button 
-                onClick={() => startModule('translation_zh_gr')} 
-                className="btn-premium btn-blue-filled"
-              >
-                {getModuleActionText('translation_zh_gr')} <ChevronRight size={16} />
-              </button>
+              {renderCoreModuleButton('translation_zh_gr')}
             </div>
 
             {/* Writing & Speaking Challenge */}
@@ -7745,7 +7909,7 @@ export default function StudentApp() {
                 </span>
               </p>
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
-                每日必做：6 题双科锁单（四年级 2数+2语 · 三年级 1数+1语）
+                每日必做：8 题双科锁单（四年级 3数+3语 · 三年级 1数+1语）
               </div>
               <button 
                 onClick={() => {
@@ -7754,6 +7918,12 @@ export default function StudentApp() {
                 className="btn-premium btn-blue-filled"
               >
                 {(() => {
+                  if (completedModulesForDate.includes('writing_speaking')) {
+                    const acc = getTodayModuleAccPct('writing_speaking');
+                    return acc
+                      ? `🔒 必做已锁定 (${acc.pct}%) · 自由加练`
+                      : '🔒 必做已锁定 · 自由加练';
+                  }
                   const mg = practiceProgressForDate['model_gymnasium'] as ModelGymSessionProgress | undefined;
                   if (mg && Array.isArray(mg.roundQuestionIds) && mg.roundQuestionIds.length > 0 && !mg.roundDone) {
                     const doneInRound = mg.qIdx + (mg.selectedOpt !== null ? 1 : 0);
@@ -7798,13 +7968,10 @@ export default function StudentApp() {
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
                 题量：40 道词汇填空题 (智能记忆排期)
               </div>
-              <button 
-                onClick={() => startModule('glossary_review')} 
-                className="btn-premium btn-blue-filled"
-                style={{ background: 'linear-gradient(135deg, #9333EA 0%, #7E22CE 100%)', borderColor: '#7E22CE' }}
-              >
-                {getModuleActionText('glossary_review', '开始复习')} <ChevronRight size={16} />
-              </button>
+              {renderCoreModuleButton('glossary_review', '开始复习', {
+                background: 'linear-gradient(135deg, #9333EA 0%, #7E22CE 100%)',
+                borderColor: '#7E22CE',
+              })}
             </div>
 
             {/* 9. Daily Grammar & Communicative Drills (v2.0 单元语法与情景特训) */}
@@ -7839,13 +8006,10 @@ export default function StudentApp() {
               <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
                 题量：{grammarDrillPool.length} 道多维核心能力特训题
               </div>
-              <button 
-                onClick={() => startModule('grammar_drill')} 
-                className="btn-premium btn-blue-filled"
-                style={{ background: 'linear-gradient(135deg, #0071E3 0%, #00C7BE 100%)', borderColor: '#0071E3' }}
-              >
-                {getModuleActionText('grammar_drill', '开始特训')} <ChevronRight size={16} />
-              </button>
+              {renderCoreModuleButton('grammar_drill', '开始特训', {
+                background: 'linear-gradient(135deg, #0071E3 0%, #00C7BE 100%)',
+                borderColor: '#0071E3',
+              })}
             </div>
           </div>
           </div>
@@ -8291,7 +8455,10 @@ export default function StudentApp() {
                     getGuidingHint(currentSpellingWord, 'greek'),
                     getAnswerReveal(currentSpellingWord, 'greek'),
                     showAnswer || isCurrentSpellingCompleted,
-                    () => setShowAnswer(true),
+                    () => {
+                      setShowAnswer(true);
+                      markQuestionFirstTryFailed('spelling', currentSpellingWord?.id);
+                    },
                     answerGate(spellingMistakes, OPEN_TRY_NEED)
                   )}
                   <button
@@ -8500,7 +8667,10 @@ export default function StudentApp() {
                     getGuidingHint(currentQuizWord, 'chinese'),
                     getAnswerReveal(currentQuizWord, 'chinese'),
                     showAnswer || answerChecked,
-                    () => setShowAnswer(true),
+                    () => {
+                      setShowAnswer(true);
+                      markQuestionFirstTryFailed('quiz', currentQuizWord?.id);
+                    },
                     answerGate(quizMistakes, 0)
                   )}
                   <button
@@ -8858,7 +9028,10 @@ export default function StudentApp() {
                     getGuidingHint(currentTfWord, 'judge'),
                     getAnswerReveal(currentTfWord, 'judge'),
                     showAnswer || tfChecked,
-                    () => setShowAnswer(true),
+                    () => {
+                      setShowAnswer(true);
+                      markQuestionFirstTryFailed('truefalse', currentTfWord?.id);
+                    },
                     answerGate(0, 0)
                   )}
                   <button
@@ -8973,8 +9146,9 @@ export default function StudentApp() {
                         disabled={answered}
                         onClick={() => {
                           setMicroReadSelectedOpt(oIdx);
-                          const nextScore = oIdx === mr.answerIndex ? transGrZhScore + 1 : transGrZhScore;
-                          if (oIdx === mr.answerIndex) {
+                          const isMrCorrect = oIdx === mr.answerIndex;
+                          const nextScore = isMrCorrect ? transGrZhScore + 1 : transGrZhScore;
+                          if (isMrCorrect) {
                             setTransGrZhScore(nextScore);
                             setScore((p: number) => {
                               const np = p + 15;
@@ -8983,6 +9157,12 @@ export default function StudentApp() {
                               return np;
                             });
                           }
+                          logAnswer(
+                            'grzh',
+                            currentTransGrZh?.wordGreek || currentTransGrZh?.greek || String(currentTransGrZh?.id || ''),
+                            isMrCorrect,
+                            false
+                          );
                           noteQuestionDone('translation_gr_zh', currentTransGrZh?.id, false);
                           recordPracticeProgress('translation_gr_zh', {
                             doneId: currentTransGrZh?.id,
@@ -9283,7 +9463,10 @@ export default function StudentApp() {
                     getGuidingHint(currentTransGrZh, 'chinese'),
                     getAnswerReveal(currentTransGrZh, 'chinese'),
                     showAnswer || transGrZhChecked,
-                    () => setShowAnswer(true),
+                    () => {
+                      setShowAnswer(true);
+                      markQuestionFirstTryFailed('translation_gr_zh', currentTransGrZh?.id);
+                    },
                     answerGate(transGrZhMistakes, OPEN_ANSWER_TRY_NEED)
                   )}
                 </div>
@@ -9511,7 +9694,10 @@ export default function StudentApp() {
                     getGuidingHint(currentTransZhGr, 'greek'),
                     getAnswerReveal(currentTransZhGr, 'greek'),
                     showAnswer || transZhGrChecked,
-                    () => setShowAnswer(true),
+                    () => {
+                      setShowAnswer(true);
+                      markQuestionFirstTryFailed('translation_zh_gr', currentTransZhGr?.id);
+                    },
                     answerGate(transZhGrMistakes, OPEN_ANSWER_TRY_NEED)
                   )}
                 </div>
@@ -9520,16 +9706,38 @@ export default function StudentApp() {
           </div>
         )}
 
-        {/* 7. Model Gymnasium Dual-Subject Exam Module (示范中学双主科专项：每日锁定 4+2 双科 6 题 + 自由加练区) */}
+        {/* 7. Model Gymnasium Dual-Subject Exam Module (示范中学双主科专项：每日锁定 4+4 双科 8 题 + 自由加练区) */}
         {activeModule === 'writing_speaking' && (
           <ModelGymnasiumExamPanel
             onBack={() => setActiveModule('dashboard')}
             isDailyCompleted={completedModulesForDate.includes('writing_speaking')}
+            todayLockedLogs={(answerLogRef.current || []).filter(
+              (e: any) =>
+                e &&
+                e.d === getGreeceDateString() &&
+                !e.fu &&
+                !e.s &&
+                !e.extra &&
+                !e.hg &&
+                (String(e.m || '') === 'mg_math' || String(e.m || '') === 'mg_greek')
+            )}
+            hourglassCount={score >= GOLD_SAINT_UNLOCK_XP ? goldSanctuary.items.hourglass : 0}
+            onUseHourglass={(qId, subj) => {
+              const todayS = getGreeceDateString();
+              const nextSanctuary = consumeHourglassInSanctuary(goldSanctuaryRef.current, todayS, score);
+              if (!nextSanctuary) return false;
+              goldSanctuaryRef.current = nextSanctuary;
+              setGoldSanctuary(nextSanctuary);
+              saveSharedState({ gold_saint_sanctuary: nextSanctuary });
+              undoLatestWrongLog([`mg_${subj}`], qId);
+              return true;
+            }}
             onAwardPoints={(_delta, isCorrect, qId, subj, meta) => {
               logAnswer(`mg_${subj}`, qId, isCorrect, Boolean(meta?.hintUsed), {
                 s: meta?.skipped,
                 msOverride: meta?.ms,
                 csOverride: meta?.coldStart,
+                extra: meta?.extra,
               });
             }}
             onRoundComplete={(_rc, _tot, isMandatoryRound) => {
@@ -10551,25 +10759,267 @@ export default function StudentApp() {
             </div>
           </div>
         )}
-        {/* 实时正确率进度条（在九大日常模块作答时常驻下方） */}
+        {/* 实时正确率进度条（在九大日常模块作答时常驻下方，支持黄金十二宫沙漏单题撤销重做） */}
         {activeModule !== 'dashboard' && (() => {
-          const modKeyMap: Record<string, { logKey: string; label: string; target?: number }> = {
-            matching: { logKey: 'matching', label: '配对连连看', target: MATCHING_PER_DAY },
-            spelling: { logKey: 'spelling', label: '拼字大作战', target: 24 },
-            quiz: { logKey: 'quiz', label: '词义选择题', target: 24 },
-            truefalse: { logKey: 'tf', label: '词义判断题', target: TF_PER_DAY },
-            translation_gr_zh: { logKey: 'grzh', label: '希→中翻译', target: TRANS_GR_ZH_PER_DAY },
-            translation_zh_gr: { logKey: 'zhgr', label: '中→希翻译', target: TRANS_ZH_GR_PER_DAY },
-            glossary_review: { logKey: 'glossary', label: '单词表默写', target: 24 },
-            grammar_drill: { logKey: 'grammar_drill', label: '语法与句型特训', target: DRILLS_PER_DAY },
+          void answerLogTick;
+          const modKeyMap: Record<string, { logKeys: string[]; label: string; target?: number }> = {
+            matching: { logKeys: ['matching'], label: '配对连连看', target: MATCHING_PER_DAY },
+            spelling: { logKeys: ['spelling'], label: '拼字大作战', target: 24 },
+            quiz: { logKeys: ['quiz', 'cloze'], label: '词义选择题', target: 24 },
+            truefalse: { logKeys: ['tf'], label: '词义判断题', target: TF_PER_DAY },
+            translation_gr_zh: { logKeys: ['grzh'], label: '希→中翻译', target: TRANS_GR_ZH_PER_DAY },
+            translation_zh_gr: { logKeys: ['zhgr'], label: '中→希翻译', target: TRANS_ZH_GR_PER_DAY },
+            glossary_review: { logKeys: ['glossary'], label: '单词表默写', target: 24 },
+            grammar_drill: { logKeys: ['grammar_drill'], label: '语法与句型特训', target: DRILLS_PER_DAY },
           };
           const meta = modKeyMap[activeModule];
           if (!meta) return null;
           const todayS = getGreeceDateString();
           const modLogs = (answerLogRef.current || []).filter(
-            (e: any) => e && e.d === todayS && !e.fu && !e.s && String(e.m || '') === meta.logKey
+            (e: any) =>
+              e &&
+              e.d === todayS &&
+              !e.fu &&
+              !e.s &&
+              !e.extra &&
+              !e.hg &&
+              meta.logKeys.includes(String(e.m || ''))
           );
           const okCnt = modLogs.filter((e: any) => e.ok).length;
+          const hourglassCount = score >= GOLD_SAINT_UNLOCK_XP ? goldSanctuary.items.hourglass : 0;
+
+          let canUseHourglass = false;
+          let onUseHourglass: (() => void) | undefined;
+
+          if (hourglassCount > 0 && !isMakeup(activeModule)) {
+            const spendHourglass = (): boolean => {
+              const nextS = consumeHourglassInSanctuary(goldSanctuaryRef.current, todayS, score);
+              if (!nextS) return false;
+              goldSanctuaryRef.current = nextS;
+              setGoldSanctuary(nextS);
+              saveSharedState({ gold_saint_sanctuary: nextS });
+              return true;
+            };
+
+            if (
+              activeModule === 'truefalse' &&
+              currentTfWord &&
+              tfChecked &&
+              !tfIsCorrect &&
+              !isQuestionHourglassUsed('truefalse', currentTfWord.id)
+            ) {
+              canUseHourglass = true;
+              onUseHourglass = () => {
+                if (!spendHourglass()) return;
+                undoLatestWrongLog(['tf'], currentTfWord.word_greek);
+                recordPracticeProgress('truefalse', {
+                  undoneId: currentTfWord.id,
+                  unfailId: currentTfWord.id,
+                  hourglassId: currentTfWord.id,
+                  index: tfIndex,
+                });
+                setTfChecked(false);
+                setUserTfChoice(null);
+                setTfIsCorrect(false);
+                setTfWrongUnlockAt(0);
+                setShowTip(false);
+                setShowAnswer(false);
+              };
+            } else if (
+              activeModule === 'quiz' &&
+              currentQuizWord &&
+              (quizMistakes > 0 || isQuestionLockedFailed('quiz', currentQuizWord.id)) &&
+              !isQuestionHourglassUsed('quiz', currentQuizWord.id)
+            ) {
+              canUseHourglass = true;
+              onUseHourglass = () => {
+                if (!spendHourglass()) return;
+                if (answerChecked) {
+                  undoLatestWrongLog(['quiz', 'cloze', 'grammar_drill'], currentQuizWord.word_greek);
+                }
+                recordPracticeProgress('quiz', {
+                  undoneId: currentQuizWord.id,
+                  unfailId: currentQuizWord.id,
+                  hourglassId: currentQuizWord.id,
+                  index: quizIndex,
+                });
+                setSelectedOption(null);
+                setAnswerChecked(false);
+                setQuizMistakes(0);
+                setWrongOptionsSelected([]);
+                setShowTip(false);
+                setShowAnswer(false);
+              };
+            } else if (
+              activeModule === 'spelling' &&
+              currentSpellingWord &&
+              (spellingMistakes > 1 || isQuestionLockedFailed('spelling', currentSpellingWord.id)) &&
+              !isQuestionHourglassUsed('spelling', currentSpellingWord.id)
+            ) {
+              canUseHourglass = true;
+              onUseHourglass = () => {
+                if (!spendHourglass()) return;
+                if (isCurrentSpellingCompleted) {
+                  undoLatestWrongLog(['spelling'], currentSpellingWord.word_greek);
+                }
+                recordPracticeProgress('spelling', {
+                  undoneId: currentSpellingWord.id,
+                  unfailId: currentSpellingWord.id,
+                  hourglassId: currentSpellingWord.id,
+                  index: spellingIndex,
+                });
+                setSpellInput([]);
+                setSpellingCompleted(false);
+                setSpellingCompletedKey(null);
+                setSpellingMistakes(0);
+                setShowTip(false);
+                setShowAnswer(false);
+              };
+            } else if (
+              activeModule === 'translation_gr_zh' &&
+              currentTransGrZh &&
+              !isQuestionHourglassUsed('translation_gr_zh', currentTransGrZh.id)
+            ) {
+              const mr = (currentTransGrZh as any).microReading;
+              const mrWrong = mr && microReadSelectedOpt !== null && microReadSelectedOpt !== mr.answerIndex;
+              const normalWrong =
+                !mr &&
+                (transGrZhMistakes > 0 ||
+                  isQuestionLockedFailed('translation_gr_zh', currentTransGrZh.id) ||
+                  (transGrZhChecked && !isCorrectTransGrZh));
+              if (mrWrong || normalWrong) {
+                canUseHourglass = true;
+                onUseHourglass = () => {
+                  if (!spendHourglass()) return;
+                  if (mrWrong || transGrZhChecked || attemptLogRef.current.logged) {
+                    undoLatestWrongLog(
+                      ['grzh'],
+                      currentTransGrZh.wordGreek || currentTransGrZh.greek || String(currentTransGrZh.id || '')
+                    );
+                  }
+                  recordPracticeProgress('translation_gr_zh', {
+                    undoneId: currentTransGrZh.id,
+                    unfailId: currentTransGrZh.id,
+                    hourglassId: currentTransGrZh.id,
+                    index: transGrZhIndex,
+                  });
+                  attemptLogRef.current = { logged: false, wrong: [] };
+                  setMicroReadSelectedOpt(null);
+                  setUserTransGrZhInput('');
+                  setTransGrZhChecked(false);
+                  setIsCorrectTransGrZh(false);
+                  setTransGrZhWrongAttempt(false);
+                  setTransGrZhMistakes(0);
+                  setShowTip(false);
+                  setShowAnswer(false);
+                  setAttemptNote({
+                    kind: 'other',
+                    text: '🔄 时空逆转沙漏已生效！本次失误已撤销，请认真再作答一次！',
+                  });
+                };
+              }
+            } else if (
+              activeModule === 'translation_zh_gr' &&
+              currentTransZhGr &&
+              (transZhGrMistakes > 0 ||
+                isQuestionLockedFailed('translation_zh_gr', currentTransZhGr.id) ||
+                (transZhGrChecked && !isCorrectTransZhGrInput)) &&
+              !isQuestionHourglassUsed('translation_zh_gr', currentTransZhGr.id)
+            ) {
+              canUseHourglass = true;
+              onUseHourglass = () => {
+                if (!spendHourglass()) return;
+                const isGrammarItem = !!(currentTransZhGr as any)?.isGrammar;
+                const zhgrLogLabel = isGrammarItem
+                  ? String(currentTransZhGr.word_greek || currentTransZhGr.greek || '').split('\n')[0]
+                  : String(currentTransZhGr.greek || '').split('\n')[0];
+                if (transZhGrChecked || attemptLogRef.current.logged) {
+                  undoLatestWrongLog(['zhgr'], zhgrLogLabel);
+                }
+                recordPracticeProgress('translation_zh_gr', {
+                  undoneId: currentTransZhGr.id,
+                  unfailId: currentTransZhGr.id,
+                  hourglassId: currentTransZhGr.id,
+                  index: transZhGrIndex,
+                });
+                attemptLogRef.current = { logged: false, wrong: [] };
+                setUserTransZhGrInput('');
+                setTransZhGrChecked(false);
+                setIsCorrectTransZhGrInput(false);
+                setTransZhGrWrongAttempt(false);
+                setTransZhGrMistakes(0);
+                setShowTip(false);
+                setShowAnswer(false);
+                setAttemptNote({
+                  kind: 'other',
+                  text: '🔄 时空逆转沙漏已生效！本次失误已撤销，请认真再作答一次！',
+                });
+              };
+            } else if (
+              activeModule === 'glossary_review' &&
+              currentGlossaryWord &&
+              (glossaryMistakes > 0 ||
+                isQuestionLockedFailed('glossary_review', currentGlossaryWord.id) ||
+                (glossaryChecked && !isCorrectGlossaryInput)) &&
+              !isQuestionHourglassUsed('glossary_review', currentGlossaryWord.id)
+            ) {
+              canUseHourglass = true;
+              onUseHourglass = () => {
+                if (!spendHourglass()) return;
+                if (glossaryChecked || attemptLogRef.current.logged) {
+                  undoLatestWrongLog(['glossary'], currentGlossaryWord.word_greek || '');
+                }
+                recordPracticeProgress('glossary_review', {
+                  undoneId: currentGlossaryWord.id,
+                  unfailId: currentGlossaryWord.id,
+                  hourglassId: currentGlossaryWord.id,
+                  index: glossaryIndex,
+                });
+                attemptLogRef.current = { logged: false, wrong: [] };
+                setUserGlossaryInput('');
+                setGlossaryChecked(false);
+                setIsCorrectGlossaryInput(false);
+                setIsGlossaryRevealed(false);
+                setGlossaryWrongAttempt(false);
+                setGlossaryMistakes(0);
+                setShowGlossaryTip(false);
+                setAttemptNote({
+                  kind: 'other',
+                  text: '🔄 时空逆转沙漏已生效！本次失误已撤销，请认真再作答一次！',
+                });
+              };
+            } else if (
+              activeModule === 'grammar_drill' &&
+              currentGrammarDrill &&
+              !grammarFollowUpDrill &&
+              isGrammarChecked &&
+              !isGrammarCorrect &&
+              !isQuestionHourglassUsed('grammar_drill', currentGrammarDrill.id)
+            ) {
+              canUseHourglass = true;
+              onUseHourglass = () => {
+                if (!spendHourglass()) return;
+                undoLatestWrongLog(
+                  ['grammar_drill'],
+                  String(currentGrammarDrill.question || currentGrammarDrill.id || '')
+                );
+                recordPracticeProgress('grammar_drill', {
+                  undoneId: currentGrammarDrill.id,
+                  unfailId: currentGrammarDrill.id,
+                  hourglassId: currentGrammarDrill.id,
+                  index: grammarDrillIndex,
+                });
+                setIsGrammarChecked(false);
+                setIsGrammarCorrect(false);
+                setSelectedGrammarOption(null);
+                setUserGrammarInput('');
+                setShowGrammarTip(false);
+                setShowGrammarAnswer(false);
+                setGrammarWrongUnlockAt(0);
+              };
+            }
+          }
+
           return (
             <div style={{ maxWidth: 680, margin: '18px auto 0 auto' }}>
               <LiveAccuracyBar
@@ -10579,6 +11029,9 @@ export default function StudentApp() {
                 targetPct={75}
                 minRequired={6}
                 goalTarget={meta.target}
+                hourglassCount={hourglassCount}
+                canUseHourglass={canUseHourglass}
+                onUseHourglass={onUseHourglass}
               />
             </div>
           );

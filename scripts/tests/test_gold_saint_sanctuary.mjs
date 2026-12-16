@@ -72,4 +72,26 @@ assert.equal(computeTrackCXp(10), 18);
 assert.equal(computeTrackCXp(11), 20);
 assert.equal(computeTrackCXp(20), 20);
 
-console.log('✅ All 21 Gold Saints A/B/C Accuracy Combo & 3 Relics assertions passed!');
+// 6. Anti-redo lock, extra-practice isolation & Hourglass undo contract verification
+import fs from 'node:fs';
+import path from 'node:path';
+const root = process.cwd();
+const gsSrc = fs.readFileSync(path.join(root, 'frontend/src/lib/goldSaintSanctuary.ts'), 'utf8');
+assert.ok(gsSrc.includes('!e.extra && !e.hg'), 'Gold Saint summary must exclude extra-practice and hourglass-undone logs');
+assert.ok(gsSrc.includes('export function consumeHourglassInSanctuary'), 'Gold Saint engine must export consumeHourglassInSanctuary');
+
+const arenaSrc = fs.readFileSync(path.join(root, 'frontend/src/components/AdaptiveMasteryArena.tsx'), 'utf8');
+assert.ok(arenaSrc.includes('lockedProbeWrong'), 'AdaptiveMasteryArena must persist probe-wrong locks immediately');
+assert.ok(arenaSrc.includes('probeAlreadyLogged: isLockedProbeWrong'), 'AdaptiveMasteryArena must avoid duplicate probe logs on follow-up settle');
+
+const studentSrc = fs.readFileSync(path.join(root, 'frontend/src/pages/student/StudentApp.tsx'), 'utf8');
+assert.ok(studentSrc.includes('isModuleLockedCompleted'), 'StudentApp must lock completed daily modules');
+assert.ok(studentSrc.includes('markQuestionFirstTryFailed'), 'StudentApp must lock mid-question mistakes immediately');
+assert.ok(!studentSrc.includes('其实还没做？清除今日打卡'), 'StudentApp must not expose student-side daily check-in reset button');
+assert.ok(studentSrc.includes("localStorage.setItem('leon_answer_log'"), 'StudentApp logAnswer must sync localStorage immediately without 4s loss window');
+
+const warmupSrc = fs.readFileSync(path.join(root, 'frontend/src/components/G4GlossaWarmupPanel.tsx'), 'utf8');
+assert.ok(warmupSrc.includes('g4WarmupLockedByDate'), 'G4GlossaWarmupPanel must lock first-submit accuracy');
+
+console.log('✅ All 30 Gold Saints A/B/C, Relics & Anti-Redo Lock assertions passed!');
+

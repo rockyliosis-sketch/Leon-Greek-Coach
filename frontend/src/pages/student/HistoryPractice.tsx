@@ -27,12 +27,14 @@ function ObjectiveQuestionCard({
   id,
   lessonTitleZh,
   isRetryRound,
+  onFirstAttemptLocked,
   onComplete,
 }: {
   q: PracticeQuestion
   id: string
   lessonTitleZh: string
   isRetryRound: boolean
+  onFirstAttemptLocked?: (firstTryOk: boolean) => void
   onComplete: (res: QuestionAttemptResult) => void
 }) {
   const [hint, setHint] = useState(false)
@@ -66,6 +68,7 @@ function ObjectiveQuestionCard({
     setLocked(true)
     const ok = opt === q.answer
     setFirstTryOk(ok)
+    onFirstAttemptLocked?.(ok)
     if (ok) {
       setFeedback('答对了！')
     } else {
@@ -85,6 +88,7 @@ function ObjectiveQuestionCard({
         setLocked(true)
         const ok = !matchHadMistake
         setFirstTryOk(ok)
+        onFirstAttemptLocked?.(ok)
         if (ok) {
           setFeedback('全部配对一次成功！')
         } else {
@@ -96,6 +100,7 @@ function ObjectiveQuestionCard({
       }
     } else {
       setMatchHadMistake(true)
+      onFirstAttemptLocked?.(false)
       setFeedback('这组不太对，再仔细想一想哪两个有关联？')
     }
   }
@@ -290,17 +295,85 @@ export default function HistoryPractice({
   )
   const skipLimit = useMemo(() => maxAllowedSkips(objective.length), [objective.length])
 
+  const draftStorageKey = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10)
+    return `leon_history_quiz_draft:${today}:${lesson.id}`
+  }, [lesson.id])
+
+  const restoredDraft = useMemo(() => {
+    if (alreadyPassedToday?.quizPassed || objective.length === 0) return null
+    try {
+      const raw = localStorage.getItem(draftStorageKey)
+      if (!raw) return null
+      const d = JSON.parse(raw)
+      if (!d || typeof d !== 'object') return null
+      if (!Array.isArray(d.queue) || d.queue.length === 0) return null
+      const validPhase = d.phase === 'round1' || d.phase === 'retry_wrong' || d.phase === 'need_skips'
+      if (!validPhase) return null
+      return d as {
+        phase: 'round1' | 'retry_wrong' | 'need_skips'
+        queue: number[]
+        cursor: number
+        firstTryMap: Record<number, boolean>
+        skippedList: number[]
+        wrongQueue: number[]
+      }
+    } catch {
+      return null
+    }
+  }, [alreadyPassedToday?.quizPassed, draftStorageKey, objective.length])
+
   // 'idle_passed' | 'round1' | 'retry_wrong' | 'need_skips' | 'done'
   const [phase, setPhase] = useState<'idle_passed' | 'round1' | 'retry_wrong' | 'need_skips' | 'done'>(() =>
-    alreadyPassedToday?.quizPassed ? 'idle_passed' : 'round1'
+    alreadyPassedToday?.quizPassed ? 'idle_passed' : restoredDraft?.phase || 'round1'
   )
-  const [queue, setQueue] = useState<number[]>(() => objective.map((_, idx) => idx))
-  const [cursor, setCursor] = useState(0)
+  const [queue, setQueue] = useState<number[]>(() =>
+    restoredDraft?.queue || objective.map((_, idx) => idx)
+  )
+  const [cursor, setCursor] = useState(() => restoredDraft?.cursor || 0)
   const [runNonce, setRunNonce] = useState(0)
-  const [firstTryMap, setFirstTryMap] = useState<Record<number, boolean>>({})
-  const [skippedSet, setSkippedSet] = useState<Set<number>>(() => new Set())
-  const [wrongQueue, setWrongQueue] = useState<number[]>([])
+  const [firstTryMap, setFirstTryMap] = useState<Record<number, boolean>>(
+    () => restoredDraft?.firstTryMap || {}
+  )
+  const [skippedSet, setSkippedSet] = useState<Set<number>>(
+    () => new Set(restoredDraft?.skippedList || [])
+  )
+  const [wrongQueue, setWrongQueue] = useState<number[]>(() => restoredDraft?.wrongQueue || [])
   const [finalOutcome, setFinalOutcome] = useState<HistoryQuizOutcome | null>(null)
+
+  // 持久化首轮答题进度草稿，防止小测中途答错后刷新页面洗白首答正确率
+  useEffect(() => {
+    if (alreadyPassedToday?.quizPassed || phase === 'idle_passed' || phase === 'done') {
+      try {
+        localStorage.removeItem(draftStorageKey)
+      } catch {}
+      return
+    }
+    if (Object.keys(firstTryMap).length > 0 || cursor > 0 || phase !== 'round1') {
+      try {
+        localStorage.setItem(
+          draftStorageKey,
+          JSON.stringify({
+            phase,
+            queue,
+            cursor,
+            firstTryMap,
+            skippedList: Array.from(skippedSet),
+            wrongQueue,
+          })
+        )
+      } catch {}
+    }
+  }, [
+    alreadyPassedToday?.quizPassed,
+    draftStorageKey,
+    phase,
+    queue,
+    cursor,
+    firstTryMap,
+    skippedSet,
+    wrongQueue,
+  ])
 
   // 若云端状态在页面打开后才水合回来（尚未开始作答且今天已过关），平滑切到已过关展示态
   useEffect(() => {
@@ -329,6 +402,9 @@ export default function HistoryPractice({
     nextFirstTryMap: Record<number, boolean>,
     nextSkippedSet: Set<number>
   ) => {
+    try {
+      localStorage.removeItem(draftStorageKey)
+    } catch {}
     const firstTryCorrect = Object.values(nextFirstTryMap).filter(Boolean).length
     const outcome: HistoryQuizOutcome = {
       total: objective.length,
@@ -352,9 +428,10 @@ export default function HistoryPractice({
         nextFirstTry[qIdx] = false
         nextSkipped.add(qIdx)
       } else {
-        nextFirstTry[qIdx] = res.firstTryOk
+        const effectiveOk = nextFirstTry[qIdx] === false ? false : res.firstTryOk
+        nextFirstTry[qIdx] = effectiveOk
         nextSkipped.delete(qIdx)
-        if (!res.firstTryOk && !nextWrong.includes(qIdx)) {
+        if (!effectiveOk && !nextWrong.includes(qIdx)) {
           nextWrong.push(qIdx)
         }
       }
@@ -430,7 +507,7 @@ export default function HistoryPractice({
     return (
       <div className="hh-question hh-quiz-passed-box">
         <p className="hh-quiz-passed-title">
-          ✅ 今日已完成本集官方练习册小测{tag ? `（${tag}）` : ''}
+          ✅ 今日已完成本集官方练习册小测{tag ? `（${tag}，已锁账）` : ''}
         </p>
         {audioStepsDone && (!audioStepsDone.zh || !audioStepsDone.el) && (
           <p className="hh-aside">
@@ -440,7 +517,7 @@ export default function HistoryPractice({
           </p>
         )}
         <button type="button" onClick={resetFullRun}>
-          再练一遍
+          再练一遍（自由复习，不改写首答率）
         </button>
         <OptionalPromptCards cards={promptCards} />
       </div>
@@ -471,9 +548,6 @@ export default function HistoryPractice({
           >
             补做这 {pendingIndices.length} 道题 →
           </button>
-          <button type="button" onClick={resetFullRun}>
-            从头重做
-          </button>
         </div>
       </div>
     )
@@ -490,7 +564,7 @@ export default function HistoryPractice({
     return (
       <div className="hh-question hh-quiz-passed-box">
         <p className="hh-quiz-passed-title">
-          🎉 本集官方练习册小测过关！首答对 {ok}/{total} 题（{pct}%）
+          🎉 本集官方练习册小测过关！本轮首答对 {ok}/{total} 题（{pct}%）
         </p>
         {audioRemaining ? (
           <p className="hh-aside">
@@ -502,7 +576,7 @@ export default function HistoryPractice({
           </p>
         )}
         <button type="button" onClick={resetFullRun}>
-          再练一次
+          再练一次（自由复习，不改写首答率）
         </button>
         <OptionalPromptCards cards={promptCards} />
       </div>
@@ -526,6 +600,10 @@ export default function HistoryPractice({
         id={`${lesson.id}_q${currentIdx + 1}`}
         lessonTitleZh={lesson.titleZh}
         isRetryRound={phase === 'retry_wrong'}
+        onFirstAttemptLocked={(ok) => {
+          if (phase !== 'round1') return
+          setFirstTryMap(prev => (prev[currentIdx] === false ? prev : { ...prev, [currentIdx]: ok }))
+        }}
         onComplete={handleStepComplete}
       />
     </>

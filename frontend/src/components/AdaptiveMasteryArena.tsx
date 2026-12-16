@@ -44,7 +44,11 @@ import { getBookById, speakTextbookWord } from '../lib/textbookService';
 import { GeminiBadge } from './GeminiBadge';
 import { InteractiveTextbookViewer } from './InteractiveTextbookViewer';
 import { LiveAccuracyBar } from './LiveAccuracyBar';
-import { ensureSanctuaryState } from '../lib/goldSaintSanctuary';
+import {
+  consumeHourglassInSanctuary,
+  ensureSanctuaryState,
+  GOLD_SAINT_UNLOCK_XP,
+} from '../lib/goldSaintSanctuary';
 import { saveSharedState } from '../dbService';
 
 interface AdaptiveMasteryArenaProps {
@@ -58,6 +62,7 @@ interface AdaptiveMasteryArenaProps {
     nextMasteryState: AdaptiveMasteryState,
     appendedLogs: AnswerLogEntry[]
   ) => void;
+  onPatchSharedState?: (patch: Partial<SharedState>) => void;
   onSaveCloudCache?: (nextCache: Record<string, any>) => void;
   onReportQuestion: (feedbackEntry: any) => void;
   onSaveVocab?: (
@@ -86,6 +91,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   accentColor = '#0f766e',
   titleOverride,
   onPersistMasteryAndLogs,
+  onPatchSharedState,
   onSaveCloudCache,
   onReportQuestion,
   onSaveVocab,
@@ -273,9 +279,38 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeQueue.length]);
 
-  // 严格把答案/讲解阶段绑定到当前题目 ID，彻底杜绝切题首帧在 useEffect 清理前闪现下一题标准答案
-  const activePhase: 'probe' | 'probe_correct' | 'teach_and_followup' | 'followup_done' =
-    currentQuestion && phaseQuestionId === currentQuestion.id ? phase : 'probe';
+  const sceneModKey =
+    scene === 'g3_graduation'
+      ? 'adaptive_g3'
+      : scene === 'g4_frontier'
+        ? 'adaptive_frontier'
+        : scene === 'mini_mock'
+          ? 'adaptive_mock'
+          : scene === 'cycle_clearing'
+            ? 'adaptive_cycle'
+            : scene === 'frontier_advance'
+              ? 'adaptive_frontier'
+              : 'adaptive_b1';
+
+  const lockedWrongEntry = currentQuestion
+    ? masteryState.lockedProbeWrong?.[currentQuestion.id]
+    : undefined;
+  const isLockedProbeWrong = Boolean(lockedWrongEntry && lockedWrongEntry.loggedAt);
+
+  // 严格把答案/讲解阶段绑定到当前题目 ID，且一旦首答判错即持久化锁定为 teach_and_followup，彻底杜绝刷新/切走免费重做！
+  const activePhase: 'probe' | 'probe_correct' | 'teach_and_followup' | 'followup_done' = (() => {
+    if (!currentQuestion) return 'probe';
+    if (phaseQuestionId === currentQuestion.id && phase === 'followup_done') {
+      return 'followup_done';
+    }
+    if (isLockedProbeWrong) {
+      return 'teach_and_followup';
+    }
+    if (phaseQuestionId === currentQuestion.id) {
+      return phase;
+    }
+    return 'probe';
+  })();
 
   const resetQuestionUiState = () => {
     setPhase('probe');
@@ -352,7 +387,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   };
 
   const handleSubmitProbe = async () => {
-    if (!currentQuestion || grading) return;
+    if (!currentQuestion || grading || isLockedProbeWrong) return;
     if (currentQuestion.qType === 'choice' && selectedChoice === null) {
       setInputWarn('请先点选一个选项再提交哦！');
       return;
@@ -404,10 +439,46 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         setPhaseQuestionId(currentQuestion.id);
         setPhase('probe_correct');
       } else {
+        // v2.44.2：答错瞬间立即落盘锁账并写入首答错题日志，杜绝看到标准答案与解析后刷新/切走免费洗白！
+        const nowMs = Date.now();
+        const safeMs = Math.min(300000, Math.max(300, Math.round(nowMs - questionStartMsRef.current)));
+        const bookCode = `${currentQuestion.bookId}:p${currentQuestion.fromPage}-${currentQuestion.toPage}`;
+        const probeWrongLog: AnswerLogEntry = {
+          d: todayStr,
+          m: sceneModKey,
+          q: String(currentQuestion.id).slice(0, 40),
+          ok: false,
+          h: false,
+          ms: safeMs,
+          t: nowMs,
+          cs: scene === 'cycle_clearing' || scene === 'g3_graduation' || Boolean(currentQuestion.is48hCheck),
+          bc: safeMs < 2500 ? true : undefined,
+          ret48h: Boolean(currentQuestion.is48hCheck || currentQuestion.sourceKind === 'due_48h'),
+          bookCode,
+          conceptSlug: currentQuestion.conceptSlug,
+        };
+        const latestMastery = ensureAdaptiveMasteryState(sharedStateRef.current, todayStr);
+        const prevLock = latestMastery.lockedProbeWrong?.[currentQuestion.id];
+        const nextMastery = compactAdaptiveMasteryState({
+          ...latestMastery,
+          lockedProbeWrong: {
+            ...(latestMastery.lockedProbeWrong || {}),
+            [currentQuestion.id]: {
+              at: nowMs,
+              elapsedMs: safeMs,
+              modName: sceneModKey,
+              loggedAt: nowMs,
+              hourglassUsed: Boolean(prevLock?.hourglassUsed || usedHourglassThisQ),
+            },
+          },
+          updatedAt: todayStr,
+        });
+        onPersistMasteryAndLogs(nextMastery, [probeWrongLog]);
+
         setPhaseQuestionId(currentQuestion.id);
         setPhase('teach_and_followup');
         setFuAttempts(0);
-        fuStartMsRef.current = Date.now();
+        fuStartMsRef.current = nowMs;
         // 强制 5 秒精读三步中文拆解讲解！
         setCalmCountdown(5);
       }
@@ -527,7 +598,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         followUpOk: Boolean(fuOk),
         followUpElapsedMs,
         followUpAttempts: Math.max(1, fuAttempts),
-        elapsedMs,
+        elapsedMs: lockedWrongEntry?.elapsedMs || elapsedMs,
+        probeAlreadyLogged: isLockedProbeWrong,
       });
       setSessionSolvedCount((c) => c + 1);
       if (settled.frontierAdvanceBanner) {
@@ -1904,36 +1976,75 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         </div>
       )}
       {(() => {
-        const modKey =
-          scene === 'g3_graduation'
-            ? 'adaptive_g3'
-            : scene === 'g4_frontier'
-              ? 'adaptive_frontier'
-              : scene === 'mini_mock'
-                ? 'adaptive_mock'
-                : 'adaptive_cycle';
+        const modKey = sceneModKey;
         const todaySceneLogs = (sharedState.answer_log || []).filter(
-          (e) => e && e.d === todayStr && !e.fu && !e.s && String(e.m || '') === modKey
+          (e) =>
+            e &&
+            e.d === todayStr &&
+            !e.fu &&
+            !e.s &&
+            !e.extra &&
+            !e.hg &&
+            String(e.m || '') === modKey
         );
         const todayOk = todaySceneLogs.filter((e) => e.ok).length;
         const sanctuary = ensureSanctuaryState(sharedState.gold_saint_sanctuary);
         const hourglassCount = sanctuary.items.hourglass;
+        const alreadyUsedHgThisQ = Boolean(usedHourglassThisQ || lockedWrongEntry?.hourglassUsed);
         const canUseHourglass =
-          activePhase === 'teach_and_followup' && !usedHourglassThisQ && hourglassCount > 0;
+          (sharedState.score || 0) >= GOLD_SAINT_UNLOCK_XP &&
+          activePhase === 'teach_and_followup' &&
+          !alreadyUsedHgThisQ &&
+          hourglassCount > 0;
         const handleUseHourglass = () => {
-          if (!canUseHourglass) return;
-          const nextSanctuary = {
-            ...sanctuary,
-            items: {
-              ...sanctuary.items,
-              hourglass: Math.max(0, sanctuary.items.hourglass - 1),
+          if (!canUseHourglass || !currentQuestion) return;
+          const nextSanctuary = consumeHourglassInSanctuary(
+            sharedStateRef.current.gold_saint_sanctuary,
+            todayStr,
+            sharedStateRef.current.score
+          );
+          if (!nextSanctuary) return;
+          const qKey = String(currentQuestion.id).slice(0, 40);
+          const curLogs = [...(sharedStateRef.current.answer_log || [])];
+          for (let i = curLogs.length - 1; i >= 0; i--) {
+            const e = curLogs[i];
+            if (
+              e &&
+              e.d === todayStr &&
+              String(e.m || '') === modKey &&
+              e.q === qKey &&
+              !e.fu &&
+              !e.hg &&
+              !e.ok
+            ) {
+              curLogs[i] = { ...e, hg: true };
+              break;
+            }
+          }
+          const latestMastery = ensureAdaptiveMasteryState(sharedStateRef.current, todayStr);
+          const nextMastery = compactAdaptiveMasteryState({
+            ...latestMastery,
+            lockedProbeWrong: {
+              ...(latestMastery.lockedProbeWrong || {}),
+              [currentQuestion.id]: {
+                at: Date.now(),
+                elapsedMs: 0,
+                modName: modKey,
+                hourglassUsed: true,
+              },
             },
-            hourglassUsedByDate: {
-              ...(sanctuary.hourglassUsedByDate || {}),
-              [todayStr]: (sanctuary.hourglassUsedByDate?.[todayStr] || 0) + 1,
-            },
+            updatedAt: todayStr,
+          });
+          const patch: Partial<SharedState> = {
+            gold_saint_sanctuary: nextSanctuary,
+            answer_log: curLogs,
+            adaptive_mastery_state: nextMastery,
           };
-          saveSharedState({ gold_saint_sanctuary: nextSanctuary });
+          if (onPatchSharedState) {
+            onPatchSharedState(patch);
+          } else {
+            void saveSharedState(patch);
+          }
           setUsedHourglassThisQ(true);
           setPhase('probe');
           setPhaseQuestionId(null);

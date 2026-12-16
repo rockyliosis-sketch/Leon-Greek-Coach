@@ -66,11 +66,15 @@ export interface ModelGymAttemptMeta {
   hintUsed: boolean;
   skipped?: boolean;
   coldStart?: boolean;
+  extra?: boolean;
 }
 
 interface ModelGymnasiumExamPanelProps {
   onBack: () => void;
   isDailyCompleted?: boolean;
+  todayLockedLogs?: Array<{ ok: boolean }>;
+  hourglassCount?: number;
+  onUseHourglass?: (qId: string, subject: 'math' | 'greek') => boolean;
   onAwardPoints: (
     delta: number,
     isCorrect: boolean,
@@ -247,6 +251,9 @@ function selectLockedDaily6Round(
 export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = ({
   onBack,
   isDailyCompleted = false,
+  todayLockedLogs = [],
+  hourglassCount = 0,
+  onUseHourglass,
   onAwardPoints,
   onRoundComplete,
   onReportQuestion,
@@ -278,6 +285,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
     initialSaved ? initialSaved.roundQuestionIds : null
   );
   const [skippedIds, setSkippedIds] = useState<string[]>(() => initialSaved?.skippedIds || []);
+  const [hourglassIds, setHourglassIds] = useState<string[]>(() => initialSaved?.hourglassIds || []);
 
   const [qIdx, setQIdx] = useState(() => initialSaved?.qIdx ?? 0);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(() => initialSaved?.selectedOpt ?? null);
@@ -361,7 +369,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
       clearPracticeModuleProgress(today, 'model_gymnasium');
       return;
     }
-    if (roundQuestions.length > 0 && (qIdx > 0 || selectedOpt !== null || skippedIds.length > 0)) {
+    if (roundQuestions.length > 0 && (qIdx > 0 || selectedOpt !== null || skippedIds.length > 0 || hourglassIds.length > 0)) {
       savePracticeModuleProgress(today, 'model_gymnasium', {
         mode,
         subject,
@@ -371,6 +379,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         seedBump,
         roundQuestionIds: roundQuestions.map((q) => q.id),
         skippedIds,
+        hourglassIds,
         qIdx,
         selectedOpt,
         combo,
@@ -379,12 +388,13 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         updatedAt: Date.now(),
       });
     }
-  }, [mode, subject, syncMode, gradeFilter, tierFilter, seedBump, roundQuestions, skippedIds, qIdx, selectedOpt, combo, roundCorrect, roundDone]);
+  }, [mode, subject, syncMode, gradeFilter, tierFilter, seedBump, roundQuestions, skippedIds, hourglassIds, qIdx, selectedOpt, combo, roundCorrect, roundDone]);
 
   const resetRound = (nextSeed = seedBump + 1, nextMode: 'locked_daily' | 'free' = mode) => {
     setMode(nextMode);
     setPinnedQuestionIds(null);
     setSkippedIds([]);
+    setHourglassIds([]);
     setMakeupNotice(null);
     setSeedBump(nextSeed);
     setQIdx(0);
@@ -403,6 +413,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
     const elapsedMs = Math.max(200, Math.min(Date.now() - (qShownAtRef.current || Date.now()), 600000));
     const wasColdStart = doneIds.has(curQ.id) || wrongIds.has(curQ.id);
     const ok = optIdx === curQ.answerIndex;
+    const isFreeExtra = mode === 'free';
     // 若本题是此前暂跳后回来作答的，作答后即销掉跳过欠账
     setSkippedIds((prev) => prev.filter((id) => id !== curQ.id));
     if (ok) {
@@ -414,6 +425,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         ms: elapsedMs,
         hintUsed: showZhHint,
         coldStart: wasColdStart,
+        extra: isFreeExtra,
       });
     } else {
       setCombo(0);
@@ -423,6 +435,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         ms: elapsedMs,
         hintUsed: showZhHint,
         coldStart: wasColdStart,
+        extra: isFreeExtra,
       });
     }
   };
@@ -461,6 +474,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         ms: elapsedMs,
         hintUsed: showZhHint,
         skipped: true,
+        extra: mode === 'free',
       });
       if (mode === 'locked_daily' && !reportedIds[curQ.id]) {
         setSkippedIds((prev) => (prev.includes(curQ.id) ? prev : [...prev, curQ.id]));
@@ -650,7 +664,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 900, color: '#15803d' }}>
-              <Unlock size={15} /> 今日双主科必做轮已达标 · 自由选科/选难度加练区已开启
+              <Unlock size={15} /> 今日必做 8 题已锁账 · 自由加练区（巩固提升 · 不计入今日正确率进度条与黄金十二宫连击）
             </div>
             <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b' }}>
               已掌握：数学 {masteredMath}/{MATH_BANK.length} · 希腊语 {masteredGreek}/{GREEK_BANK.length}
@@ -799,8 +813,8 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
           <Sparkles size={42} color="#16a34a" />
           <h2 style={{ margin: 0, fontSize: 22, color: '#0f172a' }}>
             {mode === 'locked_daily'
-              ? '🎉 今日示范中学双主科必做 6 题（4+2 锁单）全部通关！'
-              : `🎉 本轮示范中学${subject === 'math' ? '数学思维' : '现代希腊语'}加练完成！`}
+              ? '🎉 今日示范中学双主科必做 8 题（4数+4语锁单）全部通关并锁账！'
+              : `🎉 本轮示范中学${subject === 'math' ? '数学思维' : '现代希腊语'}自由加练完成！`}
           </h2>
           <div style={{ fontSize: 16, fontWeight: 800, color: '#15803d' }}>
             答对 {roundCorrect} / {roundQuestions.length} 题 · 错题已自动排入下次优先复练
@@ -1251,14 +1265,61 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
             </button>
           </div>
 
-          <LiveAccuracyBar
-            label="示范中学双主科"
-            correct={roundCorrect}
-            total={selectedOpt !== null ? qIdx + 1 : qIdx}
-            targetPct={75}
-            minRequired={6}
-            goalTarget={roundQuestions.length}
-          />
+          {mode === 'locked_daily' ? (
+            <LiveAccuracyBar
+              label="示范中学双主科"
+              correct={
+                todayLockedLogs.length > 0
+                  ? todayLockedLogs.filter((e) => e.ok).length
+                  : roundCorrect
+              }
+              total={
+                todayLockedLogs.length > 0
+                  ? todayLockedLogs.length
+                  : selectedOpt !== null
+                    ? qIdx + 1
+                    : qIdx
+              }
+              targetPct={75}
+              minRequired={6}
+              goalTarget={roundQuestions.length}
+              hourglassCount={hourglassCount}
+              canUseHourglass={Boolean(
+                onUseHourglass &&
+                  hourglassCount > 0 &&
+                  selectedOpt !== null &&
+                  selectedOpt !== curQ.answerIndex &&
+                  !hourglassIds.includes(curQ.id)
+              )}
+              onUseHourglass={() => {
+                if (!onUseHourglass || !curQ) return;
+                if (!onUseHourglass(curQ.id, curQ.subject)) return;
+                setHourglassIds((prev) => (prev.includes(curQ.id) ? prev : [...prev, curQ.id]));
+                setSelectedOpt(null);
+                setWrongReadUnlockAt(0);
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                marginTop: 12,
+                padding: '9px 14px',
+                borderRadius: 12,
+                background: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                fontSize: 12.5,
+                fontWeight: 700,
+                color: '#475569',
+                display: 'flex',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 8,
+              }}
+            >
+              <span>📘 自由加练本轮：已答对 {roundCorrect} / {selectedOpt !== null ? qIdx + 1 : qIdx} 题</span>
+              <span>今日必做 8 题正确率已锁定 · 本区仅巩固提升，不计入黄金十二宫连击</span>
+            </div>
+          )}
         </div>
       ) : null}
     </div>

@@ -226,7 +226,7 @@ export function evaluateGoldSaintDailySummary(
   const flameSavedToday = sanctuary.flameSavedDates.includes(dateStr);
 
   const dayLogs: AnswerLogEntry[] = (sharedState.answer_log || []).filter(
-    (e) => e && e.d === dateStr && !e.fu && !e.s
+    (e) => e && e.d === dateStr && !e.fu && !e.s && !e.extra && !e.hg
   );
 
   const parts: EffectivePartStat[] = [];
@@ -472,3 +472,28 @@ export function evaluateGoldSaintXpIncrement(
 
   return { newlyEarnedXp, nextDailyRewardsAwarded: next };
 }
+
+/** 统一消耗 1 枚「🔄 时空逆转沙漏」并记录当日使用次数（背包不足或未觉醒黄金十二宫时返回 null） */
+export function consumeHourglassInSanctuary(
+  rawSanctuary: GoldSaintSanctuaryState | null | undefined,
+  dateStr: string,
+  currentScore?: number
+): GoldSaintSanctuaryState | null {
+  if (typeof currentScore === 'number' && currentScore < GOLD_SAINT_UNLOCK_XP) {
+    return null;
+  }
+  const cur = ensureSanctuaryState(rawSanctuary);
+  if (cur.items.hourglass <= 0) return null;
+  return {
+    ...cur,
+    items: {
+      ...cur.items,
+      hourglass: Math.max(0, cur.items.hourglass - 1),
+    },
+    hourglassUsedByDate: {
+      ...(cur.hourglassUsedByDate || {}),
+      [dateStr]: (cur.hourglassUsedByDate?.[dateStr] || 0) + 1,
+    },
+  };
+}
+

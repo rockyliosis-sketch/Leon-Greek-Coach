@@ -1920,6 +1920,14 @@ const DailyMissionHall: React.FC = () => {
     void saveSharedState(patch);
   };
 
+  const handlePatchSharedState = (patch: Partial<SharedState>) => {
+    const latest = sharedStateRef.current;
+    const nextState: SharedState = { ...latest, ...patch };
+    sharedStateRef.current = nextState;
+    setSharedState(nextState);
+    void saveSharedState(patch);
+  };
+
   const handleApplyGuidedPreviews = () => {
     const topTwo = guidedPreviewRecs.slice(0, 2);
     if (topTwo.length === 0) return;
@@ -3318,6 +3326,7 @@ const DailyMissionHall: React.FC = () => {
                     sharedState={sharedState}
                     onSaveVocab={handleSaveVocab}
                     onUpdateTextbookPrefs={handleUpdateTextbookPrefs}
+                    onLockFirstAttempt={handlePersistMasteryAndLogs}
                     onPassWarmup={(nextMasteryState, passedSectionId, newLogEntries) => {
                       setG3GateWarn(null);
                       handlePersistMasteryAndLogs(nextMasteryState, newLogEntries || []);
@@ -3836,6 +3845,7 @@ const DailyMissionHall: React.FC = () => {
                   remainingBlockSec={remainingSec}
                   accentColor={activeBlock.accent}
                   onPersistMasteryAndLogs={handlePersistMasteryAndLogs}
+                  onPatchSharedState={handlePatchSharedState}
                   onSaveCloudCache={handleSaveCloudAiCache}
                   onReportQuestion={handleReportHolidayQuestion}
                   onSaveVocab={handleSaveVocab}
@@ -3852,6 +3862,7 @@ const DailyMissionHall: React.FC = () => {
                   accentColor={activeBlock.accent}
                   titleOverride={`🎓 三年级语/数/史阶梯毕业专场（${cycleWindowInfo.label} 假日集中推进）`}
                   onPersistMasteryAndLogs={handlePersistMasteryAndLogs}
+                  onPatchSharedState={handlePatchSharedState}
                   onSaveCloudCache={handleSaveCloudAiCache}
                   onReportQuestion={handleReportHolidayQuestion}
                   onSaveVocab={handleSaveVocab}
@@ -3867,6 +3878,7 @@ const DailyMissionHall: React.FC = () => {
                   remainingBlockSec={remainingSec}
                   accentColor={activeBlock.accent}
                   onPersistMasteryAndLogs={handlePersistMasteryAndLogs}
+                  onPatchSharedState={handlePatchSharedState}
                   onSaveCloudCache={handleSaveCloudAiCache}
                   onReportQuestion={handleReportHolidayQuestion}
                   onSaveVocab={handleSaveVocab}
@@ -3882,6 +3894,7 @@ const DailyMissionHall: React.FC = () => {
                   remainingBlockSec={remainingSec}
                   accentColor="#b45309"
                   onPersistMasteryAndLogs={handlePersistMasteryAndLogs}
+                  onPatchSharedState={handlePatchSharedState}
                   onSaveCloudCache={handleSaveCloudAiCache}
                   onReportQuestion={handleReportHolidayQuestion}
                   onSaveVocab={handleSaveVocab}

@@ -108,6 +108,21 @@ assert.deepEqual(r3.nextMission.historyLog?.episodeIds, [sampleLesson.id]);
 assert.equal(formatHistoryQuizShortTag(r3.entry), '练习 3/4 对 · 75%');
 assert.ok(r3.nextMission.historyLog?.episodeNote.includes('练习 3/4 对 · 75%'));
 
+// Step C2: Re-practicing an already passed quiz MUST preserve original first-try accuracy (anti-whitewash lock)
+const r3Replay = applyHistoryStepToMission({
+  todayStr: today,
+  prevMission: r3.nextMission,
+  lesson: sampleLesson,
+  allLessons,
+  update: {
+    kind: 'quiz',
+    outcome: { total: 4, firstTryCorrect: 4, skipped: 0, passedAt: '2026-12-16T09:10:00Z' },
+  },
+});
+assert.equal(r3Replay.newlyCompletedEpisode, false);
+assert.equal(r3Replay.entry.quizFirstTryCorrect, 3, 'Replay must NOT overwrite locked first-try score');
+assert.equal(formatHistoryQuizShortTag(r3Replay.entry), '练习 3/4 对 · 75%');
+
 // Step D: Reverse order (quiz first, then zh, then el) also completes properly
 const qFirst = applyHistoryStepToMission({
   todayStr: today,
