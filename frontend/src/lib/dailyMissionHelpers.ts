@@ -722,7 +722,7 @@ export function evaluateDailyXpRewards(params: {
 
   const specs: Array<{ key: string; label: string; points: number; eligible: boolean }> = [
     { key: drillsKey, label: '每日网站刷题（9 大核心模块全通关）', points: 4, eligible: drillsEligible },
-    { key: historyKey, label: '希腊历史故事（听 1 集及以上）', points: 1, eligible: historyEligible },
+    { key: historyKey, label: '希腊历史故事（双语听读 + 练习册小测 1 集及以上）', points: 1, eligible: historyEligible },
     { key: vocab3xKey, label: '完成 3 次背单词打卡', points: 4, eligible: vocab3xEligible },
     { key: vocab30mKey, label: '3 次背单词累计满 30 分钟加奖', points: 1, eligible: vocab30mEligible },
     {

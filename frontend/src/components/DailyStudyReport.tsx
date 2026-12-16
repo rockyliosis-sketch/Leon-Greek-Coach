@@ -9,10 +9,17 @@ import {
 import { buildDailyReportData } from '../lib/dailyReportData';
 import { exportDailyReportPdf, exportDailyReportPng } from '../lib/exportStudyReport';
 import { getReportStationeryTheme } from '../lib/reportStationeryTheme';
+import historyCatalogData from '../data/history_catalog.json';
+import {
+  computeHistoryMasteryProgress,
+  formatHistoryMasteryLine,
+  formatHistoryQuizShortTag,
+} from '../lib/historyQuizEngine';
 
 interface DailyStudyReportProps {
   todayStr: string;
   mission: DailyMissionRecord;
+  dailyMissions?: Record<string, DailyMissionRecord>;
   todayWebCompleted: string[];
   todayWords: any[];
   pageProgress: any[];
@@ -38,6 +45,7 @@ const TUTOR_MODE_LABEL: Record<string, string> = {
 export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
   todayStr,
   mission,
+  dailyMissions,
   todayWebCompleted,
   todayWords,
   pageProgress,
@@ -72,6 +80,24 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
     if (Array.isArray(customVocab)) return customVocab;
     return (getInitialLocalState() as any).custom_vocab || [];
   }, [customVocab]);
+
+  const effectiveDailyMissions = useMemo(() => {
+    const base =
+      dailyMissions && typeof dailyMissions === 'object'
+        ? dailyMissions
+        : (getInitialLocalState() as any).daily_missions || {};
+    return { ...base, [todayStr]: mission };
+  }, [dailyMissions, todayStr, mission]);
+
+  const historyCatalog = historyCatalogData as Array<{ id: string; grade: number; unit: number; lesson: number; titleZh: string }>;
+  const historyMastery = useMemo(
+    () => computeHistoryMasteryProgress(effectiveDailyMissions, historyCatalog),
+    [effectiveDailyMissions, historyCatalog]
+  );
+  const historyMasteryLine = useMemo(
+    () => formatHistoryMasteryLine(historyMastery),
+    [historyMastery]
+  );
 
   const report = useMemo(
     () =>
@@ -125,6 +151,13 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
     (p) => p.subject || p.pages || p.summary || (p.actions && p.actions.length > 0) || p.newWordsCount > 0
   );
   const histLog = mission.historyLog;
+  const histQuizTags = useMemo(() => {
+    const tcMap = histLog?.trackCompletion || {};
+    const ids = histLog?.episodeIds || [];
+    return ids
+      .map((id) => formatHistoryQuizShortTag(tcMap[id]))
+      .filter(Boolean);
+  }, [histLog]);
 
   const buildPlainText = () => {
     const lines: string[] = [
@@ -152,7 +185,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
       );
     }
     lines.push(
-      `• 希腊历史故事：${histLog?.listened ? `已听 ${histLog.episodesCount || 1} 集${histLog.episodeNote ? `（${histLog.episodeNote}）` : ''}` : '暂未打卡'}`,
+      `• 希腊历史故事：${histLog?.listened ? `已通关 ${histLog.episodesCount || 1} 集${histLog.episodeNote ? `（${histLog.episodeNote}）` : ''}` : '暂未打卡'}${historyMasteryLine ? `｜累计通关：${historyMasteryLine}` : ''}`,
       `• 语音入库新词：${todayWords.length} 个`
     );
 
@@ -401,6 +434,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                 await exportDailyReportPng({
                   todayStr,
                   mission,
+                  dailyMissions: effectiveDailyMissions,
                   todayWebCompleted,
                   todayWords,
                   pageProgress,
@@ -445,6 +479,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
               exportDailyReportPdf({
                 todayStr,
                 mission,
+                dailyMissions: effectiveDailyMissions,
                 todayWebCompleted,
                 todayWords,
                 pageProgress,
@@ -548,10 +583,18 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
             <Headphones size={12} /> 希腊历史故事
           </div>
           <div style={{ fontSize: 20, fontWeight: 800, color: '#13312c', marginTop: 3 }}>
-            {histLog?.listened ? `${histLog.episodesCount || 1} 集` : '未听'}
+            {histLog?.listened ? `${histLog.episodesCount || 1} 集通关` : '未完成'}
           </div>
           {histLog?.episodeNote && (
-            <div style={{ fontSize: 11, color: '#3b645c', marginTop: 2 }}>{histLog.episodeNote}</div>
+            <div style={{ fontSize: 11, color: '#134e4a', fontWeight: 600, marginTop: 2 }}>{histLog.episodeNote}</div>
+          )}
+          {!histLog?.episodeNote && histQuizTags.length > 0 && (
+            <div style={{ fontSize: 11, color: '#0f766e', fontWeight: 700, marginTop: 2 }}>{histQuizTags.join(' · ')}</div>
+          )}
+          {historyMasteryLine && (
+            <div style={{ fontSize: 10.5, color: '#3b645c', marginTop: 3 }}>
+              累计：{historyMasteryLine}
+            </div>
           )}
         </div>
         <div style={{ padding: '12px 14px', borderRadius: 14, background: '#f0f9ff', border: '1px solid #bae6fd' }}>

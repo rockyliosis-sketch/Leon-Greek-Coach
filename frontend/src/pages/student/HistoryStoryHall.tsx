@@ -1,15 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, BookOpen, ChevronDown, Headphones, Maximize2, Moon, Pause, Play, SkipBack, SkipForward, Sun, Volume2, RotateCcw, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, CheckCircle2, ChevronDown, ClipboardCheck, Headphones, Maximize2, Moon, Pause, Play, SkipBack, SkipForward, Sun, Volume2, RotateCcw, X } from 'lucide-react'
 import { artwork, clock, defaultHistoryArtwork, lessons, progress, read, write } from '../../data/history'
 import paragraphTimings from '../../data/history/timings.json'
 import type { HistoryLesson, Track } from '../../data/history'
+import {
+  computeHistoryMasteryProgress,
+  formatHistoryQuizShortTag,
+  splitLessonPractice,
+  type HistoryQuizOutcome,
+} from '../../lib/historyQuizEngine'
 import HistoryPractice from './HistoryPractice'
-import { useHistoryPlayer } from './useHistoryPlayer'
+import { useHistoryPlayer, type TodayEpisodeStepStatus } from './useHistoryPlayer'
 import type { PlayMode } from './useHistoryPlayer'
 import './HistoryStoryHall.css'
 
-function lessonStatus(lesson: HistoryLesson) {
+function lessonStatus(lesson: HistoryLesson, isGraduated: boolean) {
+  if (isGraduated) return '已通关 ✓'
   const last = read('track_' + lesson.id, 'zh' as Track)
   const saved = progress(lesson, last)
   if (saved.finished) return '已听完'
@@ -25,31 +32,101 @@ function highlight(text: string, words: string[]) {
   const pattern = new RegExp('(^|[^\\p{L}])(' + escaped.join('|') + ')(?![\\p{L}])', 'giu')
   return text.split(pattern).map((part, i) => i % 3 === 2 ? <mark key={i}>{part}</mark> : part)
 }
-function Study({ lesson, track, word, playWord, currentParagraph }: { lesson: HistoryLesson; track: Track; word: number | null; playWord: (i: number) => void; currentParagraph: number }) {
+function Study({
+  lesson,
+  track,
+  word,
+  playWord,
+  currentParagraph,
+  todayStepStatus,
+  autoOpenQuizToken,
+  onQuizPassed,
+}: {
+  lesson: HistoryLesson
+  track: Track
+  word: number | null
+  playWord: (i: number) => void
+  currentParagraph: number
+  todayStepStatus: TodayEpisodeStepStatus
+  autoOpenQuizToken: number
+  onQuizPassed: (outcome: HistoryQuizOutcome) => void
+}) {
   const [translation, setTranslation] = useState(false)
-  return <section className="hh-study">
-    <details key={track} open={track === 'el'}>
-      <summary><span><BookOpen/> {track === 'el' ? '希腊语故事全文' : '中文故事与彩蛋'}</span><ChevronDown/></summary>
-      {track === 'el' ? <div className="hh-reading">
-        <button aria-pressed={translation} onClick={() => setTranslation(!translation)}>{translation ? '隐藏中文大意' : '显示中文大意'}</button>
-        {lesson.elStoryParagraphs.map((p, i) => <div key={i} className="hh-paragraph" aria-current={i === currentParagraph ? 'true' : undefined}><p lang="el">{highlight(p.el, lesson.transcriptHighlightWords ?? lesson.vocabReview.map(v => v.el))}</p>{translation && <p className="hh-aside">{p.zh}</p>}</div>)}
-      </div> : <div className="hh-reading">{lesson.zhStoryScript.map((text, i) => <p key={i}>{text.replace(/\[\[el:(.*?)\]\]/g, ' $1 ')}</p>)}</div>}
-    </details>
-    <details><summary><span>本课课堂重点卡</span><ChevronDown/></summary>
-      <div className="hh-reading">
-        <h3>人物与关键词</h3>
-        <div className="hh-vocab">{lesson.vocabReview.map((v, i) => <button key={i} aria-label={'点读 ' + v.el} aria-pressed={word === i} onClick={() => playWord(i)}>
-          <span><b lang="el">{v.el}</b><Volume2 size={16}/></span><strong>{v.zh}</strong>{v.note && <small>{v.note}</small>}
-        </button>)}</div>
-        <h3>练习册必懂重点</h3>
-        {lesson.workbookKeyPoints.map((p, i) => <article key={i}><h4>{p.titleZh}</h4><p>{p.detailZh}</p><p lang="el" className="hh-aside">{p.detailEl}</p></article>)}
-        <p className="hh-caption">课本第 {lesson.textbookPages} 页 · 练习册第 {lesson.workbookPages} 页</p>
-      </div>
-    </details>
-    <details><summary><span>白天轻练习 <small>自选</small></span><ChevronDown/></summary>
-      <div className="hh-reading"><HistoryPractice lesson={lesson}/></div>
-    </details>
-  </section>
+  const quizDetailsRef = useRef<HTMLDetailsElement>(null)
+  const objectiveCount = useMemo(
+    () => splitLessonPractice(lesson.practice).objective.length,
+    [lesson.practice]
+  )
+  const readyForQuiz = todayStepStatus.zh && todayStepStatus.el && !todayStepStatus.quizPassed
+  const [quizOpen, setQuizOpen] = useState(() => readyForQuiz)
+  const quizTag = formatHistoryQuizShortTag(todayStepStatus)
+
+  // 当双语刚刚听完 100% 且练习未做完时，自动展开并滚入「本集练习册小测」
+  useEffect(() => {
+    if (readyForQuiz) setQuizOpen(true)
+  }, [readyForQuiz])
+
+  useEffect(() => {
+    if (autoOpenQuizToken <= 0) return
+    setQuizOpen(true)
+    const det = quizDetailsRef.current
+    if (det) {
+      det.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  }, [autoOpenQuizToken])
+
+  return (
+    <section className="hh-study">
+      <details
+        ref={quizDetailsRef}
+        className={'hh-quiz-section' + (readyForQuiz ? ' hh-quiz-ready' : '')}
+        open={quizOpen}
+        onToggle={e => setQuizOpen(e.currentTarget.open)}
+      >
+        <summary>
+          <span>
+            <ClipboardCheck size={20} />
+            本集官方练习册小测
+            <small>
+              {todayStepStatus.quizPassed
+                ? `已过关${quizTag ? ` · ${quizTag}` : ''}`
+                : `共 ${objectiveCount} 题 · 听完双语后完成即点亮`}
+            </small>
+          </span>
+          <ChevronDown />
+        </summary>
+        <div className="hh-reading">
+          <HistoryPractice
+            key={lesson.id}
+            lesson={lesson}
+            alreadyPassedToday={todayStepStatus}
+            audioStepsDone={{ zh: todayStepStatus.zh, el: todayStepStatus.el }}
+            onQuizPassed={onQuizPassed}
+          />
+        </div>
+      </details>
+
+      <details key={track} open={track === 'el'}>
+        <summary><span><BookOpen/> {track === 'el' ? '希腊语故事全文' : '中文故事与彩蛋'}</span><ChevronDown/></summary>
+        {track === 'el' ? <div className="hh-reading">
+          <button aria-pressed={translation} onClick={() => setTranslation(!translation)}>{translation ? '隐藏中文大意' : '显示中文大意'}</button>
+          {lesson.elStoryParagraphs.map((p, i) => <div key={i} className="hh-paragraph" aria-current={i === currentParagraph ? 'true' : undefined}><p lang="el">{highlight(p.el, lesson.transcriptHighlightWords ?? lesson.vocabReview.map(v => v.el))}</p>{translation && <p className="hh-aside">{p.zh}</p>}</div>)}
+        </div> : <div className="hh-reading">{lesson.zhStoryScript.map((text, i) => <p key={i}>{text.replace(/\[\[el:(.*?)\]\]/g, ' $1 ')}</p>)}</div>}
+      </details>
+
+      <details><summary><span>本课课堂重点卡</span><ChevronDown/></summary>
+        <div className="hh-reading">
+          <h3>人物与关键词</h3>
+          <div className="hh-vocab">{lesson.vocabReview.map((v, i) => <button key={i} aria-label={'点读 ' + v.el} aria-pressed={word === i} onClick={() => playWord(i)}>
+            <span><b lang="el">{v.el}</b><Volume2 size={16}/></span><strong>{v.zh}</strong>{v.note && <small>{v.note}</small>}
+          </button>)}</div>
+          <h3>练习册必懂重点</h3>
+          {lesson.workbookKeyPoints.map((p, i) => <article key={i}><h4>{p.titleZh}</h4><p>{p.detailZh}</p><p lang="el" className="hh-aside">{p.detailEl}</p></article>)}
+          <p className="hh-caption">课本第 {lesson.textbookPages} 页 · 练习册第 {lesson.workbookPages} 页</p>
+        </div>
+      </details>
+    </section>
+  )
 }
 
 export default function HistoryStoryHall() {
@@ -64,14 +141,31 @@ export default function HistoryStoryHall() {
     return () => window.removeEventListener('keydown', onKey)
   }, [lightbox])
   const { lesson, track } = p
+  const mastery = useMemo(
+    () => computeHistoryMasteryProgress(p.dailyMissions, lessons),
+    [p.dailyMissions]
+  )
+  const availableGrades = useMemo(
+    () => mastery.byGrade.map(g => g.grade),
+    [mastery.byGrade]
+  )
   const units = [...new Set(lessons.filter(item => item.grade === grade).map(item => item.unitNumber))]
   const index = lessons.indexOf(lesson)
   const starts = (paragraphTimings as Record<string, number[]>)[lesson.id] || []
   const upcomingParagraph = starts.findIndex(start => start > p.position)
   const currentParagraph = (upcomingParagraph < 0 ? starts.length : upcomingParagraph) - 1
+  const objectiveCount = useMemo(
+    () => splitLessonPractice(lesson.practice).objective.length,
+    [lesson.practice]
+  )
   const choose = (item: HistoryLesson, language: Track, autoplay: boolean) => {
     p.select(item, language, autoplay)
   }
+  const gradeLabel = (n: number) =>
+    n === 3 ? '三年级' : n === 4 ? '四年级' : n === 5 ? '五年级' : `${n}年级`
+  const gradeSub = (n: number) =>
+    n === 3 ? '希腊神话与史前史' : n === 4 ? '古希腊时代' : n === 5 ? '拜占庭时代' : '历史故事'
+
   return <main className={'history-hall' + (night ? ' hh-night' : '')}>
     <audio ref={p.audio} preload="metadata" onLoadedMetadata={p.onMetadata} onTimeUpdate={p.onTimeUpdate} onEnded={p.onEnded}
       onPlaying={p.onPlay} onPause={p.onPause} onError={p.onError}/>
@@ -82,16 +176,49 @@ export default function HistoryStoryHall() {
       <div className="hh-layout">
         <aside className="hh-library" aria-label="故事书架">
           <h2>故事书架</h2>
-          <div className="hh-grades">{[3, 4].map(n => <button key={n} aria-pressed={n === grade} onClick={() => setGrade(n)}>{n === 3 ? '三年级' : '四年级'}<small>{n === 3 ? '希腊神话与史前史' : '古希腊时代'}</small></button>)}</div>
-          {!units.length && <p className="hh-empty">四年级故事准备中。</p>}
+          <div className="hh-mastery-box">
+            <div className="hh-mastery-row">
+              <strong>累计通关 {mastery.completedTotal} / {mastery.totalLessons} 集</strong>
+              <span>{mastery.totalLessons > 0 ? Math.round((mastery.completedTotal / mastery.totalLessons) * 100) : 0}%</span>
+            </div>
+            <div className="hh-mastery-grades">
+              {mastery.byGrade.map(g => (
+                <span key={g.grade}>{gradeLabel(g.grade)} {g.completed}/{g.total}</span>
+              ))}
+            </div>
+            {mastery.allGraduated && (
+              <p className="hh-mastery-grad">
+                🎉 首轮已全通 · 复听巩固打卡中（静待下一年级上线）
+              </p>
+            )}
+          </div>
+          <div className="hh-grades">
+            {availableGrades.map(n => {
+              const gStat = mastery.byGrade.find(g => g.grade === n)
+              return (
+                <button key={n} aria-pressed={n === grade} onClick={() => setGrade(n)}>
+                  {gradeLabel(n)} {gStat ? `(${gStat.completed}/${gStat.total})` : ''}
+                  <small>{gradeSub(n)}</small>
+                </button>
+              )
+            })}
+          </div>
+          {!units.length && <p className="hh-empty">该年级故事准备中。</p>}
           {units.map(unit => {
             const entries = lessons.filter(item => item.grade === grade && item.unitNumber === unit)
             return <details key={grade + '-' + unit} className="hh-unit"><summary>{entries[0].unitTitleZh}<ChevronDown size={16}/></summary>
               <div className="hh-unit-el" lang="el">{entries[0].unitTitleEl}</div>
-              {entries.map(item => <button key={item.id} aria-current={item === lesson ? 'true' : undefined} className="hh-episode" onClick={() => choose(item, track, true)}>
-                <span className="hh-num">{String(item.lessonNumber).padStart(2, '0')}</span>
-                <span><b>{item.titleZh}</b><i lang="el">{item.titleEl}</i><small>{clock(track === 'zh' ? item.durationZhSec : item.durationElSec)} · {lessonStatus(item)}</small></span>
-              </button>)}
+              {entries.map(item => {
+                const graduated = mastery.completedSet.has(item.id)
+                return <button key={item.id} aria-current={item === lesson ? 'true' : undefined} className="hh-episode" onClick={() => choose(item, track, true)}>
+                  <span className="hh-num">{String(item.lessonNumber).padStart(2, '0')}</span>
+                  <span>
+                    <b>{item.titleZh}{graduated ? ' 🏆' : ''}</b>
+                    <i lang="el">{item.titleEl}</i>
+                    <small>{clock(track === 'zh' ? item.durationZhSec : item.durationElSec)} · {lessonStatus(item, graduated)}</small>
+                  </span>
+                </button>
+              })}
             </details>
           })}
         </aside>
@@ -109,13 +236,24 @@ export default function HistoryStoryHall() {
               <p className="hh-subtitle" lang="el">{lesson.titleEl}</p>
             </div>
             <div className="hh-controls">
-              <div style={{ padding: '8px 12px', borderRadius: 10, background: 'rgba(15,118,110,0.08)', border: '1px solid rgba(15,118,110,0.2)', fontSize: 12.5, fontWeight: 700, color: '#0f766e', marginBottom: 10 }}>
-                🎧 每日历史听读规则：同一集的「中文故事版」与「希腊语磨耳朵版」均以 1.0× 原速完整听完 100%，自动点亮今日历史故事徽章
+              <div className="hh-rule-banner">
+                🎧 每日历史通关规则：同一集完成「中文版 100% + 希腊语版 100% + 本集练习册 {objectiveCount} 题」三步，自动点亮今日历史故事任务
+              </div>
+              <div className="hh-step-pills" aria-label="本集今日三步通关进度">
+                <span className={p.todayStepStatus.zh ? 'hh-step-done' : ''}>
+                  {p.todayStepStatus.zh ? <CheckCircle2 size={14} /> : '①'} 中文故事版 {p.todayStepStatus.zh ? '100%' : '未完'}
+                </span>
+                <span className={p.todayStepStatus.el ? 'hh-step-done' : ''}>
+                  {p.todayStepStatus.el ? <CheckCircle2 size={14} /> : '②'} 希腊语版 {p.todayStepStatus.el ? '100%' : '未完'}
+                </span>
+                <span className={p.todayStepStatus.quizPassed ? 'hh-step-done' : ''}>
+                  {p.todayStepStatus.quizPassed ? <CheckCircle2 size={14} /> : '③'} 练习册 {objectiveCount} 题 {p.todayStepStatus.quizPassed ? '已过关' : '待完成'}
+                </span>
               </div>
               <div className="hh-tracks">{(['zh', 'el'] as const).map(t => (
                 <button key={t} aria-pressed={track === t} onClick={() => { if (t !== track) choose(lesson, t, p.playing) }}>
                   {t === 'zh' ? '中文故事版' : '希腊语磨耳朵版'}
-                  {(t === 'zh' ? p.todayTrackDone.zh : p.todayTrackDone.el) ? ' ✓' : ''}
+                  {(t === 'zh' ? p.todayStepStatus.zh : p.todayStepStatus.el) ? ' ✓' : ''}
                 </button>
               ))}</div>
               <div className="hh-scrub"><input type="range" aria-label="播放进度（支持往回重听）" min="0" max={p.duration || 1} step="0.1" value={Math.min(p.position, p.duration || 1)} disabled={p.wordIndex !== null} onChange={e => p.seek(Number(e.target.value))}/><div><span>{clock(p.position)}</span><span>已听 {p.duration > 0 ? Math.min(100, Math.round((p.maxHeard / p.duration) * 100)) : 0}%</span><span>{clock(p.duration)}</span></div></div>
@@ -130,12 +268,22 @@ export default function HistoryStoryHall() {
                 <label>播放顺序<select value={p.mode} onChange={e => p.changeMode(e.target.value as PlayMode)}><option value="next">双语连播</option><option value="loop">单集循环</option><option value="stop">播完停止</option></select></label>
                 <label>定时关闭<select value={p.timer} onChange={e => p.changeTimer(e.target.value)}><option value="off">不定时</option><option value="episode">播完本集</option>{[10, 15, 20, 30, 45, 60].map(n => <option value={n} key={n}>{n} 分钟</option>)}</select></label>
               </div>
-              {p.statusToast && <p style={{ marginTop: 8, padding: '8px 12px', borderRadius: 10, background: '#ecfdf5', border: '1px solid #6ee7b7', color: '#065f46', fontSize: 13, fontWeight: 700 }}>{p.statusToast}</p>}
+              {p.statusToast && <p className="hh-status-toast">{p.statusToast}</p>}
               {p.timer !== 'off' && <p className="hh-caption">定时剩余 {clock(p.timer === 'episode' ? (p.duration - p.position) : p.remaining)}</p>}
               {p.error && <p role="alert">{p.error}</p>}
             </div>
           </section>
-          <Study key={lesson.id} lesson={lesson} track={track} word={p.wordIndex} playWord={p.playWord} currentParagraph={currentParagraph}/>
+          <Study
+            key={lesson.id}
+            lesson={lesson}
+            track={track}
+            word={p.wordIndex}
+            playWord={p.playWord}
+            currentParagraph={currentParagraph}
+            todayStepStatus={p.todayStepStatus}
+            autoOpenQuizToken={p.autoOpenQuizToken}
+            onQuizPassed={p.markQuizPassed}
+          />
         </div>
       </div>
     </div>

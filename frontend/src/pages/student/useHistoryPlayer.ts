@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { artwork, defaultHistoryArtwork, historyAudioUrl, lessons, progress, read, write } from '../../data/history'
 import type { HistoryLesson, Track } from '../../data/history'
-import { getInitialLocalState, saveSharedState } from '../../dbService'
-import { getMondayDateStr, getTodayStr, getWeeklyNoteUnit, normalizeGreekKey } from '../../lib/dailyMissionHelpers'
-import historyVocabIndexData from '../../data/history_vocab_index.json'
+import { getInitialLocalState, subscribeToSharedState, type DailyMissionRecord } from '../../dbService'
+import { getTodayStr } from '../../lib/dailyMissionHelpers'
+import { splitLessonPractice, type HistoryQuizOutcome } from '../../lib/historyQuizEngine'
+import { syncHistoryStepToCloud } from '../../lib/historyQuizSync'
 
 export const speeds = [1]
 export type PlayMode = 'next' | 'loop' | 'stop'
@@ -22,104 +23,28 @@ function lastSelection() {
   return { lesson: lessons.find(item => item.id === last.id) || lessons[0], track: last.track === 'el' ? 'el' as const : 'zh' as const }
 }
 
-function syncHistoryTrackToCloud(lesson: HistoryLesson, track: Track, heardSec: number): { bothDone: boolean; syncedWords: number } {
-  const todayStr = getTodayStr()
-  const state = getInitialLocalState()
-  const existingMissions = state.daily_missions || {}
-  const prevMission = existingMissions[todayStr] || {
-    date: todayStr,
-    hasTutorClass: false,
-    lightPreviewMode: false,
-    vocabChecks: { morning: false, afternoon: false, night: false },
-    blocks: {},
-  }
-  const prevLog = prevMission.historyLog || {
-    listened: false,
-    episodesCount: 0,
-    episodeNote: '',
-    episodeIds: [],
-  }
-  const prevTrackMap = { ...(prevLog.trackCompletion || {}) }
-  const curTrack = { ...(prevTrackMap[lesson.id] || {}) }
-  if (track === 'zh') {
-    curTrack.zh = true
-    curTrack.zhHeardSec = Math.max(curTrack.zhHeardSec || 0, Math.round(heardSec))
-  } else {
-    curTrack.el = true
-    curTrack.elHeardSec = Math.max(curTrack.elHeardSec || 0, Math.round(heardSec))
-  }
-  prevTrackMap[lesson.id] = curTrack
+export interface TodayEpisodeStepStatus {
+  zh: boolean
+  el: boolean
+  quizPassed: boolean
+  quizTotal?: number
+  quizFirstTryCorrect?: number
+  quizSkipped?: number
+}
 
-  const bothDone = Boolean(curTrack.zh && curTrack.el)
-  const prevIds = Array.isArray(prevLog.episodeIds) ? prevLog.episodeIds : []
-  const nextIds = bothDone && !prevIds.includes(lesson.id) ? [...prevIds, lesson.id] : prevIds
-  const nextEps = nextIds
-    .map(id => lessons.find(l => l.id === id))
-    .filter(Boolean) as HistoryLesson[]
-  const noteStr = nextEps.map(e => `${e.grade}年级U${e.unitNumber}L${e.lessonNumber}《${e.titleZh}》`).join('、')
-
-  const nextMission = {
-    ...prevMission,
-    historyLog: {
-      listened: nextIds.length > 0,
-      episodesCount: nextIds.length,
-      episodeNote: noteStr,
-      episodeIds: nextIds,
-      trackCompletion: prevTrackMap,
-    },
+function readEpisodeStepStatus(
+  missions: Record<string, DailyMissionRecord> | undefined,
+  lessonId: string
+): TodayEpisodeStepStatus {
+  const tc = missions?.[getTodayStr()]?.historyLog?.trackCompletion?.[lessonId]
+  return {
+    zh: Boolean(tc?.zh),
+    el: Boolean(tc?.el),
+    quizPassed: Boolean(tc?.quizPassed),
+    quizTotal: tc?.quizTotal,
+    quizFirstTryCorrect: tc?.quizFirstTryCorrect,
+    quizSkipped: tc?.quizSkipped,
   }
-
-  const patch: Record<string, any> = {
-    daily_missions: {
-      ...existingMissions,
-      [todayStr]: nextMission,
-    },
-  }
-
-  let syncedWords = 0
-  if (bothDone && !prevIds.includes(lesson.id)) {
-    const vocabIdx = historyVocabIndexData as Record<string, Array<{ el: string; zh: string }>>
-    const epWords = vocabIdx[lesson.id] || []
-    if (epWords.length > 0) {
-      const existingCustom = state.custom_vocab || []
-      const seenNorm = new Set(existingCustom.map((w: any) => normalizeGreekKey(w?.word_greek || '')))
-      let maxId = existingCustom.reduce((acc: number, w: any) => Math.max(acc, Number(w?.id) || 0), 90000)
-      const toAdd: any[] = []
-      const histUnitNum = getWeeklyNoteUnit(todayStr, 500)
-      for (const ew of epWords) {
-        const cleanEl = String(ew.el || '').replace(/^\([^)]*\)\s*/, '').trim()
-        const cleanZh = String(ew.zh || '').replace(/[\u0370-\u03FF\u1F00-\u1FFF]/g, '').trim()
-        const norm = normalizeGreekKey(cleanEl)
-        if (!norm || !cleanZh || seenNorm.has(norm)) continue
-        seenNorm.add(norm)
-        maxId += 1
-        toAdd.push({
-          id: maxId,
-          book_id: '历史故事词汇',
-          unit: histUnitNum,
-          word_greek: cleanEl,
-          word_chinese: cleanZh,
-          pronunciation: 'new',
-          example_greek: '',
-          example_chinese: '',
-          note_date: todayStr,
-          source: 'history_story',
-          history_lesson_id: lesson.id,
-        })
-      }
-      if (toAdd.length > 0) {
-        syncedWords = toAdd.length
-        patch.custom_vocab = [...existingCustom, ...toAdd]
-        patch.unit_study_dates = {
-          ...(state.unit_study_dates || {}),
-          [`历史故事词汇_${histUnitNum}`]: getMondayDateStr(todayStr),
-        }
-      }
-    }
-  }
-
-  saveSharedState(patch)
-  return { bothDone, syncedWords }
 }
 
 export function useHistoryPlayer() {
@@ -138,11 +63,26 @@ export function useHistoryPlayer() {
   const [duration, setDuration] = useState(0)
   const [maxHeard, setMaxHeard] = useState(0)
   const [statusToast, setStatusToast] = useState('')
-  const [todayTrackDone, setTodayTrackDone] = useState<{ zh: boolean; el: boolean }>(() => {
-    const st = getInitialLocalState()
-    const tc = st.daily_missions?.[getTodayStr()]?.historyLog?.trackCompletion?.[selection.lesson.id]
-    return { zh: Boolean(tc?.zh), el: Boolean(tc?.el) }
-  })
+  const [autoOpenQuizToken, setAutoOpenQuizToken] = useState(0)
+  const [dailyMissions, setDailyMissions] = useState<Record<string, DailyMissionRecord>>(
+    () => getInitialLocalState().daily_missions || {}
+  )
+  const [todayStepStatus, setTodayStepStatus] = useState<TodayEpisodeStepStatus>(() =>
+    readEpisodeStepStatus(getInitialLocalState().daily_missions, selection.lesson.id)
+  )
+
+  // 订阅云端共享状态，确保直接打开 /history 时能拉到最新云端打卡与跨设备进度
+  useEffect(() => {
+    const unsub = subscribeToSharedState(state => {
+      const missions = state.daily_missions || {}
+      setDailyMissions(missions)
+      setTodayStepStatus(readEpisodeStepStatus(missions, active.current.lesson.id))
+    })
+    return () => {
+      if (typeof unsub === 'function') unsub()
+    }
+  }, [])
+
   const resume = useRef<number | null>(null)
   const maxHeardRef = useRef(0)
   const lastTimeRef = useRef(0)
@@ -206,8 +146,7 @@ export function useHistoryPlayer() {
     maxHeardRef.current = initMax
     lastTimeRef.current = initMax
     setMaxHeard(initMax)
-    const curCloud = getInitialLocalState().daily_missions?.[getTodayStr()]?.historyLog?.trackCompletion?.[next.id]
-    setTodayTrackDone({ zh: Boolean(curCloud?.zh), el: Boolean(curCloud?.el) })
+    setTodayStepStatus(readEpisodeStepStatus(getInitialLocalState().daily_missions, next.id))
     setStatusToast('')
     setSelection(active.current)
     write('last', { id: next.id, track: language })
@@ -312,6 +251,26 @@ export function useHistoryPlayer() {
   useEffect(() => {
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'
   }, [playing, lesson, track])
+
+  const markQuizPassed = useCallback((outcome: HistoryQuizOutcome) => {
+    const curLesson = active.current.lesson
+    const synced = syncHistoryStepToCloud(curLesson, { kind: 'quiz', outcome })
+    setTodayStepStatus(synced.entry)
+    setDailyMissions(getInitialLocalState().daily_missions || {})
+    if (synced.allThreeDone) {
+      setStatusToast(
+        `🎉 本集《${curLesson.titleZh}》双语 100% 听读 + 官方练习册小测全部通关！今日历史故事任务已自动点亮${synced.syncedWords > 0 ? `，并同步了 ${synced.syncedWords} 个历史词汇` : ''}！`
+      )
+    } else {
+      const missing: string[] = []
+      if (!synced.entry.zh) missing.push('中文故事版')
+      if (!synced.entry.el) missing.push('希腊语磨耳朵版')
+      setStatusToast(
+        `✅ 本集练习册小测已过关（首答对 ${outcome.firstTryCorrect}/${outcome.total} 题）！把「${missing.join(' + ')}」以 1.0× 原速听完 100% 即可点亮今日历史故事任务。`
+      )
+    }
+  }, [])
+
   const onEnded = () => {
     const el = audio.current
     if (!el?.ended) return
@@ -320,22 +279,31 @@ export function useHistoryPlayer() {
     const trulyComplete = dur > 0 && maxHeardRef.current >= Math.max(5, dur - 2.5)
     finished.current = true
     setPlaying(false)
+    let audioBothDone = false
+    let allThreeDone = false
     if (trulyComplete) {
       write(lesson.id + '_' + track, { position: 0, finished: true })
-      const synced = syncHistoryTrackToCloud(lesson, track, dur)
-      setTodayTrackDone(prev => ({
-        zh: prev.zh || track === 'zh',
-        el: prev.el || track === 'el',
-      }))
-      if (synced.bothDone) {
+      const synced = syncHistoryStepToCloud(lesson, { kind: 'audio', track, heardSec: dur })
+      audioBothDone = synced.audioBothDone
+      allThreeDone = synced.allThreeDone
+      setTodayStepStatus(synced.entry)
+      setDailyMissions(getInitialLocalState().daily_missions || {})
+
+      if (synced.allThreeDone) {
         setStatusToast(
-          `🎉 本集《${lesson.titleZh}》中文版与希腊语版已双双 100% 听完！今日历史故事任务已自动点亮${synced.syncedWords > 0 ? `，并同步了 ${synced.syncedWords} 个历史词汇` : ''}！`
+          `🎉 本集《${lesson.titleZh}》双语 100% 听读 + 官方练习册小测全部通关！今日历史故事任务已自动点亮${synced.syncedWords > 0 ? `，并同步了 ${synced.syncedWords} 个历史词汇` : ''}！`
+        )
+      } else if (synced.audioBothDone) {
+        const qCount = splitLessonPractice(lesson.practice).objective.length
+        setAutoOpenQuizToken(n => n + 1)
+        setStatusToast(
+          `✅ 中希双语均已 100% 听完！下方「本集练习册小测」已自动展开，做完这 ${qCount} 道官方练习册题即可点亮今日历史故事任务！`
         )
       } else {
         setStatusToast(
           track === 'zh'
-            ? `✅ 中文故事版已完整听完！请切换「希腊语磨耳朵版」完整听完一遍即可点亮今日历史故事徽章。`
-            : `✅ 希腊语磨耳朵版已完整听完！请切换「中文故事版」完整听完一遍即可点亮今日历史故事徽章。`
+            ? `✅ 中文故事版已完整听完！请切换「希腊语磨耳朵版」听完 100%，再做完下方练习册小测即可点亮今日任务。`
+            : `✅ 希腊语磨耳朵版已完整听完！请切换「中文故事版」听完 100%，再做完下方练习册小测即可点亮今日任务。`
         )
       }
     } else {
@@ -344,19 +312,20 @@ export function useHistoryPlayer() {
     if (checkTimer() || timer === 'episode') { changeTimer('off'); return }
     if (mode === 'loop') play()
     else if (mode === 'next' && trulyComplete) {
-      // 若另一轨今日还未听完，自动引导切换另一轨听读
-      if (track === 'zh' && !todayTrackDone.el) {
-        select(lesson, 'el', true)
-      } else if (track === 'el' && !todayTrackDone.zh) {
-        select(lesson, 'zh', true)
-      } else {
+      // 仅在另一轨还未听完时自动切换另一轨；两轨都听完但还没做题时停在本集让孩子做小测，不跳走打断
+      if (!audioBothDone) {
+        if (track === 'zh') select(lesson, 'el', true)
+        else select(lesson, 'zh', true)
+      } else if (allThreeDone) {
         move(1, true)
       }
     }
   }
   return {
-    audio, lesson, track, playing, position, duration, maxHeard, todayTrackDone, statusToast, rate, mode, timer, remaining, error,
-    select, move, seek, play, pause, changeTimer, onEnded, save, wordIndex,
+    audio, lesson, track, playing, position, duration, maxHeard,
+    todayStepStatus, todayTrackDone: { zh: todayStepStatus.zh, el: todayStepStatus.el },
+    dailyMissions, autoOpenQuizToken, statusToast, rate, mode, timer, remaining, error,
+    select, move, seek, play, pause, changeTimer, onEnded, save, wordIndex, markQuizPassed,
     playWord(index: number) {
       const el = audio.current!
       if (checkTimer()) return

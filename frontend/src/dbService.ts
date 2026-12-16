@@ -182,6 +182,19 @@ export interface DailyBlockLogs {
   holidayBlock3?: HolidayBlock3Log;
 }
 
+export interface HistoryTrackCompletionEntry {
+  zh?: boolean;
+  el?: boolean;
+  zhHeardSec?: number;
+  elHeardSec?: number;
+  /** 2026-12-16 配套官方练习册小测过关明细（独立于黄金十二宫与 answer_log） */
+  quizPassed?: boolean;
+  quizTotal?: number;
+  quizFirstTryCorrect?: number;
+  quizSkipped?: number;
+  quizPassedAt?: string;
+}
+
 export interface DailyMissionRecord {
   date: string;
   /** 用户手动切换「平日 / 单日假 / 长假远征」并跨设备同步；未设置时自动按星期与法定/连续长假识别 */
@@ -204,16 +217,8 @@ export interface DailyMissionRecord {
     episodesCount: number;
     episodeNote: string;
     episodeIds?: string[];
-    /** 2026-12-15 双语故事 100% 完整播放认证明细（按集 ID 索引：中文 + 希腊语两轨均播完自动点亮） */
-    trackCompletion?: Record<
-      string,
-      {
-        zh?: boolean;
-        el?: boolean;
-        zhHeardSec?: number;
-        elHeardSec?: number;
-      }
-    >;
+    /** 双语故事 100% 播放 + 配套练习册小测过关三步明细（按集 ID 索引：中文 + 希腊语 + 练习册小测三步全过自动点亮） */
+    trackCompletion?: Record<string, HistoryTrackCompletionEntry>;
   };
   blockLogs?: DailyBlockLogs;
   /** 当日各板块操作清单的勾选状态（跨设备云端持久化，满 7 天自动清理） */

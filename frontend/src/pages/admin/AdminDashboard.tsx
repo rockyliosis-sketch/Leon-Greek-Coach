@@ -2605,6 +2605,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               <DailyStudyReport
                 todayStr={todayKey}
                 mission={rec}
+                dailyMissions={dailyMissions}
                 todayWebCompleted={completedDateModules[todayKey] || []}
                 todayWords={todayStudentWords}
                 pageProgress={pageMarks}
