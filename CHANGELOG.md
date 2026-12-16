@@ -4,6 +4,17 @@
 
 ---
 
+## [2.44.2] - 2026-12-16
+
+> 完整专题档案见：`docs/v2.44.2_版本更新说明_2026-12-16.md` · Commit：`a84e546`
+
+- **根治全站「答错退回/刷新洗白 + 做完不锁卡 + 4 秒丢错题 + 自由加练稀释正确率」5 处漏洞**（`dbService.ts`、`AdaptiveMasteryArena.tsx`、`adaptiveMasteryService.ts`、`StudentApp.tsx`、`ModelGymnasiumExamPanel.tsx`、`G4GlossaWarmupPanel.tsx`、`HistoryPractice.tsx`、`historyQuizEngine.ts`、`DailyMissionHall.tsx`）：
+  - **区块一 / 三阶梯闯关首答判错即锁账**：`handleSubmitProbe` 答错瞬间同步写入 `answer_log` 与 `lockedProbeWrong`，刷新或切走再返回直接恢复在讲解 + 变式追问阶段，绝不退回原题白嫖首答对；
+  - **区块二 `/practice` 9 大模块全量防洗白 & 消灭 4 秒刷新丢失**：`logAnswer` 同步立即写入 `localStorage` 并缩短云端同步至 `800ms` + 切页/刷新强刷，彻底堵死 4 秒丢错题窗口；连连看、拼字（错 >1 键）、智能选择、判断对错、希译中、中译希、单词表默写首次失误或点击查看答案瞬间落盘 `failedIds`，退回大厅或刷新再答对仍记为首答错；补齐微阅读入账；
+  - **今日完成即锁卡 & 自由加练彻底隔离**：`/practice` 8 大核心模块当日完成后锁定为 `🔒 今日已锁定 · 正确率 XX%` 并禁用重进与刷新自动恢复，移除学生端首页「清除今日打卡」按钮；示范中学双主科必做 8 题锁账，自由加练区标为 `extra: true` 不计入今日正确率进度条与黄金十二宫；
+  - **四年级 6 题热身 & 历史故事馆首答防洗白**：四年级热身首次核验（无论是否 ≥75%）即锁定首答 6 题入账，订正不覆写/不追加日志，通关后禁用重复提交；历史故事馆小测首次点击即落盘本地草稿防中途刷新洗白，移除跳过补做屏「从头重做」按钮，已通关后再练一遍永不覆盖首次首答正确率。
+- **全站统一打通「🔄 时空逆转沙漏」单题撤销重做**（`goldSaintSanctuary.ts`、`AdaptiveMasteryArena.tsx`、`StudentApp.tsx`、`ModelGymnasiumExamPanel.tsx`、`dailyReportData.ts`、`weeklyReportEngine.ts`）：新增纯函数 `consumeHourglassInSanctuary`，在阶梯闯关、`/practice` 核心模块及示范中学必做 8 题的 `LiveAccuracyBar` 统一提供沙漏重做入口（觉醒黄金十二宫 ≥3,401 XP 且背包有余量、每题限 1 次），真正将刚产生的错题记录标为 `hg: true` 撤销，黄金十二宫与日报/周报自动排除 `hg`（十二宫同时排除 `extra`）。
+
 ## [2.44.1] - 2026-12-16
 
 > 完整专题档案见：`docs/v2.44.1_版本更新说明_2026-12-16.md` · PR：[#16](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/16)
