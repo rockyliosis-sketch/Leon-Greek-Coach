@@ -4,6 +4,14 @@
 
 ---
 
+## [2.44.1] - 2026-12-16
+
+> 完整专题档案见：`docs/v2.44.1_版本更新说明_2026-12-16.md` · PR：[#16](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/16)
+
+- **历史故事馆「双语 100% + 官方练习册小测」三步通关闭环**（新增 `historyQuizEngine.ts`、`historyQuizSync.ts`，升级 `dbService.ts`、`useHistoryPlayer.ts`、`HistoryStoryHall.tsx`、`HistoryStoryHall.css`、`DailyMissionHall.tsx`、`dailyMissionHelpers.ts`、`LevelRulesModal.tsx`）：忠于官方课本练习册启用全馆 91 课现有 475 题（422 客观题 + 53 可选思考卡），同一集须集齐「中文版 100% + 希腊语版 100% + 练习册小测过关」自动点亮每日历史任务（沿用原有每日 1 分 + 满 20 分门禁，不新增新分）；双语播完后自动展开并滚入小测不跳集打断。
+- **首答锁定、4 秒解析锁、错题复考与报错分片修复**（`HistoryPractice.tsx`）：选项点击锁定首答对/错、连线失误如实记录、答错触发 4 秒中文解析精读锁并在首轮末尾仅复考错题清零、跳过上限按题量控制（4–5 题限跳 1 题、2–3 题不可跳过）；开放思考卡拆至末尾可选彩蛋区；一键报错迁移写入现行云端分片 `user_feedback_0`（严禁泄露答案）。
+- **彻底隔离黄金十二宫 & 四端学习日报补全干货 + 多级累计通关进度**（`DailyStudyReport.tsx`、`exportStudyReport.ts`、`AdminDashboard.tsx`）：成绩仅存 `historyLog` 绝不写入 `answer_log`，彻底不参与黄金十二宫 A/B/C 轨；网页/纯文本/PNG 海报/PDF 四端日报同步展示今日练习首答正确率与分年级累计通关进度；91 集全通后保持每日复听巩固打卡，并按年级动态预留五年级历史无缝扩展。
+
 ## [2.44.0] - 2026-12-15
 
 > 完整专题档案见：`docs/v2.44.0_版本更新说明_2026-12-15.md` · PR：[#15](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/15)

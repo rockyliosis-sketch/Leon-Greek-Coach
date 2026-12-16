@@ -74,6 +74,11 @@ import { getScoutLevelInfo, RANK_STAR_URL, SCOUT_LEVELS, type LevelInfo } from '
 import { getFeaturedSplashPalace } from '../../lib/saintSplashConfig';
 import glossaryV2Data from '../../data/glossary_v2.json';
 import historyCatalogData from '../../data/history_catalog.json';
+import {
+  computeHistoryMasteryProgress,
+  formatHistoryMasteryLine,
+  formatHistoryQuizShortTag,
+} from '../../lib/historyQuizEngine';
 import { QuickVocabRecorder } from '../../components/QuickVocabRecorder';
 import {
   ensureSanctuaryState,
@@ -5111,18 +5116,17 @@ const DailyMissionHall: React.FC = () => {
             .filter(Boolean) as typeof catalog;
           const trackCompletion = todayMission.historyLog?.trackCompletion || {};
 
-          // 汇总历史所有已完整双语听完的集数，自动推荐下一集新故事
-          const heardBefore = new Set<string>();
-          Object.values(sharedState.daily_missions || {}).forEach((rec) => {
-            (rec?.historyLog?.episodeIds || []).forEach((id) => heardBefore.add(id));
-          });
+          // 按年级动态汇总全馆历史故事累计通关进度（支持三年级、四年级及未来五年级）
+          const historyMastery = computeHistoryMasteryProgress(sharedState.daily_missions, catalog);
+          const masteryLine = formatHistoryMasteryLine(historyMastery);
           const nextRecommendedEp =
-            catalog.find((c) => c.grade === historyGradeFilter && !heardBefore.has(c.id)) ||
-            catalog.find((c) => !heardBefore.has(c.id)) ||
+            catalog.find((c) => c.grade === historyGradeFilter && !historyMastery.completedSet.has(c.id)) ||
+            catalog.find((c) => !historyMastery.completedSet.has(c.id)) ||
+            catalog.find((c) => c.grade === historyGradeFilter) ||
             catalog[0];
 
           const inProgressEntries = Object.entries(trackCompletion).filter(
-            ([epId, tc]) => tc && (tc.zh || tc.el) && !selectedIds.includes(epId)
+            ([epId, tc]) => tc && (tc.zh || tc.el || tc.quizPassed) && !selectedIds.includes(epId)
           );
 
           return (
@@ -5141,7 +5145,7 @@ const DailyMissionHall: React.FC = () => {
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 10 }}>
                 <div style={{ fontSize: 16, fontWeight: 800, color: '#13312c', display: 'flex', alignItems: 'center', gap: 8 }}>
                   <UiIcon name="icon_history" size={24} />
-                  区块外日常 2：听希腊语历史故事（中/希双语 1.0× 原速完整播完自动点亮）
+                  区块外日常 2：听希腊语历史故事（中/希 1.0× 原速 + 本集练习册小测自动点亮）
                 </div>
                 <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                   {([3, 4] as const).map((g) => (
@@ -5181,9 +5185,16 @@ const DailyMissionHall: React.FC = () => {
                 </div>
               </div>
 
+              {masteryLine && (
+                <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0f766e', marginBottom: 8 }}>
+                  🏆 全馆累计通关：{masteryLine}
+                  {historyMastery.allGraduated ? ' · 每日任选一集复听+做题巩固打卡（静待五年级上线）' : ''}
+                </div>
+              )}
+
               {nextRecommendedEp && selectedEpisodes.length === 0 && (
                 <div style={{ fontSize: 13, color: '#134e4a', fontWeight: 700, background: 'rgba(255,255,255,0.82)', padding: '9px 12px', borderRadius: 11, border: '1px solid #a7d3c0' }}>
-                  📖 推荐今日新故事：<strong>{nextRecommendedEp.grade}年级 U{nextRecommendedEp.unit}L{nextRecommendedEp.lesson}《{nextRecommendedEp.titleZh}》</strong>（进入故事馆完整听完「中文故事版 + 希腊语磨耳朵版」两遍后自动点亮）
+                  📖 {historyMastery.allGraduated ? '今日复听巩固推荐' : '推荐今日新故事'}：<strong>{nextRecommendedEp.grade}年级 U{nextRecommendedEp.unit}L{nextRecommendedEp.lesson}《{nextRecommendedEp.titleZh}》</strong>（完成「中文版 100% + 希腊语版 100% + 本集练习册小测」三步自动点亮）
                 </div>
               )}
 
@@ -5207,7 +5218,7 @@ const DailyMissionHall: React.FC = () => {
                           textDecoration: 'none',
                         }}
                       >
-                        ⏳ 进行中：{ep.grade}年级 U{ep.unit}L{ep.lesson}《{ep.titleZh}》 · 中文版{tc.zh ? ' ✅' : ' 未完'} · 希腊语版{tc.el ? ' ✅' : ' 未完'}（点此继续听另一遍 →）
+                        ⏳ 进行中：{ep.grade}年级 U{ep.unit}L{ep.lesson}《{ep.titleZh}》 · 中文版{tc.zh ? ' ✅' : ' 未完'} · 希腊语版{tc.el ? ' ✅' : ' 未完'} · 练习题{tc.quizPassed ? ' ✅' : ' 待完成'}（点此继续 →）
                       </Link>
                     );
                   })}
@@ -5217,27 +5228,30 @@ const DailyMissionHall: React.FC = () => {
               {selectedEpisodes.length > 0 && (
                 <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 7, alignItems: 'center' }}>
                   <span style={{ fontSize: 12.5, fontWeight: 800, color: '#047857' }}>
-                    ✓ 今日已完成双语完整听读（{selectedEpisodes.length} 集）：
+                    ✓ 今日已完成双语听读 + 练习册小测（{selectedEpisodes.length} 集）：
                   </span>
-                  {selectedEpisodes.map((ep) => (
-                    <span
-                      key={ep.id}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        padding: '5px 10px',
-                        borderRadius: 999,
-                        background: '#ffffff',
-                        border: '1px solid #86efac',
-                        fontSize: 13,
-                        fontWeight: 700,
-                        color: '#13312c',
-                      }}
-                    >
-                      {ep.grade}年级 U{ep.unit}L{ep.lesson} · {ep.titleZh}（中/希 100%）
-                    </span>
-                  ))}
+                  {selectedEpisodes.map((ep) => {
+                    const quizTag = formatHistoryQuizShortTag(trackCompletion[ep.id]);
+                    return (
+                      <span
+                        key={ep.id}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '5px 10px',
+                          borderRadius: 999,
+                          background: '#ffffff',
+                          border: '1px solid #86efac',
+                          fontSize: 13,
+                          fontWeight: 700,
+                          color: '#13312c',
+                        }}
+                      >
+                        {ep.grade}年级 U{ep.unit}L{ep.lesson} · {ep.titleZh}（中/希 100%{quizTag ? ` · ${quizTag}` : ''}）
+                      </span>
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -5832,6 +5846,7 @@ const DailyMissionHall: React.FC = () => {
         <DailyStudyReport
           todayStr={todayStr}
           mission={todayMission}
+          dailyMissions={sharedState.daily_missions || {}}
           todayWebCompleted={todayWebCompleted}
           todayWords={todayWords}
           pageProgress={sharedState.page_progress || []}

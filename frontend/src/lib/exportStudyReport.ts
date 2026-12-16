@@ -11,10 +11,16 @@ import {
 } from './dailyReportData';
 import { getScoutLevelInfo } from './levelSystem';
 import { getReportStationeryTheme } from './reportStationeryTheme';
+import historyCatalogData from '../data/history_catalog.json';
+import {
+  computeHistoryMasteryProgress,
+  formatHistoryMasteryLine,
+} from './historyQuizEngine';
 
 export interface ExportReportPayload {
   todayStr: string;
   mission: DailyMissionRecord;
+  dailyMissions?: Record<string, DailyMissionRecord>;
   todayWebCompleted: string[];
   todayWords: any[];
   pageProgress: any[];
@@ -178,6 +184,7 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   const {
     todayStr,
     mission,
+    dailyMissions,
     todayWebCompleted,
     todayWords,
     pageProgress,
@@ -230,6 +237,11 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
         : []
   ).filter((wb) => (wb.actions && wb.actions.length > 0) || wb.note);
   const histLog = mission.historyLog;
+  const historyMastery = computeHistoryMasteryProgress(
+    { ...(dailyMissions || {}), [todayStr]: mission },
+    historyCatalogData as Array<{ id: string; grade: number }>
+  );
+  const historyMasteryLine = formatHistoryMasteryLine(historyMastery);
   const holidayB1 = mission.blockLogs?.holidayBlock1;
   const holidayB3 = mission.blockLogs?.holidayBlock3;
   const isHoliday = resolveActiveDayMode(todayStr, mission) === 'holiday';
@@ -601,14 +613,31 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     blocks: b3Blocks,
   });
 
-  // History Story Listening (Outside Block)
-  if (histLog?.listened) {
+  // History Story Listening + Workbook Quiz (Outside Block)
+  if (histLog?.listened || historyMastery.completedTotal > 0) {
+    const histBlocks: SectionBlock[] = [
+      {
+        kind: 'line',
+        boldPrefix: '今日完成：',
+        text: histLog?.listened
+          ? histLog.episodeNote || `已完成今日 ${histLog.episodesCount || 1} 集历史故事听读与练习`
+          : '今日暂未打卡',
+      },
+    ];
+    if (historyMasteryLine) {
+      histBlocks.push({
+        kind: 'line',
+        boldPrefix: '累计通关：',
+        text: historyMasteryLine,
+        color: '#0f766e',
+      });
+    }
     sections.push({
-      title: `区块外日常 · 希腊语历史故事收听（共 ${histLog.episodesCount || 1} 集）`,
+      title: `区块外日常 · 希腊语历史故事与练习册小测（今日 ${histLog?.listened ? histLog.episodesCount || 1 : 0} 集）`,
       accent: '#1f4b43',
       bg: '#edf5f0',
       border: '#a7d3c0',
-      blocks: [{ kind: 'line', text: histLog.episodeNote || '已完成今日历史故事收听' }],
+      blocks: histBlocks,
     });
   }
 
@@ -1288,6 +1317,11 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
         : []
   ).filter((wb) => (wb.actions && wb.actions.length > 0) || wb.note);
   const histLog = mission.historyLog;
+  const pdfHistoryMastery = computeHistoryMasteryProgress(
+    { ...(payload.dailyMissions || {}), [todayStr]: mission },
+    historyCatalogData as Array<{ id: string; grade: number }>
+  );
+  const pdfHistoryMasteryLine = formatHistoryMasteryLine(pdfHistoryMastery);
   const holidayB1 = mission.blockLogs?.holidayBlock1;
   const holidayB3 = mission.blockLogs?.holidayBlock3;
   const isHoliday = resolveActiveDayMode(todayStr, mission) === 'holiday';
@@ -1509,8 +1543,8 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     </div>
 
     ${
-      histLog?.listened
-        ? `<div class="sec sh"><h3>区块外日常 · 希腊语历史故事（共 ${histLog.episodesCount || 1} 集）</h3><p>${esc(histLog.episodeNote || '已完成今日收听')}</p></div>`
+      histLog?.listened || pdfHistoryMastery.completedTotal > 0
+        ? `<div class="sec sh"><h3>区块外日常 · 希腊语历史故事与练习册小测（今日 ${histLog?.listened ? histLog.episodesCount || 1 : 0} 集）</h3><p><strong>今日完成：</strong>${esc(histLog?.listened ? histLog.episodeNote || '已完成今日双语听读与练习册小测' : '今日暂未打卡')}</p>${pdfHistoryMasteryLine ? `<p><strong>累计通关：</strong>${esc(pdfHistoryMasteryLine)}</p>` : ''}</div>`
         : ''
     }
 
