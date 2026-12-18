@@ -4,6 +4,15 @@
 
 ---
 
+## [2.44.4] - 2026-12-18
+
+> 完整专题档案见：`docs/v2.44.4_版本更新说明_2026-12-18.md` · PR：[#18](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/18)
+
+- **假期模块「④ 希译中 / ⑤ 中译希」、区块三中文预习及阶梯闯关全量打通 AI 语义等价判卷**（`holidayService.ts`、`HolidayBlock1Panel.tsx`、`HolidayBlock3Panels.tsx`、`adaptiveMasteryService.ts`、`api/translate.mjs`）：
+  - 新增统一 `judgeSemanticTranslationOnline`（复用 `/api/translate` `mode: 'semantic_judge'`，含 5 秒超时、内存缓存与 Token 统计）；
+  - 假期「④ 希译中」「⑤ 中译希（单词/短语）」及区块三中文预习在本地字面未命中时自动走 AI 语义判卷，彻底消除「极好的状态 vs 处于极佳状态」「每天早上我们不跑步去学校 vs 每天早晨我们去上学都不奔跑打闹」等死板字面误判，同时严守「动画 ≠ 漫画」等核心词义边界；
+  - 顺带修复 `adaptiveMasteryService.ts` `short_zh` 调用 `/api/translate` 参数字段错配导致静默 HTTP 400 的隐藏 Bug。
+
 ## [2.44.3] - 2026-12-18
 
 > 完整专题档案见：`docs/v2.44.3_版本更新说明_2026-12-18.md` · PR：[#17](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/17)
