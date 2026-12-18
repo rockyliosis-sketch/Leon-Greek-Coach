@@ -19,6 +19,7 @@ import {
   isLenientChineseMatch,
   isLenientGreekMatch,
   isSingleGreekWordMatch,
+  judgeSemanticTranslationOnline,
   validateSeriousAttempt,
   loadOrGenerateHolidayBlock1Pack,
   type HolidayBlock1Pack,
@@ -1517,7 +1518,8 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                     <button
                       id="btn-submit-grzh"
                       type="button"
-                      onClick={() => {
+                      disabled={gradingOnline}
+                      onClick={async () => {
                         const check = validateSeriousAttempt(textInput, 'zh', item.expectedZh);
                         if (!check.ok) {
                           setRetryWarn(check.reason);
@@ -1532,29 +1534,57 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                         );
                         if (ok) {
                           recordItemOutcome(item.id, { ok: true, userText: textInput.trim() });
+                          return;
+                        }
+
+                        // 本地字面未命中时，接通 AI 语义等价判卷（同义表达如「极好的状态 ≈ 处于极佳状态」自动判对，不同概念如「动画 ≠ 漫画」严格判错）
+                        setGradingOnline(true);
+                        const aiJudge = await judgeSemanticTranslationOnline({
+                          direction: 'gr_to_zh',
+                          sourceText: item.greek,
+                          expectedTarget: item.expectedZh,
+                          studentAnswer: textInput.trim(),
+                        });
+                        setGradingOnline(false);
+
+                        if (aiJudge?.equivalent) {
+                          recordItemOutcome(item.id, {
+                            ok: true,
+                            userText: textInput.trim(),
+                            aiFeedback: aiJudge.reasonZh || undefined,
+                          });
+                          return;
+                        }
+
+                        const tries = attemptsMap[item.id] || 0;
+                        if (tries === 0) {
+                          setAttemptsMap((m) => ({ ...m, [item.id]: 1 }));
+                          setHintShownMap((m) => ({ ...m, [item.id]: true }));
+                          setRetryWarn(
+                            aiJudge?.reasonZh
+                              ? `${aiJudge.reasonZh}（看看上方提示再试一次吧）`
+                              : '意思还差一点！看看上方刚点亮的提示，再试一次吧。'
+                          );
                         } else {
-                          const tries = attemptsMap[item.id] || 0;
-                          if (tries === 0) {
-                            setAttemptsMap((m) => ({ ...m, [item.id]: 1 }));
-                            setHintShownMap((m) => ({ ...m, [item.id]: true }));
-                            setRetryWarn('意思还差一点！看看上方刚点亮的提示，再试一次吧。');
-                          } else {
-                            recordItemOutcome(item.id, { ok: false, userText: textInput.trim() });
-                          }
+                          recordItemOutcome(item.id, {
+                            ok: false,
+                            userText: textInput.trim(),
+                            aiFeedback: aiJudge?.reasonZh || undefined,
+                          });
                         }
                       }}
                       style={{
                         padding: '11px 24px',
                         borderRadius: 12,
                         border: 'none',
-                        background: '#0f766e',
+                        background: gradingOnline ? '#94a3b8' : '#0f766e',
                         color: '#fff',
                         fontWeight: 800,
                         fontSize: 15,
-                        cursor: 'pointer',
+                        cursor: gradingOnline ? 'wait' : 'pointer',
                       }}
                     >
-                      提交中文翻译
+                      {gradingOnline ? 'AI 语义判卷中…' : '提交中文翻译'}
                     </button>
                   </div>
                 </div>
@@ -1732,13 +1762,40 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                           return;
                         }
 
+                        // 单词/短语中译希本地未命中时也接通轻量语义判卷（放行地道同义词如 σινεμά ≈ κινηματογράφος）
+                        setGradingOnline(true);
+                        const aiWordJudge = await judgeSemanticTranslationOnline({
+                          direction: 'zh_to_gr',
+                          sourceText: item.chinese,
+                          expectedTarget: item.expectedEl,
+                          studentAnswer: textInput.trim(),
+                        });
+                        setGradingOnline(false);
+                        if (aiWordJudge?.equivalent) {
+                          speakTextbookWord(item.expectedEl);
+                          recordItemOutcome(item.id, {
+                            ok: true,
+                            userText: textInput.trim(),
+                            aiFeedback: aiWordJudge.reasonZh || undefined,
+                          });
+                          return;
+                        }
+
                         const tries = attemptsMap[item.id] || 0;
                         if (tries === 0) {
                           setAttemptsMap((m) => ({ ...m, [item.id]: 1 }));
                           setHintShownMap((m) => ({ ...m, [item.id]: true }));
-                          setRetryWarn('拼写还差一点！看看上方提示再试一次吧。');
+                          setRetryWarn(
+                            aiWordJudge?.reasonZh
+                              ? `${aiWordJudge.reasonZh}（看看上方提示再试一次吧）`
+                              : '拼写还差一点！看看上方提示再试一次吧。'
+                          );
                         } else {
-                          recordItemOutcome(item.id, { ok: false, userText: textInput.trim() });
+                          recordItemOutcome(item.id, {
+                            ok: false,
+                            userText: textInput.trim(),
+                            aiFeedback: aiWordJudge?.reasonZh || undefined,
+                          });
                         }
                       }}
                       style={{
