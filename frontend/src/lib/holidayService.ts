@@ -1303,6 +1303,66 @@ export async function loadOrGenerateHolidayPreviewPack(params: {
   };
 }
 
+export interface SemanticJudgeResult {
+  equivalent: boolean;
+  reasonZh: string;
+}
+
+const semanticJudgeLocalCache = new Map<string, SemanticJudgeResult>();
+
+/**
+ * 希译中 / 中译希轻量 AI 语义等价判卷（复用 /api/translate mode=semantic_judge，与主练习区统一标准）：
+ * - 放行真实同义表达（如 σε άριστη κατάσταση：极好的状态 ≈ 处于极佳状态）
+ * - 严格拦住不同概念（如 κόμικς：动画 ≠ 漫画）
+ */
+export async function judgeSemanticTranslationOnline(params: {
+  direction: 'gr_to_zh' | 'zh_to_gr';
+  sourceText: string;
+  expectedTarget: string;
+  studentAnswer: string;
+}): Promise<SemanticJudgeResult | null> {
+  const sourceText = String(params.sourceText || '').trim();
+  const expectedTarget = String(params.expectedTarget || '').trim();
+  const studentAnswer = String(params.studentAnswer || '').trim();
+  if (!sourceText || !expectedTarget || !studentAnswer) return null;
+
+  const cacheKey = `${params.direction}|${sourceText}|${expectedTarget}|${studentAnswer}`;
+  const cached = semanticJudgeLocalCache.get(cacheKey);
+  if (cached) return cached;
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 5000);
+  try {
+    const resp = await fetch('/api/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'semantic_judge',
+        direction: params.direction,
+        sourceText,
+        expectedTarget,
+        studentAnswer,
+      }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    const json = await resp.json().catch(() => ({}));
+    if (!resp.ok || typeof json?.equivalent !== 'boolean') return null;
+    if (json.usage) {
+      recordGeminiTokenUsage(json.usage);
+    }
+    const out: SemanticJudgeResult = {
+      equivalent: Boolean(json.equivalent),
+      reasonZh: String(json.reasonZh || '').trim(),
+    };
+    semanticJudgeLocalCache.set(cacheKey, out);
+    return out;
+  } catch {
+    clearTimeout(timer);
+    return null;
+  }
+}
+
 /**
  * 开放式希腊语造句 / 阅读与历史希腊语答句在线智能批改（Flash-Lite 极速宽容模式）
  */

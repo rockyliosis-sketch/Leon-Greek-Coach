@@ -17,6 +17,7 @@ import {
   gradeGreekAnswerOnline,
   isLenientChineseMatch,
   isLenientGreekMatch,
+  judgeSemanticTranslationOnline,
   levenshteinDist,
 } from './holidayService';
 import {
@@ -1947,23 +1948,15 @@ export async function gradeMasteryAnswer(params: {
     return { ok: true };
   }
   if (userAnswer.trim().length >= 1 && /[\u4e00-\u9fa50-9]/.test(userAnswer)) {
-    try {
-      const resp = await fetch('/api/translate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'semantic_judge',
-          direction: 'gr2zh',
-          greek: promptEl || expectedAnswer,
-          expected: expectedAnswer,
-          answer: userAnswer.trim(),
-        }),
-      });
-      if (resp.ok) {
-        const data = await resp.json();
-        if (data?.equivalent) return { ok: true, feedbackZh: data?.reason };
-      }
-    } catch {}
+    const aiZh = await judgeSemanticTranslationOnline({
+      direction: 'gr_to_zh',
+      sourceText: promptEl || expectedAnswer,
+      expectedTarget: expectedAnswer,
+      studentAnswer: userAnswer.trim(),
+    });
+    if (aiZh?.equivalent) {
+      return { ok: true, feedbackZh: aiZh.reasonZh || undefined };
+    }
   }
   return { ok: false };
 }

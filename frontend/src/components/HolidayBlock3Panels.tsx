@@ -27,6 +27,7 @@ import {
   inferHolidayPreviewTarget,
   isLenientChineseMatch,
   isLenientGreekMatch,
+  judgeSemanticTranslationOnline,
   validateSeriousAttempt,
   loadOrGenerateHolidayPreviewPack,
   loadOrGenerateHolidayReadingHistory,
@@ -1764,6 +1765,24 @@ export const HolidayPreviewDrillsPanel: React.FC<HolidayPreviewDrillsPanelProps>
                             if (lang === 'el') speakTextbookWord(currentQ.expected);
                             recordPreviewAnswer(currentQ.id, { ok: true, userText: inputVal.trim() });
                             return;
+                          }
+                          if (lang === 'zh') {
+                            setGradingOnline(true);
+                            const aiZh = await judgeSemanticTranslationOnline({
+                              direction: 'gr_to_zh',
+                              sourceText: currentQ.prompt,
+                              expectedTarget: currentQ.expected,
+                              studentAnswer: inputVal.trim(),
+                            });
+                            setGradingOnline(false);
+                            if (aiZh?.equivalent) {
+                              recordPreviewAnswer(currentQ.id, {
+                                ok: true,
+                                userText: inputVal.trim(),
+                                aiFeedback: aiZh.reasonZh || undefined,
+                              });
+                              return;
+                            }
                           }
                           if (lang === 'el' && currentQ.qType === 'greek_qa') {
                             setGradingOnline(true);
