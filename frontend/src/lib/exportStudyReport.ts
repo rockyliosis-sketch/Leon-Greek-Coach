@@ -44,14 +44,96 @@ function formatWordPairList(items: ReportWordPair[], maxItems = 14): string {
   return shown.join('、') + extra;
 }
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
+export interface GeneratedDailyReportPng {
+  blob: Blob;
+  file: File | null;
+  objectUrl: string;
+  dataUrl: string;
+  filename: string;
+  width: number;
+  height: number;
+}
+
+/**
+ * 准确识别手机与平板（含 iPadOS 13+ 伪装成 Macintosh 的 Safari 桌面 UA）
+ */
+export function isTouchMobileOrTablet(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isIpadDesktopUa = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+  return /Android|iPhone|iPad|iPod|Mobile|Tablet|MicroMessenger/i.test(ua) || isIpadDesktopUa;
+}
+
+function loadImage(src: string, timeoutMs = 6000): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
+    let settled = false;
+    const done = (val: HTMLImageElement | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(val);
+    };
+    const timer = setTimeout(() => done(null), timeoutMs);
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    img.onload = () => done(img.naturalWidth > 0 ? img : null);
+    img.onerror = () => done(null);
     img.src = src;
   });
+}
+
+function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    if (typeof canvas.toBlob === 'function') {
+      try {
+        canvas.toBlob((blob) => {
+          if (blob && blob.size > 0) {
+            resolve(blob);
+          } else {
+            resolve(null);
+          }
+        }, 'image/png');
+        return;
+      } catch {
+        // fall through to dataURL fallback
+      }
+    }
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      if (!dataUrl || dataUrl === 'data:,' || !dataUrl.startsWith('data:image/png;base64,')) {
+        resolve(null);
+        return;
+      }
+      const bin = atob(dataUrl.slice('data:image/png;base64,'.length));
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      resolve(new Blob([arr], { type: 'image/png' }));
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('无法读取 PNG 预览数据'));
+    };
+    reader.onerror = () => reject(new Error('无法读取 PNG 预览数据'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export function triggerPngBlobDownload(objectUrl: string, filename: string): void {
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = filename;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
 }
 
 function drawRoundedRect(
@@ -178,9 +260,12 @@ type SectionBlock =
   | { kind: 'divider' };
 
 /**
- * 渲染高清 2x Retina 竖版 PNG 学习日报并直接触发下载
+ * 渲染高清竖版 PNG 学习日报（自动适配 iPad/iOS Canvas 像素安全上限，桌面端直接下载，移动端返回结果供预览长按存相册/系统分享至微信）
  */
-export async function exportDailyReportPng(payload: ExportReportPayload): Promise<void> {
+export async function exportDailyReportPng(
+  payload: ExportReportPayload,
+  options?: { skipAutoDownload?: boolean }
+): Promise<GeneratedDailyReportPng> {
   const {
     todayStr,
     mission,
@@ -727,13 +812,22 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
     PAD + HEADER_H + 28 + KPI_H + 28 + totalSectionsH + (wordsBoxH ? wordsBoxH + 26 : 0) + FOOTER_H
   );
 
-  // Create high-DPI canvas
-  const SCALE = 2;
-  const canvas = document.createElement('canvas');
-  canvas.width = W * SCALE;
-  canvas.height = H * SCALE;
-  const ctx = canvas.getContext('2d')!;
-  ctx.scale(SCALE, SCALE);
+  // 动态计算安全高清倍率：严格低于 iOS/iPadOS Safari 16,777,216 像素硬上限，杜绝平板/手机导出空白图
+  const MAX_CANVAS_AREA = 13_500_000;
+  const MAX_CANVAS_DIM = 8192;
+  const areaScale = Math.sqrt(MAX_CANVAS_AREA / Math.max(1, W * H));
+  const dimScale = MAX_CANVAS_DIM / Math.max(W, H);
+  const preferredScale = Math.max(1, Math.min(2, areaScale, dimScale));
+
+  const renderAtScale = (scale: number): HTMLCanvasElement => {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(W * scale);
+    canvas.height = Math.round(H * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('浏览器暂不支持创建画布上下文');
+    }
+    ctx.scale(scale, scale);
 
   // 1. Bespoke Per-Level Stationery Paper Background
   ctx.fillStyle = theme.paperBg;
@@ -1251,14 +1345,47 @@ export async function exportDailyReportPng(payload: ExportReportPayload): Promis
   ctx.fillText(theme.zodiacWatermark, W - PAD + 6, H - 108);
   ctx.restore();
 
-  // Trigger download
-  const dataUrl = canvas.toDataURL('image/png');
-  const a = document.createElement('a');
-  a.href = dataUrl;
-  a.download = `Leon学习日报_${todayStr}.png`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+    return canvas;
+  };
+
+  let canvas = renderAtScale(preferredScale);
+  let blob = await canvasToPngBlob(canvas);
+  // 极端低内存平板兜底：若首次导出失败或产出异常空图，自动降级至 1x 重绘确保一定成功
+  if ((!blob || blob.size < 2048) && preferredScale > 1.05) {
+    canvas.width = 1;
+    canvas.height = 1;
+    canvas = renderAtScale(1);
+    blob = await canvasToPngBlob(canvas);
+  }
+  if (!blob || blob.size < 2048) {
+    throw new Error('生成高清学习日报图片失败，请刷新页面后重试');
+  }
+
+  const filename = `Leon学习日报_${todayStr}.png`;
+  const objectUrl = URL.createObjectURL(blob);
+  const dataUrl = await blobToDataUrl(blob);
+  const file = typeof File !== 'undefined' ? new File([blob], filename, { type: 'image/png' }) : null;
+  const result: GeneratedDailyReportPng = {
+    blob,
+    file,
+    objectUrl,
+    dataUrl,
+    filename,
+    width: canvas.width,
+    height: canvas.height,
+  };
+
+  // 释放离屏画布显存，避免 iPad Safari 连续导出时内存堆积
+  canvas.width = 1;
+  canvas.height = 1;
+
+  // 桌面端维持一键直接下载；手机/平板交由前端打开「存相册 / 发微信」预览弹窗，彻底绕开 iOS 异步下载拦截
+  if (!options?.skipAutoDownload && !isTouchMobileOrTablet()) {
+    triggerPngBlobDownload(objectUrl, filename);
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  }
+
+  return result;
 }
 
 /**
@@ -1331,6 +1458,13 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
+  const toAbsUrl = (p: string) => {
+    try {
+      return new URL(p, window.location.origin).href;
+    } catch {
+      return p;
+    }
+  };
 
   const renderAdaptiveHtml = (title: string, ad: AdaptiveBlockReportSummary) => {
     if (ad.mainTotal <= 0) return '';
@@ -1408,7 +1542,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
 <body>
   <div class="sheet">
     <div class="hero">
-      <img class="hero-art" src="${esc(theme.heroArtUrl)}" alt="" />
+      <img class="hero-art" src="${esc(toAbsUrl(theme.heroArtUrl))}" alt="" />
       <div class="hero-top-scrim"></div>
       <div class="hero-bot-scrim"></div>
       <div class="hero-top">
@@ -1417,7 +1551,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
       </div>
       <div class="hero-bottom">
         <div class="hero-title-wrap">
-          <img class="hero-avatar" src="/leon_avatar.png" alt="" />
+          <img class="hero-avatar" src="${esc(toAbsUrl('/leon_avatar.png'))}" alt="" />
           <div>
             <h1>Leon 希腊语每日学习报告</h1>
             <div class="honor">${esc(theme.stationeryTitleZh)}</div>
@@ -1425,7 +1559,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
           </div>
         </div>
         <div class="rank">
-          <img src="${esc(level.badgeUrl)}" alt="" />
+          <img src="${esc(toAbsUrl(level.badgeUrl))}" alt="" />
           <div>
             <div style="font-size:17px;font-weight:900;color:#fde047;">${score.toLocaleString()} XP</div>
             <div style="font-size:12px;font-weight:800;color:#fff;">${esc(shortRankName)}</div>
@@ -1567,7 +1701,20 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
       </div>
     </div>
   </div>
-  <script>window.onload = function() { setTimeout(function() { window.print(); }, 250); };</script>
+  <script>
+    window.onload = function() {
+      var imgs = Array.prototype.slice.call(document.images || []);
+      var waitImgs = Promise.all(imgs.map(function(img) {
+        if (img.complete) return Promise.resolve();
+        return new Promise(function(res) {
+          img.onload = res;
+          img.onerror = res;
+          setTimeout(res, 2500);
+        });
+      }));
+      waitImgs.then(function() { setTimeout(function() { window.print(); }, 250); });
+    };
+  </script>
 </body>
 </html>`;
 

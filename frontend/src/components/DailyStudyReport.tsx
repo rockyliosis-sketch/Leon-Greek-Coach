@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, Clock, Copy, Download, Headphones, Printer, Sparkles } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { BookOpen, CheckCircle2, Clock, Copy, Download, Headphones, Printer, Share2, Sparkles, X } from 'lucide-react';
 import { getInitialLocalState, type DailyMissionRecord, type VocabSrsEntry } from '../dbService';
 import {
   formatElapsedHuman,
@@ -7,7 +7,13 @@ import {
   resolveActiveDayMode,
 } from '../lib/dailyMissionHelpers';
 import { buildDailyReportData } from '../lib/dailyReportData';
-import { exportDailyReportPdf, exportDailyReportPng } from '../lib/exportStudyReport';
+import {
+  exportDailyReportPdf,
+  exportDailyReportPng,
+  isTouchMobileOrTablet,
+  triggerPngBlobDownload,
+  type GeneratedDailyReportPng,
+} from '../lib/exportStudyReport';
 import { getReportStationeryTheme } from '../lib/reportStationeryTheme';
 import historyCatalogData from '../data/history_catalog.json';
 import {
@@ -63,7 +69,58 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [exportingPng, setExportingPng] = useState(false);
+  const [pngPreview, setPngPreview] = useState<GeneratedDailyReportPng | null>(null);
+  const [pngActionNote, setPngActionNote] = useState<string | null>(null);
+  const [pngError, setPngError] = useState<string | null>(null);
   const stationeryTheme = useMemo(() => getReportStationeryTheme(score), [score]);
+
+  useEffect(() => {
+    return () => {
+      if (pngPreview?.objectUrl) {
+        URL.revokeObjectURL(pngPreview.objectUrl);
+      }
+    };
+  }, [pngPreview]);
+
+  const closePngPreview = () => {
+    setPngPreview((prev) => {
+      if (prev?.objectUrl) URL.revokeObjectURL(prev.objectUrl);
+      return null;
+    });
+    setPngActionNote(null);
+  };
+
+  const canNativeShareFile = useMemo(() => {
+    if (!pngPreview?.file || typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+      return false;
+    }
+    try {
+      if (typeof navigator.canShare === 'function') {
+        return navigator.canShare({ files: [pngPreview.file] });
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }, [pngPreview]);
+
+  const handleNativeSharePng = async () => {
+    if (!pngPreview?.file || typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+      setPngActionNote('当前浏览器不支持一键分享，请直接长按下方日报图片 → 点「存储到“照片”」即可！');
+      return;
+    }
+    try {
+      setPngActionNote(null);
+      await navigator.share({
+        files: [pngPreview.file],
+        title: `Leon 希腊语每日学习报告 (${todayStr})`,
+      });
+      setPngActionNote('✓ 已唤起系统菜单！选「存储图像」即可进相册，或直接点微信发到群里。');
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+      setPngActionNote('系统分享未弹出时，直接长按下方日报图片 → 点「存储到“照片”」同样能高清保存！');
+    }
+  };
 
   const effectiveAnswerLog = useMemo(() => {
     if (Array.isArray(answerLog)) return answerLog;
@@ -254,12 +311,29 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
   };
 
   const handleCopy = async () => {
+    const txt = buildPlainText();
     try {
-      await navigator.clipboard.writeText(buildPlainText());
+      await navigator.clipboard.writeText(txt);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      // ignore clipboard errors
+      // 移动端部分浏览器 / WebView 降级复制兜底
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      } catch {
+        // ignore clipboard errors
+      }
     }
   };
 
@@ -430,21 +504,35 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
             disabled={exportingPng}
             onClick={async () => {
               setExportingPng(true);
+              setPngError(null);
+              setPngActionNote(null);
               try {
-                await exportDailyReportPng({
-                  todayStr,
-                  mission,
-                  dailyMissions: effectiveDailyMissions,
-                  todayWebCompleted,
-                  todayWords,
-                  pageProgress,
-                  answerLog: effectiveAnswerLog,
-                  vocabSrs: effectiveVocabSrs,
-                  customVocab: effectiveCustomVocab,
-                  score,
-                  streak,
-                });
+                const mobileOrTablet = isTouchMobileOrTablet();
+                const generated = await exportDailyReportPng(
+                  {
+                    todayStr,
+                    mission,
+                    dailyMissions: effectiveDailyMissions,
+                    todayWebCompleted,
+                    todayWords,
+                    pageProgress,
+                    answerLog: effectiveAnswerLog,
+                    vocabSrs: effectiveVocabSrs,
+                    customVocab: effectiveCustomVocab,
+                    score,
+                    streak,
+                  },
+                  { skipAutoDownload: mobileOrTablet }
+                );
                 onReportExported?.();
+                if (mobileOrTablet) {
+                  setPngPreview((prev) => {
+                    if (prev?.objectUrl) URL.revokeObjectURL(prev.objectUrl);
+                    return generated;
+                  });
+                }
+              } catch (err: any) {
+                setPngError(err?.message || '生成日报图片失败，请稍后重试');
               } finally {
                 setExportingPng(false);
               }
@@ -531,6 +619,22 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
       </div>
 
       {/* PNG Report Gate Banner */}
+      {pngError && (
+        <div
+          style={{
+            marginBottom: 12,
+            padding: '10px 14px',
+            borderRadius: 12,
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#b91c1c',
+            fontSize: 13,
+            fontWeight: 700,
+          }}
+        >
+          ⚠️ {pngError}
+        </div>
+      )}
       <div
         style={{
           marginBottom: 14,
@@ -1400,6 +1504,209 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                 </span>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* 平板 / 手机专属：高清 PNG 日报保存相册 & 发微信预览弹窗 */}
+      {pngPreview && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="高清日报已生成"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closePngPreview();
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            background: 'rgba(15, 23, 42, 0.8)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '14px',
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: 620,
+              maxHeight: '92vh',
+              background: '#ffffff',
+              borderRadius: 20,
+              border: '2px solid #cbd5e1',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.35)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
+          >
+            {/* Modal Header */}
+            <div
+              style={{
+                padding: '14px 16px',
+                borderBottom: '1px solid #e2e8f0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                background: '#f8fafc',
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 16, fontWeight: 900, color: '#0f172a' }}>
+                  🎉 高清学习日报已生成（{todayStr}）
+                </div>
+                <div style={{ fontSize: 12, color: '#475569', fontWeight: 600, marginTop: 2 }}>
+                  分辨率 {pngPreview.width}×{pngPreview.height} · 可直接存入相册或发到微信群
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closePngPreview}
+                aria-label="关闭预览"
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 10,
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  color: '#334155',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Action Bar */}
+            <div
+              style={{
+                padding: '12px 16px',
+                borderBottom: '1px solid #e2e8f0',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+                background: '#ffffff',
+              }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {canNativeShareFile && (
+                  <button
+                    type="button"
+                    onClick={handleNativeSharePng}
+                    style={{
+                      flex: '1 1 220px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 8,
+                      padding: '12px 16px',
+                      borderRadius: 12,
+                      border: 'none',
+                      background: '#059669',
+                      color: '#ffffff',
+                      fontWeight: 800,
+                      fontSize: 15,
+                      cursor: 'pointer',
+                      boxShadow: '0 4px 14px rgba(5, 150, 105, 0.3)',
+                    }}
+                  >
+                    <Share2 size={17} />
+                    存入相册 / 发到微信
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerPngBlobDownload(pngPreview.objectUrl, pngPreview.filename);
+                    setPngActionNote('✓ 已触发文件下载（若 iPad 未进相册，点绿色按钮选「存储图像」或长按下方图片存相册）。');
+                  }}
+                  style={{
+                    flex: canNativeShareFile ? '0 1 auto' : '1 1 200px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    padding: '12px 14px',
+                    borderRadius: 12,
+                    border: '1.5px solid #cbd5e1',
+                    background: '#f8fafc',
+                    color: '#0f172a',
+                    fontWeight: 800,
+                    fontSize: 14,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Download size={16} />
+                  下载图片文件
+                </button>
+              </div>
+
+              <div
+                style={{
+                  padding: '8px 11px',
+                  borderRadius: 10,
+                  background: '#fffbeb',
+                  border: '1px solid #fde68a',
+                  color: '#92400e',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  lineHeight: 1.5,
+                }}
+              >
+                {canNativeShareFile
+                  ? '💡 平板 / 手机快捷步骤：① 点上方绿色「存入相册 / 发到微信」→ 点「存储图像」进相册，或直接点微信发送；② 也可以直接长按下方图片 → 点「存储到“照片”」。'
+                  : '💡 平板 / 手机保存相册：请直接长按下方日报图片 → 点击「存储到“照片”」（或「保存图片」），即可发到微信群！'}
+              </div>
+
+              {pngActionNote && (
+                <div
+                  style={{
+                    padding: '7px 10px',
+                    borderRadius: 9,
+                    background: '#ecfdf5',
+                    border: '1px solid #a7f3d0',
+                    color: '#047857',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                  }}
+                >
+                  {pngActionNote}
+                </div>
+              )}
+            </div>
+
+            {/* Scrollable High-Res Poster Preview (long-press friendly on iPadOS / iOS / Android) */}
+            <div
+              style={{
+                flex: 1,
+                overflowY: 'auto',
+                WebkitOverflowScrolling: 'touch',
+                padding: '14px',
+                background: '#f1f5f9',
+              }}
+            >
+              <img
+                src={pngPreview.dataUrl}
+                alt={`Leon 希腊语每日学习报告 ${todayStr}`}
+                style={{
+                  width: '100%',
+                  height: 'auto',
+                  display: 'block',
+                  borderRadius: 12,
+                  boxShadow: '0 6px 24px rgba(15, 23, 42, 0.14)',
+                  WebkitTouchCallout: 'default',
+                  userSelect: 'none',
+                }}
+              />
+            </div>
           </div>
         </div>
       )}
