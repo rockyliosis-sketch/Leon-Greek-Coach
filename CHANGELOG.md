@@ -4,6 +4,15 @@
 
 ---
 
+## [2.44.5] - 2026-12-18
+
+> 完整专题档案见：`docs/v2.44.5_版本更新说明_2026-12-18.md` · PR：[#19](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/19)
+
+- **修复手机 / 平板（含 iPadOS）高清 PNG 日报导出异常，新增「一键存入相册 / 发到微信」预览弹窗**（`exportStudyReport.ts`、`DailyStudyReport.tsx`）：
+  - 画布按 `13,500,000` 安全像素上限与 `8192px` 单边上限动态缩放，严守 iOS/iPadOS WebKit `16,777,216` 像素硬上限并改用 `canvas.toBlob`（异常空图自动降级 `1x` 重绘）；
+  - `isTouchMobileOrTablet()` 兼容 iPadOS 13+ 桌面模式 UA（`Macintosh` + 多点触控），电脑端保持一键下载，平板/手机弹出高清预览窗，提供直接点击手势内唤起系统分享面板的「存入相册 / 发到微信」主按钮与长按存图兜底；
+  - 顺带修复 PDF 打印弹窗相对路径图片与复制文本移动端降级。
+
 ## [2.44.4] - 2026-12-18
 
 > 完整专题档案见：`docs/v2.44.4_版本更新说明_2026-12-18.md` · PR：[#18](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/18)
