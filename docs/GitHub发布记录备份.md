@@ -1,10 +1,11 @@
 # GitHub 发布记录备份
 
 > 自动生成，请勿手改。来源：https://github.com/rockyliosis-sketch/Leon-Greek-Coach/releases
-> 生成时间：2026-12-18 13:13（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
+> 生成时间：2026-12-18 13:24（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
 
 | 版本 | 标记日期 | 标题 |
 | --- | --- | --- |
+| v2.44.4 | 2026-12-18 | v2.44.4 — 假期希译中/中译希、区块三与阶梯闯关全量接入 AI 语义判卷 |
 | v2.44.3 | 2026-12-18 | v2.44.3 — 修复防乱按校验误拦 κόμικς 等现代希腊语外来词 |
 | v2.44.2 | 2026-12-16 | v2.44.2 — 全站首答锁账防洗白、当日完成锁卡与统一「时空逆转沙漏」 |
 | v2.44.1 | 2026-12-16 | v2.44.1 · 历史故事馆「双语 100% + 官方练习册小测」三步通关闭环与四端日报累计进度 |
@@ -66,6 +67,42 @@
 | v2.0.0 | 2026-08-24 | v2.0.0 — 多维知识库（39 单元）+ 第 9 大模块「单元语法与情景特训」+ 家长端教学重点透视 |
 | v1.1.0 | 2026-08-24 | v1.1.0 — 艾宾浩斯遗忘曲线全链路调度 + 全库 1864 词深度清洗 + 全模块一键报错 |
 | v1.0.0 | 2026-07-24 | v1.0.0 — 初始版本上线：6 大题型 + 学生端 + 家长端 + 云端同步 |
+
+---
+
+## v2.44.4 — 假期希译中/中译希、区块三与阶梯闯关全量接入 AI 语义判卷
+
+- 版本：`v2.44.4` · 发布：2026-12-18
+
+## Leon Greek Coach · v2.44.4 版本更新说明（2026-12-18）
+
+> **Tag**：`v2.44.4` · **PR**：[#18](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/18)（主提交 `e0eea99`）· **主题**：假期模块「④ 希译中 / ⑤ 中译希」、区块三中文预习及阶梯闯关全量打通 AI 语义等价判卷
+
+本次 `v2.44.4` 针对孩子在假期模块「④ 希译中」写下完全等价的中文表达（如 `σε άριστη κατάσταση` 写「极好的状态」对「处于极佳状态」，`Κάθε πρωί πηγαίναμε στο σχολείο χωρίς τρεχαλητά.` 写「每天早上我们不跑步去学校」对「每天早晨我们去上学都不奔跑打闹。」）却因死板字面比对被误判的问题，全面打通了 AI 语义等价判卷，同时修复了阶梯闯关 `short_zh` 语义判卷参数错配的隐藏 Bug。
+
+---
+
+### 一、核心升级
+
+1. **新增统一 AI 语义判卷封装**（`frontend/src/lib/holidayService.ts`）：
+   - 新增导出函数 `judgeSemanticTranslationOnline`，复用 `/api/translate`（`mode: 'semantic_judge'`），内置 5 秒 `AbortController` 超时、内存级请求缓存与 Gemini Token 消耗统计。
+2. **假期板块一「④ 希译中」与「⑤ 中译希」全面接入语义判卷**（`frontend/src/components/HolidayBlock1Panel.tsx`）：
+   - 本地 `isLenientChineseMatch` / `isLenientGreekMatch` 仍优先 0ms 秒判；
+   - 字面未命中时自动调用 `judgeSemanticTranslationOnline`：真实同义表达或自然中文语序直接判对并展示 AI 简评，核心词义错误或不同概念仍严格判错并在首次重试提示中给出精准中文原因。
+3. **假期板块三中文预习同步接入语义判卷**（`frontend/src/components/HolidayBlock3Panels.tsx`）：
+   - 下周新课预习的中文问答在本地字面未命中时自动调用 `judgeSemanticTranslationOnline`，消除死板字面误杀。
+4. **修复阶梯闯关 `short_zh` 静默 HTTP 400 暗病**（`frontend/src/lib/adaptiveMasteryService.ts`）：
+   - 修复 `gradeMasteryAnswer` 的 `short_zh` 分支原调用 `/api/translate` 时传入错误字段名（`greek/expected/answer/reason` 而非 `sourceText/expectedTarget/studentAnswer/reasonZh`）的问题，统一改为调用 `judgeSemanticTranslationOnline`。
+5. **校准 AI 语义判卷正反例边界**（`api/translate.mjs`）：
+   - 在 `SEMANTIC_JUDGE_INSTRUCTION` 中补充明确正反例：放行如 `σε άριστη κατάσταση` 写「极好的状态 ≈ 处于极佳状态」等同义表达，同时严格拦截如 `κόμικς`（漫画）写成「动画」等不同核心概念。
+
+---
+
+### 二、测试与构建验证
+
+- `node --check api/translate.mjs`：通过；
+- `npm --prefix frontend run build`（`tsc -b && vite build`）：**0 报错**构建通过。
+
 
 ---
 
