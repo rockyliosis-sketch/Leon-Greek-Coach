@@ -416,6 +416,10 @@ export function validateSeriousAttempt(
     }
     const cleanU = cleanGreekToken(s).replace(/[\s']/g, '');
     const cleanExp = cleanGreekToken(expectedSample || '').replace(/[\s']/g, '');
+    // 正确答案或宽容匹配命中的作答永远直接放行，绝不被防乱按启发式误拦（如 κόμικς / σάντουιτς / τεστ / σας 等）
+    if (expectedSample && cleanU && (cleanU === cleanExp || isLenientGreekMatch(s, expectedSample))) {
+      return { ok: true };
+    }
     if (cleanExp.length >= 3 && cleanU.length < 2) {
       return { ok: false, reason: '只按 1 个字母不算作答哦，请试着拼出完整单词（不会可先看提示）！' };
     }
@@ -427,15 +431,27 @@ export function validateSeriousAttempt(
     if (cleanU.length >= 2 && /[αεηιουω]/.test(cleanExp || 'α') && !/[αεηιουω]/.test(cleanU)) {
       return { ok: false, reason: '这串字母缺少希腊语元音，像是随手按到的乱码哦，请认真拼写试一试！' };
     }
-    // 拦截左手键盘连排乱按（α, σ, δ, φ, ψ, ζ, ξ）如 αψφ / ψαφ / αψδφσ / αψφαψφασ
-    if (cleanU.length >= 2 && (!cleanExp || !cleanExp.includes(cleanU))) {
+    // 拦截左手键盘连排乱按（α, σ, δ, φ, ψ, ζ, ξ）如 αψφ / ψαφ / αψδφσ / αψφαψφασ（放行常见真词 σας/ας/φας/φαξ）
+    const REAL_LEFT_HAND_WORDS = new Set(['σας', 'ας', 'φας', 'φαξ']);
+    if (
+      cleanU.length >= 2 &&
+      !REAL_LEFT_HAND_WORDS.has(cleanU) &&
+      (!cleanExp || !cleanExp.includes(cleanU))
+    ) {
       const leftMashChars = Array.from(cleanU).filter((ch) => 'ασδφψζξς'.includes(ch)).length;
       if (leftMashChars === cleanU.length) {
         return { ok: false, reason: '检测到键盘左手区连按乱码（如 αψφ），不计作答次数哦，请认真拼写或点提示！' };
       }
     }
-    // 拦截同一字母连按 >=3 次（如 ααα / σσσ）或现代希腊语绝不可能出现的词尾双辅音乱按（如 γβηκκ）
-    if (/(.)\1\1/.test(cleanU) || /[βγδζθκλμνξπρστφχψς]{2}$/.test(cleanU)) {
+    // 拦截同一字母连按 >=3 次（如 ααα / σσσ）或词尾相同辅音连按（如 γβηκκ / μασς）
+    // 不拦截不同双辅音词尾，避免误伤现代希腊语外来词（如 κόμικς / σάντουιτς / τεστ / κλαμπ / φιλμ / παζλ / πάρκινγκ）
+    const normRepeatU = cleanU.replace(/ς/g, 'σ');
+    const normRepeatExp = cleanExp.replace(/ς/g, 'σ');
+    const hasTripleRepeat = /(.)\1\1/.test(normRepeatU) && !/(.)\1\1/.test(normRepeatExp);
+    const hasSameDoubleConsonantEnd =
+      /([βγδζθκλμνξπρστφχψ])\1$/.test(normRepeatU) &&
+      !/([βγδζθκλμνξπρστφχψ])\1$/.test(normRepeatExp);
+    if (hasTripleRepeat || hasSameDoubleConsonantEnd) {
       return { ok: false, reason: '检测到重复乱按字母或无效词尾乱码，请认真作答哦！' };
     }
     return { ok: true };
