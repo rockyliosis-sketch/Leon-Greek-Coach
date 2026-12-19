@@ -5,9 +5,11 @@ import { artwork, clock, defaultHistoryArtwork, lessons, progress, read, write }
 import paragraphTimings from '../../data/history/timings.json'
 import type { HistoryLesson, Track } from '../../data/history'
 import {
+  aggregateLessonCloudProgress,
   computeHistoryMasteryProgress,
   formatHistoryQuizShortTag,
   splitLessonPractice,
+  type AggregatedLessonCloudProgress,
   type HistoryQuizOutcome,
 } from '../../lib/historyQuizEngine'
 import HistoryPractice from './HistoryPractice'
@@ -15,8 +17,16 @@ import { useHistoryPlayer, type TodayEpisodeStepStatus } from './useHistoryPlaye
 import type { PlayMode } from './useHistoryPlayer'
 import './HistoryStoryHall.css'
 
-function lessonStatus(lesson: HistoryLesson, isGraduated: boolean) {
+function lessonStatus(
+  lesson: HistoryLesson,
+  isGraduated: boolean,
+  cloudProgress?: AggregatedLessonCloudProgress
+) {
   if (isGraduated) return '已通关 ✓'
+  if (cloudProgress?.zh && cloudProgress?.el) return '双语已听 · 待做小测'
+  if (cloudProgress?.zh) return '已听中文 · 待听希腊语'
+  if (cloudProgress?.el) return '已听希腊语 · 待听中文'
+  if (cloudProgress?.quizPassed) return '小测已过 · 待听双语'
   const last = read('track_' + lesson.id, 'zh' as Track)
   const saved = progress(lesson, last)
   if (saved.finished) return '已听完'
@@ -210,12 +220,13 @@ export default function HistoryStoryHall() {
               <div className="hh-unit-el" lang="el">{entries[0].unitTitleEl}</div>
               {entries.map(item => {
                 const graduated = mastery.completedSet.has(item.id)
+                const cloudProg = aggregateLessonCloudProgress(p.dailyMissions, item.id)
                 return <button key={item.id} aria-current={item === lesson ? 'true' : undefined} className="hh-episode" onClick={() => choose(item, track, true)}>
                   <span className="hh-num">{String(item.lessonNumber).padStart(2, '0')}</span>
                   <span>
                     <b>{item.titleZh}{graduated ? ' 🏆' : ''}</b>
                     <i lang="el">{item.titleEl}</i>
-                    <small>{clock(track === 'zh' ? item.durationZhSec : item.durationElSec)} · {lessonStatus(item, graduated)}</small>
+                    <small>{clock(track === 'zh' ? item.durationZhSec : item.durationElSec)} · {lessonStatus(item, graduated, cloudProg)}</small>
                   </span>
                 </button>
               })}

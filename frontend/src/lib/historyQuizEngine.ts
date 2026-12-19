@@ -93,6 +93,8 @@ export function isEpisodeCompleteForDay(entry?: HistoryTrackCompletionEntry | nu
 export function applyHistoryStepToMission(params: {
   todayStr: string;
   prevMission?: DailyMissionRecord;
+  /** 跨天未通关集的前置已听/已过进度（例如昨天手机听完中/希双语，今天电脑补做小测时自动承接） */
+  priorEntry?: HistoryTrackCompletionEntry;
   lesson: HistoryLessonMeta;
   allLessons: readonly HistoryLessonMeta[];
   update: HistoryStepUpdate;
@@ -104,7 +106,7 @@ export function applyHistoryStepToMission(params: {
   newlyCompletedEpisode: boolean;
   audioBothDone: boolean;
 } {
-  const { todayStr, prevMission, lesson, allLessons, update, nowIso } = params;
+  const { todayStr, prevMission, priorEntry, lesson, allLessons, update, nowIso } = params;
   const baseMission: DailyMissionRecord = prevMission || {
     date: todayStr,
     hasTutorClass: false,
@@ -121,7 +123,10 @@ export function applyHistoryStepToMission(params: {
   };
 
   const prevTrackMap = { ...(prevLog.trackCompletion || {}) };
-  const curEntry: HistoryTrackCompletionEntry = { ...(prevTrackMap[lesson.id] || {}) };
+  const curEntry: HistoryTrackCompletionEntry = {
+    ...(priorEntry || {}),
+    ...(prevTrackMap[lesson.id] || {}),
+  };
 
   if (update.kind === 'audio') {
     if (update.track === 'zh') {
@@ -234,6 +239,109 @@ export function computeHistoryMasteryProgress(
     allGraduated,
     completedSet,
     byGrade,
+  };
+}
+
+/** 汇总某集在云端全部历史日期中的累计收听与小测状态（彻底解决换设备/跨天后显示“未听”） */
+export interface AggregatedLessonCloudProgress extends HistoryTrackCompletionEntry {
+  graduatedDates: string[];
+  hasAnyCloudProgress: boolean;
+}
+
+export function aggregateLessonCloudProgress(
+  dailyMissions: Record<string, DailyMissionRecord> | undefined | null,
+  lessonId: string
+): AggregatedLessonCloudProgress {
+  const out: AggregatedLessonCloudProgress = {
+    zh: false,
+    el: false,
+    quizPassed: false,
+    graduatedDates: [],
+    hasAnyCloudProgress: false,
+  };
+  if (!dailyMissions || typeof dailyMissions !== 'object' || !lessonId) return out;
+
+  const sortedDates = Object.keys(dailyMissions).sort();
+  for (const d of sortedDates) {
+    const log = dailyMissions[d]?.historyLog;
+    if (!log) continue;
+    if (Array.isArray(log.episodeIds) && log.episodeIds.includes(lessonId)) {
+      out.graduatedDates.push(d);
+      out.zh = true;
+      out.el = true;
+      out.quizPassed = true;
+      out.hasAnyCloudProgress = true;
+    }
+    const tc = log.trackCompletion?.[lessonId];
+    if (tc) {
+      if (tc.zh) {
+        out.zh = true;
+        out.zhHeardSec = Math.max(out.zhHeardSec || 0, Number(tc.zhHeardSec) || 0);
+        out.hasAnyCloudProgress = true;
+      }
+      if (tc.el) {
+        out.el = true;
+        out.elHeardSec = Math.max(out.elHeardSec || 0, Number(tc.elHeardSec) || 0);
+        out.hasAnyCloudProgress = true;
+      }
+      if (tc.quizPassed) {
+        if (!out.quizPassed) {
+          out.quizPassed = true;
+          out.quizTotal = tc.quizTotal;
+          out.quizFirstTryCorrect = tc.quizFirstTryCorrect;
+          out.quizSkipped = tc.quizSkipped;
+          out.quizPassedAt = tc.quizPassedAt;
+        }
+        out.hasAnyCloudProgress = true;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * 解析播放器顶部三步胶囊应展示的实时进度：
+ * - 若该集尚未在历史日期完整通关，自动跨天承接此前在手机/平板等设备已完成的中文/希腊语/小测进度；
+ * - 若该集在更早日期已通关且今天尚未复听，保留已通关状态供跨设备识别，避免误显示“未听”。
+ */
+export function resolveEpisodeStepStatus(
+  dailyMissions: Record<string, DailyMissionRecord> | undefined | null,
+  lessonId: string,
+  todayStr: string
+): {
+  zh: boolean;
+  el: boolean;
+  quizPassed: boolean;
+  quizTotal?: number;
+  quizFirstTryCorrect?: number;
+  quizSkipped?: number;
+  completedPreviously?: boolean;
+} {
+  const todayTc = dailyMissions?.[todayStr]?.historyLog?.trackCompletion?.[lessonId];
+  const cum = aggregateLessonCloudProgress(dailyMissions, lessonId);
+  const graduatedEarlier = cum.graduatedDates.some((d) => d < todayStr);
+  const hasTodayTouch = Boolean(todayTc && (todayTc.zh || todayTc.el || todayTc.quizPassed));
+
+  if (graduatedEarlier && hasTodayTouch) {
+    return {
+      zh: Boolean(todayTc?.zh),
+      el: Boolean(todayTc?.el),
+      quizPassed: Boolean(todayTc?.quizPassed),
+      quizTotal: todayTc?.quizTotal,
+      quizFirstTryCorrect: todayTc?.quizFirstTryCorrect,
+      quizSkipped: todayTc?.quizSkipped,
+      completedPreviously: true,
+    };
+  }
+
+  return {
+    zh: Boolean(todayTc?.zh || cum.zh),
+    el: Boolean(todayTc?.el || cum.el),
+    quizPassed: Boolean(todayTc?.quizPassed || cum.quizPassed),
+    quizTotal: todayTc?.quizTotal ?? cum.quizTotal,
+    quizFirstTryCorrect: todayTc?.quizFirstTryCorrect ?? cum.quizFirstTryCorrect,
+    quizSkipped: todayTc?.quizSkipped ?? cum.quizSkipped,
+    completedPreviously: graduatedEarlier,
   };
 }
 
