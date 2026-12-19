@@ -4,6 +4,16 @@
 
 ---
 
+## [2.44.6] - 2026-12-19
+
+> 完整专题档案见：`docs/v2.44.6_版本更新说明_2026-12-19.md` · PR：[#20](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/20)
+
+- **单词连连看满编 20 词（4 组 × 5 词）并杜绝 1–2 词残缺尾组**（`StudentApp.tsx`）：`MATCHING_PER_DAY` 由 `16` 调为 `20`，增加 `+4` 词池冗余缓冲与余 1–2 词尾组收拢保护。
+- **历史故事馆跨设备 / 跨天 / 手机 Chrome 锁屏后台播放同步全修复**（`useHistoryPlayer.ts`、`historyQuizEngine.ts`、`historyQuizSync.ts`、`HistoryStoryHall.tsx`）：
+  - 引入真实墙钟 `lastWallMsRef` 联合校验，解决手机 Chrome 锁屏/后台播放因 `timeupdate` 节流被防快进误杀而无法上传云端的问题（同时保持防快进严守）；
+  - 新增 `aggregateLessonCloudProgress` / `resolveEpisodeStepStatus` 跨天跨设备聚合与承接未通关集的双语收听与小测状态，书架优先展示云端双语进度；
+  - `syncHistoryStepToCloud` 改用 Firestore 原子事务 `mutateMissionTimersAtomic`，彻底消除多设备并发覆盖。
+
 ## [2.44.5] - 2026-12-18
 
 > 完整专题档案见：`docs/v2.44.5_版本更新说明_2026-12-18.md` · PR：[#19](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/19)
