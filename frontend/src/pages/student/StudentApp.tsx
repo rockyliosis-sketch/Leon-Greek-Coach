@@ -452,13 +452,13 @@ const getUnitGrammarPoints = (bookId: string, unitNum: number): string => {
 /** 前几天出过的题, 今天要避开。三天足以满足「至少连续三次不重样」 */
 const LOOKBACK_DAYS = 3;
 
-const MATCHING_PER_DAY = 16;
+const MATCHING_PER_DAY = 20;
 const TF_PER_DAY = 16;
 const TRANS_GR_ZH_PER_DAY = 20;
 const TRANS_ZH_GR_PER_DAY = 20;
 
 const MODULE_SPECS_CONST: Array<{ key: string; want: number; ok?: (w: any) => boolean }> = [
-  { key: 'matching', want: MATCHING_PER_DAY, ok: w => String(w.word_greek || '').length <= 25 },
+  { key: 'matching', want: MATCHING_PER_DAY + 4, ok: w => String(w.word_greek || '').length <= 25 },
   { key: 'spelling', want: 24, ok: w => !String(w.word_greek || '').includes(' ') && String(w.word_greek || '').length <= 15 },
   // 2026-12-15 精准减负提质：削减过量老熟词，将日常刷题收拢至 ~30 分钟高密度区间，腾出时间补强希腊语/历史通关
   { key: 'quiz',     want: 16 },
@@ -4358,7 +4358,7 @@ export default function StudentApp() {
     const grammarZhgrCount = grammarSpillover.cloze.length;
 
     const wantOverrides: Partial<Record<string, number>> = {
-      matching: Math.max(15, MATCHING_PER_DAY - getDailyExams(level, 'matching', 1).length),
+      matching: Math.max(MATCHING_PER_DAY, MATCHING_PER_DAY + 4 - getDailyExams(level, 'matching', 1).length),
       spelling: Math.max(20, 40 - getDailyExams(level, 'spelling', 1).length),
       quiz: Math.max(15, 30 - clozeToday.length - grammarQuizCount - getDailyExams(level, 'quiz', 2).length),
       grzh: Math.max(15, TRANS_GR_ZH_PER_DAY - 4 - getDailyExams(level, 'translation_gr_zh', 1).length),
@@ -6280,6 +6280,10 @@ export default function StudentApp() {
 
       let combined = [...examItems, ...matchingItems];
       combined = filterDuplicateTranslations(combined).slice(0, MATCHING_PER_DAY);
+      // 防止极端情况下去重后尾组只剩 1–2 词（闭眼也能对）：若总数 > 5 且余数为 1 或 2，收拢到 5 的整倍数
+      if (combined.length > 5 && combined.length % 5 > 0 && combined.length % 5 <= 2) {
+        combined = combined.slice(0, combined.length - (combined.length % 5));
+      }
 
       const owedRounds = enterMakeup
         ? owedIds

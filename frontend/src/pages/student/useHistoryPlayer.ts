@@ -3,7 +3,7 @@ import { artwork, defaultHistoryArtwork, historyAudioUrl, lessons, progress, rea
 import type { HistoryLesson, Track } from '../../data/history'
 import { getInitialLocalState, subscribeToSharedState, type DailyMissionRecord } from '../../dbService'
 import { getTodayStr } from '../../lib/dailyMissionHelpers'
-import { splitLessonPractice, type HistoryQuizOutcome } from '../../lib/historyQuizEngine'
+import { resolveEpisodeStepStatus, splitLessonPractice, type HistoryQuizOutcome } from '../../lib/historyQuizEngine'
 import { syncHistoryStepToCloud } from '../../lib/historyQuizSync'
 
 export const speeds = [1]
@@ -30,21 +30,14 @@ export interface TodayEpisodeStepStatus {
   quizTotal?: number
   quizFirstTryCorrect?: number
   quizSkipped?: number
+  completedPreviously?: boolean
 }
 
 function readEpisodeStepStatus(
   missions: Record<string, DailyMissionRecord> | undefined,
   lessonId: string
 ): TodayEpisodeStepStatus {
-  const tc = missions?.[getTodayStr()]?.historyLog?.trackCompletion?.[lessonId]
-  return {
-    zh: Boolean(tc?.zh),
-    el: Boolean(tc?.el),
-    quizPassed: Boolean(tc?.quizPassed),
-    quizTotal: tc?.quizTotal,
-    quizFirstTryCorrect: tc?.quizFirstTryCorrect,
-    quizSkipped: tc?.quizSkipped,
-  }
+  return resolveEpisodeStepStatus(missions, lessonId, getTodayStr())
 }
 
 export function useHistoryPlayer() {
@@ -67,6 +60,7 @@ export function useHistoryPlayer() {
   const [dailyMissions, setDailyMissions] = useState<Record<string, DailyMissionRecord>>(
     () => getInitialLocalState().daily_missions || {}
   )
+  const dailyMissionsRef = useRef(dailyMissions)
   const [todayStepStatus, setTodayStepStatus] = useState<TodayEpisodeStepStatus>(() =>
     readEpisodeStepStatus(getInitialLocalState().daily_missions, selection.lesson.id)
   )
@@ -75,6 +69,7 @@ export function useHistoryPlayer() {
   useEffect(() => {
     const unsub = subscribeToSharedState(state => {
       const missions = state.daily_missions || {}
+      dailyMissionsRef.current = missions
       setDailyMissions(missions)
       setTodayStepStatus(readEpisodeStepStatus(missions, active.current.lesson.id))
     })
@@ -86,6 +81,8 @@ export function useHistoryPlayer() {
   const resume = useRef<number | null>(null)
   const maxHeardRef = useRef(0)
   const lastTimeRef = useRef(0)
+  /** 记录上次有效推进时的真实墙钟时间，确保手机 Chrome 锁屏/切后台节流 timeupdate 时仍能精确核算 1.0× 连续收听 */
+  const lastWallMsRef = useRef(0)
   const lastSaved = useRef(-1)
   const finished = useRef(false)
   const word = useRef<{ clip: HTMLAudioElement; resumeStory: boolean } | null>(null)
@@ -145,8 +142,9 @@ export function useHistoryPlayer() {
     const initMax = saved.finished ? 0 : Math.max(0, Number(saved.position) || 0)
     maxHeardRef.current = initMax
     lastTimeRef.current = initMax
+    lastWallMsRef.current = 0
     setMaxHeard(initMax)
-    setTodayStepStatus(readEpisodeStepStatus(getInitialLocalState().daily_missions, next.id))
+    setTodayStepStatus(readEpisodeStepStatus(dailyMissionsRef.current, next.id))
     setStatusToast('')
     setSelection(active.current)
     write('last', { id: next.id, track: language })
@@ -167,14 +165,32 @@ export function useHistoryPlayer() {
     const el = audio.current!
     select(active.current.lesson, active.current.track, false)
     const persist = () => save(true)
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && el && !el.paused && resume.current === null && lastWallMsRef.current > 0) {
+        const nowMs = Date.now()
+        const cur = el.currentTime
+        const delta = cur - lastTimeRef.current
+        const wallElapsedSec = Math.max(0, (nowMs - lastWallMsRef.current) / 1000)
+        if (delta >= 0 && delta <= Math.max(2.5, wallElapsedSec + 3.0)) {
+          if (cur > maxHeardRef.current) {
+            maxHeardRef.current = cur
+            setMaxHeard(cur)
+          }
+          lastTimeRef.current = cur
+          lastWallMsRef.current = nowMs
+          setPosition(cur)
+        }
+      }
+      persist()
+    }
     window.addEventListener('pagehide', persist)
-    document.addEventListener('visibilitychange', persist)
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
       persist()
       stopWord()
       el.pause()
       window.removeEventListener('pagehide', persist)
-      document.removeEventListener('visibilitychange', persist)
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [select, save, stopWord])
   const seek = useCallback((value: number) => {
@@ -185,6 +201,7 @@ export function useHistoryPlayer() {
     finished.current = false
     el.currentTime = capped
     lastTimeRef.current = capped
+    lastWallMsRef.current = el.paused ? 0 : Date.now()
     setPosition(capped)
     save(true)
   }, [save])
@@ -274,9 +291,20 @@ export function useHistoryPlayer() {
   const onEnded = () => {
     const el = audio.current
     if (!el?.ended) return
+    const nowMs = Date.now()
     const dur = Number.isFinite(el.duration) ? el.duration : duration
+    // 兼容手机 Chrome 锁屏/切后台播完音频（期间 timeupdate 被系统节流未触发）：按真实墙钟流逝时间核算 1.0× 连续收听
+    if (dur > 0 && lastWallMsRef.current > 0 && maxHeardRef.current < dur - 2.5) {
+      const wallElapsedSec = Math.max(0, (nowMs - lastWallMsRef.current) / 1000)
+      const remainingToEnd = Math.max(0, dur - lastTimeRef.current)
+      if (wallElapsedSec + 3.0 >= remainingToEnd) {
+        maxHeardRef.current = dur
+        setMaxHeard(dur)
+      }
+    }
     // 确认已完整连续播完 100%（末尾留 2.5 秒静音容差）
     const trulyComplete = dur > 0 && maxHeardRef.current >= Math.max(5, dur - 2.5)
+    lastWallMsRef.current = 0
     finished.current = true
     setPlaying(false)
     let audioBothDone = false
@@ -364,16 +392,20 @@ export function useHistoryPlayer() {
       el.defaultPlaybackRate = 1
       el.playbackRate = 1
       lastTimeRef.current = el.currentTime
+      lastWallMsRef.current = el.paused ? 0 : Date.now()
       setPosition(el.currentTime)
     },
     onTimeUpdate() {
       if (resume.current !== null) return
       const el = audio.current!
       if (el.playbackRate !== 1) el.playbackRate = 1
+      const nowMs = Date.now()
       const cur = el.currentTime
-      // 仅记录连续正常播放推进到的最远位置（禁止跳过未听片段）
+      // 仅记录真实 1.0× 连续播放推进到的最远位置：兼容手机锁屏/后台 timeupdate 节流，同时严禁向前快进跳过未听片段
       const delta = cur - lastTimeRef.current
-      if (delta >= 0 && delta <= 2.2) {
+      const wallElapsedSec = lastWallMsRef.current > 0 ? Math.max(0, (nowMs - lastWallMsRef.current) / 1000) : 0
+      const maxAllowedDelta = Math.max(2.5, wallElapsedSec + 3.0)
+      if (delta >= 0 && delta <= maxAllowedDelta) {
         if (cur > maxHeardRef.current) {
           maxHeardRef.current = cur
           setMaxHeard(cur)
@@ -381,21 +413,42 @@ export function useHistoryPlayer() {
       } else if (cur > maxHeardRef.current + 1.5) {
         el.currentTime = maxHeardRef.current
         lastTimeRef.current = maxHeardRef.current
+        lastWallMsRef.current = nowMs
         setPosition(maxHeardRef.current)
         return
       }
       lastTimeRef.current = cur
+      lastWallMsRef.current = nowMs
       setPosition(cur)
       save()
       checkTimer()
       if (timer === 'episode' && Number.isFinite(el.duration)) el.volume = Math.min(1, Math.max(0, (el.duration - el.currentTime) / 3))
     },
     onPlay() {
-      if (audio.current && audio.current.playbackRate !== 1) audio.current.playbackRate = 1
+      if (audio.current) {
+        if (audio.current.playbackRate !== 1) audio.current.playbackRate = 1
+        lastTimeRef.current = audio.current.currentTime
+      }
+      lastWallMsRef.current = Date.now()
       setPlaying(true)
       setError('')
     },
-    onPause() { setPlaying(word.current?.resumeStory ?? false); save(true) },
+    onPause() {
+      if (audio.current && lastWallMsRef.current > 0 && resume.current === null) {
+        const nowMs = Date.now()
+        const cur = audio.current.currentTime
+        const delta = cur - lastTimeRef.current
+        const wallElapsedSec = Math.max(0, (nowMs - lastWallMsRef.current) / 1000)
+        if (delta >= 0 && delta <= Math.max(2.5, wallElapsedSec + 3.0) && cur > maxHeardRef.current) {
+          maxHeardRef.current = cur
+          setMaxHeard(cur)
+        }
+        lastTimeRef.current = cur
+      }
+      lastWallMsRef.current = 0
+      setPlaying(word.current?.resumeStory ?? false)
+      save(true)
+    },
     onError() {
       stopWord()
       setPlaying(false)

@@ -5,12 +5,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  aggregateLessonCloudProgress,
   applyHistoryStepToMission,
   computeHistoryMasteryProgress,
   formatHistoryMasteryLine,
   formatHistoryQuizShortTag,
   isEpisodeCompleteForDay,
   maxAllowedSkips,
+  resolveEpisodeStepStatus,
   splitLessonPractice,
 } from '../../frontend/src/lib/historyQuizEngine.ts';
 
@@ -194,7 +196,34 @@ assert.equal(withG5.byGrade.length, 3);
 assert.equal(withG5.byGrade[2].grade, 5);
 assert.equal(withG5.byGrade[2].completed, 0);
 
-// 5. Isolation guarantee: verify goldSaintSanctuary.ts does NOT reference history_quiz or historyLog
+// 5. Cross-day / cross-device progress aggregation & carryover (e.g. Phone Chrome listened zh+el yesterday, Computer opens today)
+const crossDayMissions = {
+  '2026-12-18': r2.nextMission, // zh=true, el=true, quizPassed=false on Day 1
+};
+const aggCross = aggregateLessonCloudProgress(crossDayMissions, sampleLesson.id);
+assert.equal(aggCross.zh, true);
+assert.equal(aggCross.el, true);
+assert.equal(aggCross.quizPassed, false);
+assert.equal(aggCross.hasAnyCloudProgress, true);
+
+const resolvedDay2 = resolveEpisodeStepStatus(crossDayMissions, sampleLesson.id, '2026-12-19');
+assert.equal(resolvedDay2.zh, true, 'Day 2 on computer must still see Day 1 zh completion');
+assert.equal(resolvedDay2.el, true, 'Day 2 on computer must still see Day 1 el completion');
+assert.equal(resolvedDay2.quizPassed, false);
+
+// Completing quiz on Day 2 with priorEntry from Day 1 completes the episode for Day 2
+const day2Complete = applyHistoryStepToMission({
+  todayStr: '2026-12-19',
+  priorEntry: { zh: aggCross.zh, el: aggCross.el, zhHeardSec: aggCross.zhHeardSec, elHeardSec: aggCross.elHeardSec },
+  lesson: sampleLesson,
+  allLessons,
+  update: { kind: 'quiz', outcome: { total: 4, firstTryCorrect: 4, skipped: 0 } },
+});
+assert.equal(day2Complete.allThreeDone, true);
+assert.equal(day2Complete.nextMission.historyLog?.listened, true);
+assert.deepEqual(day2Complete.nextMission.historyLog?.episodeIds, [sampleLesson.id]);
+
+// 6. Isolation guarantee: verify goldSaintSanctuary.ts does NOT reference history_quiz or historyLog
 const sanctuarySrc = fs.readFileSync(
   path.join(root, 'frontend/src/lib/goldSaintSanctuary.ts'),
   'utf8'

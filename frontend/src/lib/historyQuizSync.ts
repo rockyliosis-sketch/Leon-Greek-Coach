@@ -4,9 +4,16 @@
 import { lessons } from '../data/history';
 import type { HistoryLesson } from '../data/history';
 import historyVocabIndexData from '../data/history_vocab_index.json';
-import { getInitialLocalState, saveSharedState } from '../dbService';
-import { getMondayDateStr, getTodayStr, getWeeklyNoteUnit, normalizeGreekKey } from './dailyMissionHelpers';
+import { getInitialLocalState, mutateMissionTimersAtomic, saveSharedState } from '../dbService';
 import {
+  createDefaultMissionRecord,
+  getMondayDateStr,
+  getTodayStr,
+  getWeeklyNoteUnit,
+  normalizeGreekKey,
+} from './dailyMissionHelpers';
+import {
+  aggregateLessonCloudProgress,
   applyHistoryStepToMission,
   type HistoryStepUpdate,
 } from './historyQuizEngine';
@@ -33,20 +40,44 @@ export function syncHistoryStepToCloud(
   const state = getInitialLocalState();
   const existingMissions = state.daily_missions || {};
 
+  // 若本集尚未在更早日期完整通关，承接跨天/跨设备已完成的步骤（如昨天手机听完中/希双语，今天电脑做完小测即通关）
+  const cum = aggregateLessonCloudProgress(existingMissions, lesson.id);
+  const graduatedEarlier = cum.graduatedDates.some((d) => d < todayStr);
+  const priorEntry = !graduatedEarlier && cum.hasAnyCloudProgress
+    ? {
+        zh: cum.zh,
+        el: cum.el,
+        zhHeardSec: cum.zhHeardSec,
+        elHeardSec: cum.elHeardSec,
+        quizPassed: cum.quizPassed,
+        quizTotal: cum.quizTotal,
+        quizFirstTryCorrect: cum.quizFirstTryCorrect,
+        quizSkipped: cum.quizSkipped,
+        quizPassedAt: cum.quizPassedAt,
+      }
+    : undefined;
+
   const result = applyHistoryStepToMission({
     todayStr,
     prevMission: existingMissions[todayStr],
+    priorEntry,
     lesson,
     allLessons: lessons,
     update,
   });
 
-  const patch: Record<string, any> = {
-    daily_missions: {
-      ...existingMissions,
-      [todayStr]: result.nextMission,
-    },
-  };
+  // 改用全站统一的 Firestore 原子事务队列更新 daily_missions[todayStr]，杜绝多设备同时开页互相覆盖
+  void mutateMissionTimersAtomic(todayStr, createDefaultMissionRecord, (latestPrev) => {
+    const merged = applyHistoryStepToMission({
+      todayStr,
+      prevMission: latestPrev,
+      priorEntry,
+      lesson,
+      allLessons: lessons,
+      update,
+    });
+    return merged.nextMission;
+  });
 
   let syncedWords = 0;
   if (result.newlyCompletedEpisode) {
@@ -81,16 +112,16 @@ export function syncHistoryStepToCloud(
       }
       if (toAdd.length > 0) {
         syncedWords = toAdd.length;
-        patch.custom_vocab = [...existingCustom, ...toAdd];
-        patch.unit_study_dates = {
-          ...(state.unit_study_dates || {}),
-          [`历史故事词汇_${histUnitNum}`]: getMondayDateStr(todayStr),
-        };
+        void saveSharedState({
+          custom_vocab: [...existingCustom, ...toAdd],
+          unit_study_dates: {
+            ...(state.unit_study_dates || {}),
+            [`历史故事词汇_${histUnitNum}`]: getMondayDateStr(todayStr),
+          },
+        });
       }
     }
   }
-
-  void saveSharedState(patch);
 
   return {
     allThreeDone: result.allThreeDone,
