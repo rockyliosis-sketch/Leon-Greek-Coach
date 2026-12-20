@@ -286,7 +286,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
     const b3Time = blocks.block_preview.timeRange ? ` · ${blocks.block_preview.timeRange}` : '';
     if (adaptiveBlock3.mainTotal > 0) {
       lines.push(
-        `• 区块三（四年级超前闯关 · ${formatElapsedHuman(blocks.block_preview.elapsedSec)}${b3Time}）：主干题 ${adaptiveBlock3.mainTotal} 道（对 ${adaptiveBlock3.mainCorrect} / 错 ${adaptiveBlock3.mainWrong}，首答正确率 ${adaptiveBlock3.accuracy}%${adaptiveBlock3.fuTotal > 0 ? `，追问 ${adaptiveBlock3.fuCorrect}/${adaptiveBlock3.fuTotal} 对` : ''}）｜${adaptiveBlock3.sections.map((s) => `${s.label} ${s.correct}/${s.total}(${s.accuracy}%)`).join('、')}`
+        `• 区块三（四年级超前探索 · ${formatElapsedHuman(blocks.block_preview.elapsedSec)}${b3Time}）：已探索主干题 ${adaptiveBlock3.mainTotal} 道${adaptiveBlock3.fuTotal > 0 ? `（含变式追问 ${adaptiveBlock3.fuTotal} 题）` : ''}（预习探索不计正确率考核）｜${adaptiveBlock3.sections.map((s) => `${s.label} 已探索 ${s.total} 题`).join('、')}`
       );
     }
     if (isHoliday || holidayB3) {
@@ -1235,10 +1235,10 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                 <div style={{ background: '#fff', padding: '10px 12px', borderRadius: 12, border: '1px solid #ddd6fe', display: 'flex', flexDirection: 'column', gap: 7 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
                     <span style={{ fontWeight: 800, color: '#6d28d9', fontSize: 12.5 }}>
-                      四年级超前闯关：主干题 {adaptiveBlock3.mainTotal} 道（{adaptiveBlock3.mainCorrect} 对 · {adaptiveBlock3.mainWrong} 错 · {adaptiveBlock3.accuracy}%）
+                      🌱 四年级超前探索：已练 {adaptiveBlock3.mainTotal} 道主干题（预习探索 · 不计正确率考核）
                     </span>
                     <span style={{ fontSize: 11, fontWeight: 700, color: '#5b21b6' }}>
-                      {adaptiveBlock3.fuTotal > 0 ? `追问 ${adaptiveBlock3.fuCorrect}/${adaptiveBlock3.fuTotal} 对 · ` : ''}
+                      {adaptiveBlock3.fuTotal > 0 ? `变式追问 ${adaptiveBlock3.fuTotal} 题 · ` : ''}
                       净用时 {formatElapsedHuman(adaptiveBlock3.activeSec)}
                     </span>
                   </div>
@@ -1252,12 +1252,12 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                             fontWeight: 700,
                             padding: '2px 8px',
                             borderRadius: 999,
-                            background: s.accuracy >= 80 ? '#ecfdf5' : s.accuracy >= 60 ? '#fffbeb' : '#fef2f2',
-                            border: `1px solid ${s.accuracy >= 80 ? '#a7f3d0' : s.accuracy >= 60 ? '#fde68a' : '#fecaca'}`,
-                            color: s.accuracy >= 80 ? '#047857' : s.accuracy >= 60 ? '#b45309' : '#b91c1c',
+                            background: '#f5f3ff',
+                            border: '1px solid #c4b5fd',
+                            color: '#5b21b6',
                           }}
                         >
-                          {s.label}：{s.correct}/{s.total} 对 ({s.accuracy}%)
+                          {s.label}：已探索 {s.total} 题
                         </span>
                       ))}
                     </div>

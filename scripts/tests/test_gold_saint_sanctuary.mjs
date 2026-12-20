@@ -91,7 +91,24 @@ assert.ok(!studentSrc.includes('其实还没做？清除今日打卡'), 'Student
 assert.ok(studentSrc.includes("localStorage.setItem('leon_answer_log'"), 'StudentApp logAnswer must sync localStorage immediately without 4s loss window');
 
 const warmupSrc = fs.readFileSync(path.join(root, 'frontend/src/components/G4GlossaWarmupPanel.tsx'), 'utf8');
-assert.ok(warmupSrc.includes('g4WarmupLockedByDate'), 'G4GlossaWarmupPanel must lock first-submit accuracy');
+assert.ok(!warmupSrc.includes('LiveAccuracyBar'), 'G4GlossaWarmupPanel (preview) must not display LiveAccuracyBar');
+assert.ok(warmupSrc.includes('handleCompleteAfterReview'), 'G4GlossaWarmupPanel must allow unlocking after reading explanations without accuracy gate');
 
-console.log('✅ All 30 Gold Saints A/B/C, Relics & Anti-Redo Lock assertions passed!');
+// 7. Review-counts / Preview-exempt policy verification across weekday, weekend & long-holiday modes
+assert.ok(!gsSrc.includes("key: 'g4_warmup'"), 'Gold Saint must exclude g4_warmup (preview)');
+assert.ok(!gsSrc.includes("key: 'adaptive_frontier'"), 'Gold Saint must exclude adaptive_frontier (G4 advance)');
+assert.ok(!gsSrc.includes("key: 'hb3_preview'"), 'Gold Saint must exclude hb3_preview (next-week preview)');
+assert.ok(!gsSrc.includes("key: 'hb3_reading_history'"), 'Gold Saint must exclude hb3_reading_history (Block 3 exploration)');
+assert.ok(gsSrc.includes("prefixes: ['m_', 'match_']"), 'Gold Saint must include Holiday Block 1 matching review prefix m_');
+assert.ok(gsSrc.includes("prefixes: ['sp_', 'spell_']"), 'Gold Saint must include Holiday Block 1 spelling review prefix sp_');
+assert.ok(gsSrc.includes("prefixes: ['gz_', 'grzh_']"), 'Gold Saint must include Holiday Block 1 grzh review prefix gz_');
+assert.ok(gsSrc.includes("prefixes: ['zg_', 'zhgr_']"), 'Gold Saint must include Holiday Block 1 zhgr review prefix zg_');
+assert.ok(gsSrc.includes("prefixes: ['gs_', 'gram_']"), 'Gold Saint must include Holiday Block 1 grammar review prefix gs_');
+
+assert.ok(arenaSrc.includes("if (scene === 'g4_frontier')"), 'AdaptiveMasteryArena must bypass LiveAccuracyBar for g4_frontier preview');
+
+const tierSrc = fs.readFileSync(path.join(root, 'frontend/src/lib/tieredGraduationEngine.ts'), 'utf8');
+assert.ok(tierSrc.includes('const isPreviewGrade = sec.grade === 4;'), 'tieredGraduationEngine must exempt Grade 4 preview from 80% accuracy barrier');
+
+console.log('✅ All 39 Gold Saints A/B/C, Relics, Anti-Redo Lock & Review-vs-Preview assertions passed!');
 

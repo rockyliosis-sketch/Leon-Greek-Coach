@@ -605,16 +605,18 @@ export async function exportDailyReportPng(
   if (adaptiveBlock3.mainTotal > 0) {
     b3Blocks.push({
       kind: 'line',
-      boldPrefix: '• 四年级超前闯关：',
-      text: formatAdaptiveSummaryText('本场作答', adaptiveBlock3).replace(/^本场作答：/, ''),
+      boldPrefix: '• 四年级超前探索：',
+      text: `已探索 ${adaptiveBlock3.mainTotal} 道主干题${adaptiveBlock3.fuTotal > 0 ? `（含变式追问 ${adaptiveBlock3.fuTotal} 题）` : ''} · 净用时 ${formatElapsedHuman(adaptiveBlock3.activeSec)}（预习探索不计正确率考核）`,
     });
     if (adaptiveBlock3.sections.length > 0) {
       b3Blocks.push({
         kind: 'pills',
-        pills: adaptiveBlock3.sections.map((s) => {
-          const tone = getAccuracyTone(s.accuracy);
-          return { text: formatAdaptiveSectionPill(s), ...tone };
-        }),
+        pills: adaptiveBlock3.sections.map((s) => ({
+          text: `${s.label} · 已探索 ${s.total} 题`,
+          bg: '#f5f3ff',
+          border: '#c4b5fd',
+          color: '#5b21b6',
+        })),
       });
     }
   }
@@ -1644,8 +1646,12 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     </div>
 
     <div class="sec s3">
-      <h3>${isHoliday || holidayB3 ? '区块三 · 三年级闯关 + 希腊语阅读与历史精讲 + 轻预习' : adaptiveBlock3.mainTotal > 0 ? '区块三 · 四年级超前闯关 &amp; 下节课预习' : '区块三 · 下节课多科预习 &amp; 练习册扫雷'}（用时 ${esc(formatElapsedHuman(blocks.block_preview.elapsedSec))}${blocks.block_preview.timeRange ? ` · ${esc(blocks.block_preview.timeRange)}` : ''}）</h3>
-      ${renderAdaptiveHtml('四年级超前闯关', adaptiveBlock3)}
+      <h3>${isHoliday || holidayB3 ? '区块三 · 四年级超前探索 + 希腊语阅读与历史精讲 + 轻预习' : adaptiveBlock3.mainTotal > 0 ? '区块三 · 四年级超前探索 &amp; 下节课预习' : '区块三 · 下节课多科预习 &amp; 练习册扫雷'}（用时 ${esc(formatElapsedHuman(blocks.block_preview.elapsedSec))}${blocks.block_preview.timeRange ? ` · ${esc(blocks.block_preview.timeRange)}` : ''}）</h3>
+      ${
+        adaptiveBlock3.mainTotal > 0
+          ? `<p><strong>四年级超前探索（预习不计正确率考核）：</strong>已探索主干题 ${adaptiveBlock3.mainTotal} 道${adaptiveBlock3.fuTotal > 0 ? `（含变式追问 ${adaptiveBlock3.fuTotal} 题）` : ''} · 净用时 ${esc(formatElapsedHuman(adaptiveBlock3.activeSec))}${adaptiveBlock3.sections.length > 0 ? `<br/>小节推进：${adaptiveBlock3.sections.map((s) => `${esc(s.label)}（${s.total}题）`).join('、')}` : ''}</p>`
+          : ''
+      }
       ${
         holidayB3
           ? `<p><strong>希腊语阅读理解：</strong>已做 ${holidayB3.readingDone || 0}/5 题（答对 ${holidayB3.readingCorrect || 0}）｜<strong>希腊历史问答：</strong>已做 ${holidayB3.historyDone || 0}/5 题（答对 ${holidayB3.historyCorrect || 0}）｜<strong>下周预习题：</strong>已做 ${holidayB3.previewDone || 0}/6 题（答对 ${holidayB3.previewCorrect || 0}）</p>`

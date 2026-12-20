@@ -283,26 +283,31 @@ export async function buildNextQuestionsForSection(params: {
   const unseenTier = tierQs.filter(
     (q) => !okSet.has(q.id) && !wrongSet.has(q.id) && !alreadyQueuedIds.has(q.id)
   );
+  // 原则：三年级（复习补课）严格要求 ≥85% 题量 + ≥80% 正确率；四年级（超前预习）不考正确率，完成 ≥85% 题量并读懂讲解/追问即可推进！
+  const isPreviewGrade = sec.grade === 4;
 
-  // 需要再答对多少道才能同时满足：① 完成数 >= reqCount (85%)；② 正确率 tierOk / attempted >= 80%
+  // 需要再派发多少道新题才能达标
   const out: AdaptiveMasteryQuestion[] = [];
   for (const q of unseenTier) {
     if (out.length >= maxBatch) break;
-    // 只派发到足以跨过 85% 门槛（若前面有错题导致正确率不足 80%，会把剩余新题一并派完）
     const projectedAttempted = tierOk + tierWrong.length + out.length + 1;
-    const projectedMaxPossibleOk = tierOk + out.length + 1;
-    const alreadyMetIfAllNewOk =
-      tierOk + out.length >= reqCount &&
-      (tierOk + out.length) / Math.max(1, tierOk + tierWrong.length + out.length) >= 0.8;
-    if (alreadyMetIfAllNewOk && projectedAttempted > reqCount) {
-      break;
+    if (isPreviewGrade) {
+      if (tierOk + tierWrong.length + out.length >= reqCount) {
+        break;
+      }
+    } else {
+      const alreadyMetIfAllNewOk =
+        tierOk + out.length >= reqCount &&
+        (tierOk + out.length) / Math.max(1, tierOk + tierWrong.length + out.length) >= 0.8;
+      if (alreadyMetIfAllNewOk && projectedAttempted > reqCount) {
+        break;
+      }
     }
-    void projectedMaxPossibleOk;
     out.push(toMasteryQuestion(q, sourceKind, sec.sectionId, todayStr, false));
   }
 
-  // 如果新题已经不够把正确率拉回 80%（或新题已派完但尚未达标），追加本层错题重测（isRemedialRetry）
-  if (out.length < maxBatch && tierWrong.length > 0) {
+  // 仅三年级复习模式在新题不够拉回 80% 正确率时，追加本层错题重测（isRemedialRetry）；四年级超前预习不因正确率强制重刷
+  if (!isPreviewGrade && out.length < maxBatch && tierWrong.length > 0) {
     const maxPossibleOkWithoutRetry = tierOk + unseenTier.length;
     const totalIfAllUnseenDone = tierOk + tierWrong.length + unseenTier.length;
     const canPassWithoutRetry =
@@ -322,15 +327,12 @@ export async function buildNextQuestionsForSection(params: {
 
 /**
  * 在结算一道静态阶梯题后，精确推进该小节的 TieredSectionProgress 状态机：
- * - probe 阶段：
- *   - 若首答错（!firstTryOk）：立即取消免修，转入 stage = 'base'（已答对的 base/ext 保留在 okIds 不白做，错题记入 wrongIds）！
- *   - 若 4 base + 4 ext 共 8 题全部首答对（okCount >= 8 && wrongCount === 0）：直接点亮 graduated（graduatedViaFastProbe = true）！
- * - base 阶段：
- *   - 检查本节 base 题：attempted = baseOk + baseWrong；
- *   - 当 attempted >= ceil(0.85 * baseCount) 且 baseOk / attempted >= 0.80 时，正式解锁进入 stage = 'extension'！
- * - extension 阶段：
- *   - 检查本节 ext 题：attempted = extOk + extWrong；
- *   - 当 attempted >= ceil(0.85 * extCount) 且 extOk / attempted >= 0.80 时，正式点亮 stage = 'graduated'！
+ * - probe 阶段（仅三年级数学）：
+ *   - 若首答错（!firstTryOk）：立即取消免修，转入 stage = 'base'；
+ *   - 若 4 base + 4 ext 共 8 题全部首答对：直接点亮 graduated！
+ * - base / extension 阶段：
+ *   - 三年级（复习）：须同时满足 attempted >= ceil(0.85 * count) 且 ok / attempted >= 0.80；
+ *   - 四年级（超前预习）：不考正确率，完成 attempted >= ceil(0.85 * count)（含错题讲解与变式学习）即可解锁/毕业！
  */
 export function evaluateSectionTransitionAfterAnswer(params: {
   sec: IndexedSectionMeta;
@@ -357,6 +359,7 @@ export function evaluateSectionTransitionAfterAnswer(params: {
     todayStr,
   } = params;
 
+  const isPreviewGrade = sec.grade === 4;
   const okSet = new Set(prevProgress.okIds || []);
   const wrongSet = new Set(prevProgress.wrongIds || []);
 
@@ -411,25 +414,37 @@ export function evaluateSectionTransitionAfterAnswer(params: {
 
   if (nextStage === 'base') {
     const acc = baseAttempted > 0 ? baseOk / baseAttempted : 0;
-    if (baseAttempted >= baseReq && acc >= 0.8) {
+    const basePassed = isPreviewGrade
+      ? baseAttempted >= baseReq
+      : baseAttempted >= baseReq && acc >= 0.8;
+    if (basePassed) {
       if (extQuestionIds.size === 0) {
         nextStage = 'graduated';
         graduatedDate = todayStr;
         justGraduated = true;
-        transitionBanner = `🎓 恭喜！《${sec.unitTitle}》完成度与正确率双达标，本节正式毕业！`;
+        transitionBanner = isPreviewGrade
+          ? `🌱 四年级超前探索完成！《${sec.unitTitle}》已练完 ${baseAttempted} 题（预习不计正确率），自动推进下一节！`
+          : `🎓 恭喜！《${sec.unitTitle}》完成度与正确率双达标，本节正式毕业！`;
       } else {
         nextStage = 'extension';
         justUnlockedExtension = true;
-        transitionBanner = `🔓 校内基石通关（已答对 ${baseOk}/${baseAttempted}，正确率 ${Math.round(acc * 100)}%）！正式解锁本节【示范中学拔高 Extension】！`;
+        transitionBanner = isPreviewGrade
+          ? `🔓 四年级新课基石探索完成（已练完 ${baseAttempted} 题，预习不计正确率）！解锁本节【拔高探索 Extension】！`
+          : `🔓 校内基石通关（已答对 ${baseOk}/${baseAttempted}，正确率 ${Math.round(acc * 100)}%）！正式解锁本节【示范中学拔高 Extension】！`;
       }
     }
   } else if (nextStage === 'extension') {
     const acc = extAttempted > 0 ? extOk / extAttempted : 0;
-    if (extAttempted >= extReq && acc >= 0.8) {
+    const extPassed = isPreviewGrade
+      ? extAttempted >= extReq
+      : extAttempted >= extReq && acc >= 0.8;
+    if (extPassed) {
       nextStage = 'graduated';
       graduatedDate = todayStr;
       justGraduated = true;
-      transitionBanner = `🎓 双阶通关毕业！《${sec.unitTitle}》示范中学拔高答对 ${extOk}/${extAttempted}（${Math.round(acc * 100)}%），本节正式亮绿灯毕业，自动进入下一节！`;
+      transitionBanner = isPreviewGrade
+        ? `🌱 四年级双阶探索完成！《${sec.unitTitle}》基石与拔高已全部走通（预习不计正确率），自动进入下一节！`
+        : `🎓 双阶通关毕业！《${sec.unitTitle}》示范中学拔高答对 ${extOk}/${extAttempted}（${Math.round(acc * 100)}%），本节正式亮绿灯毕业，自动进入下一节！`;
     }
   }
 

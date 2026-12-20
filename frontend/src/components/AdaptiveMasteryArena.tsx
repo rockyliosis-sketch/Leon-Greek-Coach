@@ -981,7 +981,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                 🌍 四年级拓展：英语 {g4Summary.agglikaGraduated}/{g4Summary.agglikaTotal} 节 · 历史 {g4Summary.istoriaGraduated}/{g4Summary.istoriaTotal} 节
               </div>
               <div style={{ color: '#64748b', fontSize: 11, marginTop: 3 }}>
-                每节先看电子课本认词 → Base 85%/80% → 解锁 Extension 85%/80%
+                每节先看电子课本认词 → Base 85% → Extension 85%（超前预习不计正确率）
               </div>
             </div>
           </div>
@@ -1008,8 +1008,9 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           <div style={{ fontWeight: 800, color: '#0f172a' }}>
             📍 当前小节：《{activeSectionMeta.unitTitle}》
             <span style={{ color: '#475569', fontWeight: 700, marginLeft: 6 }}>
-              （本节累计答对 {currentSecTierStats.okCount} 题
-              {currentSecTierStats.wrongCount > 0 ? ` · 待订正重测 ${currentSecTierStats.wrongCount} 题` : ''}）
+              {scene === 'g4_frontier'
+                ? `（本节已探索 ${currentSecTierStats.okCount + currentSecTierStats.wrongCount} 题 · 超前预习不考正确率）`
+                : `（本节累计答对 ${currentSecTierStats.okCount} 题${currentSecTierStats.wrongCount > 0 ? ` · 待订正重测 ${currentSecTierStats.wrongCount} 题` : ''}）`}
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -1035,8 +1036,10 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
               {currentSecTierStats.stage === 'probe'
                 ? '⚡ 满分免修探底（8题全对直接毕业）'
                 : currentSecTierStats.stage === 'extension'
-                  ? `✅ 第一阶 Base 已过关（≥${currentSecTierStats.baseReq}题）`
-                  : `🧱 第一阶 Base 闯关中（须过 ≥${currentSecTierStats.baseReq}/${currentSecTierStats.baseTotal} 题且 ≥80%）`}
+                  ? `✅ 第一阶 Base 已完成（≥${currentSecTierStats.baseReq}题）`
+                  : scene === 'g4_frontier'
+                    ? `🌱 第一阶 Base 探索中（完成 ≥${currentSecTierStats.baseReq}/${currentSecTierStats.baseTotal} 题即可进阶）`
+                    : `🧱 第一阶 Base 闯关中（须过 ≥${currentSecTierStats.baseReq}/${currentSecTierStats.baseTotal} 题且 ≥80%）`}
             </span>
             <span
               style={{
@@ -1056,8 +1059,10 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                 <Lock size={12} />
               )}
               {currentSecTierStats.stage === 'extension'
-                ? `🔥 第二阶 Extension 拔高冲刺（须过 ≥${currentSecTierStats.extReq}/${currentSecTierStats.extTotal} 题且 ≥80% 毕业）`
-                : '第二阶 Extension 示范中学拔高（Base 达标后解锁）'}
+                ? scene === 'g4_frontier'
+                  ? `🚀 第二阶 Extension 拔高探索（完成 ≥${currentSecTierStats.extReq}/${currentSecTierStats.extTotal} 题通关）`
+                  : `🔥 第二阶 Extension 拔高冲刺（须过 ≥${currentSecTierStats.extReq}/${currentSecTierStats.extTotal} 题且 ≥80% 毕业）`
+                : '第二阶 Extension 拔高探索（Base 完成后解锁）'}
             </span>
           </div>
         </div>
@@ -2053,19 +2058,52 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           setCalmCountdown(0);
           setInputWarn('🔄 时空逆转沙漏已生效！本次失误已撤销，请认真再做一遍这道题！');
         };
+        if (scene === 'g4_frontier') {
+          return (
+            <div
+              style={{
+                marginTop: 14,
+                padding: '11px 14px',
+                borderRadius: 14,
+                background: 'linear-gradient(135deg, #f5f3ff 0%, #eff6ff 100%)',
+                border: '1.5px solid #c4b5fd',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                fontSize: 13,
+                color: '#4c1d95',
+              }}
+            >
+              <span style={{ fontWeight: 800 }}>
+                🌱 四年级超前探索模式 · 不计入正确率考核（放心试错，看懂讲解与变式就是收获！）
+              </span>
+              <span
+                style={{
+                  fontWeight: 900,
+                  padding: '3px 10px',
+                  borderRadius: 999,
+                  background: todaySceneLogs.length >= 10 ? '#dcfce7' : '#ede9fe',
+                  color: todaySceneLogs.length >= 10 ? '#166534' : '#5b21b6',
+                }}
+              >
+                今日已探索 {todaySceneLogs.length} / 10 题
+              </span>
+            </div>
+          );
+        }
         return (
           <LiveAccuracyBar
             label={
               scene === 'g3_graduation'
                 ? '三年级阶梯闯关'
-                : scene === 'g4_frontier'
-                  ? '四年级同步超前'
-                  : '本场闯关'
+                : '示范中学结营模考'
             }
             correct={todayOk}
             total={todaySceneLogs.length}
             targetPct={75}
-            minRequired={scene === 'g3_graduation' || scene === 'g4_frontier' ? 10 : 6}
+            minRequired={scene === 'g3_graduation' ? 10 : 6}
             hourglassCount={hourglassCount}
             canUseHourglass={canUseHourglass}
             onUseHourglass={handleUseHourglass}

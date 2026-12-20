@@ -300,9 +300,12 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
             </span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <div style={{ padding: '7px 10px', borderRadius: 10, background: 'rgba(255,255,255,0.72)', border: '1px dashed #f59e0b', color: '#78350f', fontWeight: 700 }}>
+              📌 <strong>考核范围原则（复习计入 · 预习不计入）：</strong>仅统计「复习与实战考试」模块（区块一三年级阶梯 + 假日新词 60 题复习 + 区块二网站刷题 + 长假结营模考）；区块三所有「四年级预习与超前学习」一律不计入正确率考核，放心大胆探索！
+            </div>
             <div>
               <strong>① A 轨 · 当日精准部分连击（每日封顶 +5 XP）：</strong>
-              全站每个有效做题部分（≥ 6 题，区块一/三闯关 ≥ 10 题）正确率达 <strong>75%</strong> 即计 1 个达标部分（不要求连续不断）：
+              全站每个有效复习/实战部分（≥ 6 题，区块一三年级闯关 ≥ 10 题）正确率达 <strong>75%</strong> 即计 1 个达标部分（不要求连续不断）：
               累计 <strong>3 部分 → +1 分</strong> · <strong>5 部分 → 再 +1 分</strong> · <strong>7 部分 → 再 +1 分</strong> · <strong>10 部分 → 再 +2 分</strong>。
             </div>
             <div>

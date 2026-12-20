@@ -7,7 +7,6 @@ import {
   type SharedState,
   type TextbookPreferencesState,
 } from '../dbService';
-import { LiveAccuracyBar } from './LiveAccuracyBar';
 import { normalizeGreekKey } from '../lib/dailyMissionHelpers';
 import { ensureAdaptiveMasteryState, gradeMasteryAnswer } from '../lib/adaptiveMasteryService';
 import {
@@ -180,10 +179,12 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
         }
       : mastery.g4WarmupLockedByDate;
 
-    const passedRatio = warmupQs.length > 0 ? correctCnt / warmupQs.length : 0;
-    if (passedRatio >= 0.75) {
+    const completeWarmupSection = (
+      resMap: Record<string, boolean>,
+      logsToPersist: AnswerLogEntry[]
+    ) => {
       const secProg = getEffectiveSectionProgress(mastery, targetSec, todayStr);
-      const passedIds = warmupQs.filter((q) => nextRes[q.id]).map((q) => q.id);
+      const passedIds = warmupQs.filter((q) => resMap[q.id]).map((q) => q.id);
       const mergedOk = Array.from(new Set([...(secProg.okIds || []), ...passedIds]));
       const nextSections = {
         ...(mastery.tieredSections || {}),
@@ -205,10 +206,14 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
         g4WarmupLockedByDate: nextLockedMap,
         updatedAt: todayStr,
       });
-      // 仅首次提交将 6 题首答成绩写入 answer_log，订正过关绝不重复灌水！
-      onPassWarmup(nextState, targetSec.sectionId, isFirstSubmitToday ? warmupLogs : []);
+      onPassWarmup(nextState, targetSec.sectionId, logsToPersist);
+    };
+
+    // 四年级前沿热身属于「预习/超前探索」，不设正确率门槛、不计入正确率考核：
+    // 全部做对直接通关解锁；若有错题先展示讲解，支持改对再核验或看懂讲解后一键解锁下一步！
+    if (warmupQs.length > 0 && correctCnt >= warmupQs.length) {
+      completeWarmupSection(nextRes, isFirstSubmitToday ? warmupLogs : []);
     } else if (isFirstSubmitToday && onLockFirstAttempt) {
-      // 首次提交未满 75% 时也立即锁账首答成绩进 answer_log，杜绝看解析改答案刷 100%！
       const nextState = compactAdaptiveMasteryState({
         ...mastery,
         g4WarmupLockedByDate: nextLockedMap,
@@ -216,6 +221,33 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
       });
       onLockFirstAttempt(nextState, warmupLogs);
     }
+  };
+
+  const handleCompleteAfterReview = () => {
+    if (!targetSec || isPassed) return;
+    const secProg = getEffectiveSectionProgress(mastery, targetSec, todayStr);
+    const passedIds = warmupQs.filter((q) => results[q.id]).map((q) => q.id);
+    const mergedOk = Array.from(new Set([...(secProg.okIds || []), ...passedIds]));
+    const nextSections = {
+      ...(mastery.tieredSections || {}),
+      [targetSec.sectionId]: {
+        ...secProg,
+        preReadDone: true,
+        okIds: mergedOk,
+        updatedAt: todayStr,
+      },
+    };
+    const nextWarmupMap = {
+      ...(mastery.g4DailyWarmupByDate || {}),
+      [todayStr]: targetSec.sectionId,
+    };
+    const nextState = compactAdaptiveMasteryState({
+      ...mastery,
+      tieredSections: nextSections,
+      g4DailyWarmupByDate: nextWarmupMap,
+      updatedAt: todayStr,
+    });
+    onPassWarmup(nextState, targetSec.sectionId, []);
   };
 
   if (!targetSec) return null;
@@ -470,7 +502,7 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
                   {submitted && qOk === false && (
                     <div style={{ marginTop: 8, padding: '8px 10px', borderRadius: 8, background: '#ffedd5', color: '#9a3412', fontSize: 12.5, lineHeight: 1.5 }}>
                       <strong>📖 讲解提示：</strong>
-                      {q.explanation.coreRuleZh} · {q.explanation.stepByStepZh}（请对照解析订正后解锁下一步；首答正确率已锁定入账）
+                      {q.explanation.coreRuleZh} · {q.explanation.stepByStepZh}（四年级预习不考正确率，看懂讲解可改一改再核验，或直接点击下方完成热身）
                     </div>
                   )}
                   {submitted && qOk === true && (
@@ -482,26 +514,51 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
               );
             })}
 
-            <LiveAccuracyBar
-              label="四年级课文热身"
-              correct={
-                lockedTodayWarmup
-                  ? lockedTodayWarmup.firstTryCorrect
-                  : Object.values(results).filter(Boolean).length
-              }
-              total={
-                lockedTodayWarmup
-                  ? lockedTodayWarmup.total
+            <div
+              style={{
+                padding: '10px 14px',
+                borderRadius: 12,
+                background: 'linear-gradient(135deg, #f5f3ff 0%, #eff6ff 100%)',
+                border: '1.5px solid #c4b5fd',
+                color: '#4c1d95',
+                fontSize: 12.5,
+                fontWeight: 800,
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <span>🌱 四年级新课预习热身 · 不计入正确率考核（放心试错，看懂讲解即解锁下一步）</span>
+              <span style={{ color: '#6d28d9' }}>
+                {isPassed
+                  ? '✅ 今日热身已完成'
                   : submitted
-                    ? warmupQs.length
-                    : 0
-              }
-              targetPct={75}
-              minRequired={6}
-              goalTarget={warmupQs.length}
-            />
+                    ? `本次核验答对 ${Object.values(results).filter(Boolean).length}/${warmupQs.length} 题`
+                    : `共 ${warmupQs.length} 道探路热身题`}
+              </span>
+            </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}>
+              {!isPassed && (submitted || Boolean(lockedTodayWarmup)) && (
+                <button
+                  type="button"
+                  onClick={handleCompleteAfterReview}
+                  style={{
+                    padding: '10px 18px',
+                    borderRadius: 11,
+                    border: '1.5px solid #10b981',
+                    background: '#ecfdf5',
+                    color: '#065f46',
+                    fontWeight: 800,
+                    fontSize: 14,
+                    cursor: 'pointer',
+                  }}
+                >
+                  📖 已看懂讲解 · 完成热身解锁下一步 →
+                </button>
+              )}
               <button
                 type="button"
                 disabled={isPassed}
@@ -518,12 +575,10 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
                 }}
               >
                 {isPassed
-                  ? lockedTodayWarmup
-                    ? `🔒 今日热身已通关锁账（首答 ${lockedTodayWarmup.firstTryCorrect}/${lockedTodayWarmup.total}）`
-                    : '🔒 今日四年级热身已通关锁账'
-                  : lockedTodayWarmup
-                    ? '订正错题并解锁下一步（首答成绩已锁）→'
-                    : '核验 6 道热身题并解锁下一步 →'}
+                  ? '✅ 今日四年级热身已完成'
+                  : submitted
+                    ? '再核验一次答案'
+                    : '核验热身答案 →'}
               </button>
             </div>
           </div>

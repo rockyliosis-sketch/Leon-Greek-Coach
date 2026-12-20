@@ -172,6 +172,8 @@ interface PartDef {
   matchModules: string[];
 }
 
+// 黄金十二宫正确率考核原则：仅计入「复习与实战考试」模块（区块一三年级复习 + 假日新词 60 题复习 + 区块二 /practice + 长假结营模考）；
+// 区块三所有「预习与四年级超前学习」（g4_warmup / adaptive_frontier / 假日阅读历史与下周探路）一律不计入正确率考核！
 const LOG_PART_DEFS: PartDef[] = [
   { key: 'adaptive_g3', label: '三年级阶梯闯关', blockLabel: '区块一', minRequired: 10, matchModules: ['adaptive_g3', 'adaptive_b1', 'adaptive_cycle'] },
   { key: 'matching', label: '配对连连看', blockLabel: '区块二', minRequired: 6, matchModules: ['matching'] },
@@ -183,8 +185,6 @@ const LOG_PART_DEFS: PartDef[] = [
   { key: 'glossary', label: '单词表默写', blockLabel: '区块二', minRequired: 6, matchModules: ['glossary'] },
   { key: 'grammar_drill', label: '语法与句型特训', blockLabel: '区块二', minRequired: 6, matchModules: ['grammar_drill'] },
   { key: 'model_gym', label: '示范中学双主科', blockLabel: '区块二', minRequired: 6, matchModules: ['mg_math', 'mg_greek'] },
-  { key: 'g4_warmup', label: '四年级课文热身', blockLabel: '区块三', minRequired: 6, matchModules: ['g4_warmup'] },
-  { key: 'adaptive_frontier', label: '四年级同步超前', blockLabel: '区块三', minRequired: 10, matchModules: ['adaptive_frontier'] },
   { key: 'adaptive_mock', label: '示范中学结营模考', blockLabel: '区块三', minRequired: 6, matchModules: ['adaptive_mock'] },
 ];
 
@@ -211,7 +211,7 @@ export function computeTrackCXp(precisionStreakDays: number): number {
   return Math.min(20, (precisionStreakDays - 1) * 2);
 }
 
-/** 汇总某一天全部有效做题部分的正确率、A/B/C 三轨得分与黄金精准连胜天数 */
+/** 汇总某一天全部有效复习/实战做题部分的正确率、A/B/C 三轨得分与黄金精准连胜天数（预习与四年级超前学习不计入） */
 export function evaluateGoldSaintDailySummary(
   dateStr: string,
   sharedState: SharedState
@@ -255,21 +255,22 @@ export function evaluateGoldSaintDailySummary(
     });
   }
 
-  // 合并假日区块一（6 个 10 题考场）与区块三（阅读+历史 10 题、下周探路 6 题）
+  // 合并假日区块一（近期已学新词与语法复习：6 个 10 题考场，全部计入复习正确率）
+  // 兼容 holidayService 生成的真实前缀（m_/sp_/tf_/gz_/zg_/gs_）与早期前缀
   const mission = sharedState.daily_missions?.[dateStr];
   const hb1 = mission?.blockLogs?.holidayBlock1;
   if (hb1?.answeredMap) {
-    const hb1Stages: Array<{ key: string; label: string; prefix: string }> = [
-      { key: 'hb1_matching', label: '假日新词·连连看', prefix: 'match_' },
-      { key: 'hb1_spelling', label: '假日新词·拼字', prefix: 'spell_' },
-      { key: 'hb1_tf', label: '假日新词·判断', prefix: 'tf_' },
-      { key: 'hb1_grzh', label: '假日新词·希译中', prefix: 'grzh_' },
-      { key: 'hb1_zhgr', label: '假日新词·中译希', prefix: 'zhgr_' },
-      { key: 'hb1_grammar', label: '假日新词·写句', prefix: 'gram_' },
+    const hb1Stages: Array<{ key: string; label: string; prefixes: string[] }> = [
+      { key: 'hb1_matching', label: '假日新词·连连看', prefixes: ['m_', 'match_'] },
+      { key: 'hb1_spelling', label: '假日新词·拼字', prefixes: ['sp_', 'spell_'] },
+      { key: 'hb1_tf', label: '假日新词·判断', prefixes: ['tf_'] },
+      { key: 'hb1_grzh', label: '假日新词·希译中', prefixes: ['gz_', 'grzh_'] },
+      { key: 'hb1_zhgr', label: '假日新词·中译希', prefixes: ['zg_', 'zhgr_'] },
+      { key: 'hb1_grammar', label: '假日新词·写句', prefixes: ['gs_', 'gram_'] },
     ];
     for (const st of hb1Stages) {
       const items = Object.entries(hb1.answeredMap)
-        .filter(([id, rec]) => id.startsWith(st.prefix) && rec && !rec.skipped)
+        .filter(([id, rec]) => st.prefixes.some((p) => id.startsWith(p)) && rec && !rec.skipped)
         .map(([, rec]) => rec);
       if (items.length === 0) continue;
       const total = items.length;
@@ -294,51 +295,8 @@ export function evaluateGoldSaintDailySummary(
     }
   }
 
-  const hb3 = mission?.blockLogs?.holidayBlock3;
-  if (hb3) {
-    const rhTot = (hb3.readingDone || 0) + (hb3.historyDone || 0);
-    const rhOk = (hb3.readingCorrect || 0) + (hb3.historyCorrect || 0);
-    if (rhTot > 0) {
-      const rawAccPct = Math.round((rhOk / rhTot) * 100);
-      const shielded = shieldedSet.has('hb3_reading_history');
-      const effectiveAccPct = Math.min(100, rawAccPct + (shielded ? 5 : 0));
-      const eligible = rhTot >= 6;
-      parts.push({
-        key: 'hb3_reading_history',
-        label: '假日阅读与历史专题',
-        blockLabel: '区块三',
-        minRequired: 6,
-        total: rhTot,
-        correct: rhOk,
-        rawAccPct,
-        shielded,
-        effectiveAccPct,
-        eligible,
-        passed75: eligible && effectiveAccPct >= 75,
-      });
-    }
-    const pvTot = hb3.previewDone || 0;
-    const pvOk = hb3.previewCorrect || 0;
-    if (pvTot > 0) {
-      const rawAccPct = Math.round((pvOk / pvTot) * 100);
-      const shielded = shieldedSet.has('hb3_preview');
-      const effectiveAccPct = Math.min(100, rawAccPct + (shielded ? 5 : 0));
-      const eligible = pvTot >= 6;
-      parts.push({
-        key: 'hb3_preview',
-        label: '下周新课探路',
-        blockLabel: '区块三',
-        minRequired: 6,
-        total: pvTot,
-        correct: pvOk,
-        rawAccPct,
-        shielded,
-        effectiveAccPct,
-        eligible,
-        passed75: eligible && effectiveAccPct >= 75,
-      });
-    }
-  }
+  // 注：假日区块三（阅读/历史新篇拓展 + 下周新课预习探路）及四年级超前学习（g4_warmup / adaptive_frontier）
+  // 均属「预习与超前探索」，按原则不纳入正确率与精准连胜考核。
 
   const eligibleParts = parts.filter((p) => p.eligible);
   const passed75Count = eligibleParts.filter((p) => p.passed75).length;
