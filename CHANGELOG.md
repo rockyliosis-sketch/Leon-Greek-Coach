@@ -4,6 +4,15 @@
 
 ---
 
+## [2.45.0] - 2026-12-20
+
+> 完整专题档案见：`docs/v2.45.0_版本更新说明_2026-12-20.md` · Commit：`68779ae`
+
+- **全站确立「复习计入正确率，预习/超前不计入正确率」统一原则（覆盖平日 / 周末单休 / 长假全模式）**（`goldSaintSanctuary.ts`、`tieredGraduationEngine.ts`、`G4GlossaWarmupPanel.tsx`、`AdaptiveMasteryArena.tsx`、`DailyMissionHall.tsx`、`LevelRulesModal.tsx`、`DailyStudyReport.tsx`、`exportStudyReport.ts`）：
+  - **预习与四年级超前彻底摘除正确率包袱**：黄金十二宫考核移除 `g4_warmup`、`adaptive_frontier`、`hb3_preview`、`hb3_reading_history`；四年级阶梯超前取消 80% 正确率门槛与刷分重测循环（完成 ≥85% 题量并读懂讲解/追问即推进）；四年级热身取消 75% 拦截并支持看懂讲解后一键解锁；两处界面均隐藏 `LiveAccuracyBar` 改为温和的紫色探索进度条；日报与 PNG/PDF 导出不再对四年级超前标红/标黄；
+  - **复习与实战验收全部精准计入**：保留三年级阶梯（≥85%/80%）、`/practice` 九大模块与长假结营模考 `adaptive_mock` 严格考核，并修复区块一假日新词 60 题复习此前 5 个小类 ID 前缀未对齐（`m_/sp_/gz_/zg_/gs_`）导致漏算的 Bug；
+  - 配套 39 项黄金十二宫与复习/预习边界回归断言 `scripts/tests/test_gold_saint_sanctuary.mjs` 全量通过。
+
 ## [2.44.7] - 2026-12-20
 
 > 完整专题档案见：`docs/v2.44.7_版本更新说明_2026-12-20.md` · Commit：`3963156`
