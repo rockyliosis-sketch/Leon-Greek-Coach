@@ -4,6 +4,15 @@
 
 ---
 
+## [2.44.7] - 2026-12-20
+
+> 完整专题档案见：`docs/v2.44.7_版本更新说明_2026-12-20.md` · Commit：`3963156`
+
+- **全局「计时器暂停/未开启做题二级确认弹窗」防漏计时保护**（新增 `timerExerciseGuard.ts`，升级 `GlobalTimerWidget.tsx`、`DailyMissionHall.tsx`、`StudentApp.tsx`、`HistoryStoryHall.tsx`、`DailyFlashcardModal.tsx`、`InlineOnlineVocabDeck.tsx`、`ModelGymnasiumExamPanel.tsx`）：
+  - 当全站无任何计时器运行时，只要 Leon 在三大区块向导、`/practice` 九大刷题模块（含示范中学模拟考）、历史故事小测或每日 3 次背词闪卡中开始点击作答、敲键盘输入或进入刷题模块，即拦截当次误作答并弹出置顶二级确认窗（区分「已暂停 + 原累计时长」与「尚未开始」双态，并支持一键切换其他已暂停计时器）；
+  - 点击「▶️ 确认继续/开始计时」（或按回车）同步唤醒 iPad 锁屏计时条并原子开启云端计时；点击「暂不计时，继续做题」则在本次暂停会话同区域内不再打扰，待下次暂停或跨设备暂停后自动重新布防；
+  - 已完成区块回看、iPad 滑动滚屏、顶部/底部导航、悬浮计时器自身及后台 `/admin` 均零打扰，配套 11 项单元测试 `scripts/tests/test_timer_exercise_guard.mjs` 全量通过。
+
 ## [2.44.6] - 2026-12-19
 
 > 完整专题档案见：`docs/v2.44.6_版本更新说明_2026-12-19.md` · PR：[#20](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/20)
