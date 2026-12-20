@@ -49,6 +49,7 @@ import {
   loadSectionQuestions,
   pickActiveG3Section,
 } from '../../lib/tieredGraduationEngine';
+import { dispatchTimerGuardCheck } from '../../lib/timerExerciseGuard';
 import bGrammarDrills from '../../data/b_grammar_drills.json';
 import schoolGlossaGrammarDrills from '../../data/school_glossa_grammar_drills.json';
 import a1UnitMap from '../../data/a1_unit_map.json';
@@ -2624,7 +2625,15 @@ export default function StudentApp() {
   // 一回首页就撤掉补做快照: 否则首页统计的「今天一共多少题」会跟着补做子集缩水。
   // 快照在下次 startModule 时按当时的欠账重新算, 不会丢。
   useEffect(() => {
-    if (activeModule === 'dashboard') setMakeupSnapshot(null);
+    if (activeModule === 'dashboard') {
+      setMakeupSnapshot(null);
+    } else {
+      dispatchTimerGuardCheck({
+        zoneGroup: 'practice',
+        zoneTarget: 'block:block_web',
+        allowUnstarted: true,
+      });
+    }
   }, [activeModule]);
 
   /**
@@ -8150,7 +8159,11 @@ export default function StudentApp() {
       )}
 
       {/* Main Container */}
-      <main className="main-content">
+      <main
+        className="main-content"
+        data-timer-guard-zone={activeModule !== 'dashboard' ? 'practice' : undefined}
+        data-timer-guard-target={activeModule !== 'dashboard' ? 'block:block_web' : undefined}
+      >
         {activeModule === 'dashboard' && renderDashboard()}
 
         {/* 1. Card Matching Module */}
@@ -10143,6 +10156,7 @@ export default function StudentApp() {
                 你已熟练掌握所有已解锁的词汇，可以前往其他练习模块或者返回主页。
               </p>
               <button 
+                data-timer-guard-ignore="true"
                 onClick={() => setActiveModule('dashboard')}
                 data-primary-action
                 className="btn-premium btn-blue-filled"
@@ -10753,6 +10767,7 @@ export default function StudentApp() {
                 你已成功攻坚今日所有核心变位、名词变格与生活情境金句，语言能力持续飞跃！
               </p>
               <button 
+                data-timer-guard-ignore="true"
                 onClick={() => setActiveModule('dashboard')}
                 data-primary-action
                 className="btn-premium btn-blue-filled"

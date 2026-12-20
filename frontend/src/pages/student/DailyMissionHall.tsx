@@ -2409,6 +2409,8 @@ const DailyMissionHall: React.FC = () => {
             </div>
           ) : (
             <div
+              data-timer-guard-zone={`wizard:${activeBlock.id}`}
+              data-timer-guard-target={`block:${activeBlock.id}`}
               style={{
                 background: '#ffffff',
                 borderRadius: 24,
@@ -2820,6 +2822,7 @@ const DailyMissionHall: React.FC = () => {
                   </div>
                   <Link
                     to="/practice"
+                    data-timer-guard-ignore="true"
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -3920,7 +3923,10 @@ const DailyMissionHall: React.FC = () => {
               )}
 
               {/* Footer buttons */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 10 }}>
+              <div
+                data-timer-guard-ignore="true"
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 10 }}
+              >
                 {stepIndex > 0 ? (
                   <button
                     type="button"

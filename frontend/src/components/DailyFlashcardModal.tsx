@@ -158,6 +158,8 @@ export const DailyFlashcardModal: React.FC<DailyFlashcardModalProps> = ({
       }}
     >
       <div
+        data-timer-guard-zone={`vocab_modal:${slot}`}
+        data-timer-guard-target={slot === 'quick_scan' ? undefined : `vocab:${slot}`}
         style={{
           width: '100%',
           maxWidth: 560,
@@ -174,6 +176,7 @@ export const DailyFlashcardModal: React.FC<DailyFlashcardModalProps> = ({
           </div>
           <button
             type="button"
+            data-timer-guard-ignore="true"
             onClick={onClose}
             style={{
               border: 'none',
@@ -203,6 +206,7 @@ export const DailyFlashcardModal: React.FC<DailyFlashcardModalProps> = ({
             </p>
             <button
               type="button"
+              data-timer-guard-ignore="true"
               onClick={onClose}
               style={{
                 padding: '12px 28px',
@@ -238,6 +242,7 @@ export const DailyFlashcardModal: React.FC<DailyFlashcardModalProps> = ({
 
             {/* Flashcard body */}
             <div
+              data-timer-guard-trigger="true"
               onClick={() => setRevealed(true)}
               style={{
                 minHeight: 200,

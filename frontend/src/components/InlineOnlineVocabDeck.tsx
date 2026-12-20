@@ -171,6 +171,8 @@ export const InlineOnlineVocabDeck: React.FC<InlineOnlineVocabDeckProps> = ({
 
   return (
     <div
+      data-timer-guard-zone={`vocab_inline:${slot}`}
+      data-timer-guard-target={`vocab:${slot}`}
       style={{
         marginTop: 12,
         padding: '14px 16px',

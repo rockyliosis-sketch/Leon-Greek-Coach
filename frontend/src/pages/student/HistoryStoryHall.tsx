@@ -105,7 +105,11 @@ function Study({
           </span>
           <ChevronDown />
         </summary>
-        <div className="hh-reading">
+        <div
+          className="hh-reading"
+          data-timer-guard-zone="history_quiz"
+          data-timer-guard-target="block:block_preview"
+        >
           <HistoryPractice
             key={lesson.id}
             lesson={lesson}

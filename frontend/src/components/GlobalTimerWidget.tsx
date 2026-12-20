@@ -34,6 +34,16 @@ import {
   stopLockScreenTimerBar,
   syncLockScreenTimerBar,
 } from '../lib/lockScreenTimerBar';
+import {
+  isExerciseActionKeydown,
+  isInteractiveExerciseClick,
+  resolveTimerGuardDecision,
+  TIMER_GUARD_CHECK_EVENT,
+  type GuardTimerCandidate,
+  type GuardTimerKey,
+  type TimerGuardCheckEventDetail,
+  type TimerGuardDecision,
+} from '../lib/timerExerciseGuard';
 
 type ActiveTimerKind =
   | { kind: 'block'; id: string; label: string; elapsedSec: number; runningSinceMs?: number | null }
@@ -67,8 +77,12 @@ export const GlobalTimerWidget: React.FC = () => {
   // Remember last interacted timer in this tab so if user pauses from widget it stays visible in Paused state
   const [lastInteractedKey, setLastInteractedKey] = useState<string | null>(null);
   const [lockBarActive, setLockBarActive] = useState(false);
+  const [pendingPrompt, setPendingPrompt] = useState<TimerGuardDecision | null>(null);
   const lastServerSyncRef = useRef<number>(0);
   const originalTitleRef = useRef<string>(typeof document !== 'undefined' ? document.title : 'Leon Greek Coach');
+  const prevRunningRef = useRef<boolean>(false);
+  const pauseGenerationRef = useRef<number>(0);
+  const dismissedSignaturesRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const unsub = subscribeToSharedState((next) => setSharedState(next));
@@ -82,6 +96,8 @@ export const GlobalTimerWidget: React.FC = () => {
       if (cur !== todayStr) {
         setTodayStr(cur);
         setLastInteractedKey(null);
+        setPendingPrompt(null);
+        dismissedSignaturesRef.current.clear();
       }
       const now = Date.now();
       setNowMs(now);
@@ -273,21 +289,257 @@ export const GlobalTimerWidget: React.FC = () => {
     };
   }, []);
 
-  // Hide on admin pages or when there is no active/paused timer at all
-  if (location.pathname.startsWith('/admin') || !primaryTimer) {
+  // Track running -> paused transitions so re-pausing always re-arms the exercise reminder
+  useEffect(() => {
+    if (prevRunningRef.current && !isRunning) {
+      pauseGenerationRef.current += 1;
+    }
+    prevRunningRef.current = isRunning;
+    if (isRunning) {
+      setPendingPrompt(null);
+    }
+  }, [isRunning]);
+
+  // Auto-close confirmation modal if entering admin routes
+  useEffect(() => {
+    if (location.pathname.startsWith('/admin')) {
+      setPendingPrompt(null);
+    }
+  }, [location.pathname]);
+
+  // Keep fresh refs for global capture-phase listeners (zero stale closures, zero churn)
+  const guardStateRef = useRef({
+    todayStr,
+    todayMission,
+    lastInteractedKey,
+    pathname: location.pathname,
+    pendingPrompt,
+  });
+  guardStateRef.current = {
+    todayStr,
+    todayMission,
+    lastInteractedKey,
+    pathname: location.pathname,
+    pendingPrompt,
+  };
+
+  const startCandidateTimerAtomic = (candidate: GuardTimerCandidate) => {
+    const activeDate = guardStateRef.current.todayStr;
+    const now = Date.now();
+    setNowMs(now);
+    // 必须在点击/回车手势同步调用栈内解锁 iPad 锁屏通知条
+    primeLockScreenTimerBar();
+    setLockBarActive(true);
+    setLastInteractedKey(candidate.key);
+    setPendingPrompt(null);
+
+    if (candidate.kind === 'block' && candidate.id) {
+      const blockId = candidate.id;
+      void mutateMissionTimersAtomic(activeDate, createDefaultMissionRecord, (prev, serverNow) => {
+        const cur: DailyMissionBlockState = prev.blocks?.[blockId] || {
+          status: 'in_progress',
+          currentStep: 0,
+          elapsedSec: 0,
+          runningSinceMs: null,
+          extraMinutes: 0,
+        };
+        if (cur.runningSinceMs) return prev;
+        const frozen = freezeAllRunningTimers(prev, serverNow);
+        const nextBlocks: Record<string, DailyMissionBlockState> = { ...(frozen.blocks || {}) };
+        const latestCur = nextBlocks[blockId] || cur;
+        nextBlocks[blockId] = {
+          ...latestCur,
+          status: latestCur.status === 'idle' ? 'in_progress' : latestCur.status,
+          runningSinceMs: serverNow,
+        };
+        return { ...frozen, blocks: nextBlocks };
+      });
+    } else if (candidate.kind === 'vocab' && candidate.slot) {
+      const slot = candidate.slot;
+      void mutateMissionTimersAtomic(activeDate, createDefaultMissionRecord, (prev, serverNow) => {
+        const prevTimers = prev.vocabTimers || {
+          morning: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(prev.vocabChecks?.morning) },
+          afternoon: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(prev.vocabChecks?.afternoon) },
+          night: { elapsedSec: 0, runningSinceMs: null, completed: Boolean(prev.vocabChecks?.night) },
+        };
+        if (prevTimers[slot]?.runningSinceMs) return prev;
+        const frozen = freezeAllRunningTimers(prev, serverNow);
+        const baseTimers = frozen.vocabTimers || prevTimers;
+        return {
+          ...frozen,
+          vocabTimers: {
+            ...baseTimers,
+            [slot]: { ...baseTimers[slot], runningSinceMs: serverNow },
+          },
+        };
+      });
+    } else {
+      void mutateMissionTimersAtomic(activeDate, createDefaultMissionRecord, (prev, serverNow) => {
+        if (prev.oldNotesTimer?.runningSinceMs) return prev;
+        const frozen = freezeAllRunningTimers(prev, serverNow);
+        return {
+          ...frozen,
+          oldNotesTimer: {
+            elapsedSec: frozen.oldNotesTimer?.elapsedSec || 0,
+            runningSinceMs: serverNow,
+          },
+        };
+      });
+    }
+  };
+
+  const dismissPendingPrompt = () => {
+    const cur = guardStateRef.current.pendingPrompt;
+    if (cur?.signature) {
+      dismissedSignaturesRef.current.add(cur.signature);
+    }
+    setPendingPrompt(null);
+  };
+
+  const evaluateZoneGuard = (
+    zoneGroup: string,
+    zoneTarget?: GuardTimerKey | null,
+    allowUnstarted = true
+  ): TimerGuardDecision | null => {
+    const st = guardStateRef.current;
+    if (st.pathname.startsWith('/admin') || st.pendingPrompt) return null;
+    const decision = resolveTimerGuardDecision({
+      mission: st.todayMission,
+      isHolidayMode: resolveActiveDayMode(st.todayStr, st.todayMission) === 'holiday',
+      zoneGroup,
+      zoneTarget: zoneTarget || null,
+      lastInteractedKey: st.lastInteractedKey,
+      pauseGeneration: pauseGenerationRef.current,
+      dismissedSignatures: dismissedSignaturesRef.current,
+      allowUnstarted,
+    });
+    return decision.shouldPrompt ? decision : null;
+  };
+
+  // Global capture-phase exercise guard: intercepts first exercise click/keydown while paused or unstarted
+  useEffect(() => {
+    const readZoneMeta = (el: HTMLElement) => {
+      const zoneGroup = el.dataset.timerGuardZone || '';
+      const zoneTarget = (el.dataset.timerGuardTarget as GuardTimerKey | undefined) || null;
+      const allowUnstarted = el.dataset.timerGuardUnstarted !== 'false';
+      return { zoneGroup, zoneTarget, allowUnstarted };
+    };
+
+    const onCaptureClick = (e: MouseEvent) => {
+      if (guardStateRef.current.pendingPrompt || guardStateRef.current.pathname.startsWith('/admin')) {
+        return;
+      }
+      if (!(e.target instanceof HTMLElement)) return;
+      const zoneEl = e.target.closest<HTMLElement>('[data-timer-guard-zone]');
+      if (!zoneEl) return;
+      if (!isInteractiveExerciseClick(e.target, zoneEl)) return;
+
+      const { zoneGroup, zoneTarget, allowUnstarted } = readZoneMeta(zoneEl);
+      if (!zoneGroup) return;
+
+      const decision = evaluateZoneGuard(zoneGroup, zoneTarget, allowUnstarted);
+      if (!decision) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        e.target.blur();
+      }
+      setPendingPrompt(decision);
+    };
+
+    const onCaptureKeydown = (e: KeyboardEvent) => {
+      const activePrompt = guardStateRef.current.pendingPrompt;
+      if (activePrompt?.primary) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          startCandidateTimerAtomic(activePrompt.primary);
+          return;
+        }
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          dismissPendingPrompt();
+          return;
+        }
+        e.stopImmediatePropagation();
+        return;
+      }
+
+      if (guardStateRef.current.pathname.startsWith('/admin')) return;
+      if (!isExerciseActionKeydown(e)) return;
+
+      const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      let zoneEl: HTMLElement | null = null;
+
+      if (activeEl && activeEl !== document.body && activeEl !== document.documentElement) {
+        if (activeEl.closest('[data-timer-guard-ignore="true"]')) return;
+        zoneEl = activeEl.closest<HTMLElement>('[data-timer-guard-zone]');
+        if (!zoneEl) return;
+      } else {
+        // Physical keyboard answering with body focus (e.g. spelling / holiday drills)
+        const allZones = Array.from(document.querySelectorAll<HTMLElement>('[data-timer-guard-zone]'));
+        zoneEl =
+          allZones.find((z) => (z.dataset.timerGuardZone || '').startsWith('vocab_modal:')) ||
+          allZones.find((z) => z.dataset.timerGuardZone === 'practice') ||
+          allZones.find((z) => (z.dataset.timerGuardZone || '').startsWith('wizard:')) ||
+          allZones.find((z) => z.dataset.timerGuardZone === 'history_quiz') ||
+          null;
+        if (!zoneEl) return;
+      }
+
+      const { zoneGroup, zoneTarget, allowUnstarted } = readZoneMeta(zoneEl);
+      if (!zoneGroup) return;
+
+      const decision = evaluateZoneGuard(zoneGroup, zoneTarget, allowUnstarted);
+      if (!decision) return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (activeEl && activeEl !== document.body && activeEl !== document.documentElement) {
+        activeEl.blur();
+      }
+      setPendingPrompt(decision);
+    };
+
+    const onGuardCheckEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<TimerGuardCheckEventDetail>).detail;
+      if (!detail?.zoneGroup) return;
+      const decision = evaluateZoneGuard(
+        detail.zoneGroup,
+        detail.zoneTarget || null,
+        detail.allowUnstarted !== false
+      );
+      if (decision) {
+        setPendingPrompt(decision);
+      }
+    };
+
+    document.addEventListener('click', onCaptureClick, true);
+    window.addEventListener('keydown', onCaptureKeydown, true);
+    window.addEventListener(TIMER_GUARD_CHECK_EVENT, onGuardCheckEvent);
+    return () => {
+      document.removeEventListener('click', onCaptureClick, true);
+      window.removeEventListener('keydown', onCaptureKeydown, true);
+      window.removeEventListener(TIMER_GUARD_CHECK_EVENT, onGuardCheckEvent);
+    };
+  }, []);
+
+  // Hide completely on admin pages
+  if (location.pathname.startsWith('/admin')) {
     return null;
   }
 
-  const liveSec = getLiveElapsedSec(
-    primaryTimer.elapsedSec,
-    primaryTimer.runningSinceMs,
-    nowMs
-  );
+  const liveSec = primaryTimer
+    ? getLiveElapsedSec(primaryTimer.elapsedSec, primaryTimer.runningSinceMs, nowMs)
+    : 0;
   const secondaryLiveSec = secondaryRunning
     ? getLiveElapsedSec(secondaryRunning.elapsedSec, secondaryRunning.runningSinceMs, nowMs)
     : 0;
 
   const handleTogglePrimary = () => {
+    if (!primaryTimer) return;
     const now = Date.now();
     setNowMs(now);
     const willStart = !primaryTimer.runningSinceMs;
@@ -305,8 +557,13 @@ export const GlobalTimerWidget: React.FC = () => {
       const blockId = primaryTimer.id;
       setLastInteractedKey(`block:${blockId}`);
       void mutateMissionTimersAtomic(todayStr, createDefaultMissionRecord, (prev, serverNow) => {
-        const cur = prev.blocks?.[blockId];
-        if (!cur) return prev;
+        const cur: DailyMissionBlockState = prev.blocks?.[blockId] || {
+          status: 'in_progress',
+          currentStep: 0,
+          elapsedSec: 0,
+          runningSinceMs: null,
+          extraMinutes: 0,
+        };
         if (cur.runningSinceMs) {
           return freezeAllRunningTimers(prev, serverNow);
         }
@@ -376,7 +633,7 @@ export const GlobalTimerWidget: React.FC = () => {
   };
 
   const handleGoToMission = () => {
-    if (primaryTimer.kind === 'block') {
+    if (primaryTimer?.kind === 'block') {
       try {
         sessionStorage.setItem(`leon_active_wizard_${todayStr}`, primaryTimer.id);
       } catch {}
@@ -394,59 +651,296 @@ export const GlobalTimerWidget: React.FC = () => {
     fontFamily: 'inherit',
   };
 
+  const confirmationModal = pendingPrompt?.primary ? (() => {
+    const primary = pendingPrompt.primary;
+    const isPausedPrompt = primary.reason === 'paused';
+    return (
+      <div
+        data-timer-guard-ignore="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="leon-timer-guard-title"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 10050,
+          background: 'rgba(15, 23, 42, 0.58)',
+          backdropFilter: 'blur(6px)',
+          WebkitBackdropFilter: 'blur(6px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '20px 16px',
+          fontFamily: 'inherit',
+        }}
+      >
+        <div
+          style={{
+            width: '100%',
+            maxWidth: 420,
+            borderRadius: 24,
+            background: '#ffffff',
+            border: isPausedPrompt ? '2px solid #f59e0b' : '2px solid #3b82f6',
+            boxShadow: '0 24px 60px rgba(15, 23, 42, 0.34)',
+            padding: '24px 22px 20px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 16,
+          }}
+        >
+          {/* Status badge */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '5px 12px',
+                borderRadius: 999,
+                background: isPausedPrompt ? '#fef3c7' : '#dbeafe',
+                color: isPausedPrompt ? '#b45309' : '#1d4ed8',
+                fontSize: 12.5,
+                fontWeight: 800,
+              }}
+            >
+              {isPausedPrompt ? <Pause size={13} /> : <Clock size={13} />}
+              {isPausedPrompt ? '计时器当前已暂停' : '计时器尚未开始'}
+            </span>
+          </div>
+
+          {/* Headline */}
+          <div>
+            <h3
+              id="leon-timer-guard-title"
+              style={{
+                margin: 0,
+                fontSize: 21,
+                fontWeight: 900,
+                color: '#0f172a',
+                lineHeight: 1.3,
+              }}
+            >
+              {isPausedPrompt ? '开始做题啦，现在继续计时吗？' : '开始做题啦，现在开始计时吗？'}
+            </h3>
+            <p
+              style={{
+                margin: '8px 0 0',
+                fontSize: 13.5,
+                color: '#475569',
+                lineHeight: 1.55,
+              }}
+            >
+              {isPausedPrompt
+                ? '检测到你已经开始做题，但计时器还在暂停中。确认后立即从原进度继续计时，不用担心做完题还要补时间哦！'
+                : '检测到你已经开始做题，但本项任务还没有开启计时。确认后立即开始计时，做题时间会自动计入今日进度！'}
+            </p>
+          </div>
+
+          {/* Target timer highlight card */}
+          <div
+            style={{
+              borderRadius: 16,
+              padding: '13px 16px',
+              background: isPausedPrompt ? '#fffbeb' : '#eff6ff',
+              border: isPausedPrompt ? '1.5px solid #fde68a' : '1.5px solid #bfdbfe',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+            }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: 14,
+                  fontWeight: 800,
+                  color: '#0f172a',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {primary.label}
+              </div>
+              <div
+                style={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: isPausedPrompt ? '#b45309' : '#2563eb',
+                  marginTop: 2,
+                }}
+              >
+                {isPausedPrompt ? '当前已累计（暂停中）' : '今日尚未计时'}
+              </div>
+            </div>
+            <div
+              style={{
+                fontSize: 24,
+                fontWeight: 900,
+                fontVariantNumeric: 'tabular-nums',
+                color: isPausedPrompt ? '#b45309' : '#1d4ed8',
+                flexShrink: 0,
+              }}
+            >
+              {formatDurationMinSec(primary.elapsedSec)}
+            </div>
+          </div>
+
+          {/* Primary & secondary confirmation buttons */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button
+              type="button"
+              autoFocus
+              onClick={() => startCandidateTimerAtomic(primary)}
+              style={{
+                width: '100%',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                padding: '14px 18px',
+                borderRadius: 14,
+                border: 'none',
+                background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                color: '#ffffff',
+                fontWeight: 900,
+                fontSize: 16,
+                cursor: 'pointer',
+                boxShadow: '0 8px 20px rgba(37, 99, 235, 0.3)',
+              }}
+            >
+              <Play size={18} />
+              {isPausedPrompt ? '确认继续计时' : '确认开始计时'}
+            </button>
+
+            <button
+              type="button"
+              onClick={dismissPendingPrompt}
+              style={{
+                width: '100%',
+                padding: '11px 16px',
+                borderRadius: 14,
+                border: '1.5px solid #cbd5e1',
+                background: '#f8fafc',
+                color: '#475569',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+              }}
+            >
+              暂不计时，继续做题
+            </button>
+          </div>
+
+          {/* Optional switcher if other paused timers exist */}
+          {pendingPrompt.alternatives.length > 0 && (
+            <div
+              style={{
+                borderTop: '1px solid #e2e8f0',
+                paddingTop: 10,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              <div style={{ fontSize: 11.5, fontWeight: 700, color: '#64748b' }}>
+                或改回继续其他已暂停的计时：
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {pendingPrompt.alternatives.map((alt) => (
+                  <button
+                    key={alt.key}
+                    type="button"
+                    onClick={() => startCandidateTimerAtomic(alt)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      padding: '6px 10px',
+                      borderRadius: 999,
+                      border: '1px solid #fcd34d',
+                      background: '#fffbeb',
+                      color: '#92400e',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    <Play size={11} />
+                    <span>{alt.label}</span>
+                    <span>({formatDurationMinSec(alt.elapsedSec)})</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  })() : null;
+
+  if (!primaryTimer) {
+    return confirmationModal;
+  }
+
   // Collapsed compact pill (always clearly shows live ticking status!)
   if (collapsed) {
     return (
-      <div style={posStyle}>
-        <button
-          type="button"
-          onClick={() => setCollapsed(false)}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '10px 14px',
-            borderRadius: 999,
-            border: isRunning ? '2px solid #2563eb' : '2px solid #f59e0b',
-            background: isRunning
-              ? 'rgba(15, 23, 42, 0.94)'
-              : 'rgba(255, 251, 235, 0.96)',
-            color: isRunning ? '#ffffff' : '#92400e',
-            boxShadow: '0 10px 28px rgba(15, 23, 42, 0.24)',
-            backdropFilter: 'blur(12px)',
-            cursor: 'pointer',
-            fontWeight: 800,
-            fontSize: 15,
-            fontVariantNumeric: 'tabular-nums',
-          }}
-          title="展开悬浮计时钟表"
-        >
-          <span
+      <>
+        <div data-timer-guard-ignore="true" style={posStyle}>
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
             style={{
-              width: 9,
-              height: 9,
-              borderRadius: '50%',
-              background: isRunning ? '#22c55e' : '#f59e0b',
-              boxShadow: isRunning ? '0 0 0 4px rgba(34, 197, 94, 0.28)' : 'none',
-              flexShrink: 0,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '10px 14px',
+              borderRadius: 999,
+              border: isRunning ? '2px solid #2563eb' : '2px solid #f59e0b',
+              background: isRunning
+                ? 'rgba(15, 23, 42, 0.94)'
+                : 'rgba(255, 251, 235, 0.96)',
+              color: isRunning ? '#ffffff' : '#92400e',
+              boxShadow: '0 10px 28px rgba(15, 23, 42, 0.24)',
+              backdropFilter: 'blur(12px)',
+              cursor: 'pointer',
+              fontWeight: 800,
+              fontSize: 15,
+              fontVariantNumeric: 'tabular-nums',
             }}
-          />
-          <Clock size={15} />
-          <span>{formatDurationMinSec(liveSec)}</span>
-          <span style={{ fontSize: 11, opacity: 0.85 }}>
-            {isRunning ? '计时中' : '已暂停'}
-          </span>
-          <Maximize2 size={13} style={{ opacity: 0.75 }} />
-        </button>
-      </div>
+            title="展开悬浮计时钟表"
+          >
+            <span
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: '50%',
+                background: isRunning ? '#22c55e' : '#f59e0b',
+                boxShadow: isRunning ? '0 0 0 4px rgba(34, 197, 94, 0.28)' : 'none',
+                flexShrink: 0,
+              }}
+            />
+            <Clock size={15} />
+            <span>{formatDurationMinSec(liveSec)}</span>
+            <span style={{ fontSize: 11, opacity: 0.85 }}>
+              {isRunning ? '计时中' : '已暂停'}
+            </span>
+            <Maximize2 size={13} style={{ opacity: 0.75 }} />
+          </button>
+        </div>
+        {confirmationModal}
+      </>
     );
   }
 
   return (
-    <div style={posStyle}>
-      <div
-        style={{
-          width: 282,
+    <>
+      <div data-timer-guard-ignore="true" style={posStyle}>
+        <div
+          style={{
+            width: 282,
           borderRadius: 18,
           background: isRunning
             ? 'rgba(15, 23, 42, 0.95)'
@@ -674,5 +1168,7 @@ export const GlobalTimerWidget: React.FC = () => {
         )}
       </div>
     </div>
+    {confirmationModal}
+    </>
   );
 };

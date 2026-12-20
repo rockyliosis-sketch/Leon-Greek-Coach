@@ -546,6 +546,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
       >
         <button
           type="button"
+          data-timer-guard-ignore="true"
           onClick={onBack}
           style={{
             display: 'inline-flex',
