@@ -4,6 +4,17 @@
 
 ---
 
+## [2.45.3] - 2026-12-22
+
+> 完整专题档案见：`docs/v2.45.3_版本更新说明_2026-12-22.md` · Commit：`07cbb87`
+
+- **根治区块三「结营 BOSS 示范中学双主科模拟考」点继续冲刺死循环重发同一套 12 题 Bug**（`adaptiveMasteryService.ts`、`dbService.ts`、`AdaptiveMasteryArena.tsx`）：
+  - 修复 `buildLocalFallbackMasteryPack` 存日志带 `loc_<scene>_<rawId>_<date>` 马甲而去重查裸号导致永远匹配不上的 Bug，新增 `extractCanonicalFallbackId` 统一还原原始裸题号并在 `model_gym_mastery` 持久化 `completedMockIds`；
+  - 全局汇总 `completedMockIds` + 全量 `answer_log`（取消 240 条/仅答对截断）+ `tieredSections` 已做题号，所有新卷统一使用原始裸题号并同步镜像至 `sharedStateRef`，彻底杜绝连点重发原卷；同步修复其余兜底场景去重与续做未完卷判断。
+- **无缝打通「240 题示范中学真题库 → 16 册 6,005 题大题库 `Extension` 拔高拓展题」进阶联考**（`staticWorkbookBankLoader.ts`、`adaptiveMasteryService.ts`）：
+  - 新增 `pullUnseenExtensionMockQuestions` 与 `buildHybridMiniMockPaper`，优先抽跨区块全新示范中学真题思维题（同档轮次洗牌），某年级真题刷穿后自动跨单元抽取 16 册大题库未做过的 `Extension` 拔高拓展题接力。
+- **云端无损清理 `2026-12-22` 37 条重复模考日志**：将今日后 3 轮重复记录标为 `extra: true`（全库 2,197 条零丢失），黄金十二宫与今日日报仅按第一轮真实 12 题核计。
+
 ## [2.45.2] - 2026-12-22
 
 > 完整专题档案见：`docs/v2.45.2_版本更新说明_2026-12-22.md` · Commit：`c6073c5`
