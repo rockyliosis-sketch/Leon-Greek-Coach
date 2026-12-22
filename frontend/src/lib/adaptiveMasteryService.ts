@@ -32,6 +32,7 @@ import {
 } from './textbookService';
 import {
   pullStaticMasteryQuestions,
+  pullUnseenExtensionMockQuestions,
   STATIC_WORKBOOK_BANK_IDS,
 } from './staticWorkbookBankLoader';
 import {
@@ -215,6 +216,7 @@ export function ensureAdaptiveMasteryState(
       recentOverflowQueue: [],
       due48hQueue: [],
       practiceBackflowItems: [],
+      completedMockIds: [],
       updatedAt: todayStr,
     };
   }
@@ -241,6 +243,7 @@ export function ensureAdaptiveMasteryState(
     practiceBackflowItems: Array.isArray(existing.practiceBackflowItems)
       ? existing.practiceBackflowItems
       : [],
+    completedMockIds: Array.isArray(existing.completedMockIds) ? existing.completedMockIds : [],
   };
 }
 
@@ -402,7 +405,346 @@ async function extractBookRangeSnippet(
   }
 }
 
-/** 本地瞬时高质兜底题池（离线/API 超时或尚未填课本页码时 0 毫秒顶上，绝不空屏） */
+/**
+ * 从任意历史日志或题目 ID 中剥离 `loc_<scene>_` / `loc_gr_<scene>_` 前缀及 `_YYYY-MM-DD` / `_rN` / `_fu` 后缀，
+ * 统一还原为题库原始裸题号（如 `mg_gr_009`、`mg_math_g4_004`、`g4-math-wb-a-u3-p10_11-e-02`），
+ * 彻底根治“存日志带马甲、去重查裸号”导致永远匹配不上而无限发原卷的 Bug。
+ */
+export function extractCanonicalFallbackId(rawId: string): string {
+  let s = String(rawId || '').trim();
+  if (!s) return '';
+  s = s.replace(/_fu$/i, '');
+  s = s.replace(
+    /^loc_(?:gr_)?(?:mini_mock|weekday_recent|cycle_clearing|frontier_advance|g3_graduation|g4_frontier)_/i,
+    ''
+  );
+  s = s.replace(/_r\d+$/i, '');
+  // 兼容 40 字符截断后的半截日期尾缀（如 `_2026-12-2` 或 `_2026-`）
+  s = s.replace(/_\d{4}(?:-\d{0,2}(?:-\d{0,2})?)?$/, '');
+  return s.trim();
+}
+
+/** 按确定性种子洗牌（确保同档次内每轮出全新组合，且测试可复现） */
+function shuffleWithSeed<T>(arr: T[], seed: number): T[] {
+  const out = [...arr];
+  let s = (Math.abs(seed) || 1) >>> 0;
+  for (let i = out.length - 1; i > 0; i--) {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    const j = s % (i + 1);
+    const tmp = out[i];
+    out[i] = out[j];
+    out[j] = tmp;
+  }
+  return out;
+}
+
+/** 汇总全站全部已做题号（跨区块、跨月份、无论对错），防止任何一轮重出已做题 */
+function collectSeenMasteryIds(
+  sharedState: SharedState,
+  todayStr: string
+): {
+  allSeen: Set<string>;
+  todaySeen: Set<string>;
+  wrongIds: Set<string>;
+  mockRoundsSeen: number;
+} {
+  const allSeen = new Set<string>();
+  const todaySeen = new Set<string>();
+  const wrongIds = new Set<string>();
+  const mastery = sharedState.adaptive_mastery_state;
+
+  const addCanonical = (raw: string, bucket: Set<string>) => {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return;
+    bucket.add(trimmed);
+    const canon = extractCanonicalFallbackId(trimmed);
+    if (canon) bucket.add(canon);
+  };
+
+  for (const id of mastery?.completedMockIds || []) {
+    addCanonical(id, allSeen);
+  }
+  if (mastery?.tieredSections && typeof mastery.tieredSections === 'object') {
+    for (const sec of Object.values(mastery.tieredSections)) {
+      if (!sec) continue;
+      for (const id of sec.okIds || []) addCanonical(id, allSeen);
+      for (const id of sec.wrongIds || []) {
+        addCanonical(id, allSeen);
+        addCanonical(id, wrongIds);
+      }
+    }
+  }
+  for (const q of mastery?.recentOverflowQueue || []) {
+    if (q?.id) addCanonical(q.id, todaySeen);
+  }
+
+  let todayMockCount = 0;
+  for (const entry of sharedState.answer_log || []) {
+    if (!entry || !entry.q) continue;
+    const rawQ = String(entry.q);
+    addCanonical(rawQ, allSeen);
+    if (entry.d === todayStr) {
+      addCanonical(rawQ, todaySeen);
+      if (entry.m === 'adaptive_mock' && !entry.fu && !entry.hg) {
+        todayMockCount++;
+      }
+    }
+    if (!entry.ok && !entry.fu && !entry.hg) {
+      addCanonical(rawQ, wrongIds);
+    }
+  }
+
+  return {
+    allSeen,
+    todaySeen,
+    wrongIds,
+    mockRoundsSeen: Math.floor(
+      Math.max((mastery?.completedMockIds || []).length, todayMockCount) / 12
+    ),
+  };
+}
+
+/** 构造一道示范中学真题思维题（统一使用原始裸题号 `raw.id`，彻底告别马甲错位） */
+function convertProtypaItemToMastery(
+  raw: any,
+  subj: 'math' | 'glossa',
+  sourceKind: AdaptiveMasteryQuestion['sourceKind'],
+  todayStr: string
+): AdaptiveMasteryQuestion {
+  const ansIdx = Number(raw.answerIndex) || 0;
+  const opts = Array.isArray(raw.options) ? raw.options.slice(0, 4).map(String) : [];
+  const expected = opts[ansIdx] || '';
+  const steps = Array.isArray(raw.explanation?.stepByStep)
+    ? raw.explanation.stepByStep.join('\n')
+    : String(raw.explanation?.zhBreakdown || '');
+  const keyTerms = Array.isArray(raw.keyTerms) ? raw.keyTerms : [];
+  const term0 = keyTerms[0];
+
+  const hasTerm = term0 && term0.el && term0.zh;
+  const fuType: AdaptiveMasteryQuestion['qType'] = hasTerm ? 'short_zh' : 'choice';
+  const fuOpts =
+    fuType === 'choice' && opts.length === 4
+      ? [opts[(ansIdx + 1) % 4], opts[ansIdx], opts[(ansIdx + 2) % 4], opts[(ansIdx + 3) % 4]]
+      : [];
+
+  return {
+    id: String(raw.id),
+    sourceKind,
+    subject: subj,
+    grade: raw.grade === 3 ? 3 : 4,
+    bookId: String(raw.bookId || (subj === 'math' ? 'g4-math' : 'g4-glossa-a')),
+    fromPage: Number(raw.pageRange?.[0] || 10),
+    toPage: Number(raw.pageRange?.[1] || 15),
+    conceptSlug: makeConceptSlug(subj, raw.bookId || subj, raw.topic || 'core'),
+    topicZh: String(raw.topic || (subj === 'math' ? '示范中学数学思维' : '希腊语核心语感')),
+    qType: opts.length === 4 ? 'choice' : subj === 'math' ? 'math_input' : 'short_el',
+    promptEl: String(raw.greekStem || ''),
+    promptZh: String(raw.zhStem || ''),
+    options: opts,
+    answerIndex: ansIdx,
+    expectedAnswer: expected,
+    acceptableAnswers: [expected],
+    keyTerms: keyTerms.slice(0, 4),
+    explanation: {
+      coreRuleZh: String(raw.explanation?.zhBreakdown || raw.topic || ''),
+      stepByStepZh: steps,
+      trapTipZh: String(raw.explanation?.trapWarning || '看清希腊语题干限定词再落笔！'),
+    },
+    followUp: {
+      qType: fuType,
+      promptEl: hasTerm
+        ? `Πώς λέγεται στα κινεζικά ο βασικός όρος «${term0.el}» αυτής της άσκησης;`
+        : String(raw.greekStem || ''),
+      promptZh: hasTerm
+        ? `【同类核心词确认】刚才这道题里的关键希腊语术语「${term0.el}」是什么意思？`
+        : `【同类复盘检验】结合刚才看懂的拆解步骤，重新选出正确的一项：`,
+      options: fuOpts,
+      answerIndex: fuType === 'choice' ? 1 : 0,
+      expectedAnswer: hasTerm ? String(term0.zh) : expected,
+      acceptableAnswers: hasTerm
+        ? String(term0.zh)
+            .split(/[\/；;、，,（(]+/)
+            .map((s) => s.replace(/[)）]/g, '').trim())
+            .filter(Boolean)
+        : [expected],
+      explanationZh: hasTerm
+        ? `记住「${term0.el} = ${term0.zh}」，下次读题一眼就能抓住题眼！`
+        : steps,
+    },
+    createdDate: todayStr,
+  };
+}
+
+/** 按“全新未做 → 优先高阶拔高档 + 轮次洗牌”从示范中学题池挑选，绝不重复今日刚做过的题 */
+function pickProtypaPoolQuestions(params: {
+  arr: any[];
+  grade: 3 | 4;
+  need: number;
+  allSeen: Set<string>;
+  todaySeen: Set<string>;
+  wrongIds: Set<string>;
+  seed: number;
+  allowRecycle: boolean;
+}): any[] {
+  const { arr, grade, need, allSeen, todaySeen, wrongIds, seed, allowRecycle } = params;
+  if (need <= 0) return [];
+  const ofGrade = arr.filter((q) => q && q.grade === grade);
+  const sortByTierShuffled = (list: any[], s: number) => {
+    const tierC = shuffleWithSeed(list.filter((q) => String(q.tier || 'A') === 'C'), s + 11);
+    const tierB = shuffleWithSeed(list.filter((q) => String(q.tier || 'A') === 'B'), s + 23);
+    const tierA = shuffleWithSeed(
+      list.filter((q) => String(q.tier || 'A') !== 'B' && String(q.tier || 'A') !== 'C'),
+      s + 37
+    );
+    return [...tierC, ...tierB, ...tierA];
+  };
+
+  // 第 1 优先级：跨区块、跨历史彻底没做过的全新题
+  const fresh = sortByTierShuffled(
+    ofGrade.filter((q) => !allSeen.has(String(q.id)) && !todaySeen.has(String(q.id))),
+    seed
+  );
+  if (fresh.length >= need || !allowRecycle) {
+    return fresh.slice(0, need);
+  }
+
+  // 仅在 allowRecycle === true（且已穷尽全新题 + 16 册拔高题）时，优先挑“历史错题且非今日刚做过”的题
+  const picked = [...fresh];
+  const pickedSet = new Set(picked.map((q) => String(q.id)));
+  const notTodayWrong = sortByTierShuffled(
+    ofGrade.filter(
+      (q) => !pickedSet.has(String(q.id)) && !todaySeen.has(String(q.id)) && wrongIds.has(String(q.id))
+    ),
+    seed + 101
+  );
+  for (const q of notTodayWrong) {
+    if (picked.length >= need) break;
+    picked.push(q);
+    pickedSet.add(String(q.id));
+  }
+  const notTodayRest = sortByTierShuffled(
+    ofGrade.filter((q) => !pickedSet.has(String(q.id)) && !todaySeen.has(String(q.id))),
+    seed + 211
+  );
+  for (const q of notTodayRest) {
+    if (picked.length >= need) break;
+    picked.push(q);
+    pickedSet.add(String(q.id));
+  }
+  return picked.slice(0, need);
+}
+
+/**
+ * 示范中学结营 BOSS 模拟考混合组卷引擎（严格 12 题：数学 4 四年级 + 2 三年级，希腊语 4 四年级 + 2 三年级）：
+ * - 第一梯队：优先从 240 题示范中学真题思维库（Protypa）抽取全新未做题（跨区块/跨月全局去重 + 轮次洗牌）
+ * - 第二梯队：一旦某年级全新真题思维题刷穿，无缝从 16 册 6,005 题静态大题库抽未做过的 Extension（拔高拓展题）接力
+ * - 彻底杜绝点击「继续冲刺」反复重出同一套原卷！
+ */
+export async function buildHybridMiniMockPaper(params: {
+  todayStr: string;
+  sharedState: SharedState;
+}): Promise<{
+  items: AdaptiveMasteryQuestion[];
+  usedExtensionBank: boolean;
+  roundNumber: number;
+}> {
+  const { todayStr, sharedState } = params;
+  const { allSeen, todaySeen, wrongIds, mockRoundsSeen } = collectSeenMasteryIds(
+    sharedState,
+    todayStr
+  );
+  const mathAll = (modelGymMathData as any[]) || [];
+  const greekAll = (modelGymGreekData as any[]) || [];
+  const dateSeed = Number(todayStr.replace(/-/g, '')) || 20261222;
+  const roundSeed = dateSeed + (mockRoundsSeen + 1) * 97 + allSeen.size * 7;
+
+  const excludeForExt = new Set<string>([...allSeen, ...todaySeen]);
+  let usedExtensionBank = false;
+
+  const fillSlot = async (
+    arr: any[],
+    subj: 'math' | 'glossa',
+    grade: 3 | 4,
+    need: number,
+    slotOffset: number
+  ): Promise<AdaptiveMasteryQuestion[]> => {
+    const freshProtypa = pickProtypaPoolQuestions({
+      arr,
+      grade,
+      need,
+      allSeen,
+      todaySeen,
+      wrongIds,
+      seed: roundSeed + slotOffset,
+      allowRecycle: false,
+    }).map((q) => convertProtypaItemToMastery(q, subj, 'mini_mock', todayStr));
+
+    for (const q of freshProtypa) {
+      allSeen.add(q.id);
+      excludeForExt.add(q.id);
+    }
+
+    const out = [...freshProtypa];
+    if (out.length < need) {
+      const extAdded = await pullUnseenExtensionMockQuestions({
+        grade,
+        subject: subj,
+        count: need - out.length,
+        excludeIds: excludeForExt,
+        createdDate: todayStr,
+        roundSeed: roundSeed + slotOffset,
+      });
+      if (extAdded.length > 0) {
+        usedExtensionBank = true;
+        for (const q of extAdded) {
+          allSeen.add(q.id);
+          out.push(q);
+        }
+      }
+    }
+
+    // 极端兜底：仅当 240 题真题 + 16 册拔高拓展题全部刷穿一遍时，再从非今日错题/旧题中洗牌补齐
+    if (out.length < need) {
+      const recycled = pickProtypaPoolQuestions({
+        arr,
+        grade,
+        need: need - out.length,
+        allSeen: new Set(out.map((q) => q.id)),
+        todaySeen,
+        wrongIds,
+        seed: roundSeed + slotOffset + 503,
+        allowRecycle: true,
+      }).map((q) => convertProtypaItemToMastery(q, subj, 'mini_mock', todayStr));
+      out.push(...recycled);
+    }
+
+    return out.slice(0, need);
+  };
+
+  const [m4, m3, g4, g3] = await Promise.all([
+    fillSlot(mathAll, 'math', 4, 4, 13),
+    fillSlot(mathAll, 'math', 3, 2, 29),
+    fillSlot(greekAll, 'glossa', 4, 4, 47),
+    fillSlot(greekAll, 'glossa', 3, 2, 61),
+  ]);
+
+  const mPool = [...m4, ...m3];
+  const gPool = [...g4, ...g3];
+  const interleaved: AdaptiveMasteryQuestion[] = [];
+  const maxLen = Math.max(mPool.length, gPool.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (gPool[i]) interleaved.push(gPool[i]);
+    if (mPool[i]) interleaved.push(mPool[i]);
+  }
+
+  return {
+    items: interleaved,
+    usedExtensionBank,
+    roundNumber: mockRoundsSeen + 1,
+  };
+}
+
+/** 本地瞬时高质兜底题池（离线/API 超时或尚未填课本页码时 0 毫秒顶上，绝不空屏且严格全局去重） */
 export function buildLocalFallbackMasteryPack(params: {
   scene: MasteryScene;
   todayStr: string;
@@ -412,86 +754,16 @@ export function buildLocalFallbackMasteryPack(params: {
   gradeMix?: '4_and_3' | '3_first' | '4_first';
 }): AdaptiveMasteryQuestion[] {
   const { scene, todayStr, sharedState, count = 8, preferredSubject = 'mixed' } = params;
-  const answeredIds = new Set(
-    (sharedState.answer_log || [])
-      .slice(-240)
-      .filter((a) => a.ok)
-      .map((a) => String(a.q))
+  const { allSeen, todaySeen, wrongIds, mockRoundsSeen } = collectSeenMasteryIds(
+    sharedState,
+    todayStr
   );
+  const dateSeed = Number(todayStr.replace(/-/g, '')) || 20261222;
+  const roundSeed = dateSeed + (mockRoundsSeen + 1) * 97 + allSeen.size * 7;
 
   const mathAll = (modelGymMathData as any[]) || [];
   const greekAll = (modelGymGreekData as any[]) || [];
   const grammarAll = ((schoolGlossaDrillsData as any)?.drills || []) as any[];
-
-  const convertProtypaItem = (
-    raw: any,
-    subj: 'math' | 'glossa',
-    sourceKind: AdaptiveMasteryQuestion['sourceKind']
-  ): AdaptiveMasteryQuestion => {
-    const ansIdx = Number(raw.answerIndex) || 0;
-    const opts = Array.isArray(raw.options) ? raw.options.slice(0, 4).map(String) : [];
-    const expected = opts[ansIdx] || '';
-    const steps = Array.isArray(raw.explanation?.stepByStep)
-      ? raw.explanation.stepByStep.join('\n')
-      : String(raw.explanation?.zhBreakdown || '');
-    const keyTerms = Array.isArray(raw.keyTerms) ? raw.keyTerms : [];
-    const term0 = keyTerms[0];
-
-    // 构造一道内置同类追问：若有核心术语卡则考核心术语中文/希文，否则用变形判断检验真懂
-    const hasTerm = term0 && term0.el && term0.zh;
-    const fuType: AdaptiveMasteryQuestion['qType'] = hasTerm ? 'short_zh' : 'choice';
-    const fuOpts =
-      fuType === 'choice' && opts.length === 4
-        ? [opts[(ansIdx + 1) % 4], opts[ansIdx], opts[(ansIdx + 2) % 4], opts[(ansIdx + 3) % 4]]
-        : [];
-
-    return {
-      id: `loc_${scene}_${raw.id}_${todayStr}`,
-      sourceKind,
-      subject: subj,
-      grade: raw.grade === 3 ? 3 : 4,
-      bookId: String(raw.bookId || (subj === 'math' ? 'g4-math' : 'g4-glossa-a')),
-      fromPage: Number(raw.pageRange?.[0] || 10),
-      toPage: Number(raw.pageRange?.[1] || 15),
-      conceptSlug: makeConceptSlug(subj, raw.bookId || subj, raw.topic || 'core'),
-      topicZh: String(raw.topic || (subj === 'math' ? '示范中学数学思维' : '希腊语核心语感')),
-      qType: opts.length === 4 ? 'choice' : subj === 'math' ? 'math_input' : 'short_el',
-      promptEl: String(raw.greekStem || ''),
-      promptZh: String(raw.zhStem || ''),
-      options: opts,
-      answerIndex: ansIdx,
-      expectedAnswer: expected,
-      acceptableAnswers: [expected],
-      keyTerms: keyTerms.slice(0, 4),
-      explanation: {
-        coreRuleZh: String(raw.explanation?.zhBreakdown || raw.topic || ''),
-        stepByStepZh: steps,
-        trapTipZh: String(raw.explanation?.trapWarning || '看清希腊语题干限定词再落笔！'),
-      },
-      followUp: {
-        qType: fuType,
-        promptEl: hasTerm
-          ? `Πώς λέγεται στα κινεζικά ο βασικός όρος «${term0.el}» αυτής της άσκησης;`
-          : String(raw.greekStem || ''),
-        promptZh: hasTerm
-          ? `【同类核心词确认】刚才这道题里的关键希腊语术语「${term0.el}」是什么意思？`
-          : `【同类复盘检验】结合刚才看懂的拆解步骤，重新选出正确的一项：`,
-        options: fuOpts,
-        answerIndex: fuType === 'choice' ? 1 : 0,
-        expectedAnswer: hasTerm ? String(term0.zh) : expected,
-        acceptableAnswers: hasTerm
-          ? String(term0.zh)
-              .split(/[\/；;、，,（(]+/)
-              .map((s) => s.replace(/[)）]/g, '').trim())
-              .filter(Boolean)
-          : [expected],
-        explanationZh: hasTerm
-          ? `记住「${term0.el} = ${term0.zh}」，下次读题一眼就能抓住题眼！`
-          : steps,
-      },
-      createdDate: todayStr,
-    };
-  };
 
   const convertGrammarItem = (raw: any): AdaptiveMasteryQuestion => {
     const opts = Array.isArray(raw.options) ? raw.options.slice(0, 4).map(String) : [];
@@ -503,7 +775,7 @@ export function buildLocalFallbackMasteryPack(params: {
       : [expected];
 
     return {
-      id: `loc_gr_${scene}_${raw.id}_${todayStr}`,
+      id: String(raw.id),
       sourceKind: scene === 'cycle_clearing' ? 'cycle_review' : 'weekday_recent',
       subject: 'glossa',
       grade: String(raw.book_id || '').includes('g3') ? 3 : 4,
@@ -549,22 +821,50 @@ export function buildLocalFallbackMasteryPack(params: {
           : 'weekday_recent';
 
   if (scene === 'mini_mock') {
-    // 示范中学结营迷你模考：严格 6 道数学（4道四年级 + 2道三年级）+ 6 道希腊语（4道四年级 + 2道三年级）
-    const pickFrom = (arr: any[], grade: 3 | 4, n: number) => {
-      const fresh = arr.filter((q) => q.grade === grade && !answeredIds.has(String(q.id)));
-      const pool = fresh.length >= n ? fresh : arr.filter((q) => q.grade === grade);
-      // 优先挑 B/C 档拉分思维题
-      const sorted = [...pool].sort((a, b) => String(b.tier || 'A').localeCompare(String(a.tier || 'A')));
-      return sorted.slice(0, n);
-    };
-    const m4 = pickFrom(mathAll, 4, 4).map((q) => convertProtypaItem(q, 'math', 'mini_mock'));
-    const m3 = pickFrom(mathAll, 3, 2).map((q) => convertProtypaItem(q, 'math', 'mini_mock'));
-    const g4 = pickFrom(greekAll, 4, 4).map((q) => convertProtypaItem(q, 'glossa', 'mini_mock'));
-    const g3 = pickFrom(greekAll, 3, 2).map((q) => convertProtypaItem(q, 'glossa', 'mini_mock'));
+    const m4 = pickProtypaPoolQuestions({
+      arr: mathAll,
+      grade: 4,
+      need: 4,
+      allSeen,
+      todaySeen,
+      wrongIds,
+      seed: roundSeed + 13,
+      allowRecycle: true,
+    }).map((q) => convertProtypaItemToMastery(q, 'math', 'mini_mock', todayStr));
+    const m3 = pickProtypaPoolQuestions({
+      arr: mathAll,
+      grade: 3,
+      need: 2,
+      allSeen,
+      todaySeen,
+      wrongIds,
+      seed: roundSeed + 29,
+      allowRecycle: true,
+    }).map((q) => convertProtypaItemToMastery(q, 'math', 'mini_mock', todayStr));
+    const g4 = pickProtypaPoolQuestions({
+      arr: greekAll,
+      grade: 4,
+      need: 4,
+      allSeen,
+      todaySeen,
+      wrongIds,
+      seed: roundSeed + 47,
+      allowRecycle: true,
+    }).map((q) => convertProtypaItemToMastery(q, 'glossa', 'mini_mock', todayStr));
+    const g3 = pickProtypaPoolQuestions({
+      arr: greekAll,
+      grade: 3,
+      need: 2,
+      allSeen,
+      todaySeen,
+      wrongIds,
+      seed: roundSeed + 61,
+      allowRecycle: true,
+    }).map((q) => convertProtypaItemToMastery(q, 'glossa', 'mini_mock', todayStr));
     const interleaved: AdaptiveMasteryQuestion[] = [];
-    const maxLen = Math.max(m4.length + m3.length, g4.length + g3.length);
     const mPool = [...m4, ...m3];
     const gPool = [...g4, ...g3];
+    const maxLen = Math.max(mPool.length, gPool.length);
     for (let i = 0; i < maxLen; i++) {
       if (gPool[i]) interleaved.push(gPool[i]);
       if (mPool[i]) interleaved.push(mPool[i]);
@@ -577,25 +877,62 @@ export function buildLocalFallbackMasteryPack(params: {
   const wantGreek = count - wantMath;
 
   if (wantGreek > 0) {
-    const gFresh = greekAll.filter((q) => !answeredIds.has(String(q.id)));
-    const g4 = gFresh.filter((q) => q.grade === 4);
-    const g3 = gFresh.filter((q) => q.grade === 3);
-    const gPick = [...g4.slice(0, Math.ceil(wantGreek * 0.65)), ...g3.slice(0, Math.floor(wantGreek * 0.35))];
-    for (const q of gPick.slice(0, Math.max(1, wantGreek - 2))) {
-      out.push(convertProtypaItem(q, 'glossa', sourceKind));
+    const g4 = pickProtypaPoolQuestions({
+      arr: greekAll,
+      grade: 4,
+      need: Math.ceil(wantGreek * 0.65),
+      allSeen,
+      todaySeen,
+      wrongIds,
+      seed: roundSeed + 71,
+      allowRecycle: true,
+    });
+    const g3 = pickProtypaPoolQuestions({
+      arr: greekAll,
+      grade: 3,
+      need: Math.floor(wantGreek * 0.35),
+      allSeen,
+      todaySeen,
+      wrongIds,
+      seed: roundSeed + 83,
+      allowRecycle: true,
+    });
+    for (const q of [...g4, ...g3].slice(0, Math.max(1, wantGreek - 2))) {
+      out.push(convertProtypaItemToMastery(q, 'glossa', sourceKind, todayStr));
     }
-    for (const dr of grammarAll.slice(0, Math.max(1, wantGreek - out.length))) {
+    const freshGrammar = shuffleWithSeed(
+      grammarAll.filter((dr) => !allSeen.has(String(dr.id)) && !todaySeen.has(String(dr.id))),
+      roundSeed + 89
+    );
+    const grammarPool = freshGrammar.length > 0 ? freshGrammar : shuffleWithSeed(grammarAll, roundSeed + 89);
+    for (const dr of grammarPool.slice(0, Math.max(1, wantGreek - out.length))) {
       out.push(convertGrammarItem(dr));
     }
   }
 
   if (wantMath > 0) {
-    const mFresh = mathAll.filter((q) => !answeredIds.has(String(q.id)));
-    const m4 = mFresh.filter((q) => q.grade === 4);
-    const m3 = mFresh.filter((q) => q.grade === 3);
-    const mPick = [...m4.slice(0, Math.ceil(wantMath * 0.67)), ...m3.slice(0, Math.max(1, Math.floor(wantMath * 0.33)))];
-    for (const q of mPick.slice(0, wantMath)) {
-      out.push(convertProtypaItem(q, 'math', sourceKind));
+    const m4 = pickProtypaPoolQuestions({
+      arr: mathAll,
+      grade: 4,
+      need: Math.ceil(wantMath * 0.67),
+      allSeen,
+      todaySeen,
+      wrongIds,
+      seed: roundSeed + 97,
+      allowRecycle: true,
+    });
+    const m3 = pickProtypaPoolQuestions({
+      arr: mathAll,
+      grade: 3,
+      need: Math.max(1, Math.floor(wantMath * 0.33)),
+      allSeen,
+      todaySeen,
+      wrongIds,
+      seed: roundSeed + 109,
+      allowRecycle: true,
+    });
+    for (const q of [...m4, ...m3].slice(0, wantMath)) {
+      out.push(convertProtypaItemToMastery(q, 'math', sourceKind, todayStr));
     }
   }
 
@@ -898,22 +1235,21 @@ export async function loadOrTopUpMasteryQueue(params: {
   const { scene, todayStr, sharedState, preferredTrack, forceMore = false, onSaveCloudCache } = params;
   const mastery = ensureAdaptiveMasteryState(sharedState, todayStr);
 
-  // 1) 示范中学结营迷你模考（独立 12 题双主科组卷）
+  // 1) 示范中学结营迷你模考（独立 12 题双主科组卷：优先全新示范中学真题思维库 → 无缝接力 16 册 6,005 题拔高拓展题库）
   if (scene === 'mini_mock') {
     const existingMock = mastery.recentOverflowQueue.filter((q) => q.sourceKind === 'mini_mock');
-    if (existingMock.length >= 6 && !forceMore) {
+    if (existingMock.length > 0 && !forceMore) {
       return {
         nextMasteryState: mastery,
         activeQueue: existingMock,
-        sourceBannerZh: '🏛️ 示范中学双主科结营迷你模拟考（数学 6 题 + 希腊语 6 题 · 四带三混编）',
+        sourceBannerZh: `🏛️ 示范中学双主科结营迷你模拟考（续做本套剩余 ${existingMock.length} 题 · 四带三混编）`,
       };
     }
-    const mockItems = buildLocalFallbackMasteryPack({
-      scene: 'mini_mock',
+    const built = await buildHybridMiniMockPaper({
       todayStr,
       sharedState,
-      count: 12,
     });
+    const mockItems = built.items;
     const mergedQueue = [
       ...mastery.recentOverflowQueue.filter((q) => q.sourceKind !== 'mini_mock'),
       ...mockItems,
@@ -926,7 +1262,9 @@ export async function loadOrTopUpMasteryQueue(params: {
     return {
       nextMasteryState: nextState,
       activeQueue: mockItems,
-      sourceBannerZh: '🏛️ 示范中学双主科结营迷你模拟考（对标 2021-2025 真题思维与语法陷阱）',
+      sourceBannerZh: built.usedExtensionBank
+        ? `🏛️ 示范中学双主科结营模拟考 · 第 ${built.roundNumber} 套全新卷（示范中学真题 + 16 册拔高拓展题库无缝联考）`
+        : `🏛️ 示范中学双主科结营模拟考 · 第 ${built.roundNumber} 套全新卷（数学 6 题 + 希腊语 6 题 · 零重复真题思维实战）`,
     };
   }
 
@@ -2316,6 +2654,16 @@ export async function settleMasteryQuestionOutcome(params: {
   const nextLockedProbeWrong = { ...(mastery.lockedProbeWrong || {}) };
   delete nextLockedProbeWrong[question.id];
 
+  const nextCompletedMockIds = Array.isArray(mastery.completedMockIds)
+    ? [...mastery.completedMockIds]
+    : [];
+  if (!skipped && (scene === 'mini_mock' || question.sourceKind === 'mini_mock')) {
+    const canonMockId = extractCanonicalFallbackId(question.id);
+    if (canonMockId && !nextCompletedMockIds.includes(canonMockId)) {
+      nextCompletedMockIds.push(canonMockId);
+    }
+  }
+
   const nextState = compactAdaptiveMasteryState({
     ...mastery,
     curriculumFrontier: nextFrontier,
@@ -2325,6 +2673,7 @@ export async function settleMasteryQuestionOutcome(params: {
     recentOverflowQueue: remainingQueue,
     due48hQueue: nextDue48h,
     practiceBackflowItems: nextBackflow,
+    completedMockIds: nextCompletedMockIds,
     updatedAt: todayStr,
   });
 

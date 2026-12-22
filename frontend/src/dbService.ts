@@ -494,6 +494,8 @@ export interface AdaptiveMasteryState {
   practiceBackflowItems: PracticeBackflowItem[];
   /** 近 7 天已出过的题干哈希前缀（防重复生成） */
   recentPromptHashes?: string[];
+  /** 已做过的结营模考原始题号集合（跨轮/跨月永久去重，彻底杜绝继续冲刺重复出原卷） */
+  completedMockIds?: string[];
   /** 已完成学校同步抽检的页码段（防对学校慢进度旧页码反复炒冷饭） */
   checkedSchoolRangeKeys?: string[];
   /** 长假远征配置 */
@@ -1030,6 +1032,9 @@ export const compactAdaptiveMasteryState = (raw: AdaptiveMasteryState | undefine
       ? safe.practiceBackflowItems.filter((it) => (it?.consecutiveOk || 0) < 2).slice(-85)
       : [],
     recentPromptHashes: Array.isArray(safe.recentPromptHashes) ? safe.recentPromptHashes.slice(-120) : [],
+    completedMockIds: Array.isArray(safe.completedMockIds)
+      ? Array.from(new Set(safe.completedMockIds.map((x) => String(x || '').trim()).filter(Boolean))).slice(-3000)
+      : [],
     checkedSchoolRangeKeys: Array.isArray(safe.checkedSchoolRangeKeys) ? safe.checkedSchoolRangeKeys.slice(-60) : [],
     updatedAt: new Date().toISOString(),
   };

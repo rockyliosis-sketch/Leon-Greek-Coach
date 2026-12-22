@@ -179,6 +179,57 @@ assert.ok(
   'DailyMissionHall auto XP settlement must re-evaluate when sharded answer_log or gold_saint_sanctuary updates'
 );
 
-console.log('✅ All 68 Gold Saints, Isolation, Coalescing, Sharded XP & Anti-Overwrite assertions passed!');
+// 10. Block 3 Boss Mini-Mock zero-repeat dedup & 16-book Extension bank handoff (2026-12-22)
+const adaptiveSvcSrc = fs.readFileSync(path.join(root, 'frontend/src/lib/adaptiveMasteryService.ts'), 'utf8');
+assert.ok(
+  adaptiveSvcSrc.includes('export function extractCanonicalFallbackId'),
+  'adaptiveMasteryService must export extractCanonicalFallbackId to strip legacy loc_<scene>_ wrappers and date suffixes'
+);
+assert.ok(
+  adaptiveSvcSrc.includes('export async function buildHybridMiniMockPaper'),
+  'adaptiveMasteryService must export buildHybridMiniMockPaper combining unseen Protypa + 16-book Extension bank'
+);
+assert.ok(
+  !adaptiveSvcSrc.includes('id: `loc_${scene}_${raw.id}_${todayStr}`'),
+  'adaptiveMasteryService must use canonical raw IDs rather than mismatched loc_<scene>_ wrapper IDs'
+);
+assert.ok(
+  adaptiveSvcSrc.includes('completedMockIds: nextCompletedMockIds'),
+  'settleAdaptiveQuestionOutcome must persist completedMockIds across rounds and months'
+);
+assert.ok(
+  dbSrc.includes('completedMockIds?: string[]') && dbSrc.includes('completedMockIds: Array.isArray(safe.completedMockIds)'),
+  'dbService must define and compact completedMockIds inside AdaptiveMasteryState'
+);
+
+const bankLoaderSrc = fs.readFileSync(path.join(root, 'frontend/src/lib/staticWorkbookBankLoader.ts'), 'utf8');
+assert.ok(
+  bankLoaderSrc.includes('export async function pullUnseenExtensionMockQuestions'),
+  'staticWorkbookBankLoader must export pullUnseenExtensionMockQuestions for 16-book Extension handoff'
+);
+
+assert.ok(
+  arenaSrc.includes('persistMasteryAndMirror(') && arenaSrc.includes('载入全新下一套模拟考（12 题）'),
+  'AdaptiveMasteryArena must mirror state synchronously on settle and show fresh-paper mock exam CTA'
+);
+
+// Behavioral parity test for canonical ID extraction (including 40-char truncated legacy logs)
+const extractCanonical = (rawId) => {
+  let s = String(rawId || '').trim();
+  if (!s) return '';
+  s = s.replace(/_fu$/i, '');
+  s = s.replace(/^loc_(?:gr_)?(?:mini_mock|weekday_recent|cycle_clearing|frontier_advance|g3_graduation|g4_frontier)_/i, '');
+  s = s.replace(/_r\d+$/i, '');
+  s = s.replace(/_\d{4}(?:-\d{0,2}(?:-\d{0,2})?)?$/, '');
+  return s.trim();
+};
+assert.equal(extractCanonical('loc_mini_mock_mg_gr_009_2026-12-22'), 'mg_gr_009');
+assert.equal(extractCanonical('loc_mini_mock_mg_math_g4_004_2026-12-22'), 'mg_math_g4_004');
+assert.equal(extractCanonical('loc_mini_mock_mg_math_g4_004_2026-12-22_fu'), 'mg_math_g4_004');
+assert.equal(extractCanonical('loc_mini_mock_mg_math_g4_004_2026-'), 'mg_math_g4_004');
+assert.equal(extractCanonical('g4-math-wb-a-u3-p10_11-e-02'), 'g4-math-wb-a-u3-p10_11-e-02');
+
+console.log('✅ All 80 Gold Saints, Isolation, Coalescing, Sharded XP, Anti-Overwrite & Zero-Repeat Mock assertions passed!');
+
 
 

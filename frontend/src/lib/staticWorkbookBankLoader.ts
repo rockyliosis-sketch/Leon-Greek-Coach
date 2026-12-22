@@ -204,3 +204,93 @@ export async function pullStaticMasteryQuestions(params: {
 
   return selected.map((q) => toAdaptiveMasteryQuestion(q, sourceKind, createdDate));
 }
+
+const MOCK_EXTENSION_BOOKS: Record<'math' | 'glossa', Record<3 | 4, string[]>> = {
+  math: {
+    4: ['g4-math-wb-a', 'g4-math-wb-b', 'g4-math-wb-g', 'g4-math-wb-d'],
+    3: ['g3-math-wb-a', 'g3-math-wb-b', 'g3-math-wb-g', 'g3-math-wb-d'],
+  },
+  glossa: {
+    4: ['g4-glossa-wb-a', 'g4-glossa-wb-b'],
+    3: ['g3-glossa-wb-a', 'g3-glossa-wb-b'],
+  },
+};
+
+/**
+ * 为「结营 BOSS 示范中学双主科模拟考」从 16 册 6,005 题静态大题库中抽取未做过的 Extension（拔高拓展题），
+ * 实现与 240 题示范中学真题思维库无缝衔接，永不重复且保持跨单元阶梯进阶。
+ */
+export async function pullUnseenExtensionMockQuestions(params: {
+  grade: 3 | 4;
+  subject: 'math' | 'glossa';
+  count: number;
+  excludeIds: Set<string>;
+  createdDate: string;
+  roundSeed?: number;
+}): Promise<AdaptiveMasteryQuestion[]> {
+  const { grade, subject, count, excludeIds, createdDate, roundSeed = 0 } = params;
+  if (count <= 0) return [];
+
+  const bookIds = MOCK_EXTENSION_BOOKS[subject]?.[grade] || [];
+  if (bookIds.length === 0) return [];
+
+  const banks = await Promise.all(bookIds.map((bid) => loadStaticWorkbookBank(bid)));
+  const allUnseenExt: StaticWorkbookQuestion[] = [];
+  const allUnseenBase: StaticWorkbookQuestion[] = [];
+
+  for (const bank of banks) {
+    if (!bank || !Array.isArray(bank.questions)) continue;
+    for (const q of bank.questions) {
+      if (!q || !q.id || excludeIds.has(q.id)) continue;
+      if (q.tier === 'extension') allUnseenExt.push(q);
+      else allUnseenBase.push(q);
+    }
+  }
+
+  // 优先抽拔高拓展题（extension）；仅当该年级全部拔高题已做完时才补抽未做过的官方练习册同型 base 题
+  const pickDiverse = (pool: StaticWorkbookQuestion[], need: number): StaticWorkbookQuestion[] => {
+    if (pool.length === 0 || need <= 0) return [];
+    // 按单元分组并跨单元轮转，避免同一套卷子连续出同页题
+    const byUnit = new Map<string, StaticWorkbookQuestion[]>();
+    for (const q of pool) {
+      const uk = `${q.bookId}:u${q.unit}`;
+      const list = byUnit.get(uk) || [];
+      list.push(q);
+      byUnit.set(uk, list);
+    }
+    const unitKeys = Array.from(byUnit.keys());
+    const offset = unitKeys.length > 0 ? Math.abs(roundSeed) % unitKeys.length : 0;
+    const rotatedKeys = [...unitKeys.slice(offset), ...unitKeys.slice(0, offset)];
+
+    const out: StaticWorkbookQuestion[] = [];
+    const usedIds = new Set<string>();
+    let depth = 0;
+    while (out.length < need) {
+      let addedThisPass = false;
+      for (const uk of rotatedKeys) {
+        if (out.length >= need) break;
+        const list = byUnit.get(uk) || [];
+        if (depth < list.length) {
+          const item = list[depth];
+          if (!usedIds.has(item.id)) {
+            usedIds.add(item.id);
+            out.push(item);
+            addedThisPass = true;
+          }
+        }
+      }
+      if (!addedThisPass) break;
+      depth++;
+    }
+    return out;
+  };
+
+  const pickedExt = pickDiverse(allUnseenExt, count);
+  const remaining = count - pickedExt.length;
+  const pickedBase = remaining > 0 ? pickDiverse(allUnseenBase, remaining) : [];
+  const chosen = [...pickedExt, ...pickedBase];
+  for (const q of chosen) excludeIds.add(q.id);
+
+  return chosen.map((q) => toAdaptiveMasteryQuestion(q, 'mini_mock', createdDate));
+}
+

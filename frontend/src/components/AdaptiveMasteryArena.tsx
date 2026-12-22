@@ -241,6 +241,23 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     return computeG4FrontierLeadSummary(sharedState, masteryState, todayStr, schoolGl, schoolMa);
   }, [scene, sharedState, masteryState, todayStr]);
 
+  const persistMasteryAndMirror = (
+    nextMasteryState: AdaptiveMasteryState,
+    appendedLogs: AnswerLogEntry[]
+  ) => {
+    const prev = sharedStateRef.current;
+    const nextLogs =
+      appendedLogs.length > 0
+        ? [...(prev.answer_log || []), ...appendedLogs].slice(-8000)
+        : prev.answer_log;
+    sharedStateRef.current = {
+      ...prev,
+      adaptive_mastery_state: nextMasteryState,
+      ...(appendedLogs.length > 0 ? { answer_log: nextLogs } : {}),
+    };
+    onPersistMasteryAndLogs(nextMasteryState, appendedLogs);
+  };
+
   const triggerTopUp = async (forceMore = false, customTrack = preferredTrack) => {
     setLoading(true);
     try {
@@ -253,7 +270,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         onSaveCloudCache,
       });
       setSourceBanner(res.sourceBannerZh);
-      onPersistMasteryAndLogs(res.nextMasteryState, []);
+      persistMasteryAndMirror(res.nextMasteryState, []);
     } finally {
       setLoading(false);
     }
@@ -358,7 +375,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       updatedAt: todayStr,
     });
     questionStartMsRef.current = Date.now();
-    onPersistMasteryAndLogs(nextState, []);
+    persistMasteryAndMirror(nextState, []);
   };
 
   const handleQuickAddTermToVocab = (kt: { el: string; zh: string }) => {
@@ -473,7 +490,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           },
           updatedAt: todayStr,
         });
-        onPersistMasteryAndLogs(nextMastery, [probeWrongLog]);
+        persistMasteryAndMirror(nextMastery, [probeWrongLog]);
 
         setPhaseQuestionId(currentQuestion.id);
         setPhase('teach_and_followup');
@@ -506,7 +523,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         setAdvanceNotice(settled.frontierAdvanceBanner);
       }
       resetQuestionUiState();
-      onPersistMasteryAndLogs(settled.nextMasteryState, settled.newLogEntries);
+      persistMasteryAndMirror(settled.nextMasteryState, settled.newLogEntries);
     } finally {
       setSettling(false);
     }
@@ -606,7 +623,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         setAdvanceNotice(settled.frontierAdvanceBanner);
       }
       resetQuestionUiState();
-      onPersistMasteryAndLogs(settled.nextMasteryState, settled.newLogEntries);
+      persistMasteryAndMirror(settled.nextMasteryState, settled.newLogEntries);
     } finally {
       setSettling(false);
     }
@@ -626,7 +643,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         skipped: true,
       });
       resetQuestionUiState();
-      onPersistMasteryAndLogs(settled.nextMasteryState, []);
+      persistMasteryAndMirror(settled.nextMasteryState, []);
     } finally {
       setSettling(false);
     }
@@ -1136,7 +1153,9 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       ) : !currentQuestion ? (
         <div style={{ padding: '28px 20px', textAlign: 'center' }}>
           <div style={{ fontWeight: 800, fontSize: 15, color: '#0f172a', marginBottom: 10 }}>
-            当前队列已完成！点击下方载入下一节继续冲刺：
+            {scene === 'mini_mock'
+              ? '🏆 本套示范中学双主科模拟考（12 题）已完成！点击下方开启全新下一套模拟卷：'
+              : '当前队列已完成！点击下方载入下一节继续冲刺：'}
           </div>
           <button
             type="button"
@@ -1156,7 +1175,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             }}
           >
             <RefreshCw size={15} />
-            载入下一节阶梯题目
+            {scene === 'mini_mock' ? '载入全新下一套模拟考（12 题）' : '载入下一节阶梯题目'}
           </button>
         </div>
       ) : needsG4PreReadOutpost && activeSectionMeta ? (
