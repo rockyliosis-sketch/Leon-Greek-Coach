@@ -4,6 +4,18 @@
 
 ---
 
+## [2.45.1] - 2026-12-22
+
+> 完整专题档案见：`docs/v2.45.1_版本更新说明_2026-12-22.md` · Commit：`0ee6b7f`
+
+- **彻底隔离 `quiz_grammar` 日志，根治「单元语法特训刚打开就错 8 题」**（`StudentApp.tsx`、`goldSaintSanctuary.ts`、`dailyReportData.ts`、`weeklyReportEngine.ts`）：
+  - 智能选择题（`quiz`）穿插的语法题改记为独立键 `quiz_grammar` 并归入 `quiz`（`['quiz', 'cloze', 'quiz_grammar']`）进度条、锁卡正确率、沙漏撤销与黄金十二宫考核，不再串入 `grammar_drill`。
+- **单飞合并写入队列 + 刷新抗丢保护，根治「示范中学双主科做完刷新清零」**（`dbService.ts`、`StudentApp.tsx`、`ModelGymnasiumExamPanel.tsx`）：
+  - `answer_log` 升级为 `enqueueAnswerLogCloudSync` 单飞合并写入并跳过无变化的 `model_gym_state` 冗余写入，`savePracticeModuleProgress` 改为本地 0ms 落盘 + 云端 `1.5s` 防抖合并（`pagehide`/`visibilitychange` 强刷），彻底消灭快答刷题时 Firestore 写入队列积压 2.5 分钟的问题；
+  - 新增持久化 `leon_pending_completed_modules` 与 `leon_cleared_practice_keys`，通关瞬间同步冲刷 `answer_log` 与打卡态，重载后自动补传未落云数据且严禁复活已完成模块的过期 `locked_daily` 断点；`ModelGymnasiumExamPanel` 接入云端合并断点、晚到达完成态自动切自由加练区，并在通关卡展示云端同步状态条。
+- **修复圣域「时空逆转沙漏」余额被未水合首页覆盖回初始值的暗病**（`dbService.ts`、`DailyMissionHall.tsx`）：
+  - 补齐 `gold_saint_sanctuary` 本地持久化与内存覆盖，`DailyMissionHall` 圣域礼包发放严格收口至 `dbStatus === 'connected-server' && sharedState._shardsHydrated`。
+
 ## [2.45.0] - 2026-12-20
 
 > 完整专题档案见：`docs/v2.45.0_版本更新说明_2026-12-20.md` · Commit：`68779ae`
