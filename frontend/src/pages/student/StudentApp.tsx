@@ -6682,12 +6682,19 @@ export default function StudentApp() {
           }
           let addedXp = 4;
           baseRewards[drillsRewardKey] = true;
+          const reportGateOk =
+            dateStr < '2026-12-03' ||
+            Boolean(
+              baseRewards[`${dateStr}:report_png`] ||
+                serverState.daily_missions?.[dateStr]?.reportExportedAt
+            );
           const allFiveDone = Boolean(
             baseRewards[`${dateStr}:drills`] &&
               baseRewards[`${dateStr}:history`] &&
               baseRewards[`${dateStr}:vocab_3x`] &&
               baseRewards[`${dateStr}:vocab_30m`] &&
-              baseRewards[`${dateStr}:blocks_120m`]
+              baseRewards[`${dateStr}:blocks_120m`] &&
+              reportGateOk
           );
           if (allFiveDone) {
             baseRewards[`${dateStr}:full_20`] = true;
@@ -6700,7 +6707,8 @@ export default function StudentApp() {
                 const dStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
                 const wasFull = Boolean(
                   baseRewards[`${dStr}:full_20`] ||
-                    (baseRewards[`${dStr}:drills`] &&
+                    (dStr < '2026-12-03' &&
+                      baseRewards[`${dStr}:drills`] &&
                       baseRewards[`${dStr}:history`] &&
                       baseRewards[`${dStr}:vocab_3x`] &&
                       baseRewards[`${dStr}:vocab_30m`] &&

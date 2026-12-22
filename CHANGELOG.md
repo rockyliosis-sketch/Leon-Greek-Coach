@@ -4,6 +4,19 @@
 
 ---
 
+## [2.45.2] - 2026-12-22
+
+> 完整专题档案见：`docs/v2.45.2_版本更新说明_2026-12-22.md` · Commit：`c6073c5`
+
+- **全站根除陈旧 `localStorage` 覆写云端分片风险**（`dbService.ts`、`ModelGymnasiumExamPanel.tsx`、`historyQuizSync.ts`、`textbookService.ts`、`AdminDashboard.tsx`、`StudentApp.tsx`）：
+  - 新增 `getCurrentSharedState()`、`appendCustomVocabSafe()` 与 `appendUserFeedbackSafe()`，未水合时先拉取云端分片再安全增量追加，杜绝覆盖 `vocab_bank_0` / `user_feedback_0`；`textbookService.ts` 改为仅局部写入 `aiAssistCache` / `geminiUsageByDate`，严禁展开旧圈词覆写 `textbook_notes_0`；
+  - `StudentApp.tsx` 与 `AdminDashboard.tsx` 旧版 `custom_vocab` 自动迁移写库加装 `_shardsHydrated` 门禁。
+- **拔除希→中翻译微阅读违规 `+15 XP` 漏洞 & 统一原子结算**（`StudentApp.tsx`）：
+  - 删除 `translation_gr_zh` 微阅读选项点击里绕过每日积分体系直加 `+15 XP` 的老代码；九大模块通关 `+4 XP` 与满分 Combo 全面改走 `settleDailyXpRewardsAtomic` 原子事务并对齐 `report_png` 日报导出门禁。
+- **修复分仓模式下黄金十二宫 A/B/C 轨原子结算漏读 `answer_log` & 动态化 `LiveAccuracyBar` 目标题数**（`dbService.ts`、`DailyMissionHall.tsx`、`StudentApp.tsx`）：
+  - `settleDailyXpRewardsAtomic` 事务内合并已水合 `assembled.answer_log` 供黄金十二宫精准结算；`DailyMissionHall.tsx` 自动结算增加 `_shardsHydrated` 门禁并补齐 `answer_log`、`gold_saint_sanctuary` 依赖；8 个模块 `LiveAccuracyBar` 分母改用实际题池长度。
+- **云端无损修复 `2026-12-22` 8 条错标 `quiz_grammar` 日志**：将当日选择题穿插的 8 道语法题归回 `quiz_grammar`（总计 2,114 条零丢失），选择题还原 `21/30 (70%)`，语法特训还原黄金十二宫口径 `28/32 (88%)`。
+
 ## [2.45.1] - 2026-12-22
 
 > 完整专题档案见：`docs/v2.45.1_版本更新说明_2026-12-22.md` · Commit：`0ee6b7f`
