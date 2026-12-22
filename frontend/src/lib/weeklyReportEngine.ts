@@ -166,6 +166,7 @@ export const REPORT_MODULE_LABELS: Record<string, string> = {
   matching: '连连看',
   spelling: '拼字大作战',
   quiz: '词义选择题',
+  quiz_grammar: '语法选择题',
   tf: '判断对错',
   grzh: '希→中翻译',
   zhgr: '中→希翻译',

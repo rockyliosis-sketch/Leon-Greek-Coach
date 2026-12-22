@@ -110,5 +110,41 @@ assert.ok(arenaSrc.includes("if (scene === 'g4_frontier')"), 'AdaptiveMasteryAre
 const tierSrc = fs.readFileSync(path.join(root, 'frontend/src/lib/tieredGraduationEngine.ts'), 'utf8');
 assert.ok(tierSrc.includes('const isPreviewGrade = sec.grade === 4;'), 'tieredGraduationEngine must exempt Grade 4 preview from 80% accuracy barrier');
 
-console.log('✅ All 39 Gold Saints A/B/C, Relics, Anti-Redo Lock & Review-vs-Preview assertions passed!');
+// 8. Quiz-vs-Grammar log isolation, Firestore write coalescing & reload durability (2026-12-22)
+assert.ok(
+  studentSrc.includes("logAnswer((currentQuizWord as any)?.isGrammar ? 'quiz_grammar'"),
+  'StudentApp checkQuizAnswer must log quiz grammar spillover items under quiz_grammar, not grammar_drill'
+);
+assert.ok(
+  !studentSrc.includes("logAnswer((currentQuizWord as any)?.isGrammar ? 'grammar_drill'"),
+  'StudentApp checkQuizAnswer must never pollute grammar_drill with quiz spillover logs'
+);
+assert.ok(
+  gsSrc.includes("matchModules: ['quiz', 'cloze', 'quiz_grammar']"),
+  'Gold Saint quiz part must aggregate quiz, cloze, and quiz_grammar together'
+);
+assert.ok(
+  gsSrc.includes("matchModules: ['grammar_drill']"),
+  'Gold Saint grammar_drill part must remain isolated to grammar_drill logs'
+);
+
+const dbSrc = fs.readFileSync(path.join(root, 'frontend/src/dbService.ts'), 'utf8');
+assert.ok(dbSrc.includes('enqueueAnswerLogCloudSync'), 'dbService must coalesce answer_log cloud writes via single-flight queue');
+assert.ok(dbSrc.includes('lastSyncedMgOutcomesSig'), 'dbService must skip redundant model_gym_state writes when mg outcomes are unchanged');
+assert.ok(dbSrc.includes('recordLocalCompletedModule'), 'dbService must durably record local completed modules against reload wipeout');
+assert.ok(dbSrc.includes('CLEARED_PRACTICE_STORAGE_KEY'), 'dbService must persist recently cleared practice keys across page reloads');
+assert.ok(dbSrc.includes('localStorage.setItem("leon_gold_saint_sanctuary"'), 'dbService must persist gold_saint_sanctuary to localStorage');
+
+const missionHallSrc = fs.readFileSync(path.join(root, 'frontend/src/pages/student/DailyMissionHall.tsx'), 'utf8');
+assert.ok(
+  missionHallSrc.includes("if (dbStatus !== 'connected-server' || !sharedState._shardsHydrated) return;"),
+  'DailyMissionHall must guard syncPalaceRelicGrants behind connected-server and _shardsHydrated'
+);
+
+const mgPanelSrc = fs.readFileSync(path.join(root, 'frontend/src/components/ModelGymnasiumExamPanel.tsx'), 'utf8');
+assert.ok(mgPanelSrc.includes('savedProgress?: ModelGymSessionProgress | null'), 'ModelGymnasiumExamPanel must accept cloud-merged savedProgress');
+assert.ok(mgPanelSrc.includes('didMountPersistRef'), 'ModelGymnasiumExamPanel must avoid spurious shared_state persist on mount');
+assert.ok(mgPanelSrc.includes('cloudSyncState'), 'ModelGymnasiumExamPanel must expose cloud sync status on completion');
+
+console.log('✅ All 51 Gold Saints, Quiz/Grammar Isolation, Write Coalescing & Reload Durability assertions passed!');
 

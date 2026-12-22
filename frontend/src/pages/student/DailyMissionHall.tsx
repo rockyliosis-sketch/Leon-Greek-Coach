@@ -836,7 +836,9 @@ const DailyMissionHall: React.FC = () => {
   );
 
   // 晋级黄金十二宫各宫时自动发放对应圣域道具礼包（每宫精确发放一次，可永久累积）
+  // 必须等云端分片真正连通且水合后再核验，绝不拿未加载的 localStorage 空壳覆盖云端沙漏/护盾余额
   useEffect(() => {
+    if (dbStatus !== 'connected-server' || !sharedState._shardsHydrated) return;
     if ((sharedState.score || 0) < 3401) return;
     const res = syncPalaceRelicGrants(sharedState.score || 0, sharedState.gold_saint_sanctuary);
     if (res.newlyClaimedPalaces.length > 0) {
@@ -851,7 +853,7 @@ const DailyMissionHall: React.FC = () => {
         `🎁 黄金第 ${res.newlyClaimedPalaces.join('/')} 宫圣域礼包已自动入包：${partsMsg.join('、')}！`
       );
     }
-  }, [sharedState.score, sharedState.gold_saint_sanctuary]);
+  }, [dbStatus, sharedState._shardsHydrated, sharedState.score, sharedState.gold_saint_sanctuary]);
 
   // Subscribe to Firebase shared_state
   useEffect(() => {

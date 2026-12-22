@@ -14,6 +14,7 @@ export const PRACTICE_MODULE_LABELS: Record<string, string> = {
   tf: '判断对错',
   truefalse: '判断对错',
   quiz: '选择题',
+  quiz_grammar: '语法选择题',
   cloze: '选词填空',
   grzh: '希译中',
   gr_zh: '希译中',

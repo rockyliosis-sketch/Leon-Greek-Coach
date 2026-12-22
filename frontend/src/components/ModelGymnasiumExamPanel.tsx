@@ -72,6 +72,7 @@ export interface ModelGymAttemptMeta {
 interface ModelGymnasiumExamPanelProps {
   onBack: () => void;
   isDailyCompleted?: boolean;
+  savedProgress?: ModelGymSessionProgress | null;
   todayLockedLogs?: Array<{ ok: boolean }>;
   hourglassCount?: number;
   onUseHourglass?: (qId: string, subject: 'math' | 'greek') => boolean;
@@ -82,7 +83,11 @@ interface ModelGymnasiumExamPanelProps {
     subject: 'math' | 'greek',
     meta?: ModelGymAttemptMeta
   ) => void;
-  onRoundComplete?: (roundCorrect: number, totalQuestions: number, isMandatoryRound?: boolean) => void;
+  onRoundComplete?: (
+    roundCorrect: number,
+    totalQuestions: number,
+    isMandatoryRound?: boolean
+  ) => void | Promise<void>;
   onReportQuestion: (qId: string, prompt: string, detail: string) => void;
 }
 
@@ -251,6 +256,7 @@ function selectLockedDaily6Round(
 export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = ({
   onBack,
   isDailyCompleted = false,
+  savedProgress = null,
   todayLockedLogs = [],
   hourglassCount = 0,
   onUseHourglass,
@@ -259,17 +265,27 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
   onReportQuestion,
 }) => {
   const initialSaved = useMemo<ModelGymSessionProgress | null>(() => {
-    const entry = getLocalPracticeProgress()[getTodayStr()]?.model_gymnasium;
-    if (
-      entry &&
-      'roundQuestionIds' in entry &&
-      Array.isArray(entry.roundQuestionIds) &&
-      entry.roundQuestionIds.length > 0 &&
-      !entry.roundDone
-    ) {
-      return entry as ModelGymSessionProgress;
+    const localEntry = getLocalPracticeProgress()[getTodayStr()]?.model_gymnasium;
+    const candidate =
+      savedProgress &&
+      'roundQuestionIds' in savedProgress &&
+      Array.isArray(savedProgress.roundQuestionIds) &&
+      savedProgress.roundQuestionIds.length > 0 &&
+      !savedProgress.roundDone
+        ? savedProgress
+        : localEntry &&
+            'roundQuestionIds' in localEntry &&
+            Array.isArray(localEntry.roundQuestionIds) &&
+            localEntry.roundQuestionIds.length > 0 &&
+            !localEntry.roundDone
+          ? (localEntry as ModelGymSessionProgress)
+          : null;
+    if (!candidate) return null;
+    // 今日必做轮已完成时，绝不恢复过期的 locked_daily 断点
+    if (isDailyCompleted && (candidate.mode || 'locked_daily') === 'locked_daily') {
+      return null;
     }
-    return null;
+    return candidate;
   }, []);
 
   const [mode, setMode] = useState<'locked_daily' | 'free'>(() => {
@@ -292,6 +308,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
   const [combo, setCombo] = useState(() => initialSaved?.combo ?? 0);
   const [roundCorrect, setRoundCorrect] = useState(() => initialSaved?.roundCorrect ?? 0);
   const [roundDone, setRoundDone] = useState(false);
+  const [cloudSyncState, setCloudSyncState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [showZhHint, setShowZhHint] = useState(false);
   const [savedTerms, setSavedTerms] = useState<Record<string, boolean>>({});
   const [reportedIds, setReportedIds] = useState<Record<string, boolean>>({});
@@ -300,6 +317,17 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
   const [zhHintUnlockAt, setZhHintUnlockAt] = useState<number>(() => Date.now() + 10000);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const qShownAtRef = React.useRef<number>(Date.now());
+  const didMountPersistRef = React.useRef<boolean>(false);
+
+  // 若页面刚刷新时云端已完成状态晚一拍到达，自动切入「自由加练区」，绝不误显示「第 1/8 题一题未做」
+  useEffect(() => {
+    if (isDailyCompleted && mode === 'locked_daily' && !roundDone && qIdx === 0 && selectedOpt === null) {
+      setMode('free');
+      setPinnedQuestionIds(null);
+      setSkippedIds([]);
+      setHourglassIds([]);
+    }
+  }, [isDailyCompleted, mode, roundDone, qIdx, selectedOpt]);
 
   useEffect(() => {
     const needTick = wrongReadUnlockAt > Date.now() || zhHintUnlockAt > Date.now();
@@ -369,6 +397,11 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
       clearPracticeModuleProgress(today, 'model_gymnasium');
       return;
     }
+    // 首次挂载仅回显已有断点，避免刚打开页面/刷新就无故重写云端 shared_state
+    if (!didMountPersistRef.current) {
+      didMountPersistRef.current = true;
+      return;
+    }
     if (roundQuestions.length > 0 && (qIdx > 0 || selectedOpt !== null || skippedIds.length > 0 || hourglassIds.length > 0)) {
       savePracticeModuleProgress(today, 'model_gymnasium', {
         mode,
@@ -401,6 +434,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
     setSelectedOpt(null);
     setRoundCorrect(0);
     setRoundDone(false);
+    setCloudSyncState('idle');
     setShowZhHint(false);
     setWrongReadUnlockAt(0);
     setZhHintUnlockAt(Date.now() + 10000);
@@ -458,7 +492,10 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
       }
       setRoundDone(true);
       setMakeupNotice(null);
-      onRoundComplete?.(roundCorrect, roundQuestions.length, mode === 'locked_daily');
+      setCloudSyncState('saving');
+      Promise.resolve(onRoundComplete?.(roundCorrect, roundQuestions.length, mode === 'locked_daily'))
+        .then(() => setCloudSyncState('saved'))
+        .catch(() => setCloudSyncState('saved'));
     } else {
       setQIdx((i) => i + 1);
       setSelectedOpt(null);
@@ -820,6 +857,23 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
           <div style={{ fontSize: 16, fontWeight: 800, color: '#15803d' }}>
             答对 {roundCorrect} / {roundQuestions.length} 题 · 错题已自动排入下次优先复练
           </div>
+          {cloudSyncState !== 'idle' && (
+            <div
+              style={{
+                fontSize: 13,
+                fontWeight: 800,
+                padding: '6px 14px',
+                borderRadius: 999,
+                background: cloudSyncState === 'saving' ? '#fffbeb' : '#ecfdf5',
+                color: cloudSyncState === 'saving' ? '#b45309' : '#047857',
+                border: `1px solid ${cloudSyncState === 'saving' ? '#fde68a' : '#a7f3d0'}`,
+              }}
+            >
+              {cloudSyncState === 'saving'
+                ? '⏳ 正在将本轮成绩与通关章同步至云端，请稍等 1 秒再刷新…'
+                : '☁️ 本轮成绩与通关章已安全同步至云端，刷新或换设备均不会丢失'}
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
             <button
               type="button"

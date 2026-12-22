@@ -60,6 +60,8 @@ import {
   getLocalPracticeProgress,
   savePracticeModuleProgress,
   clearPracticeModuleProgress,
+  flushPendingPracticeProgress,
+  recordLocalCompletedModule,
   type DbConnectionStatus,
   type GoldSaintSanctuaryState,
   type PracticeModuleProgress,
@@ -3289,8 +3291,19 @@ export default function StudentApp() {
           const pendingLocal = (answerLogRef.current || []).filter(
             (e: any) => e?.d && e.d >= minPendingDate && !seen.has(sig(e))
           );
-          answerLogRef.current = [...remoteNormalized, ...pendingLocal].slice(-12000);
+          const mergedLogs = [...remoteNormalized, ...pendingLocal].slice(-12000);
+          answerLogRef.current = mergedLogs;
+          try {
+            localStorage.setItem('leon_answer_log', JSON.stringify(mergedLogs));
+          } catch {}
           setAnswerLogTick((t) => t + 1);
+          // 若刷新页面截断了上一轮尚未落云的今日作答，云端分片水合完成后自动补传，防止刷新丢题
+          if (state._shardsHydrated && pendingLocal.length > 0 && !saveTimerRef.current) {
+            saveTimerRef.current = setTimeout(() => {
+              saveTimerRef.current = null;
+              void saveSharedState({ answer_log: answerLogRef.current });
+            }, 600);
+          }
           const pastOnly = answerLogRef.current.filter((e: any) => e?.d && e.d < todayNow);
           const nextPastSig = `${pastOnly.length}:${pastOnly[pastOnly.length - 1]?.d || ''}:${pastOnly[pastOnly.length - 1]?.q || ''}`;
           if (nextPastSig !== pastAnswerLogSigRef.current) {
@@ -3345,6 +3358,9 @@ export default function StudentApp() {
 
         const dateStr = getGreeceDateString();
         const currentCompleted = state.completed_date_modules || {};
+        try {
+          localStorage.setItem('leon_completed_date_modules', JSON.stringify(currentCompleted));
+        } catch {}
         setCompletedModulesForDate(currentCompleted[dateStr] || []);
         const currentSkipped = state.skipped_date_modules || {};
         skippedRef.current = currentSkipped[dateStr] || {};
@@ -3452,7 +3468,7 @@ export default function StudentApp() {
         recentClozePrefixes.add(rawQ.split('\n')[0].trim().slice(0, 32));
         return;
       }
-      if (mod === 'grammar_drill') {
+      if (mod === 'grammar_drill' || mod === 'quiz_grammar') {
         const gk = grammarNormKey(rawQ.split('\n')[0]).slice(0, 28);
         if (gk) recentGrammarNormPrefixes.add(gk);
         return;
@@ -3486,7 +3502,7 @@ export default function StudentApp() {
       if (!ck) return;
       if (String(entry.m || '') === 'glossary') {
         if (!recentGlossarySolvedKeys.has(ck)) unresolvedGlossaryWrongKeys.add(ck);
-      } else if (!['cloze', 'grammar_drill', 'mg_math', 'mg_greek'].includes(String(entry.m || ''))) {
+      } else if (!['cloze', 'grammar_drill', 'quiz_grammar', 'mg_math', 'mg_greek'].includes(String(entry.m || ''))) {
         if (!recentSolvedWordKeys.has(ck)) unresolvedWrongWordKeys.add(ck);
       }
     });
@@ -4862,7 +4878,7 @@ export default function StudentApp() {
     saveTimerRef.current = setTimeout(() => {
       saveTimerRef.current = null;
       saveSharedState({ answer_log: answerLogRef.current });
-    }, 800);
+    }, 2500);
   };
 
   /** 消耗时空逆转沙漏时，把刚产生的那一条当日错题流水标为 hg: true 并立即同步落盘 */
@@ -4903,9 +4919,10 @@ export default function StudentApp() {
     }
   };
 
-  // 页面切走/刷新瞬间立即强刷尚未上传的 answer_log
+  // 页面切走/刷新瞬间立即强刷尚未上传的 answer_log 与 practice_progress
   useEffect(() => {
     const flushNow = () => {
+      flushPendingPracticeProgress();
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
         saveTimerRef.current = null;
@@ -5198,7 +5215,7 @@ export default function StudentApp() {
       index: quizIndex + 1,
       score: nextScore,
     });
-    logAnswer((currentQuizWord as any)?.isGrammar ? 'grammar_drill'
+    logAnswer((currentQuizWord as any)?.isGrammar ? 'quiz_grammar'
         : (currentQuizWord?.isCloze ? 'cloze' : 'quiz'),
       currentQuizWord?.word_greek || '', firstTryOk, showTip || showAnswer);
   };
@@ -6588,19 +6605,42 @@ export default function StudentApp() {
     'grammar_drill',      // 9. 单元语法与情景特训
   ];
 
-  const finalizeModuleCompletion = (modName: string, opts?: { stayInModule?: boolean }) => {
+  const finalizeModuleCompletion = (modName: string, opts?: { stayInModule?: boolean }): Promise<void> => {
     const dateStr = getGreeceDateString();
-    const currentCompleted = JSON.parse(localStorage.getItem('leon_completed_date_modules') || '{}');
-    const completedForToday = currentCompleted[dateStr] || [];
-    
-    let updated = completedForToday;
+    recordLocalCompletedModule(dateStr, modName);
+    let currentCompleted: Record<string, string[]> = {};
+    try {
+      currentCompleted = JSON.parse(localStorage.getItem('leon_completed_date_modules') || '{}') || {};
+    } catch {
+      currentCompleted = {};
+    }
+    const mergedForToday = Array.from(
+      new Set([...(currentCompleted[dateStr] || []), ...completedModulesForDate])
+    );
+
+    let updated = mergedForToday;
     const updates: any = {};
 
-    if (!completedForToday.includes(modName)) {
-      updated = [...completedForToday, modName];
+    if (!mergedForToday.includes(modName)) {
+      updated = [...mergedForToday, modName];
       currentCompleted[dateStr] = updated;
       updates.completed_date_modules = currentCompleted;
       setCompletedModulesForDate(updated);
+    } else if (
+      !Array.isArray(currentCompleted[dateStr]) ||
+      currentCompleted[dateStr].length !== mergedForToday.length
+    ) {
+      currentCompleted[dateStr] = mergedForToday;
+      updates.completed_date_modules = currentCompleted;
+    }
+
+    // 模块通关瞬间立刻把尚未发出的 answer_log 与打卡状态一起冲刷入云，彻底杜绝刷新丢整轮成绩
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    if (Array.isArray(answerLogRef.current) && answerLogRef.current.length > 0) {
+      updates.answer_log = answerLogRef.current;
     }
 
     // Check if all 9 core modules (including 示范中学双主科专项) are completed today
@@ -6666,9 +6706,8 @@ export default function StudentApp() {
       pointsEarnedText = `\n今日已完成核心刷题模块: ${updated.filter((m: string) => CORE_NINE_MODULES.includes(m)).length} / 9\n全部九项完成后自动得 +4 XP（今日满分 20 XP）！\n当前总积分: ${score} XP`;
     }
 
-    if (Object.keys(updates).length > 0) {
-      saveSharedState(updates);
-    }
+    const syncPromise =
+      Object.keys(updates).length > 0 ? saveSharedState(updates) : Promise.resolve();
 
     setMakeupSnapshot(null);
     if (!opts?.stayInModule) {
@@ -6677,6 +6716,7 @@ export default function StudentApp() {
     } else if (allCoreDone) {
       alert(`🎉 恭喜完成示范中学双主科专项！${pointsEarnedText}`);
     }
+    return syncPromise;
   };
 
   /**
@@ -6769,7 +6809,7 @@ export default function StudentApp() {
   const MODULE_TO_LOG_KEYS: Record<string, string[]> = {
     matching: ['matching'],
     spelling: ['spelling'],
-    quiz: ['quiz', 'cloze'],
+    quiz: ['quiz', 'cloze', 'quiz_grammar'],
     truefalse: ['tf'],
     translation_gr_zh: ['grzh'],
     translation_zh_gr: ['zhgr'],
@@ -9728,6 +9768,12 @@ export default function StudentApp() {
           <ModelGymnasiumExamPanel
             onBack={() => setActiveModule('dashboard')}
             isDailyCompleted={completedModulesForDate.includes('writing_speaking')}
+            savedProgress={
+              practiceProgressForDate['model_gymnasium'] &&
+              'roundQuestionIds' in practiceProgressForDate['model_gymnasium']
+                ? (practiceProgressForDate['model_gymnasium'] as ModelGymSessionProgress)
+                : null
+            }
             todayLockedLogs={(answerLogRef.current || []).filter(
               (e: any) =>
                 e &&
@@ -9759,8 +9805,9 @@ export default function StudentApp() {
             }}
             onRoundComplete={(_rc, _tot, isMandatoryRound) => {
               if (isMandatoryRound || !completedModulesForDate.includes('writing_speaking')) {
-                finalizeModuleCompletion('writing_speaking', { stayInModule: true });
+                return finalizeModuleCompletion('writing_speaking', { stayInModule: true });
               }
+              return Promise.resolve();
             }}
             onReportQuestion={(qId, prompt, detail) => {
               handleReportFeedback(qId, prompt, '示范中学专项题', detail);
@@ -10784,7 +10831,7 @@ export default function StudentApp() {
           const modKeyMap: Record<string, { logKeys: string[]; label: string; target?: number }> = {
             matching: { logKeys: ['matching'], label: '配对连连看', target: MATCHING_PER_DAY },
             spelling: { logKeys: ['spelling'], label: '拼字大作战', target: 24 },
-            quiz: { logKeys: ['quiz', 'cloze'], label: '词义选择题', target: 24 },
+            quiz: { logKeys: ['quiz', 'cloze', 'quiz_grammar'], label: '词义选择题', target: 30 },
             truefalse: { logKeys: ['tf'], label: '词义判断题', target: TF_PER_DAY },
             translation_gr_zh: { logKeys: ['grzh'], label: '希→中翻译', target: TRANS_GR_ZH_PER_DAY },
             translation_zh_gr: { logKeys: ['zhgr'], label: '中→希翻译', target: TRANS_ZH_GR_PER_DAY },
@@ -10854,7 +10901,7 @@ export default function StudentApp() {
               onUseHourglass = () => {
                 if (!spendHourglass()) return;
                 if (answerChecked) {
-                  undoLatestWrongLog(['quiz', 'cloze', 'grammar_drill'], currentQuizWord.word_greek);
+                  undoLatestWrongLog(['quiz', 'cloze', 'quiz_grammar'], currentQuizWord.word_greek);
                 }
                 recordPracticeProgress('quiz', {
                   undoneId: currentQuizWord.id,

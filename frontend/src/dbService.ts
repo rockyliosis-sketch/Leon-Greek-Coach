@@ -1300,7 +1300,131 @@ const persistUpdatesToLocalStorage = (updates: Partial<SharedState>) => {
     if (updates.adaptive_mastery_state) {
       localStorage.setItem("leon_adaptive_mastery_state", JSON.stringify(updates.adaptive_mastery_state));
     }
+    if (updates.gold_saint_sanctuary) {
+      localStorage.setItem("leon_gold_saint_sanctuary", JSON.stringify(updates.gold_saint_sanctuary));
+    }
   } catch (e) {}
+};
+
+const PENDING_COMPLETED_STORAGE_KEY = "leon_pending_completed_modules";
+const PENDING_COMPLETED_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** 计算 model_gym_state outcomes 稳定签名，仅在示范中学题目结果真正变化时才写回云端 */
+const computeMgOutcomesSig = (outcomes: Record<string, any> | null | undefined): string => {
+  if (!outcomes || typeof outcomes !== 'object') return '';
+  const keys = Object.keys(outcomes).sort();
+  if (keys.length === 0) return '';
+  return keys
+    .map((k) => {
+      const e = outcomes[k];
+      return `${k}:${e?.d || ''}:${e?.ok ? 1 : 0}:${e?.hg ? 1 : 0}:${e?.t || 0}:${e?.extra ? 1 : 0}`;
+    })
+    .join('|');
+};
+
+let lastSyncedMgOutcomesSig = '';
+
+const readPendingCompletedMap = (): Record<string, Record<string, number>> => {
+  try {
+    const raw = localStorage.getItem(PENDING_COMPLETED_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const now = Date.now();
+    const cleaned: Record<string, Record<string, number>> = {};
+    for (const [d, modMap] of Object.entries(parsed)) {
+      if (!modMap || typeof modMap !== 'object') continue;
+      const nextMods: Record<string, number> = {};
+      for (const [m, ts] of Object.entries(modMap as Record<string, any>)) {
+        const t = Number(ts) || 0;
+        if (t > 0 && now - t <= PENDING_COMPLETED_TTL_MS) {
+          nextMods[m] = t;
+        }
+      }
+      if (Object.keys(nextMods).length > 0) cleaned[d] = nextMods;
+    }
+    return cleaned;
+  } catch {
+    return {};
+  }
+};
+
+const writePendingCompletedMap = (map: Record<string, Record<string, number>>) => {
+  try {
+    if (Object.keys(map).length === 0) {
+      localStorage.removeItem(PENDING_COMPLETED_STORAGE_KEY);
+    } else {
+      localStorage.setItem(PENDING_COMPLETED_STORAGE_KEY, JSON.stringify(map));
+    }
+  } catch {}
+};
+
+/** 模块完成瞬间立即写入本地待确认清单，防止刷新页面截断 Firestore 写入后被旧云端快照洗白 */
+export const recordLocalCompletedModule = (dateStr: string, modName: string) => {
+  if (!dateStr || !modName) return;
+  const map = readPendingCompletedMap();
+  map[dateStr] = { ...(map[dateStr] || {}), [modName]: Date.now() };
+  writePendingCompletedMap(map);
+};
+
+/** 家长显式重置某天打卡时同步清理待确认清单，避免旧本地记录复活 */
+export const clearPendingCompletedModulesForDate = (dateStr: string) => {
+  if (!dateStr) return;
+  const map = readPendingCompletedMap();
+  if (map[dateStr]) {
+    delete map[dateStr];
+    writePendingCompletedMap(map);
+  }
+};
+
+/** 将尚未被云端确认的本地已完成模块并入 completed_date_modules，并返回是否仍有未落云条目 */
+export const mergeCompletedModulesWithPending = (
+  remoteMap: Record<string, string[]> | undefined
+): {
+  merged: Record<string, string[]>;
+  unconfirmedDates: string[];
+} => {
+  const pending = readPendingCompletedMap();
+  const base: Record<string, string[]> = {};
+  for (const [d, list] of Object.entries(remoteMap || {})) {
+    base[d] = Array.isArray(list) ? Array.from(new Set(list)) : [];
+  }
+  const unconfirmedDates: string[] = [];
+  for (const [d, modMap] of Object.entries(pending)) {
+    const existing = new Set(base[d] || []);
+    let added = false;
+    for (const m of Object.keys(modMap)) {
+      if (!existing.has(m)) {
+        existing.add(m);
+        added = true;
+      }
+    }
+    if (added) {
+      base[d] = Array.from(existing);
+      unconfirmedDates.push(d);
+    }
+  }
+  return { merged: base, unconfirmedDates };
+};
+
+/** 服务端真实快照到达后，销掉已确认入云的待同步模块 */
+const pruneConfirmedPendingCompleted = (serverMap: Record<string, string[]> | undefined) => {
+  const pending = readPendingCompletedMap();
+  let changed = false;
+  for (const [d, modMap] of Object.entries(pending)) {
+    const remoteSet = new Set(Array.isArray(serverMap?.[d]) ? serverMap![d] : []);
+    for (const m of Object.keys(modMap)) {
+      if (remoteSet.has(m)) {
+        delete modMap[m];
+        changed = true;
+      }
+    }
+    if (Object.keys(modMap).length === 0) {
+      delete pending[d];
+      changed = true;
+    }
+  }
+  if (changed) writePendingCompletedMap(pending);
 };
 
 // ============================================================================
@@ -1343,6 +1467,7 @@ class ShardedStoreHub {
   private loadedShards = new Set<string>();
   private fetchedHistoricalAnswerMonths = new Set<string>();
   private fetchedHistoricalMissionMonths = new Set<string>();
+  private resyncingPendingCompleted = false;
   private lastStatus: DbConnectionStatus = 'connecting';
   private lastError: Error | undefined = undefined;
 
@@ -1400,6 +1525,9 @@ class ShardedStoreHub {
       }
       if (updates.practice_progress !== undefined) {
         nextMain.practice_progress = updates.practice_progress;
+      }
+      if (updates.gold_saint_sanctuary !== undefined) {
+        nextMain.gold_saint_sanctuary = updates.gold_saint_sanctuary;
       }
       if (updates.daily_missions !== undefined) {
         nextMain.daily_missions = {
@@ -1578,6 +1706,18 @@ class ShardedStoreHub {
         if (snapshot.exists()) {
           const data = snapshot.data() as SharedState;
           this.mainDoc = data;
+          if (!snapshot.metadata.fromCache) {
+            pruneConfirmedPendingCompleted(data.completed_date_modules);
+            const { merged, unconfirmedDates } = mergeCompletedModulesWithPending(
+              data.completed_date_modules
+            );
+            if (unconfirmedDates.length > 0 && !this.resyncingPendingCompleted) {
+              this.resyncingPendingCompleted = true;
+              void saveSharedState({ completed_date_modules: merged }).finally(() => {
+                this.resyncingPendingCompleted = false;
+              });
+            }
+          }
           if (data.shard_manifest && data.shard_manifest.version >= 2) {
             this.manifest = data.shard_manifest;
             this.syncShardListeners();
@@ -1675,7 +1815,11 @@ class ShardedStoreHub {
               `${entries.length}:${entries[entries.length - 1]?.d || ''}:${entries[entries.length - 1]?.q || ''}`
             );
           } else if (docId === 'model_gym_state') {
-            this.modelGymOutcomes = d?.outcomes && typeof d.outcomes === 'object' ? d.outcomes : {};
+            const outcomes = d?.outcomes && typeof d.outcomes === 'object' ? d.outcomes : {};
+            this.modelGymOutcomes = outcomes;
+            if (!snap.metadata.fromCache) {
+              lastSyncedMgOutcomesSig = computeMgOutcomesSig(outcomes);
+            }
           } else if (docId === 'model_gym_mastery') {
             this.adaptiveMasteryData =
               d?.state && typeof d.state === 'object' ? (d.state as AdaptiveMasteryState) : null;
@@ -1828,6 +1972,9 @@ class ShardedStoreHub {
         this.vocabSrsData !== null &&
         this.answerLogByMonth.has(curMonthKey);
 
+    const rawCompletedModules = m.completed_date_modules || localFallback.completed_date_modules || {};
+    const effectiveCompletedModules = mergeCompletedModulesWithPending(rawCompletedModules).merged;
+
     return {
       ...(this.manifest ? { shard_manifest: this.manifest } : {}),
       _shardsHydrated: shardsHydrated,
@@ -1838,7 +1985,7 @@ class ShardedStoreHub {
       ...(this.mistakeLedgerData ? { mistake_ledger: this.mistakeLedgerData } : {}),
       custom_vocab: customVocab,
       score: m.score !== undefined ? m.score : localFallback.score || 0,
-      completed_date_modules: m.completed_date_modules || localFallback.completed_date_modules || {},
+      completed_date_modules: effectiveCompletedModules,
       skipped_date_modules: m.skipped_date_modules || localFallback.skipped_date_modules || {},
       daily_rewards_awarded: m.daily_rewards_awarded || localFallback.daily_rewards_awarded || {},
       alternative_translations: m.alternative_translations || localFallback.alternative_translations || {},
@@ -1862,7 +2009,8 @@ class ShardedStoreHub {
         : {}),
       practice_progress: mergePracticeProgressMaps(
         getLocalPracticeProgress(),
-        m.practice_progress || {}
+        m.practice_progress || {},
+        effectiveCompletedModules
       ),
       ...(this.adaptiveMasteryData || localFallback.adaptive_mastery_state || m.adaptive_mastery_state
         ? {
@@ -1989,6 +2137,111 @@ const ensureManifestRegistered = async (patch: {
   }
 };
 
+/**
+ * 单飞合并写入队列（Single-Flight Coalescer）：
+ * 根治快速连做连连看/判断题时每秒并发轰炸 276KB answer_log_YYYY_MM 导致 Firestore 写入队列积压 2+ 分钟、
+ * 刷新页面后整段未发送队列被清零丢失的严重问题。
+ * - 同一时刻最多只有 1 批 answer_log 在途写入；
+ * - 在途期间的新作答自动合并为最新一份，前一批完成后立即补发；
+ * - 仅当 model_gym_state 的 mg_* 结果签名真实变化时才写入 model_gym_state，杜绝普通模块刷题误写示范中学文档。
+ */
+let answerLogSyncInFlight: Promise<void> | null = null;
+let latestQueuedAnswerLog: {
+  entries: any[];
+  today: string;
+  baseMistakeLedger: Record<string, MistakeLedgerEntry> | null;
+} | null = null;
+
+const enqueueAnswerLogCloudSync = (
+  entries: any[],
+  today: string,
+  baseMistakeLedger: Record<string, MistakeLedgerEntry> | null
+): Promise<void> => {
+  latestQueuedAnswerLog = { entries, today, baseMistakeLedger };
+  if (answerLogSyncInFlight) return answerLogSyncInFlight;
+
+  const drain = async () => {
+    try {
+      while (latestQueuedAnswerLog) {
+        const batch = latestQueuedAnswerLog;
+        latestQueuedAnswerLog = null;
+        const { byMonth, mgOutcomes, mistakesPatch } = groupAnswerLogByMonth(
+          batch.entries,
+          batch.today,
+          batch.baseMistakeLedger
+        );
+        const curMonth = monthKeyFromDate(batch.today);
+        const prevMonth = prevMonthKey(curMonth);
+        const nowIso = new Date().toISOString();
+        const batchWrites: Array<Promise<any>> = [];
+
+        for (const [mk, monthEntries] of Object.entries(byMonth)) {
+          const newSig = `${monthEntries.length}:${monthEntries[monthEntries.length - 1]?.d || ''}:${monthEntries[monthEntries.length - 1]?.q || ''}`;
+          const prevSig = storeHub.getServerAnswerLogSig(mk);
+          if (mk === curMonth || (mk === prevMonth && newSig !== prevSig)) {
+            batchWrites.push(
+              setDoc(doc(db, COLLECTION, `answer_log_${mk}`), {
+                month: mk,
+                updatedAt: nowIso,
+                entries: cleanJson(monthEntries),
+              })
+            );
+            batchWrites.push(ensureManifestRegistered({ addAnswerMonth: mk }));
+          }
+        }
+        if (Object.keys(mistakesPatch).length > 0) {
+          batchWrites.push(
+            setDoc(
+              doc(db, COLLECTION, 'answer_log_mistakes'),
+              {
+                updatedAt: nowIso,
+                mistakes: cleanJson(mistakesPatch),
+              },
+              { merge: true }
+            )
+          );
+        }
+        if (Object.keys(mgOutcomes).length > 0) {
+          const nextMgSig = computeMgOutcomesSig(mgOutcomes);
+          if (nextMgSig && nextMgSig !== lastSyncedMgOutcomesSig) {
+            batchWrites.push(
+              setDoc(
+                doc(db, COLLECTION, 'model_gym_state'),
+                {
+                  updatedAt: nowIso,
+                  outcomes: cleanJson(mgOutcomes),
+                },
+                { merge: true }
+              ).then(() => {
+                lastSyncedMgOutcomesSig = nextMgSig;
+              })
+            );
+          }
+        }
+        if (batchWrites.length > 0) {
+          await Promise.all(batchWrites);
+        }
+      }
+    } catch (err) {
+      console.error("enqueueAnswerLogCloudSync failed:", err);
+    } finally {
+      answerLogSyncInFlight = null;
+      if (latestQueuedAnswerLog) {
+        const nextBatch = latestQueuedAnswerLog;
+        latestQueuedAnswerLog = null;
+        void enqueueAnswerLogCloudSync(
+          nextBatch.entries,
+          nextBatch.today,
+          nextBatch.baseMistakeLedger
+        );
+      }
+    }
+  };
+
+  answerLogSyncInFlight = drain();
+  return answerLogSyncInFlight;
+};
+
 export const saveSharedState = async (updates: Partial<SharedState>) => {
   const today = greeceTodayStr();
   const normalizedUpdates: Partial<SharedState> = { ...updates };
@@ -2001,6 +2254,9 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
       ),
     };
   }
+
+  // 在本地覆盖更新 mistakeLedgerData 之前先拍一份快照，供 answer_log_mistakes 精准识别新错题增量
+  const preOverrideMistakeLedger = storeHub.getMistakeLedger();
 
   // 1. 同步立即更新内存分片与 localStorage，确保 0ms 响应且刷新/切后台不丢
   storeHub.setLocalShardOverride(normalizedUpdates);
@@ -2071,55 +2327,7 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
           })
         );
       } else if (key === 'answer_log' && Array.isArray(val)) {
-        const { byMonth, mgOutcomes, mistakesPatch } = groupAnswerLogByMonth(
-          val,
-          today,
-          storeHub.getMistakeLedger()
-        );
-        const curMonth = monthKeyFromDate(today);
-        const prevMonth = prevMonthKey(curMonth);
-        const nowIso = new Date().toISOString();
-
-        for (const [mk, entries] of Object.entries(byMonth)) {
-          // 常规逐题流水仅保留近 7 天（只写当月或刚跨月的上月近 7 天窗口）
-          const newSig = `${entries.length}:${entries[entries.length - 1]?.d || ''}:${entries[entries.length - 1]?.q || ''}`;
-          const prevSig = storeHub.getServerAnswerLogSig(mk);
-          if (mk === curMonth || (mk === prevMonth && newSig !== prevSig)) {
-            writes.push(
-              setDoc(doc(db, COLLECTION, `answer_log_${mk}`), {
-                month: mk,
-                updatedAt: nowIso,
-                entries: cleanJson(entries),
-              })
-            );
-            writes.push(ensureManifestRegistered({ addAnswerMonth: mk }));
-          }
-        }
-        // 高频易错与不熟悉题永久沉淀至 answer_log_mistakes（跨月跨年永久保留，供总复习使用）
-        if (Object.keys(mistakesPatch).length > 0) {
-          writes.push(
-            setDoc(
-              doc(db, COLLECTION, 'answer_log_mistakes'),
-              {
-                updatedAt: nowIso,
-                mistakes: cleanJson(mistakesPatch),
-              },
-              { merge: true }
-            )
-          );
-        }
-        if (Object.keys(mgOutcomes).length > 0) {
-          writes.push(
-            setDoc(
-              doc(db, COLLECTION, 'model_gym_state'),
-              {
-                updatedAt: nowIso,
-                outcomes: cleanJson(mgOutcomes),
-              },
-              { merge: true }
-            )
-          );
-        }
+        writes.push(enqueueAnswerLogCloudSync(val, today, preOverrideMistakeLedger));
       } else if (key === 'textbook_preferences' && val && typeof val === 'object') {
         const prefs = val as TextbookPreferencesState;
         const nowIso = new Date().toISOString();
@@ -2542,8 +2750,84 @@ export const settleDailyXpRewardsAtomic = async (
   }
 };
 
-/** 记录最近刚清空的模块进度，防止 Firestore 延迟回声把刚清掉的进度复活 */
+/** 记录最近刚清空的模块进度（同时持久化到 localStorage 10 分钟 TTL），防止刷新后 Firestore 延迟回声把刚清掉的进度复活 */
+const CLEARED_PRACTICE_STORAGE_KEY = "leon_cleared_practice_keys";
+const CLEARED_PRACTICE_TTL_MS = 10 * 60 * 1000;
 const recentlyClearedPracticeKeys = new Map<string, number>();
+
+const loadPersistedClearedKeys = (): Record<string, number> => {
+  const now = Date.now();
+  const out: Record<string, number> = {};
+  try {
+    const raw = localStorage.getItem(CLEARED_PRACTICE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        for (const [k, v] of Object.entries(parsed)) {
+          const ts = Number(v) || 0;
+          if (ts > 0 && now - ts <= CLEARED_PRACTICE_TTL_MS) out[k] = ts;
+        }
+      }
+    }
+  } catch {}
+  for (const [k, ts] of recentlyClearedPracticeKeys.entries()) {
+    if (now - ts <= CLEARED_PRACTICE_TTL_MS) {
+      out[k] = Math.max(out[k] || 0, ts);
+    } else {
+      recentlyClearedPracticeKeys.delete(k);
+    }
+  }
+  return out;
+};
+
+const markPracticeKeyCleared = (clearKey: string, ts = Date.now()) => {
+  recentlyClearedPracticeKeys.set(clearKey, ts);
+  const all = loadPersistedClearedKeys();
+  all[clearKey] = ts;
+  try {
+    localStorage.setItem(CLEARED_PRACTICE_STORAGE_KEY, JSON.stringify(all));
+  } catch {}
+};
+
+const unmarkPracticeKeyCleared = (clearKey: string) => {
+  recentlyClearedPracticeKeys.delete(clearKey);
+  const all = loadPersistedClearedKeys();
+  if (clearKey in all) {
+    delete all[clearKey];
+    try {
+      if (Object.keys(all).length === 0) localStorage.removeItem(CLEARED_PRACTICE_STORAGE_KEY);
+      else localStorage.setItem(CLEARED_PRACTICE_STORAGE_KEY, JSON.stringify(all));
+    } catch {}
+  }
+};
+
+const pendingPracticeCloudTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const pendingPracticeCloudPayloads = new Map<
+  string,
+  { dateStr: string; moduleId: string; clean: PracticeModuleProgress | ModelGymSessionProgress }
+>();
+
+/** 立即冲刷尚未发出的模块断点进度云端写入（页面隐藏/刷新前调用） */
+export const flushPendingPracticeProgress = () => {
+  const entries = Array.from(pendingPracticeCloudPayloads.entries());
+  if (entries.length === 0) return;
+  const patch: Record<string, any> = {};
+  for (const [key, item] of entries) {
+    const timer = pendingPracticeCloudTimers.get(key);
+    if (timer) {
+      clearTimeout(timer);
+      pendingPracticeCloudTimers.delete(key);
+    }
+    pendingPracticeCloudPayloads.delete(key);
+    patch[`practice_progress.${item.dateStr}.${item.moduleId}`] = item.clean;
+  }
+  if (Object.keys(patch).length > 0) {
+    const docRef = doc(db, COLLECTION, "shared_state");
+    updateDoc(docRef, patch).catch((err) => {
+      console.warn("flushPendingPracticeProgress updateDoc failed:", err);
+    });
+  }
+};
 
 export const getLocalPracticeProgress = (): Record<string, DailyPracticeProgressMap> => {
   try {
@@ -2614,25 +2898,42 @@ const mergeSingleModuleProgress = (
 
 export const mergePracticeProgressMaps = (
   localAll: Record<string, DailyPracticeProgressMap>,
-  remoteAll: Record<string, DailyPracticeProgressMap>
+  remoteAll: Record<string, DailyPracticeProgressMap>,
+  completedByDate?: Record<string, string[]>
 ): Record<string, DailyPracticeProgressMap> => {
+  const clearedMap = loadPersistedClearedKeys();
   const dates = new Set([...Object.keys(localAll || {}), ...Object.keys(remoteAll || {})]);
   const out: Record<string, DailyPracticeProgressMap> = {};
   for (const d of dates) {
     const lDay = localAll?.[d] || {};
     const rDay = remoteAll?.[d] || {};
+    const completedSet = new Set(Array.isArray(completedByDate?.[d]) ? completedByDate![d] : []);
     const mods = new Set([...Object.keys(lDay), ...Object.keys(rDay)]);
     const dayMerged: DailyPracticeProgressMap = {};
     for (const m of mods) {
       const clearKey = `${d}:${m}`;
-      const clearedAt = recentlyClearedPracticeKeys.get(clearKey);
+      const clearedAt = clearedMap[clearKey];
       const rEntry = rDay[m];
       const lEntry = lDay[m];
       if (clearedAt && !lEntry && (!rEntry || (rEntry.updatedAt || 0) <= clearedAt)) {
         continue;
       }
       const merged = mergeSingleModuleProgress(lEntry, rEntry);
-      if (merged) dayMerged[m] = merged;
+      if (!merged) continue;
+      // 若示范中学双主科当日必做轮已完成，绝不把云端残留的 locked_daily 旧断点复活回来
+      if (
+        m === 'model_gymnasium' &&
+        completedSet.has('writing_speaking') &&
+        'roundQuestionIds' in merged &&
+        (merged.mode || 'locked_daily') === 'locked_daily'
+      ) {
+        continue;
+      }
+      // 若某核心模块当日已完成且无本地新进度，不复活云端旧断点
+      if (m !== 'model_gymnasium' && completedSet.has(m) && !lEntry) {
+        continue;
+      }
+      dayMerged[m] = merged;
     }
     if (Object.keys(dayMerged).length > 0) {
       out[d] = dayMerged;
@@ -2644,14 +2945,16 @@ export const mergePracticeProgressMaps = (
 /**
  * 实时持久化单个刷题模块的断点进度：
  * 1) 同步立即写入 localStorage（防刷新/误退/断网丢失）；
- * 2) 局部点路径异步更新 Firestore `practice_progress.<date>.<moduleId>`，绝不覆盖其他模块或跨设备数据。
+ * 2) 按模块 1.5s 防抖合并局部点路径更新 Firestore `practice_progress.<date>.<moduleId>`，
+ *    既绝不覆盖其他模块或跨设备数据，又避免连连看/快答轰炸 698KB 主文档导致队列拥堵。
  */
 export const savePracticeModuleProgress = (
   dateStr: string,
   moduleId: string,
   progress: PracticeModuleProgress | ModelGymSessionProgress
 ) => {
-  recentlyClearedPracticeKeys.delete(`${dateStr}:${moduleId}`);
+  const key = `${dateStr}:${moduleId}`;
+  unmarkPracticeKeyCleared(key);
   const clean = JSON.parse(JSON.stringify(progress)) as PracticeModuleProgress | ModelGymSessionProgress;
   const all = getLocalPracticeProgress();
   const nextAll = pruneOldPracticeDates({
@@ -2665,19 +2968,38 @@ export const savePracticeModuleProgress = (
     localStorage.setItem("leon_practice_progress", JSON.stringify(nextAll));
   } catch (e) {}
 
-  const docRef = doc(db, COLLECTION, "shared_state");
-  updateDoc(docRef, {
-    [`practice_progress.${dateStr}.${moduleId}`]: clean,
-  }).catch((err) => {
-    console.warn("savePracticeModuleProgress updateDoc failed:", err);
-  });
+  pendingPracticeCloudPayloads.set(key, { dateStr, moduleId, clean });
+  const prevTimer = pendingPracticeCloudTimers.get(key);
+  if (prevTimer) clearTimeout(prevTimer);
+  pendingPracticeCloudTimers.set(
+    key,
+    setTimeout(() => {
+      pendingPracticeCloudTimers.delete(key);
+      const item = pendingPracticeCloudPayloads.get(key);
+      if (!item) return;
+      pendingPracticeCloudPayloads.delete(key);
+      const docRef = doc(db, COLLECTION, "shared_state");
+      updateDoc(docRef, {
+        [`practice_progress.${item.dateStr}.${item.moduleId}`]: item.clean,
+      }).catch((err) => {
+        console.warn("savePracticeModuleProgress updateDoc failed:", err);
+      });
+    }, 1500)
+  );
 };
 
 /**
  * 清除单个刷题模块的断点进度（完成本轮或重置今日打卡时调用）。
  */
 export const clearPracticeModuleProgress = (dateStr: string, moduleId: string) => {
-  recentlyClearedPracticeKeys.set(`${dateStr}:${moduleId}`, Date.now());
+  const key = `${dateStr}:${moduleId}`;
+  const prevTimer = pendingPracticeCloudTimers.get(key);
+  if (prevTimer) {
+    clearTimeout(prevTimer);
+    pendingPracticeCloudTimers.delete(key);
+  }
+  pendingPracticeCloudPayloads.delete(key);
+  markPracticeKeyCleared(key, Date.now());
   const all = getLocalPracticeProgress();
   if (all[dateStr] && all[dateStr][moduleId]) {
     const nextDay = { ...all[dateStr] };
@@ -2702,10 +3024,18 @@ export const clearPracticeModuleProgress = (dateStr: string, moduleId: string) =
  * 清除指定日期的全部刷题模块断点进度（用于「重置今日打卡」）。
  */
 export const clearAllPracticeProgressForDate = (dateStr: string) => {
+  clearPendingCompletedModulesForDate(dateStr);
+  for (const [k, timer] of pendingPracticeCloudTimers.entries()) {
+    if (k.startsWith(`${dateStr}:`)) {
+      clearTimeout(timer);
+      pendingPracticeCloudTimers.delete(k);
+      pendingPracticeCloudPayloads.delete(k);
+    }
+  }
   const all = getLocalPracticeProgress();
   const mods = Object.keys(all[dateStr] || {});
   const now = Date.now();
-  mods.forEach((m) => recentlyClearedPracticeKeys.set(`${dateStr}:${m}`, now));
+  mods.forEach((m) => markPracticeKeyCleared(`${dateStr}:${m}`, now));
   if (all[dateStr]) {
     const nextAll = { ...all };
     delete nextAll[dateStr];
