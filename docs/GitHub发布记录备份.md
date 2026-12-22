@@ -1,10 +1,11 @@
 # GitHub 发布记录备份
 
 > 自动生成，请勿手改。来源：https://github.com/rockyliosis-sketch/Leon-Greek-Coach/releases
-> 生成时间：2026-12-22 14:45（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
+> 生成时间：2026-12-22 15:15（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
 
 | 版本 | 标记日期 | 标题 |
 | --- | --- | --- |
+| v2.45.2 | 2026-12-22 | v2.45.2 — 全站同类隐患清扫（防旧缓存覆写 / 拔除微阅读 +15 XP 漏洞 / 修复分仓原子结算） |
 | v2.45.1 | 2026-12-22 | v2.45.1 — 修复语法特训串账错 8 题、示范中学刷新丢进度及圣域沙漏被覆盖 |
 | v2.45.0 | 2026-12-20 | v2.45.0 — 复习计入正确率、预习与四年级超前免考核（平日/周末/长假全模式） |
 | v2.44.7 | 2026-12-20 | v2.44.7 — 全局计时器暂停/未开启做题二级确认弹窗 |
@@ -72,6 +73,73 @@
 | v2.0.0 | 2026-09-05 | v2.0.0 — 多维知识库（39 单元）+ 第 9 大模块「单元语法与情景特训」+ 家长端教学重点透视 |
 | v1.1.0 | 2026-09-05 | v1.1.0 — 艾宾浩斯遗忘曲线全链路调度 + 全库 1864 词深度清洗 + 全模块一键报错 |
 | v1.0.0 | 2026-09-05 | v1.0.0 — 初始版本上线：6 大题型 + 学生端 + 家长端 + 云端同步 |
+
+---
+
+## v2.45.2 — 全站同类隐患清扫（防旧缓存覆写 / 拔除微阅读 +15 XP 漏洞 / 修复分仓原子结算）
+
+- 版本：`v2.45.2` · 发布：2026-12-22
+
+## Leon Greek Coach · v2.45.2 版本更新说明（2026-12-22）
+
+> **Tag**：`v2.45.2` · **主提交**：`c6073c5` · **主题**：全站同类隐患清扫——根除陈旧 `localStorage` 覆写云端分片、拔除希→中微阅读违规 `+15 XP` 漏洞、修复分仓原子结算漏读 `answer_log` 并实库无损修复当日 8 条错标日志
+
+本次 `v2.45.2` 紧接 `v2.45.1` 对全站开展同类失败模式全量清扫，彻底封堵 5 类数据覆写、积分漏算/多算与显示偏差隐患，同时按真实作答归属无损修复 `2026-12-22` 当日云端 8 条错标记录。
+
+---
+
+### 一、全站 5 类隐患根治详情
+
+#### 1. 彻底根除陈旧 `localStorage` 覆写云端分片风险（5 处全量收口）
+
+- **根因**：此前 `ModelGymnasiumExamPanel`（示范中学收词）、`historyQuizSync`（历史课收词与题目纠错）、`textbookService`（电子课本 AI 讲解缓存与 token 计费）、`AdminDashboard`（课堂笔记导入）及 `StudentApp`（跳过模块 / 九大模块通关打卡）在写云端时，会从本地旧缓存读取整份数组/对象再整块写回云端；跨设备或清缓存未水合场景下存在覆盖云端自录词库（`vocab_bank_0`）、课本圈词仓（`textbook_notes_0`）或纠错队列（`user_feedback_0`）的风险。
+- **修复**（`dbService.ts`、`ModelGymnasiumExamPanel.tsx`、`historyQuizSync.ts`、`textbookService.ts`、`AdminDashboard.tsx`、`StudentApp.tsx`）：
+  - `dbService.ts` 新增并导出 `getCurrentSharedState()`、`appendCustomVocabSafe(newItems, unitDatesPatch)` 与 `appendUserFeedbackSafe(item)`——若分片尚未水合，先 `getDoc` 拉取云端最新分片再安全去重追加，绝不用空壳/旧缓存覆写云端；`persistUpdatesToLocalStorage` 对 `textbook_preferences` 改为局部合并；
+  - `textbookService.ts` 仅局部写入 `geminiUsageByDate` / `aiAssistCache`，彻底禁止展开旧 `circledWordsByBookPage` 覆写 `textbook_notes_0`；
+  - `StudentApp.tsx` 的 `writeSkipped` 与 `finalizeModuleCompletion` 改为基于云端水合态与本地安全合并。
+
+#### 2. 未水合自动迁移写库门禁
+
+- **根因**：`StudentApp.tsx` 与 `AdminDashboard.tsx` 中的旧版 `custom_vocab` 自动迁移逻辑此前未校验 `_shardsHydrated`，可能在云端词库分片尚未加载完成时触发写回。
+- **修复**：两处均收口为 `if (needSave && state._shardsHydrated)`，确保只有全量分片就绪后才允许执行迁移写回。
+
+#### 3. 拔除希→中翻译微阅读违规 `+15 XP` 漏洞 & 统一原子结算
+
+- **根因**：全站排查所有 `score` 写入点发现，`StudentApp.tsx` 中 `translation_gr_zh` 模块穿插的微阅读选项点击残留了一段旧代码，每答对 1 题直接绕过每日积分体系偷加 `+15 XP`，严重破坏每日 20 分升级难度曲线；此外 `finalizeModuleCompletion` 发放 `+4 XP` / Combo 时未走云端原子事务且漏掉 `report_png` 门禁。
+- **修复**（`StudentApp.tsx`）：
+  - 彻底删除微阅读选项点击中的 `+15 XP` 偷加分逻辑（全站唯一违规加分口）；
+  - 九大模块通关 `+4 XP` 与满分 Combo 统一改走 `settleDailyXpRewardsAtomic` 原子事务，并补齐与 `DailyMissionHall` 一致的 `report_png` 日报导出门禁。
+
+#### 4. 修复分仓模式下黄金十二宫 A/B/C 轨原子结算漏读 `answer_log`
+
+- **根因**：分仓架构下 `shared_state` 主文档不含 `answer_log`（按月存放在 `answer_log_YYYY_MM`），`settleDailyXpRewardsAtomic` 在 Firestore `runTransaction` 内直接拿 `snap.data()` 传给评估器，导致事务内看不到当日作答记录、黄金十二宫精度奖漏结；且 `DailyMissionHall.tsx` 自动兜底结算 `useEffect` 未监听 `answer_log` 与 `gold_saint_sanctuary` 变化，也未门控 `_shardsHydrated`。
+- **修复**（`dbService.ts`、`DailyMissionHall.tsx`）：
+  - `settleDailyXpRewardsAtomic` 事务内自动将已水合的 `assembled.answer_log` 合并到 `serverState`；
+  - `DailyMissionHall.tsx` 自动结算加入 `_shardsHydrated` 门禁并补齐 `sharedState.answer_log`、`sharedState.gold_saint_sanctuary` 依赖，刷完题或用完护盾立即触发精准结算。
+
+#### 5. 动态化 `LiveAccuracyBar` 目标题数
+
+- **修复**（`StudentApp.tsx`）：将底部实时正确率条 8 个模块的 `target` 由硬编码常量升级为读取当天实际题池长度（如 `grammarDrillPool.length || DRILLS_PER_DAY`），消除显示 `31/15` 等分母溢出观感。
+
+---
+
+### 二、云端历史数据无损修复（2026-12-22）
+
+- 先保存完整云端快照备份，随后仅精准修正 `answer_log_2026_12` 中 `#2001`–`#2008`（`12:06:06–12:06:36` UTC）共 8 条错标记录：`m: "grammar_drill"` → `"quiz_grammar"`（总计 `2,114` 条记录零丢失）。
+- 修复后实测回读核验：
+  - **词义选择题（`quiz` + `quiz_grammar`）**：`21/22 (95%)` → 真实 **`21/30 (70%)`**；
+  - **单元语法与情境特训（`grammar_drill`）**：黄金十二宫口径（不含 5 次沙漏撤销）`28/40 (70%)` → 真实 **`28/32 (88%)`**（再扣 1 次跳过为 `28/31 = 90%`）。
+
+---
+
+### 三、测试与构建验证
+
+- `node scripts/tests/test_gold_saint_sanctuary.mjs`：**68 / 68** 项断言全部通过（新增 17 项防覆写、分仓原子结算、微阅读 `+15 XP` 禁令与水合门禁回归断言）；
+- `node scripts/tests/test_timer_exercise_guard.mjs`：**11 / 11** 项通过；
+- `node scripts/tests/test_weekly_report_api.mjs`：**11 / 11** 项通过；
+- `node scripts/tests/test_history_quiz.mjs` & `python3 scripts/tests/test_v3_tiered_graduation.py`：全量通过；
+- `npm --prefix frontend run build`（`tsc -b && vite build`）：**0 报错**构建通过。
+
 
 ---
 
