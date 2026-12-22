@@ -145,6 +145,40 @@ const mgPanelSrc = fs.readFileSync(path.join(root, 'frontend/src/components/Mode
 assert.ok(mgPanelSrc.includes('savedProgress?: ModelGymSessionProgress | null'), 'ModelGymnasiumExamPanel must accept cloud-merged savedProgress');
 assert.ok(mgPanelSrc.includes('didMountPersistRef'), 'ModelGymnasiumExamPanel must avoid spurious shared_state persist on mount');
 assert.ok(mgPanelSrc.includes('cloudSyncState'), 'ModelGymnasiumExamPanel must expose cloud sync status on completion');
+assert.ok(mgPanelSrc.includes('appendCustomVocabSafe'), 'ModelGymnasiumExamPanel must use appendCustomVocabSafe instead of overwriting custom_vocab from stale localStorage');
+assert.ok(!mgPanelSrc.includes('getInitialLocalState'), 'ModelGymnasiumExamPanel must read live shared state instead of stale getInitialLocalState');
 
-console.log('✅ All 51 Gold Saints, Quiz/Grammar Isolation, Write Coalescing & Reload Durability assertions passed!');
+// 9. Sibling-bug hardening: stale localStorage overwrites, sharded XP settlement, micro-reading +15 XP removal & hydration guards (2026-12-22)
+assert.ok(dbSrc.includes('export const getCurrentSharedState ='), 'dbService must export getCurrentSharedState');
+assert.ok(dbSrc.includes('export const appendCustomVocabSafe ='), 'dbService must export appendCustomVocabSafe');
+assert.ok(dbSrc.includes('export const appendUserFeedbackSafe ='), 'dbService must export appendUserFeedbackSafe');
+assert.ok(dbSrc.includes('Array.isArray(assembled.answer_log) && assembled.answer_log.length > 0'), 'settleDailyXpRewardsAtomic must merge sharded answer_log onto serverState inside runTransaction');
+
+assert.ok(!studentSrc.includes('const np = p + 15;'), 'StudentApp micro-reading inside translation_gr_zh must NEVER grant rogue +15 XP');
+assert.ok(studentSrc.includes('if (needSave && state._shardsHydrated)'), 'StudentApp legacy custom_vocab migration must be gated behind _shardsHydrated');
+assert.ok(studentSrc.includes('settleDailyXpRewardsAtomic((serverState)'), 'StudentApp finalizeModuleCompletion must settle +4 XP / Combo atomically via settleDailyXpRewardsAtomic');
+assert.ok(studentSrc.includes('getCurrentSharedState().skipped_date_modules'), 'StudentApp writeSkipped must merge from live cloud-hydrated skipped_date_modules');
+assert.ok(studentSrc.includes('grammarDrillPool.length || DRILLS_PER_DAY'), 'StudentApp LiveAccuracyBar must use live grammarDrillPool.length');
+
+const historyQuizSyncSrc = fs.readFileSync(path.join(root, 'frontend/src/lib/historyQuizSync.ts'), 'utf8');
+assert.ok(historyQuizSyncSrc.includes('appendCustomVocabSafe'), 'historyQuizSync must use appendCustomVocabSafe');
+assert.ok(historyQuizSyncSrc.includes('appendUserFeedbackSafe'), 'historyQuizSync must use appendUserFeedbackSafe');
+assert.ok(!historyQuizSyncSrc.includes('getInitialLocalState'), 'historyQuizSync must not use stale getInitialLocalState');
+
+const textbookSvcSrc = fs.readFileSync(path.join(root, 'frontend/src/lib/textbookService.ts'), 'utf8');
+assert.ok(textbookSvcSrc.includes('getCurrentSharedState'), 'textbookService must use getCurrentSharedState');
+assert.ok(!textbookSvcSrc.includes('...prevPrefs,'), 'textbookService recordGeminiTokenUsage must not spread prevPrefs (risks overwriting textbook_notes_0)');
+assert.ok(!textbookSvcSrc.includes('...curPrefs,'), 'textbookService callTextbookAssist must not spread curPrefs (risks overwriting textbook_notes_0)');
+
+const adminSrc = fs.readFileSync(path.join(root, 'frontend/src/pages/admin/AdminDashboard.tsx'), 'utf8');
+assert.ok(adminSrc.includes('if (needSave && state._shardsHydrated)'), 'AdminDashboard legacy custom_vocab migration must be gated behind _shardsHydrated');
+assert.ok(adminSrc.includes('appendCustomVocabSafe(newWordsList'), 'AdminDashboard note import must append via appendCustomVocabSafe');
+
+assert.ok(
+  missionHallSrc.includes('sharedState.answer_log,') && missionHallSrc.includes('sharedState.gold_saint_sanctuary,'),
+  'DailyMissionHall auto XP settlement must re-evaluate when sharded answer_log or gold_saint_sanctuary updates'
+);
+
+console.log('✅ All 68 Gold Saints, Isolation, Coalescing, Sharded XP & Anti-Overwrite assertions passed!');
+
 

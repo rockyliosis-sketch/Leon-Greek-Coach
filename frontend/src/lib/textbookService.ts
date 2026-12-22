@@ -2,7 +2,7 @@ import catalogData from '../data/school_textbooks_catalog.json';
 import historyCatalogData from '../data/history_catalog.json';
 import {
   compactAiAssistCache,
-  getInitialLocalState,
+  getCurrentSharedState,
   saveSharedState,
   type G3GlossaProgressState,
   type GeminiDailyUsage,
@@ -508,7 +508,7 @@ export function recordGeminiTokenUsage(usage?: {
 
   try {
     const dateKey = getTodayStr();
-    const curState = getInitialLocalState();
+    const curState = getCurrentSharedState();
     const prevPrefs = curState.textbook_preferences || {};
     const prevByDate = { ...(prevPrefs.geminiUsageByDate || {}) };
     const prevDay: GeminiDailyUsage = prevByDate[dateKey] || {
@@ -534,9 +534,9 @@ export function recordGeminiTokenUsage(usage?: {
       if (old) delete prevByDate[old];
     }
 
+    // 仅局部写入 geminiUsageByDate，绝不顺带展开旧 circledWordsByBookPage 覆写 textbook_notes_0
     saveSharedState({
       textbook_preferences: {
-        ...prevPrefs,
         geminiUsageByDate: prevByDate,
       },
     });
@@ -576,7 +576,7 @@ export async function callTextbookAssist<T = any>(
   const isTransientChunk = cacheKey.endsWith(':partA') || cacheKey.endsWith(':partB');
   const shouldStoreInCloud = !isWord && !isTransientChunk;
   const dateKey = getTodayStr();
-  const curPrefs = getInitialLocalState().textbook_preferences || {};
+  const curPrefs = getCurrentSharedState().textbook_preferences || {};
   let nextAiCache = curPrefs.aiAssistCache || options?.cloudCache || {};
   if (shouldStoreInCloud) {
     nextAiCache = compactAiAssistCache(
@@ -594,8 +594,9 @@ export async function callTextbookAssist<T = any>(
   const totalT = Number(u?.totalTokens) || 0;
   const promptT = Number(u?.promptTokens) || 0;
   const outputT = Number(u?.outputTokens) || 0;
+  const hasUsage = totalT > 0 || promptT > 0 || outputT > 0;
   const nextUsageMap = { ...(curPrefs.geminiUsageByDate || {}) };
-  if (totalT > 0 || promptT > 0 || outputT > 0) {
+  if (hasUsage) {
     const prevDay: GeminiDailyUsage = nextUsageMap[dateKey] || {
       totalTokens: 0,
       promptTokens: 0,
@@ -617,16 +618,17 @@ export async function callTextbookAssist<T = any>(
     }
   }
 
-  if (shouldStoreInCloud || totalT > 0) {
-    const mergedPrefs = {
-      ...curPrefs,
-      aiAssistCache: nextAiCache,
-      geminiUsageByDate: nextUsageMap,
-    };
+  if (shouldStoreInCloud || hasUsage) {
     if (shouldStoreInCloud && options?.onSaveCloudCache) {
       options.onSaveCloudCache(nextAiCache);
     }
-    saveSharedState({ textbook_preferences: mergedPrefs });
+    // 仅局部写入 aiAssistCache / geminiUsageByDate，绝不展开 circledWordsByBookPage 误覆写课本圈词仓
+    saveSharedState({
+      textbook_preferences: {
+        ...(shouldStoreInCloud ? { aiAssistCache: nextAiCache } : {}),
+        ...(hasUsage ? { geminiUsageByDate: nextUsageMap } : {}),
+      },
+    });
   }
 
   return json.data as T;

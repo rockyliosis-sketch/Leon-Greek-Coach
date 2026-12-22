@@ -14,18 +14,17 @@ import {
 import mathBankRaw from '../data/model_gymnasium_math.json';
 import greekBankRaw from '../data/model_gymnasium_greek.json';
 import {
+  appendCustomVocabSafe,
   clearPracticeModuleProgress,
-  getInitialLocalState,
+  getCurrentSharedState,
   getLocalPracticeProgress,
   savePracticeModuleProgress,
-  saveSharedState,
   type ModelGymSessionProgress,
   type SharedState,
 } from '../dbService';
 import {
   getTodayStr,
   getWeeklyNoteUnit,
-  normalizeGreekKey,
   validateNewVocabEntry,
 } from '../lib/dailyMissionHelpers';
 import { speakTextbookWord } from '../lib/textbookService';
@@ -336,7 +335,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
     return () => clearInterval(t);
   }, [wrongReadUnlockAt, zhHintUnlockAt]);
 
-  const sharedState = useMemo(() => getInitialLocalState(), [seedBump, subject, mode]);
+  const sharedState = useMemo(() => getCurrentSharedState(), [seedBump, subject, mode]);
   const progressInfo = useMemo(() => detectLeonSubjectProgress(sharedState), [sharedState]);
 
   const { doneIds, wrongIds } = useMemo(() => {
@@ -541,11 +540,8 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
     const cleanZh = zh.split('/')[0].trim();
     const vRes = validateNewVocabEntry(cleanEl, cleanZh);
     if (!vRes.ok) return;
-    const st = getInitialLocalState();
-    const list = Array.isArray(st.custom_vocab) ? [...st.custom_vocab] : [];
-    const norm = normalizeGreekKey(vRes.greek);
-    if (!list.some((w: any) => normalizeGreekKey(w?.word_greek || '') === norm)) {
-      list.push({
+    void appendCustomVocabSafe([
+      {
         id: `mg_term_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         word_greek: vRes.greek,
         word_chinese: vRes.chinese,
@@ -553,9 +549,8 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
         unit: getWeeklyNoteUnit(getTodayStr()),
         date_added: getTodayStr(),
         source: (curQ?.subject || subject) === 'math' ? '示范中学数学词' : '示范中学语文词',
-      });
-      saveSharedState({ custom_vocab: list });
-    }
+      },
+    ]);
     setSavedTerms((prev) => ({ ...prev, [el]: true }));
   };
 

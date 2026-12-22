@@ -37,6 +37,8 @@ import unitKnowledgeData from '../../data/unit_knowledge_drills.json';
 import {
   subscribeToSharedState,
   saveSharedState,
+  getCurrentSharedState,
+  appendCustomVocabSafe,
   loadHistoricalAnswerLogMonth,
   monthKeyFromDate,
   type DbConnectionStatus,
@@ -681,7 +683,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           return w;
         });
 
-        if (needSave) {
+        if (needSave && state._shardsHydrated) {
           saveSharedState({ custom_vocab: customVocab });
         }
         // --------------------------
@@ -910,9 +912,12 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
     // 同一天的同一个词已经录过就跳过(后台导入从前不去重, 重传一次每个词出现两遍)
     const normGr = (s: string) => cleanGreekForComparison(String(s || ''));
+    const liveCustomVocab = (cloudCustomVocab.length > 0
+      ? cloudCustomVocab
+      : (getCurrentSharedState().custom_vocab || [])) as Word[];
     const existingKeys = new Set(
-      (JSON.parse(localStorage.getItem('leon_custom_vocab') || '[]') as Word[])
-        .map(w => `${w.note_date}|${normGr(w.word_greek)}`));
+      liveCustomVocab.map(w => `${w.note_date}|${normGr(w.word_greek)}`)
+    );
     let skippedDup = 0;
     // 笔记按「周」自成一个复习单元(见 getNoteUnitFromDate 的说明);
     // 家长手动指定了别的教材, 才回退到旧的按周单元号。
@@ -1035,19 +1040,13 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     });
 
     if (newWordsList.length > 0) {
-      const existingCustom = JSON.parse(localStorage.getItem('leon_custom_vocab') || '[]');
-      const updatedCustom = [...existingCustom, ...newWordsList];
-      
-      const updates: any = { custom_vocab: updatedCustom };
-      
       // Update study date for this custom unit based on the parsed date
       const key = `${targetBookId.toUpperCase()}_${currentUnit}`;
       const normalizedDate = getMondayDateStr(finalNoteDate);
       const newDates = { ...unitStudyDates, [key]: normalizedDate };
       setUnitStudyDates(newDates);
-      updates.unit_study_dates = newDates;
 
-      saveSharedState(updates);
+      void appendCustomVocabSafe(newWordsList, { [key]: normalizedDate });
 
       // Update global list
       setAllVocab([...allVocab, ...newWordsList]);

@@ -57,6 +57,8 @@ import {
   subscribeToSharedState,
   saveSharedState,
   getInitialLocalState,
+  getCurrentSharedState,
+  settleDailyXpRewardsAtomic,
   getLocalPracticeProgress,
   savePracticeModuleProgress,
   clearPracticeModuleProgress,
@@ -2852,8 +2854,9 @@ export default function StudentApp() {
 
   const writeSkipped = (next: Record<string, string[]>) => {
     const dateStr = getGreeceDateString();
-    let all: any = {};
-    try { all = JSON.parse(localStorage.getItem('leon_skipped_date_modules') || '{}'); } catch (e) {}
+    const all: Record<string, Record<string, string[]>> = {
+      ...(getCurrentSharedState().skipped_date_modules || {}),
+    };
     all[dateStr] = next;
     skippedRef.current = next;
     setSkippedForDate(next);
@@ -3149,7 +3152,7 @@ export default function StudentApp() {
           return w;
         });
 
-        if (needSave) {
+        if (needSave && state._shardsHydrated) {
           saveSharedState({ custom_vocab: customVocab });
         }
         // --------------------------
@@ -6608,11 +6611,20 @@ export default function StudentApp() {
   const finalizeModuleCompletion = (modName: string, opts?: { stayInModule?: boolean }): Promise<void> => {
     const dateStr = getGreeceDateString();
     recordLocalCompletedModule(dateStr, modName);
-    let currentCompleted: Record<string, string[]> = {};
+    const currentCompleted: Record<string, string[]> = {};
+    const liveCompletedMap = getCurrentSharedState().completed_date_modules || {};
+    for (const [d, arr] of Object.entries(liveCompletedMap)) {
+      if (Array.isArray(arr)) currentCompleted[d] = [...arr];
+    }
     try {
-      currentCompleted = JSON.parse(localStorage.getItem('leon_completed_date_modules') || '{}') || {};
+      const localMap = JSON.parse(localStorage.getItem('leon_completed_date_modules') || '{}') || {};
+      for (const [d, arr] of Object.entries(localMap)) {
+        if (Array.isArray(arr)) {
+          currentCompleted[d] = Array.from(new Set([...(currentCompleted[d] || []), ...arr]));
+        }
+      }
     } catch {
-      currentCompleted = {};
+      // ignore localStorage parse error
     }
     const mergedForToday = Array.from(
       new Set([...(currentCompleted[dateStr] || []), ...completedModulesForDate])
@@ -6645,69 +6657,78 @@ export default function StudentApp() {
 
     // Check if all 9 core modules (including 示范中学双主科专项) are completed today
     const allCoreDone = CORE_NINE_MODULES.every(mod => updated.includes(mod));
-    
+
+    const savePromise =
+      Object.keys(updates).length > 0 ? saveSharedState(updates) : Promise.resolve();
+
     let pointsEarnedText = "";
+    let syncPromise: Promise<void> = savePromise;
+
     if (allCoreDone) {
-      let rewards: Record<string, boolean> = {};
-      try { rewards = JSON.parse(localStorage.getItem('leon_daily_rewards_awarded') || '{}'); } catch (e) {}
+      const liveRewards = getCurrentSharedState().daily_rewards_awarded || {};
       const drillsRewardKey = `${dateStr}:drills`;
-      if (!rewards[drillsRewardKey]) {
-        let addedXp = 4;
-        rewards[drillsRewardKey] = true;
-        // 若完成刷题后今日 5 项基础满分（20分）已全部集齐，顺便核算并立即发放连续满分 Combo 倍率加奖
-        const allFiveDone = Boolean(
-          rewards[`${dateStr}:drills`] &&
-            rewards[`${dateStr}:history`] &&
-            rewards[`${dateStr}:vocab_3x`] &&
-            rewards[`${dateStr}:vocab_30m`] &&
-            rewards[`${dateStr}:blocks_120m`]
-        );
-        let comboText = '';
-        if (allFiveDone) {
-          rewards[`${dateStr}:full_20`] = true;
-          if (!rewards[`${dateStr}:combo_bonus`]) {
-            // 向前统计连续满分天数
-            let prior = 0;
-            const [yy, mm, dd] = dateStr.split('-').map(Number);
-            const dt = new Date(yy, (mm || 1) - 1, dd || 1);
-            for (let i = 0; i < 60; i++) {
-              dt.setDate(dt.getDate() - 1);
-              const dStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-              const wasFull = Boolean(
-                rewards[`${dStr}:full_20`] ||
-                  (rewards[`${dStr}:drills`] &&
-                    rewards[`${dStr}:history`] &&
-                    rewards[`${dStr}:vocab_3x`] &&
-                    rewards[`${dStr}:vocab_30m`] &&
-                    rewards[`${dStr}:blocks_120m`])
-              );
-              if (wasFull) prior++;
-              else break;
-            }
-            const comboDay = prior + 1;
-            const mult = Math.min(2.0, Number((1.0 + 0.1 * (comboDay - 1)).toFixed(1)));
-            const bonus = Math.max(0, Math.round(20 * mult) - 20);
-            rewards[`${dateStr}:combo_bonus`] = true;
-            if (bonus > 0) {
-              addedXp += bonus;
-              comboText = `\n🔥 连续第 ${comboDay} 天 20 分满分 Combo（${mult.toFixed(1)}×），额外加奖 +${bonus} XP！`;
-            }
-          }
-        }
-        const nextScore = score + addedXp;
-        updates.score = nextScore;
-        updates.daily_rewards_awarded = rewards;
-        setScore(nextScore);
-        pointsEarnedText = `\n🌟 太棒了！今天你已完成了全部九大核心刷题模块（含示范中学双主科专项），自动获得 +4 XP！${comboText}\n当前总积分: ${nextScore} XP`;
+      const alreadyAwardedLocally = Boolean(liveRewards[drillsRewardKey]);
+      if (!alreadyAwardedLocally) {
+        pointsEarnedText = `\n🌟 太棒了！今天你已完成了全部九大核心刷题模块（含示范中学双主科专项），正在原子入账 +4 XP！\n当前总积分: ${score + 4} XP`;
       } else {
         pointsEarnedText = `\n🌟 太棒了！今天九大核心刷题模块全部通关（今日刷题 +4 XP 已到账）！\n当前总积分: ${score} XP`;
       }
+      // 统一走 Firestore 原子事务结算 +4 XP 与满分 Combo，绝不拿旧 localStorage 覆写云端 daily_rewards_awarded 与 score
+      syncPromise = savePromise.then(async () => {
+        const committed = await settleDailyXpRewardsAtomic((serverState) => {
+          const baseRewards = { ...(serverState.daily_rewards_awarded || {}) };
+          if (baseRewards[drillsRewardKey]) {
+            return { newlyEarnedXp: 0, nextDailyRewardsAwarded: baseRewards, hasMissingFlag: false };
+          }
+          let addedXp = 4;
+          baseRewards[drillsRewardKey] = true;
+          const allFiveDone = Boolean(
+            baseRewards[`${dateStr}:drills`] &&
+              baseRewards[`${dateStr}:history`] &&
+              baseRewards[`${dateStr}:vocab_3x`] &&
+              baseRewards[`${dateStr}:vocab_30m`] &&
+              baseRewards[`${dateStr}:blocks_120m`]
+          );
+          if (allFiveDone) {
+            baseRewards[`${dateStr}:full_20`] = true;
+            if (!baseRewards[`${dateStr}:combo_bonus`]) {
+              let prior = 0;
+              const [yy, mm, dd] = dateStr.split('-').map(Number);
+              const dt = new Date(yy, (mm || 1) - 1, dd || 1);
+              for (let i = 0; i < 60; i++) {
+                dt.setDate(dt.getDate() - 1);
+                const dStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                const wasFull = Boolean(
+                  baseRewards[`${dStr}:full_20`] ||
+                    (baseRewards[`${dStr}:drills`] &&
+                      baseRewards[`${dStr}:history`] &&
+                      baseRewards[`${dStr}:vocab_3x`] &&
+                      baseRewards[`${dStr}:vocab_30m`] &&
+                      baseRewards[`${dStr}:blocks_120m`])
+                );
+                if (wasFull) prior++;
+                else break;
+              }
+              const comboDay = prior + 1;
+              const mult = Math.min(2.0, Number((1.0 + 0.1 * (comboDay - 1)).toFixed(1)));
+              const bonus = Math.max(0, Math.round(20 * mult) - 20);
+              baseRewards[`${dateStr}:combo_bonus`] = true;
+              if (bonus > 0) addedXp += bonus;
+            }
+          }
+          return {
+            newlyEarnedXp: addedXp,
+            nextDailyRewardsAwarded: baseRewards,
+            hasMissingFlag: true,
+          };
+        });
+        if (committed) {
+          setScore(committed.nextScore);
+        }
+      });
     } else {
       pointsEarnedText = `\n今日已完成核心刷题模块: ${updated.filter((m: string) => CORE_NINE_MODULES.includes(m)).length} / 9\n全部九项完成后自动得 +4 XP（今日满分 20 XP）！\n当前总积分: ${score} XP`;
     }
-
-    const syncPromise =
-      Object.keys(updates).length > 0 ? saveSharedState(updates) : Promise.resolve();
 
     setMakeupSnapshot(null);
     if (!opts?.stayInModule) {
@@ -9207,12 +9228,6 @@ export default function StudentApp() {
                           const nextScore = isMrCorrect ? transGrZhScore + 1 : transGrZhScore;
                           if (isMrCorrect) {
                             setTransGrZhScore(nextScore);
-                            setScore((p: number) => {
-                              const np = p + 15;
-                              localStorage.setItem('leon_score', String(np));
-                              saveSharedState({ score: np });
-                              return np;
-                            });
                           }
                           logAnswer(
                             'grzh',
@@ -10829,14 +10844,14 @@ export default function StudentApp() {
         {activeModule !== 'dashboard' && (() => {
           void answerLogTick;
           const modKeyMap: Record<string, { logKeys: string[]; label: string; target?: number }> = {
-            matching: { logKeys: ['matching'], label: '配对连连看', target: MATCHING_PER_DAY },
-            spelling: { logKeys: ['spelling'], label: '拼字大作战', target: 24 },
-            quiz: { logKeys: ['quiz', 'cloze', 'quiz_grammar'], label: '词义选择题', target: 30 },
-            truefalse: { logKeys: ['tf'], label: '词义判断题', target: TF_PER_DAY },
-            translation_gr_zh: { logKeys: ['grzh'], label: '希→中翻译', target: TRANS_GR_ZH_PER_DAY },
-            translation_zh_gr: { logKeys: ['zhgr'], label: '中→希翻译', target: TRANS_ZH_GR_PER_DAY },
-            glossary_review: { logKeys: ['glossary'], label: '单词表默写', target: 24 },
-            grammar_drill: { logKeys: ['grammar_drill'], label: '语法与句型特训', target: DRILLS_PER_DAY },
+            matching: { logKeys: ['matching'], label: '配对连连看', target: matchingPool.length || MATCHING_PER_DAY },
+            spelling: { logKeys: ['spelling'], label: '拼字大作战', target: spellingPool.length || 24 },
+            quiz: { logKeys: ['quiz', 'cloze', 'quiz_grammar'], label: '词义选择题', target: quizPool.length || 30 },
+            truefalse: { logKeys: ['tf'], label: '词义判断题', target: tfPool.length || TF_PER_DAY },
+            translation_gr_zh: { logKeys: ['grzh'], label: '希→中翻译', target: translationGrZhPool.length || TRANS_GR_ZH_PER_DAY },
+            translation_zh_gr: { logKeys: ['zhgr'], label: '中→希翻译', target: translationZhGrPool.length || TRANS_ZH_GR_PER_DAY },
+            glossary_review: { logKeys: ['glossary'], label: '单词表默写', target: glossaryReviewPool.length || 24 },
+            grammar_drill: { logKeys: ['grammar_drill'], label: '语法与句型特训', target: grammarDrillPool.length || DRILLS_PER_DAY },
           };
           const meta = modKeyMap[activeModule];
           if (!meta) return null;

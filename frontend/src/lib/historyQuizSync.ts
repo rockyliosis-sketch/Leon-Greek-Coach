@@ -4,7 +4,12 @@
 import { lessons } from '../data/history';
 import type { HistoryLesson } from '../data/history';
 import historyVocabIndexData from '../data/history_vocab_index.json';
-import { getInitialLocalState, mutateMissionTimersAtomic, saveSharedState } from '../dbService';
+import {
+  appendCustomVocabSafe,
+  appendUserFeedbackSafe,
+  getCurrentSharedState,
+  mutateMissionTimersAtomic,
+} from '../dbService';
 import {
   createDefaultMissionRecord,
   getMondayDateStr,
@@ -37,7 +42,7 @@ export function syncHistoryStepToCloud(
   };
 } {
   const todayStr = getTodayStr();
-  const state = getInitialLocalState();
+  const state = getCurrentSharedState();
   const existingMissions = state.daily_missions || {};
 
   // 若本集尚未在更早日期完整通关，承接跨天/跨设备已完成的步骤（如昨天手机听完中/希双语，今天电脑做完小测即通关）
@@ -112,12 +117,8 @@ export function syncHistoryStepToCloud(
       }
       if (toAdd.length > 0) {
         syncedWords = toAdd.length;
-        void saveSharedState({
-          custom_vocab: [...existingCustom, ...toAdd],
-          unit_study_dates: {
-            ...(state.unit_study_dates || {}),
-            [`历史故事词汇_${histUnitNum}`]: getMondayDateStr(todayStr),
-          },
+        void appendCustomVocabSafe(toAdd, {
+          [`历史故事词汇_${histUnitNum}`]: getMondayDateStr(todayStr),
         });
       }
     }
@@ -148,8 +149,6 @@ export async function submitHistoryQuestionFeedback(params: {
   lessonTitleZh: string;
 }): Promise<void> {
   const date = getTodayStr();
-  const state = getInitialLocalState();
-  const existing = Array.isArray(state.user_feedback) ? state.user_feedback : [];
   const nextItem = {
     id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `hq_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     questionId: params.questionId,
@@ -163,7 +162,5 @@ export async function submitHistoryQuestionFeedback(params: {
     status: 'pending' as const,
     v: APP_VERSION,
   };
-  await saveSharedState({
-    user_feedback: [...existing, nextItem],
-  });
+  await appendUserFeedbackSafe(nextItem);
 }

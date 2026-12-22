@@ -1292,7 +1292,14 @@ const persistUpdatesToLocalStorage = (updates: Partial<SharedState>) => {
       localStorage.setItem("leon_g3_glossa_progress", JSON.stringify(updates.g3_glossa_progress));
     }
     if (updates.textbook_preferences) {
-      localStorage.setItem("leon_textbook_preferences", JSON.stringify(updates.textbook_preferences));
+      let prevPrefs: Record<string, any> = {};
+      try {
+        prevPrefs = JSON.parse(localStorage.getItem("leon_textbook_preferences") || "{}") || {};
+      } catch {}
+      localStorage.setItem(
+        "leon_textbook_preferences",
+        JSON.stringify({ ...prevPrefs, ...updates.textbook_preferences })
+      );
     }
     if (updates.practice_progress) {
       localStorage.setItem("leon_practice_progress", JSON.stringify(updates.practice_progress));
@@ -2047,6 +2054,14 @@ class ShardedStoreHub {
     }
   }
 
+  public getCurrentState(): SharedState {
+    return this.mainArrived ? this.buildAssembledState(false) : getInitialLocalState();
+  }
+
+  public isHydratedFromCloud(): boolean {
+    return this.mainArrived && this.isCoreReady();
+  }
+
   private emitAssembled(syncToLocalStorage: boolean) {
     const next = this.buildAssembledState(false);
     if (syncToLocalStorage) {
@@ -2068,6 +2083,115 @@ export const subscribeToSharedState = (
   onStatusChange?: (status: DbConnectionStatus, error?: Error) => void
 ) => {
   return storeHub.subscribe(onUpdate, onStatusChange);
+};
+
+/** 读取当前与云端实时聚合同步的最新 SharedState（优先内存已水合云端态，绝不盲信过期 localStorage） */
+export const getCurrentSharedState = (): SharedState => storeHub.getCurrentState();
+
+const normGreekVocabDedupKey = (s: string): string =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * 安全增量追加自录生词至云端词库（防空 localStorage / 未水合旧缓存整库覆盖 1,200+ 词）：
+ * 若当前尚未完成云端分片水合，先直接从 Firestore 读取现有 vocab_bank 分卷后再合并去重写入。
+ */
+export const appendCustomVocabSafe = async (
+  newItems: any[],
+  unitDatesPatch?: Record<string, string>
+): Promise<{ added: number; total: number }> => {
+  if (!Array.isArray(newItems) || newItems.length === 0) {
+    const cur = storeHub.getCurrentState();
+    return { added: 0, total: Array.isArray(cur.custom_vocab) ? cur.custom_vocab.length : 0 };
+  }
+
+  let baseVocab: any[] = [];
+  let baseUnitDates: Record<string, string> = {};
+
+  if (storeHub.isHydratedFromCloud()) {
+    const cur = storeHub.getCurrentState();
+    baseVocab = Array.isArray(cur.custom_vocab) ? [...cur.custom_vocab] : [];
+    baseUnitDates = { ...(cur.unit_study_dates || {}) };
+  } else {
+    try {
+      const mainSnap = await getDoc(doc(db, COLLECTION, "shared_state"));
+      const mainData = mainSnap.exists() ? (mainSnap.data() as SharedState) : null;
+      baseUnitDates = { ...(mainData?.unit_study_dates || getInitialLocalState().unit_study_dates || {}) };
+      if (mainData?.shard_manifest?.version && mainData.shard_manifest.version >= 2) {
+        const shardIds = mainData.shard_manifest.vocabShards || ['vocab_bank_0'];
+        const snaps = await Promise.all(shardIds.map((id) => getDoc(doc(db, COLLECTION, id))));
+        for (const s of snaps) {
+          if (s.exists() && Array.isArray(s.data()?.words)) {
+            baseVocab.push(...s.data()!.words);
+          }
+        }
+      } else if (Array.isArray(mainData?.custom_vocab)) {
+        baseVocab = [...mainData!.custom_vocab];
+      } else {
+        baseVocab = [...(getInitialLocalState().custom_vocab || [])];
+      }
+    } catch {
+      const cur = storeHub.getCurrentState();
+      baseVocab = Array.isArray(cur.custom_vocab) ? [...cur.custom_vocab] : [];
+      baseUnitDates = { ...(cur.unit_study_dates || {}) };
+    }
+  }
+
+  const seen = new Set(
+    baseVocab.map((w: any) => normGreekVocabDedupKey(w?.word_greek || '')).filter(Boolean)
+  );
+  const toAdd: any[] = [];
+  for (const item of newItems) {
+    const k = normGreekVocabDedupKey(item?.word_greek || '');
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    toAdd.push(item);
+  }
+  if (toAdd.length === 0) {
+    return { added: 0, total: baseVocab.length };
+  }
+
+  const mergedVocab = [...baseVocab, ...toAdd];
+  const updates: Partial<SharedState> = { custom_vocab: mergedVocab };
+  if (unitDatesPatch && Object.keys(unitDatesPatch).length > 0) {
+    updates.unit_study_dates = { ...baseUnitDates, ...unitDatesPatch };
+  }
+  await saveSharedState(updates);
+  return { added: toAdd.length, total: mergedVocab.length };
+};
+
+/**
+ * 安全增量追加题目报错至云端 user_feedback_0（防未水合旧缓存覆盖历史报错队列）。
+ */
+export const appendUserFeedbackSafe = async (item: any): Promise<void> => {
+  if (!item) return;
+  let existing: any[] = [];
+  if (storeHub.isHydratedFromCloud()) {
+    const cur = storeHub.getCurrentState();
+    existing = Array.isArray(cur.user_feedback) ? [...cur.user_feedback] : [];
+  } else {
+    try {
+      const fbSnap = await getDoc(doc(db, COLLECTION, 'user_feedback_0'));
+      if (fbSnap.exists() && Array.isArray(fbSnap.data()?.user_feedback)) {
+        existing = [...fbSnap.data()!.user_feedback];
+      } else {
+        const cur = storeHub.getCurrentState();
+        existing = Array.isArray(cur.user_feedback) ? [...cur.user_feedback] : [];
+      }
+    } catch {
+      const cur = storeHub.getCurrentState();
+      existing = Array.isArray(cur.user_feedback) ? [...cur.user_feedback] : [];
+    }
+  }
+  const itemId = item.id ? String(item.id) : '';
+  if (itemId && existing.some((e: any) => String(e?.id || '') === itemId)) {
+    return;
+  }
+  await saveSharedState({ user_feedback: [...existing, item] });
 };
 
 /** 按需加载历史月份刷题日志（供家长后台翻阅上月/往期每周报告与总复习使用） */
@@ -2683,12 +2807,22 @@ export const settleDailyXpRewardsAtomic = async (
     const committed = await runTransaction(db, async (tx) => {
       const snap = await tx.get(docRef);
       if (!snap.exists()) return null;
-      const serverState = snap.data() as SharedState;
+      const assembled = storeHub.getCurrentState();
+      const rawServer = snap.data() as SharedState;
+      // 分仓模式下 shared_state 主文档不含 answer_log，必须附带已水合的 answer_log 分片供黄金十二宫 A/B/C 轨精准结算
+      const serverState: SharedState = {
+        ...assembled,
+        ...rawServer,
+        answer_log:
+          Array.isArray(assembled.answer_log) && assembled.answer_log.length > 0
+            ? assembled.answer_log
+            : rawServer.answer_log || [],
+      };
       const res = evaluator(serverState);
       if (res.newlyEarnedXp <= 0 && !res.hasMissingFlag) {
         return null;
       }
-      const nextScore = (serverState.score || 0) + res.newlyEarnedXp;
+      const nextScore = (rawServer.score || 0) + res.newlyEarnedXp;
       const cleanRewards = JSON.parse(
         JSON.stringify(res.nextDailyRewardsAwarded)
       ) as Record<string, boolean>;
@@ -2720,7 +2854,7 @@ export const settleDailyXpRewardsAtomic = async (
   } catch (err) {
     console.warn("settleDailyXpRewardsAtomic transaction fallback:", err);
     try {
-      const localState = getInitialLocalState();
+      const localState = storeHub.getCurrentState();
       const res = evaluator(localState);
       if (res.newlyEarnedXp <= 0 && !res.hasMissingFlag) return null;
       const nextScore = (localState.score || 0) + res.newlyEarnedXp;

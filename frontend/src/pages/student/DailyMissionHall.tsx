@@ -1251,10 +1251,10 @@ const DailyMissionHall: React.FC = () => {
     }
   }, [evaluatePendingDailyRewards, todayStr]);
 
-  // 自动兜底结算：云端同步就绪后，无论通过背单词打卡、计时暂停、/practice 刷题还是 /history 听故事达标，
-  // 甚至跨夜未返回首页导致昨日漏结，均自动原子写入云端 score 与 daily_rewards_awarded，彻底杜绝 Combo 断连。
+  // 自动兜底结算：云端同步且全量分片水合就绪后，无论通过背单词打卡、计时暂停、/practice 刷题、使用护盾还是 /history 听故事达标，
+  // 甚至跨夜未返回首页导致昨日漏结，均自动原子写入云端 score 与 daily_rewards_awarded，彻底杜绝 Combo 断连与黄金十二宫加分漏结。
   useEffect(() => {
-    if (dbStatus !== 'connected-server') return;
+    if (dbStatus !== 'connected-server' || !sharedState._shardsHydrated) return;
     const pending = evaluatePendingDailyRewards(sharedState, todayStr, Date.now());
     if (pending.newlyEarnedXp > 0 || pending.hasMissingFlag) {
       void triggerDailyXpSettlement();
@@ -1262,9 +1262,12 @@ const DailyMissionHall: React.FC = () => {
   }, [
     dbStatus,
     todayStr,
+    sharedState._shardsHydrated,
     sharedState.daily_missions,
     sharedState.completed_date_modules,
     sharedState.daily_rewards_awarded,
+    sharedState.answer_log,
+    sharedState.gold_saint_sanctuary,
     evaluatePendingDailyRewards,
     triggerDailyXpSettlement,
   ]);
