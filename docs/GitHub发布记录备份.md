@@ -1,10 +1,11 @@
 # GitHub 发布记录备份
 
 > 自动生成，请勿手改。来源：https://github.com/rockyliosis-sketch/Leon-Greek-Coach/releases
-> 生成时间：2026-12-22 15:15（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
+> 生成时间：2026-12-22 16:58（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
 
 | 版本 | 标记日期 | 标题 |
 | --- | --- | --- |
+| v2.45.3 | 2026-12-22 | v2.45.3 — 结营 BOSS 示范中学模拟考零重复修复 & 16 册 6,005 题拔高拓展题库无缝联考 |
 | v2.45.2 | 2026-12-22 | v2.45.2 — 全站同类隐患清扫（防旧缓存覆写 / 拔除微阅读 +15 XP 漏洞 / 修复分仓原子结算） |
 | v2.45.1 | 2026-12-22 | v2.45.1 — 修复语法特训串账错 8 题、示范中学刷新丢进度及圣域沙漏被覆盖 |
 | v2.45.0 | 2026-12-20 | v2.45.0 — 复习计入正确率、预习与四年级超前免考核（平日/周末/长假全模式） |
@@ -73,6 +74,56 @@
 | v2.0.0 | 2026-09-05 | v2.0.0 — 多维知识库（39 单元）+ 第 9 大模块「单元语法与情景特训」+ 家长端教学重点透视 |
 | v1.1.0 | 2026-09-05 | v1.1.0 — 艾宾浩斯遗忘曲线全链路调度 + 全库 1864 词深度清洗 + 全模块一键报错 |
 | v1.0.0 | 2026-09-05 | v1.0.0 — 初始版本上线：6 大题型 + 学生端 + 家长端 + 云端同步 |
+
+---
+
+## v2.45.3 — 结营 BOSS 示范中学模拟考零重复修复 & 16 册 6,005 题拔高拓展题库无缝联考
+
+- 版本：`v2.45.3` · 发布：2026-12-22
+
+## Leon Greek Coach · v2.45.3 版本更新说明（2026-12-22）
+
+> **Tag**：`v2.45.3` · **主提交**：`07cbb87` · **主题**：根治区块三「结营 BOSS 示范中学双主科模拟考」点继续冲刺死循环重发同一套 12 题 Bug，并无缝打通 16 册 6,005 题大题库 `Extension` 拔高拓展题联考
+
+本次 `v2.45.3` 紧扣家长实测反馈与 8 批次 16 册大题库「零重复、真进阶」的设计初心，彻底根治区块三结营模考组卷去重失效缺陷，同时接通 240 题示范中学真题思维库与 16 册 6,005 题大题库里的 3,001 道 `Extension` 拔高拓展题，并无损清理当日重复刷题日志。
+
+---
+
+### 一、故障根因与全链路修复详情
+
+#### 1. 根治「点继续冲刺反复发完全一样的 12 道题」死循环（题号马甲错位修复）
+
+- **根因**：`adaptiveMasteryService.ts` 中的 `buildLocalFallbackMasteryPack` 生成结营模考题时给原始题号包了一层马甲（`loc_mini_mock_${raw.id}_${todayStr}`）并记入 `answer_log`，但再次组卷去重时却拿原始裸题号 `q.id` 去查 `answeredIds`，导致去重 100% 失效；叠加只扫最近 240 条答对记录及固定排序 `.slice(0, n)`，结果每点一次继续冲刺就原封不动重发同一套 12 题（云端实测今日 `14:29–14:37` UTC 连发 4 遍完全一样的卷子）。
+- **修复**（`adaptiveMasteryService.ts`、`dbService.ts`、`AdaptiveMasteryArena.tsx`）：
+  - 新增 `extractCanonicalFallbackId`，兼容剥离所有历史 `loc_<scene>_` / `loc_gr_<scene>_` / `_YYYY-MM-DD` / `_rN` / `_fu` 及 40 字符截断尾缀，统一还原原始裸题号；
+  - 在 `AdaptiveMasteryState`（`model_gym_mastery` 分片）新增永久去重字段 `completedMockIds`（最高保留 3,000 条），每结算一道模考题即时写入云端；
+  - `collectSeenMasteryIds` 全局汇总 `completedMockIds` + 全量 `answer_log`（取消 240 条与仅限答对截断）+ `tieredSections` 已做题号；新出题直接使用原始裸题号，并在 `AdaptiveMasteryArena` 中通过 `persistMasteryAndMirror` 同步刷新 `sharedStateRef`，彻底杜绝连点读旧态；
+  - 修正未完成模考卷续做条件（`existingMock.length > 0`），优化完成卡片按钮文案为「载入全新下一套模拟考（12 题）」，并同步修复 `frontier_advance` / `cycle_clearing` / `weekday_recent` 兜底分支与 `grammarAll` 去重。
+
+#### 2. 打通「240 题示范中学真题库 → 16 册 6,005 题大题库 `Extension` 拔高拓展题」无缝联考
+
+- **升级**（`staticWorkbookBankLoader.ts`、`adaptiveMasteryService.ts`）：
+  - 新增 `pullUnseenExtensionMockQuestions` 与 `buildHybridMiniMockPaper`：每套 12 题模拟卷（数学 4 四年级 + 2 三年级，希腊语 4 四年级 + 2 三年级，语数交替）：
+    1. **第一梯队**：优先从 240 题示范中学真题思维库（`model_gymnasium_math/greek.json`）抽取跨区块从未做过的全新题，同档内按轮次洗牌，套套不重样；
+    2. **第二梯队**：当某年级全新真题思维题全部刷完后，自动无缝从对应 16 册 6,005 题静态大题库中跨单元抽取未做过的 **`Extension` 拔高拓展题**接力组卷，彻底兑现几千道题持续进阶不重样的初衷；
+    3. **极端兜底**：仅当全部 2,500+ 道真题与拔高拓展题皆刷穿后，才按「历史错题优先 + 严禁重复今日已做题」洗牌轮换。
+
+---
+
+### 二、云端数据无损清理（2026-12-22）
+
+- 完整备份 `answer_log_2026_12` 后，将今日 `14:35:32–14:37:36` UTC 因死循环重发产生的后 3 轮 37 条重复 `adaptive_mock` 记录精准标记为 `extra: true`（全库 `2,197` 条记录零丢失），使黄金十二宫与今日日报仅按第一轮真实 12 题准确核算。
+
+---
+
+### 三、测试与构建验证
+
+- `node scripts/tests/test_gold_saint_sanctuary.mjs`：**80 / 80** 项断言全部通过（新增 12 项马甲题号剥离、永久 `completedMockIds`、零重复模考与 16 册拔高拓展题联考回归断言）；
+- `node scripts/tests/test_timer_exercise_guard.mjs`：**11 / 11** 项通过；
+- `node scripts/tests/test_weekly_report_api.mjs`：**11 / 11** 项通过；
+- `node scripts/tests/test_history_quiz.mjs` & `python3 scripts/tests/test_v3_tiered_graduation.py`：全量通过；
+- `npm --prefix frontend run build`（`tsc -b && vite build`）：**0 报错**构建通过。
+
 
 ---
 
