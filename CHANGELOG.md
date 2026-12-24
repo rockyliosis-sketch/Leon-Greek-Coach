@@ -6,6 +6,8 @@
 
 ## [2.45.4] - 2026-12-24
 
+> 完整专题档案见：`docs/v2.45.4_版本更新说明_2026-12-24.md` · Commit：`d291fa4`
+
 - **根治单词表与各练习模块作答中途因前序错词毕业触发题池左移跳题变词（「风笛 `γκάιντα`」→「烧掉 `καίω`」）Bug**（`StudentApp.tsx`、`dbService.ts`）：
   - 新增 `activeSessionFrozenPoolRef`、`activeSessionItemMapRef` 与 `freezeModuleSessionPool`，进入模块即完整冻结当前题池对象序列，通关清空前绝不允许任何云端异步快照掉包当前题目；`handleCheckGlossary` 入口同步快照锁定 `targetWord`；
   - `applyMakeup` 全面接入第 4 参数全量候选池 `universe`（覆盖 `glossary_review` 全量已解锁词表及 6 大核心题池），确保跨刷新或补做模式下 100% 找回全部 `pinnedIds` 零左移；
