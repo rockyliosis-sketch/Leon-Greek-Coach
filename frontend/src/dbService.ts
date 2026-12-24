@@ -641,6 +641,12 @@ export const getInitialLocalState = (): SharedState => {
   let adaptive_mastery_state: AdaptiveMasteryState | undefined = undefined;
   let gold_saint_sanctuary: GoldSaintSanctuaryState | undefined = undefined;
   let shard_manifest: ShardManifest | undefined = undefined;
+  let mistake_ledger: Record<string, MistakeLedgerEntry> | undefined = undefined;
+
+  try {
+    const ml = localStorage.getItem("leon_mistake_ledger");
+    if (ml) mistake_ledger = JSON.parse(ml);
+  } catch (e) {}
 
   try {
     const ams = localStorage.getItem("leon_adaptive_mastery_state");
@@ -743,6 +749,7 @@ export const getInitialLocalState = (): SharedState => {
     page_progress,
     disabled_words,
     answer_log,
+    ...(mistake_ledger ? { mistake_ledger } : {}),
     custom_vocab,
     score,
     completed_date_modules,
@@ -1315,6 +1322,9 @@ const persistUpdatesToLocalStorage = (updates: Partial<SharedState>) => {
     if (updates.gold_saint_sanctuary) {
       localStorage.setItem("leon_gold_saint_sanctuary", JSON.stringify(updates.gold_saint_sanctuary));
     }
+    if (updates.mistake_ledger) {
+      localStorage.setItem("leon_mistake_ledger", JSON.stringify(updates.mistake_ledger));
+    }
   } catch (e) {}
 };
 
@@ -1575,6 +1585,9 @@ class ShardedStoreHub {
       }
       if (Object.keys(mistakesPatch).length > 0) {
         this.mistakeLedgerData = { ...(this.mistakeLedgerData || {}), ...mistakesPatch };
+        try {
+          localStorage.setItem("leon_mistake_ledger", JSON.stringify(this.mistakeLedgerData));
+        } catch {}
       }
     }
     if (updates.adaptive_mastery_state !== undefined && this.isShardedMode()) {
@@ -1818,6 +1831,9 @@ class ShardedStoreHub {
           } else if (docId === 'answer_log_mistakes') {
             this.mistakeLedgerData =
               d?.mistakes && typeof d.mistakes === 'object' ? d.mistakes : {};
+            try {
+              localStorage.setItem("leon_mistake_ledger", JSON.stringify(this.mistakeLedgerData));
+            } catch {}
           } else if (docId.startsWith('answer_log_')) {
             const mk = docId.replace('answer_log_', '');
             const entries = Array.isArray(d?.entries) ? d!.entries : [];
@@ -1982,7 +1998,14 @@ class ShardedStoreHub {
         vocabShardIds.every((id) => this.vocabByShard.has(id)) &&
         circledShardIds.every((id) => this.circledByShard.has(id)) &&
         this.vocabSrsData !== null &&
+        this.mistakeLedgerData !== null &&
         this.answerLogByMonth.has(curMonthKey);
+
+    const effectiveMistakeLedger = sharded
+      ? this.mistakeLedgerData !== null
+        ? this.mistakeLedgerData
+        : localFallback.mistake_ledger
+      : m.mistake_ledger || localFallback.mistake_ledger;
 
     const rawCompletedModules = m.completed_date_modules || localFallback.completed_date_modules || {};
     const effectiveCompletedModules = mergeCompletedModulesWithPending(rawCompletedModules).merged;
@@ -1994,7 +2017,7 @@ class ShardedStoreHub {
       page_progress: m.page_progress || localFallback.page_progress || [],
       disabled_words: m.disabled_words || localFallback.disabled_words || [],
       answer_log: answerLog,
-      ...(this.mistakeLedgerData ? { mistake_ledger: this.mistakeLedgerData } : {}),
+      ...(effectiveMistakeLedger ? { mistake_ledger: effectiveMistakeLedger } : {}),
       custom_vocab: customVocab,
       score: m.score !== undefined ? m.score : localFallback.score || 0,
       completed_date_modules: effectiveCompletedModules,

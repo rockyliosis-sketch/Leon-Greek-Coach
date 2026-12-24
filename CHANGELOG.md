@@ -4,6 +4,17 @@
 
 ---
 
+## [2.45.4] - 2026-12-24
+
+- **根治单词表与各练习模块作答中途因前序错词毕业触发题池左移跳题变词（「风笛 `γκάιντα`」→「烧掉 `καίω`」）Bug**（`StudentApp.tsx`、`dbService.ts`）：
+  - 新增 `activeSessionFrozenPoolRef`、`activeSessionItemMapRef` 与 `freezeModuleSessionPool`，进入模块即完整冻结当前题池对象序列，通关清空前绝不允许任何云端异步快照掉包当前题目；`handleCheckGlossary` 入口同步快照锁定 `targetWord`；
+  - `applyMakeup` 全面接入第 4 参数全量候选池 `universe`（覆盖 `glossary_review` 全量已解锁词表及 6 大核心题池），确保跨刷新或补做模式下 100% 找回全部 `pinnedIds` 零左移；
+  - `pastAnswerInsights` 对当日新毕业（`lastOkDate === 今日`）或新满 2 错（`wrongCount === 2 && lastDate === 今日`）的词条保持日内题池权重恒定、次日生效，并改用 `textSeed` 内容签名；`pickGlossaryForDate` 按 `B1 > A2 > A1` 对同形希腊词去重；
+  - `dbService.ts` 补齐 `leon_mistake_ledger` 本地缓存读写并将 `this.mistakeLedgerData !== null` 纳入 `_shardsHydrated` 水合门禁。
+- **修复希腊语时间（`10:00 π.μ.` / `μ.μ.`）、千分位数字、常用缩写及省音词被防乱码规则误拦 Bug**（`holidayService.ts`）：
+  - `validateSeriousAttempt` 先剥离合法带点/无点缩写（`π.μ.` / `μ.μ.` / `π.χ.` / `μ.Χ.` / `κ.λπ.` / `χλμ.` 等）并保留省音符（如 `αλλ'`），再仅对独立希腊语实词逐词检测三连希腊字母 `/([α-ω])\1\1/` 与词尾双同辅音，彻底消除 `10:00` 拼成 `1000` 误触三连字符及 `μ.μ.` 拼成 `μμ` 误触无效辅音词尾的误报；`cleanGreekToken` 同步支持整点 `:00` 归一与 `π.μ.`/`μ.μ.` 可选时间词缀匹配。
+- **新增专项回归测试**：`scripts/tests/test_glossary_and_greek_input_guards.mjs`。
+
 ## [2.45.3] - 2026-12-22
 
 > 完整专题档案见：`docs/v2.45.3_版本更新说明_2026-12-22.md` · Commit：`07cbb87`

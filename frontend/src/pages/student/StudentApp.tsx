@@ -2891,8 +2891,15 @@ export default function StudentApp() {
     return getLocalPracticeProgress()[today] || {};
   });
   const practiceProgressRef = React.useRef<DailyPracticeProgressMap>(practiceProgressForDate);
-  /** 当前会话各模块锁定的题单 ID 顺序，避免云端异步推送导致题池中途重排、进度条乱跳 */
+  /** 当前会话各模块锁定的题单 ID 顺序与完整题目对象快照，避免云端异步推送导致题池中途重排或原题变词 */
   const activeSessionPinnedIdsRef = React.useRef<Record<string, string[]>>({});
+  const activeSessionFrozenPoolRef = React.useRef<Record<string, any[]>>({});
+  const activeSessionItemMapRef = React.useRef<Record<string, Map<string, any>>>({});
+  useEffect(() => {
+    activeSessionPinnedIdsRef.current = {};
+    activeSessionFrozenPoolRef.current = {};
+    activeSessionItemMapRef.current = {};
+  }, [selectedDateStr]);
   /** 云端全量分片是否已完成首次水合（防止刷新后自动恢复模块抢跑在半截数据上算出错误题号） */
   const [cloudShardsReady, setCloudShardsReady] = useState(false);
   /** 黄金十二宫圣域道具背包（支持实时沙漏重做扣减） */
@@ -3009,9 +3016,30 @@ export default function StudentApp() {
     const next = { ...practiceProgressRef.current };
     delete next[mod];
     delete activeSessionPinnedIdsRef.current[mod];
+    delete activeSessionFrozenPoolRef.current[mod];
     practiceProgressRef.current = next;
     setPracticeProgressForDate(next);
     clearPracticeModuleProgress(dateStr, mod);
+  };
+
+  const freezeModuleSessionPool = <T,>(
+    mod: string,
+    items: T[],
+    idOf: (x: T) => string,
+    saved?: PracticeModuleProgress
+  ) => {
+    if (!activeSessionItemMapRef.current[mod]) {
+      activeSessionItemMapRef.current[mod] = new Map<string, any>();
+    }
+    const cacheMap = activeSessionItemMapRef.current[mod];
+    for (const it of items) {
+      cacheMap.set(String(idOf(it)), it);
+    }
+    activeSessionPinnedIdsRef.current[mod] =
+      saved?.pinnedIds && saved.pinnedIds.length > 0
+        ? saved.pinnedIds
+        : items.map((x) => String(idOf(x)));
+    activeSessionFrozenPoolRef.current[mod] = [...items];
   };
 
   /** 依据已持久化 saved.index 与 doneIds 稳健定位断点题号（优先从 saved.index 往后找未做题，杜绝进度倒退乱跳） */
@@ -3054,41 +3082,86 @@ export default function StudentApp() {
    */
   const [makeupSnapshot, setMakeupSnapshot] = useState<{ mod: string; ids: string[] } | null>(null);
   const isMakeup = (mod: string) => !!makeupSnapshot && makeupSnapshot.mod === mod && makeupSnapshot.ids.length > 0;
-  const applyMakeup = <T,>(mod: string, pool: T[], idOf: (x: T) => string): T[] => {
+  const applyMakeup = <T,>(
+    mod: string,
+    pool: T[],
+    idOf: (x: T) => string,
+    universe?: T[] | (() => T[])
+  ): T[] => {
+    if (!activeSessionItemMapRef.current[mod]) {
+      activeSessionItemMapRef.current[mod] = new Map<string, any>();
+    }
+    const sessionCache = activeSessionItemMapRef.current[mod];
+    const byId = new Map<string, T>();
+    for (const item of pool) {
+      const k = String(idOf(item));
+      if (!byId.has(k)) byId.set(k, item);
+      if (!sessionCache.has(k)) sessionCache.set(k, item);
+    }
+
+    let lazyUniverseMap: Map<string, T> | null = null;
+    const lookupItem = (key: string): T | undefined => {
+      const direct = byId.get(key) || (sessionCache.get(key) as T | undefined);
+      if (direct) return direct;
+      if (!lazyUniverseMap && universe) {
+        lazyUniverseMap = new Map<string, T>();
+        const list = typeof universe === 'function' ? universe() : universe;
+        for (const u of list) {
+          const uk = String(idOf(u));
+          if (!lazyUniverseMap.has(uk)) lazyUniverseMap.set(uk, u);
+        }
+      }
+      const fromUniverse = lazyUniverseMap?.get(key);
+      if (fromUniverse) sessionCache.set(key, fromUniverse);
+      return fromUniverse;
+    };
+
     if (isMakeup(mod)) {
-      const want = new Set(makeupSnapshot!.ids);
-      const sub = pool.filter(x => want.has(idOf(x)));
+      const sub: T[] = [];
+      const seen = new Set<string>();
+      for (const rawId of makeupSnapshot!.ids) {
+        const key = String(rawId);
+        if (seen.has(key)) continue;
+        const hit = lookupItem(key);
+        if (hit) {
+          sub.push(hit);
+          seen.add(key);
+        }
+      }
       return sub.length > 0 ? sub : pool;
     }
+
+    // 模块已进入且尚未通关清空前，100% 返回冻结快照数组，绝不允许任何云端回声在输入中途掉包当前题目
+    const frozen = activeSessionFrozenPoolRef.current[mod];
+    if (frozen && frozen.length > 0) {
+      return frozen as T[];
+    }
+
     const saved = getModuleProgress(mod);
     const pinned =
       saved?.pinnedIds && saved.pinnedIds.length > 0
         ? saved.pinnedIds
         : activeSessionPinnedIdsRef.current[mod];
     if (!pinned || pinned.length === 0) return pool;
-    const byId = new Map<string, T>();
-    for (const item of pool) {
-      const k = idOf(item);
-      if (!byId.has(k)) byId.set(k, item);
-    }
     const ordered: T[] = [];
     const used = new Set<string>();
     for (const pid of pinned) {
       const key = String(pid);
-      const hit = byId.get(key);
+      const hit = lookupItem(key);
       if (hit && !used.has(key)) {
         ordered.push(hit);
         used.add(key);
       }
     }
     for (const item of pool) {
-      const k = idOf(item);
+      const k = String(idOf(item));
       if (!used.has(k)) {
         ordered.push(item);
         used.add(k);
       }
     }
-    return ordered.slice(0, pool.length);
+    const targetLen = pinned.length > 0 ? pinned.length : pool.length;
+    return ordered.slice(0, targetLen);
   };
 
   const [showTip, setShowTip] = useState(false);
@@ -3329,7 +3402,12 @@ export default function StudentApp() {
         }
         if (state.mistake_ledger) {
           let nextMistakeSig = '';
-          try { nextMistakeSig = `${Object.keys(state.mistake_ledger).length}:${JSON.stringify(state.mistake_ledger).length}`; } catch { nextMistakeSig = ''; }
+          try {
+            const rawLedger = JSON.stringify(state.mistake_ledger);
+            nextMistakeSig = `${Object.keys(state.mistake_ledger).length}:${rawLedger.length}:${textSeed(rawLedger)}`;
+          } catch {
+            nextMistakeSig = '';
+          }
           if (nextMistakeSig !== mistakeLedgerSigRef.current) {
             mistakeLedgerSigRef.current = nextMistakeSig;
             setMistakeLedgerState(state.mistake_ledger);
@@ -3496,11 +3574,17 @@ export default function StudentApp() {
     const unresolvedGlossaryWrongKeys = new Set<string>();
     lastGlossaryOutcome.forEach((ok, k) => { if (!ok) unresolvedGlossaryWrongKeys.add(k); });
 
-    // 长期易错本（answer_log_mistakes）：即使 7 天前流水日志已清理，仍持续提升历史高频错词权重；已跨日连续 2 次零提示答对(consecutiveOk>=2)则毕业移出紧急加练池
+    // 长期易错本（answer_log_mistakes）：即使 7 天前流水日志已清理，仍持续提升历史高频错词权重；
+    // 已跨日连续 2 次零提示答对(consecutiveOk>=2)则毕业移出紧急加练池。
+    // 注意：与 pastAnswerLog 一致，今日（selectedDateStr）刚刚触发毕业（lastOkDate===今日）或刚刚满 2 错（wrongCount===2 且 lastDate===今日）
+    // 的条目一律在次日生效，确保全天各模块题单从早到晚 100% 恒定，绝不在做题中途抽走已排入的题目！
     Object.values(mistakeLedgerState || {}).forEach((entry: any) => {
       if (!entry || !entry.q) return;
-      if ((Number(entry.wrongCount) || 0) < 2) return;
-      if ((Number(entry.consecutiveOk) || 0) >= 2) return;
+      const wCount = Number(entry.wrongCount) || 0;
+      const cOk = Number(entry.consecutiveOk) || 0;
+      if (wCount < 2) return;
+      if (wCount === 2 && String(entry.lastDate || '') === selectedDateStr) return;
+      if (cOk >= 2 && String(entry.lastOkDate || '') !== selectedDateStr) return;
       const ck = cleanGreekForComparison(String(entry.q));
       if (!ck) return;
       if (String(entry.m || '') === 'glossary') {
@@ -4276,8 +4360,8 @@ export default function StudentApp() {
     () => grammarOrderedForDay.slice(0, DRILLS_PER_DAY),
     [grammarOrderedForDay]);
   const grammarDrillPool = useMemo(
-    () => applyMakeup('grammar_drill', grammarDrillPoolAll, (x: any) => String(x.id)),
-    [grammarDrillPoolAll, makeupSnapshot]);
+    () => applyMakeup('grammar_drill', grammarDrillPoolAll, (x: any) => String(x.id), grammarOrderedForDay),
+    [grammarDrillPoolAll, grammarOrderedForDay, makeupSnapshot]);
 
   const grammarSpillover = useMemo(() => {
     const usedId = new Set<number>(grammarDrillPoolAll.map((d: any) => d.id));
@@ -4402,11 +4486,12 @@ export default function StudentApp() {
 
   const spellingPool = useMemo(() => {
     const pool = modulePartition.spelling || [];
-    const spellingItems = pool.map(w => ({
+    const toSpellItem = (w: Word) => ({
       ...w,
       isExam: false,
       detailed_tip: ''
-    }));
+    });
+    const spellingItems = pool.map(toSpellItem);
 
     const level = activeExamLevel;
     const exams = getDailyExams(level, 'spelling', 1);
@@ -4420,7 +4505,12 @@ export default function StudentApp() {
     }));
 
     const combined = [...spellingItems, ...examItems];
-    return applyMakeup('spelling', filterDuplicateTranslations(combined).slice(0, 40), (x: any) => String(x.id));
+    return applyMakeup(
+      'spelling',
+      filterDuplicateTranslations(combined).slice(0, 40),
+      (x: any) => String(x.id),
+      () => [...combined, ...unlockedVocab.map(toSpellItem)]
+    );
   }, [modulePartition, unlockedVocab, activeExamLevel, selectedDateStr, makeupSnapshot]);
 
   const currentSpellingWord = spellingPool[spellingIndex] || null;
@@ -4545,9 +4635,10 @@ export default function StudentApp() {
   const translationGrZhPool = useMemo(() => {
     const pool = modulePartition.grzh || [];
     let promotedSentenceCount = 0;
-    const transItems = pool.map(word => {
+    const toGrZhWordItem = (word: Word, allowPromote = false) => {
       // 优先利用自带课本例句或短语升级为「语境句子翻译」，告别纯孤立单词死记
       const hasExamplePair =
+        allowPromote &&
         promotedSentenceCount < 6 &&
         !!word.example_greek &&
         word.example_greek.trim().length >= 8 &&
@@ -4571,7 +4662,8 @@ export default function StudentApp() {
         pronunciation: useExample ? '' : (word.pronunciation || ''),
         detailed_tip: ''
       };
-    });
+    };
+    const transItems = pool.map((word) => toGrZhWordItem(word, true));
 
     // 每日翻译大类固定混入 4 道「示范中学热身 · 2–3 句微阅读理解与分析题」（80 题轮换零重复）
     const mrList = (microReadingWarmupData as any[]) || [];
@@ -4602,12 +4694,17 @@ export default function StudentApp() {
 
     const baseTrans = filterDuplicateTranslations(transItems).slice(0, TRANS_GR_ZH_PER_DAY - mrPicked.length);
     const combined = [...baseTrans, ...mrPicked];
-    return applyMakeup('translation_gr_zh', combined.slice(0, TRANS_GR_ZH_PER_DAY), (x: any) => String(x.id));
+    return applyMakeup(
+      'translation_gr_zh',
+      combined.slice(0, TRANS_GR_ZH_PER_DAY),
+      (x: any) => String(x.id),
+      () => [...transItems, ...mrPicked, ...unlockedVocab.map((w) => toGrZhWordItem(w, false))]
+    );
   }, [modulePartition, unlockedVocab, activeExamLevel, selectedDateStr, makeupSnapshot]);
 
   const translationZhGrPool = useMemo(() => {
     const pool = modulePartition.zhgr || [];
-    const transItems = pool.map(word => {
+    const toZhGrWordItem = (word: Word) => {
       const isSentence = isSentenceItem(word);
       return {
         id: word.id,
@@ -4622,7 +4719,8 @@ export default function StudentApp() {
         pronunciation: word.pronunciation || '',
         detailed_tip: ''
       };
-    });
+    };
+    const transItems = pool.map(toZhGrWordItem);
 
     const level = activeExamLevel;
     const exams = getDailyExams(level, 'translation_zh_gr', 1);
@@ -4644,7 +4742,7 @@ export default function StudentApp() {
     });
 
     // 语法填空/汉译希特训题: 本来就是「给提示写希腊语」, 跟这个模块干的是同一件事
-    const grammarItems = grammarSpillover.cloze.map((d: any) => ({
+    const toZhGrGrammarItem = (d: any) => ({
       id: d.id,
       isExam: true,          // 让提示框直接用题库自带的详细解析
       isGrammar: true,
@@ -4660,23 +4758,38 @@ export default function StudentApp() {
       pronunciation: '',
       detailed_tip: d.detailed_tip,
       acceptableAnswers: d.acceptable_answers || [d.answer],
-    }));
+    });
+    const grammarItems = grammarSpillover.cloze.map(toZhGrGrammarItem);
 
     const combined = [...grammarItems, ...transItems, ...examItems];
-    return applyMakeup('translation_zh_gr', filterDuplicateTranslations(combined).slice(0, TRANS_ZH_GR_PER_DAY), (x: any) => String(x.id));
-  }, [modulePartition, unlockedVocab, activeExamLevel, selectedDateStr, grammarSpillover, makeupSnapshot]);
+    return applyMakeup(
+      'translation_zh_gr',
+      filterDuplicateTranslations(combined).slice(0, TRANS_ZH_GR_PER_DAY),
+      (x: any) => String(x.id),
+      () => [
+        ...combined,
+        ...grammarOrderedForDay
+          .filter((d: any) => (d.drill_type === 'cloze' || d.drill_type === 'translate') && d.answer)
+          .map(toZhGrGrammarItem),
+        ...unlockedVocab.map(toZhGrWordItem),
+      ]
+    );
+  }, [modulePartition, unlockedVocab, activeExamLevel, selectedDateStr, grammarSpillover, grammarOrderedForDay, makeupSnapshot]);
 
-  // Glossary Review Pool（单词表每日必做复习 40 词：接入 3 天真实防重 + 错题次日加练 + 艾宾浩斯 50% 新批次配额封顶与顺延）
+  // Glossary Review Pool（单词表每日必做复习 24 词：接入 3 天真实防重 + 错题次日加练 + 艾宾浩斯配额封顶与顺延 + 跨级同词去重 + 全库 ID 回查锁题）
   const glossaryReviewPool = useMemo(() => {
     const gKeys = Object.keys(GLOSSARY_RANGE);
     const marked = gKeys.filter(g => getBookFrontier(pageMarksState, g) > 0);
     if (marked.length === 0) {
       const masterList: any[] = (staticVocabData as any).master_glossary || [];
-      return applyMakeup('glossary_review',
-        masterList
-          .filter((w: any) => w.scheduled_date === selectedDateStr)
-          .filter((w: any) => !isBlockedProperName(w.word_greek || '') && isDrillableGlossaryEntry(w))
-          .slice(0, 40), (x: any) => String(x.id));
+      const drillableMaster = masterList
+        .filter((w: any) => !isBlockedProperName(w.word_greek || '') && isDrillableGlossaryEntry(w));
+      return applyMakeup(
+        'glossary_review',
+        drillableMaster.filter((w: any) => w.scheduled_date === selectedDateStr).slice(0, 40),
+        (x: any) => String(x.id),
+        drillableMaster
+      );
     }
 
     const out: any[] = [];
@@ -4695,7 +4808,16 @@ export default function StudentApp() {
     const pickGlossaryForDate = (targetDate: string, avoidIds: Set<number>, boostKeys?: Set<string>) => {
       const p = targetDate.split('-');
       const daySeed = (parseInt(p[0], 10) || 2026) * 372 + (parseInt(p[1], 10) || 7) * 31 + (parseInt(p[2], 10) || 5);
-      const unlocked = out.filter(w => w.activated_on <= targetDate);
+      // A1/A2/B1 词表存在重复收录词（如 κατάσταση / βαθμός / αντικείμενο / καίω）：
+      // 抽题时按 B1 > A2 > A1 保留首选词条去重，避免单轮 24 题重复考同一希腊词；out 全表仍保留全部 ID 供断点回查
+      const seenGreekInDay = new Set<string>();
+      const unlocked = out.filter(w => {
+        if (w.activated_on > targetDate) return false;
+        const ck = cleanGreekForComparison(w.word_greek || '');
+        if (ck && seenGreekInDay.has(ck)) return false;
+        if (ck) seenGreekInDay.add(ck);
+        return true;
+      });
       const prio: Array<{ w: any; rank: number; diff: number }> = [];
       const reg: any[] = [];
 
@@ -4756,7 +4878,12 @@ export default function StudentApp() {
     const chosen = pickGlossaryForDate(selectedDateStr, avoidIds, pastAnswerInsights.unresolvedGlossaryWrongKeys);
     const due = (w: any) => isWordDueToday(w.id, selectedDateStr, { [w.id]: w.activated_on });
     const ranked = chosen.map((w: any) => ({ ...w, status: due(w) ? 'upcoming' : 'mastered' }));
-    return applyMakeup('glossary_review', ranked, (x: any) => String(x.id));
+    return applyMakeup(
+      'glossary_review',
+      ranked,
+      (x: any) => String(x.id),
+      () => out.map((w: any) => ({ ...w, status: due(w) ? 'upcoming' : 'mastered' }))
+    );
   }, [pageMarksState, selectedDateStr, makeupSnapshot, pastAnswerInsights]);
 
   const currentGlossaryWord = glossaryReviewPool[glossaryIndex] || null;
@@ -5051,11 +5178,12 @@ export default function StudentApp() {
 
   const quizPool = useMemo(() => {
     const pool = modulePartition.quiz || [];
-    const quizItems = pool.map(w => ({
+    const toQuizWordItem = (w: Word) => ({
       ...w,
       isExam: false,
       detailed_tip: ''
-    }));
+    });
+    const quizItems = pool.map(toQuizWordItem);
 
     const level = activeExamLevel;
     const exams = getDailyExams(level, 'quiz', 2);
@@ -5071,7 +5199,7 @@ export default function StudentApp() {
     // 课本真句子填空题：占选择题的一半，把「全是单词题」拉回到语境里。
     // 2026-11-10 (#83): 开放实词填空如果没有词义线索，多个词性相同的选项放进句中都讲得通。
     // 自动从词典补上挖空词的中文词义提示，让孩子考的是「认出该希腊语词形」，而不是盲猜课文原句。
-    const clozeItems = clozePool.slice(0, CLOZE_PER_DAY).map((c: any) => {
+    const toQuizClozeItem = (c: any) => {
       const ansKey = cleanGreekForComparison(c.answer || c.blank_word || '');
       const dictHit = ansKey ? getDicts().gr.get(ansKey) : null;
       const zhHint = dictHit?.zh ? promptZhOnly(dictHit.zh).split(/[；;]/)[0].trim() : '';
@@ -5084,7 +5212,8 @@ export default function StudentApp() {
         options: c.options,
         detailed_tip: `【课本原句】${c.text}\n【出处】${c.unit_title || ''}（课本第 ${c.page} 页）`,
       };
-    });
+    };
+    const clozeItems = clozePool.slice(0, CLOZE_PER_DAY).map(toQuizClozeItem);
 
     // 语法选择题: 冠词的性数格、动词变位、课本原题精练 ——
     // 数据结构和上面的课本填空题完全一致(题面/选项/答案/解析), 直接掺进来。
@@ -5095,9 +5224,7 @@ export default function StudentApp() {
       const m = /【课本原句】(.+)/.exec(d.detailed_tip || '');
       return m ? grammarNormKey(m[1]) : '';
     };
-    const grammarItems = grammarSpillover.choice
-      .filter((d: any) => { const t = sourceSentenceOf(d); return !t || !clozeSrc.has(t); })
-      .map((d: any) => ({
+    const toQuizGrammarItem = (d: any) => ({
       id: d.id,
       isExam: true,
       isGrammar: true,
@@ -5105,11 +5232,26 @@ export default function StudentApp() {
       word_chinese: d.answer,
       options: d.options,
       detailed_tip: d.detailed_tip,
-    }));
+    });
+    const grammarItems = grammarSpillover.choice
+      .filter((d: any) => { const t = sourceSentenceOf(d); return !t || !clozeSrc.has(t); })
+      .map(toQuizGrammarItem);
 
     const combined = [...clozeItems, ...grammarItems, ...quizItems, ...examItems];
-    return applyMakeup('quiz', filterDuplicateTranslations(combined).slice(0, 30), (x: any) => String(x.id));
-  }, [modulePartition, unlockedVocab, activeExamLevel, selectedDateStr, clozePool, grammarSpillover, makeupSnapshot]);
+    return applyMakeup<any>(
+      'quiz',
+      filterDuplicateTranslations(combined).slice(0, 30),
+      (x: any) => String(x.id),
+      () => [
+        ...combined,
+        ...clozePool.map(toQuizClozeItem),
+        ...grammarOrderedForDay
+          .filter((d: any) => d.drill_type === 'choice' && Array.isArray(d.options) && d.options.length > 1)
+          .map(toQuizGrammarItem),
+        ...unlockedVocab.map(toQuizWordItem),
+      ]
+    );
+  }, [modulePartition, unlockedVocab, activeExamLevel, selectedDateStr, clozePool, grammarSpillover, grammarOrderedForDay, makeupSnapshot]);
 
   const currentQuizWord = quizPool[quizIndex] || null;
   const quizOptions = useMemo(() => {
@@ -5253,7 +5395,7 @@ export default function StudentApp() {
 
   const tfPool = useMemo(() => {
     const pool = modulePartition.tf || [];
-    const tfItems = pool.map((word, idx) => {
+    const toTfWordItem = (word: Word, idx: number) => {
       const hasSentence = word.example_greek && word.example_greek.trim().length > 0;
       const testSentence = hasSentence && (idx % 2 === 1);
       return {
@@ -5269,7 +5411,8 @@ export default function StudentApp() {
         pronunciation: word.pronunciation || '',
         detailed_tip: ''
       };
-    });
+    };
+    const tfItems = pool.map(toTfWordItem);
 
     const level = activeExamLevel;
     const exams = getDailyExams(level, 'truefalse', 1);
@@ -5289,7 +5432,12 @@ export default function StudentApp() {
     }));
 
     const combined = [...tfItems, ...examItems];
-    return applyMakeup('truefalse', filterDuplicateTranslations(combined).slice(0, TF_PER_DAY), (x: any) => String(x.id));
+    return applyMakeup(
+      'truefalse',
+      filterDuplicateTranslations(combined).slice(0, TF_PER_DAY),
+      (x: any) => String(x.id),
+      () => [...combined, ...unlockedVocab.map(toTfWordItem)]
+    );
   }, [modulePartition, unlockedVocab, activeExamLevel, selectedDateStr, makeupSnapshot]);
 
 
@@ -6005,21 +6153,24 @@ export default function StudentApp() {
 
   const handleCheckGlossary = async () => {
     if (!currentGlossaryWord || isSemanticChecking) return;
-    let correct = checkGlossaryAnswer(userGlossaryInput, currentGlossaryWord);
+    const targetWord = currentGlossaryWord;
+    const targetIdx = glossaryIndex;
+    const submittedInput = userGlossaryInput;
+    let correct = checkGlossaryAnswer(submittedInput, targetWord);
     let usedSemanticAi = false;
     let semanticWrongReason = '';
 
     // 2026-12-15 补齐单词表默写 Gemini AI 语义宽容判卷（消除同义词误杀，如 άδειος vs κενό、σινεμά vs κινηματογράφος）
     if (!correct) {
-      const rawTrim = userGlossaryInput.trim();
+      const rawTrim = submittedInput.trim();
       const normKey = cleanGreekForComparison(rawTrim);
       const looksReal = /[Ͱ-Ͽἀ-῿]/.test(rawTrim) && normKey.length >= 2 && normKey !== lastWrongKeyRef.current;
       if (looksReal) {
         setIsSemanticChecking(true);
         const aiRes = await judgeTranslationSemanticApi(
           'zh_to_gr',
-          glossaryPromptZh(currentGlossaryWord.word_chinese || ''),
-          currentGlossaryWord.word_greek || '',
+          glossaryPromptZh(targetWord.word_chinese || ''),
+          targetWord.word_greek || '',
           rawTrim
         );
         setIsSemanticChecking(false);
@@ -6027,7 +6178,7 @@ export default function StudentApp() {
           correct = true;
           usedSemanticAi = true;
           setSemanticPassNote(aiRes.reasonZh || '同义希腊语表达准确，已自动纳入正确白名单！');
-          persistAcceptedAlternative(currentGlossaryWord.word_greek || '', rawTrim);
+          persistAcceptedAlternative(targetWord.word_greek || '', rawTrim);
         } else if (aiRes?.reasonZh) {
           semanticWrongReason = aiRes.reasonZh;
         }
@@ -6035,10 +6186,10 @@ export default function StudentApp() {
     }
 
     if (correct) {
-      const lockedFailed = isQuestionLockedFailed('glossary_review', currentGlossaryWord?.id);
-      logSolved('glossary', currentGlossaryWord.word_greek || '',
+      const lockedFailed = isQuestionLockedFailed('glossary_review', targetWord?.id);
+      logSolved('glossary', targetWord.word_greek || '',
                 !lockedFailed && glossaryMistakes === 0 && !showGlossaryTip && !isGlossaryRevealed,
-                showGlossaryTip || isGlossaryRevealed, userGlossaryInput, { ai: usedSemanticAi });
+                showGlossaryTip || isGlossaryRevealed, submittedInput, { ai: usedSemanticAi });
       setAttemptNote(null);
       setGlossaryChecked(true);
       setIsCorrectGlossaryInput(true);
@@ -6046,16 +6197,16 @@ export default function StudentApp() {
       const nextScore = glossaryScore + 5;
       setGlossaryScore(nextScore);
       setGlossaryWrongAttempt(false);
-      noteQuestionDone('glossary_review', currentGlossaryWord?.id, false);
+      noteQuestionDone('glossary_review', targetWord?.id, false);
       recordPracticeProgress('glossary_review', {
-        doneId: currentGlossaryWord?.id,
-        index: glossaryIndex + 1,
+        doneId: targetWord?.id,
+        index: targetIdx + 1,
         score: nextScore,
       });
     } else {
-      if (!registerWrongAttempt(userGlossaryInput, 'toGreek', currentGlossaryWord.word_greek || '',
-                                true, glossaryMistakes, currentGlossaryWord.word_chinese)) return;
-      markQuestionFirstTryFailed('glossary_review', currentGlossaryWord?.id);
+      if (!registerWrongAttempt(submittedInput, 'toGreek', targetWord.word_greek || '',
+                                true, glossaryMistakes, targetWord.word_chinese)) return;
+      markQuestionFirstTryFailed('glossary_review', targetWord?.id);
       if (semanticWrongReason) {
         setAttemptNote({
           kind: 'other',
@@ -6359,10 +6510,7 @@ export default function StudentApp() {
     }
     else if (module === 'spelling') {
       if (!enterMakeup) {
-        activeSessionPinnedIdsRef.current['spelling'] =
-          saved?.pinnedIds && saved.pinnedIds.length > 0
-            ? saved.pinnedIds
-            : spellingPool.map((x: any) => String(x.id));
+        freezeModuleSessionPool('spelling', spellingPool, (x: any) => String(x.id), saved);
       }
       const resumeIdx = hasSavedProgress ? findResumeIndex(spellingPool, (x: any) => String(x.id), saved) : 0;
       setSpellingIndex(resumeIdx);
@@ -6376,10 +6524,7 @@ export default function StudentApp() {
     }
     else if (module === 'quiz') {
       if (!enterMakeup) {
-        activeSessionPinnedIdsRef.current['quiz'] =
-          saved?.pinnedIds && saved.pinnedIds.length > 0
-            ? saved.pinnedIds
-            : quizPool.map((x: any) => String(x.id));
+        freezeModuleSessionPool('quiz', quizPool, (x: any) => String(x.id), saved);
       }
       const resumeIdx = hasSavedProgress ? findResumeIndex(quizPool, (x: any) => String(x.id), saved) : 0;
       setQuizIndex(resumeIdx);
@@ -6393,10 +6538,7 @@ export default function StudentApp() {
     }
     else if (module === 'truefalse') {
       if (!enterMakeup) {
-        activeSessionPinnedIdsRef.current['truefalse'] =
-          saved?.pinnedIds && saved.pinnedIds.length > 0
-            ? saved.pinnedIds
-            : tfPool.map((x: any) => String(x.id));
+        freezeModuleSessionPool('truefalse', tfPool, (x: any) => String(x.id), saved);
       }
       const resumeIdx = hasSavedProgress ? findResumeIndex(tfPool, (x: any) => String(x.id), saved) : 0;
       setTfIndex(resumeIdx);
@@ -6408,10 +6550,7 @@ export default function StudentApp() {
     }
     else if (module === 'translation_gr_zh') {
       if (!enterMakeup) {
-        activeSessionPinnedIdsRef.current['translation_gr_zh'] =
-          saved?.pinnedIds && saved.pinnedIds.length > 0
-            ? saved.pinnedIds
-            : translationGrZhPool.map((x: any) => String(x.id));
+        freezeModuleSessionPool('translation_gr_zh', translationGrZhPool, (x: any) => String(x.id), saved);
       }
       const resumeIdx = hasSavedProgress ? findResumeIndex(translationGrZhPool, (x: any) => String(x.id), saved) : 0;
       setTransGrZhIndex(resumeIdx);
@@ -6426,10 +6565,7 @@ export default function StudentApp() {
     }
     else if (module === 'translation_zh_gr') {
       if (!enterMakeup) {
-        activeSessionPinnedIdsRef.current['translation_zh_gr'] =
-          saved?.pinnedIds && saved.pinnedIds.length > 0
-            ? saved.pinnedIds
-            : translationZhGrPool.map((x: any) => String(x.id));
+        freezeModuleSessionPool('translation_zh_gr', translationZhGrPool, (x: any) => String(x.id), saved);
       }
       const resumeIdx = hasSavedProgress ? findResumeIndex(translationZhGrPool, (x: any) => String(x.id), saved) : 0;
       setTransZhGrIndex(resumeIdx);
@@ -6442,10 +6578,7 @@ export default function StudentApp() {
     }
     else if (module === 'glossary_review') {
       if (!enterMakeup) {
-        activeSessionPinnedIdsRef.current['glossary_review'] =
-          saved?.pinnedIds && saved.pinnedIds.length > 0
-            ? saved.pinnedIds
-            : glossaryReviewPool.map((x: any) => String(x.id));
+        freezeModuleSessionPool('glossary_review', glossaryReviewPool, (x: any) => String(x.id), saved);
       }
       const resumeIdx = hasSavedProgress ? findResumeIndex(glossaryReviewPool, (x: any) => String(x.id), saved) : 0;
       setGlossaryIndex(resumeIdx);
@@ -6460,10 +6593,7 @@ export default function StudentApp() {
     }
     else if (module === 'grammar_drill') {
       if (!enterMakeup) {
-        activeSessionPinnedIdsRef.current['grammar_drill'] =
-          saved?.pinnedIds && saved.pinnedIds.length > 0
-            ? saved.pinnedIds
-            : grammarDrillPool.map((x: any) => String(x.id));
+        freezeModuleSessionPool('grammar_drill', grammarDrillPool, (x: any) => String(x.id), saved);
       }
       const resumeIdx = hasSavedProgress ? findResumeIndex(grammarDrillPool, (x: any) => String(x.id), saved) : 0;
       setGrammarDrillIndex(resumeIdx);

@@ -184,6 +184,7 @@ const GREEK_OPTIONAL_STOPWORDS = new Set([
   'στο', 'στη', 'στην', 'στον', 'στα', 'στους', 'στις', 'σε', 'απο', 'απ', 'για', 'προς', 'με',
   'μου', 'σου', 'του', 'της', 'μας', 'σας', 'εγω', 'εσυ', 'αυτος', 'αυτη', 'αυτο',
   'να', 'θα', 'και', 'κι', 'οτι', 'πως',
+  'πμ', 'μμ',
 ]);
 
 export function cleanGreekToken(raw: string): string {
@@ -193,6 +194,9 @@ export function cleanGreekToken(raw: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[’‘`´']/g, "'")
+    .replace(/\b(\d{1,2}):00\b/g, '$1')
+    .replace(/(^|[^α-ω])π\.\s*μ\.?(?=$|[^α-ω])/g, '$1 πμ ')
+    .replace(/(^|[^α-ω])μ\.\s*μ\.?(?=$|[^α-ω])/g, '$1 μμ ')
     .replace(/[.,!?;:«»"()（）\[\]—–\-…·]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -420,37 +424,100 @@ export function validateSeriousAttempt(
     if (expectedSample && cleanU && (cleanU === cleanExp || isLenientGreekMatch(s, expectedSample))) {
       return { ok: true };
     }
-    if (cleanExp.length >= 3 && cleanU.length < 2) {
+
+    const normLowerU = s
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[’‘`´']/g, "'");
+    const normLowerExp = String(expectedSample || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[’‘`´']/g, "'");
+
+    // 识别标准希腊语带点/无点缩写（如 π.μ. / π.μ / μ.μ. / μ.μ / π.χ. / μ.Χ. / κ.λπ. / κ.ά. / χλμ. / δηλ. 等）
+    const COMMON_GREEK_ABBREVS = new Set([
+      'πμ', 'μμ', 'πχ', 'μχ', 'κλπ', 'κα', 'κκ', 'δηλ',
+      'χλμ', 'σελ', 'αριθ', 'τηλ', 'εκ', 'χιλ', 'λεπ', 'αι',
+    ]);
+    const dottedAbbrevDetectRe =
+      /(^|[^α-ω])(?:κ\.\s*λπ\.?|(?:[α-ω]\.\s*)+[α-ω]\.?|[α-ω]{2,4}\.)(?=$|[^α-ω])/;
+    const knownAbbrevWordRe =
+      /(^|[^α-ω])(πμ|μμ|πχ|μχ|κλπ|κα|κκ|δηλ|χλμ|σελ|αριθ|τηλ|εκ|χιλ|λεπ|αι)\.?(?=$|[^α-ω])/;
+    const hasRecognizedAbbrev =
+      dottedAbbrevDetectRe.test(normLowerU) || knownAbbrevWordRe.test(normLowerU);
+
+    // 剥离带点缩写后再按独立希腊语词切分（保留词尾省音符 ' 以豁免 αλλ' 等合法省音），
+    // 彻底杜绝 10:00 拼成 1000 误触三连字符、或 π.μ. / μ.μ. 拼成 πμ / μμ 误触无效词尾乱码！
+    const strippedAbbrevU = normLowerU.replace(
+      /(^|[^α-ω])(?:κ\.\s*λπ\.?|(?:[α-ω]\.\s*)+[α-ω]\.?)(?=$|[^α-ω])/g,
+      '$1 '
+    );
+    const rawGreekTokensU = strippedAbbrevU.match(/[α-ω]+'?/g) || [];
+    const greekWordTokensU = rawGreekTokensU.filter(
+      (tok) => !COMMON_GREEK_ABBREVS.has(tok.replace(/'$/g, ''))
+    );
+    const greekLettersOnlyU = greekWordTokensU.join('').replace(/'/g, '');
+    const rawGreekTokensExp = normLowerExp.match(/[α-ω]+'?/g) || [];
+    const expNormWords = rawGreekTokensExp.map((w) => w.replace(/'$/g, '').replace(/ς/g, 'σ'));
+    const expNormWordsSet = new Set(expNormWords);
+
+    if (cleanExp.length >= 3 && cleanU.length < 2 && !hasRecognizedAbbrev) {
       return { ok: false, reason: '只按 1 个字母不算作答哦，请试着拼出完整单词（不会可先看提示）！' };
     }
     const expWords = cleanGreekToken(expectedSample || '').split(' ').filter(Boolean);
-    if (expWords.length >= 3 && cleanExp.length >= 10 && cleanU.length < 4) {
+    if (
+      expWords.length >= 3 &&
+      cleanExp.length >= 10 &&
+      cleanU.length < 4 &&
+      !(hasRecognizedAbbrev && /\d/.test(normLowerU))
+    ) {
       return { ok: false, reason: '这是一道短句题，输入太短不算作答次数哦，请试着写出关键词或句子！' };
     }
-    // 含元音检查（现代希腊语正常实词必含元音 αεηιουω，拦截 γβηκκ 等纯辅音乱敲）
-    if (cleanU.length >= 2 && /[αεηιουω]/.test(cleanExp || 'α') && !/[αεηιουω]/.test(cleanU)) {
+    // 含元音检查（现代希腊语正常实词必含元音 αεηιουω，拦截 σδφγ 等纯辅音乱敲；纯合法缩写如 10:00 π.μ. / 5 χλμ. 豁免）
+    if (
+      greekLettersOnlyU.length >= 2 &&
+      /[αεηιουω]/.test(cleanExp || 'α') &&
+      !/[αεηιουω]/.test(greekLettersOnlyU)
+    ) {
       return { ok: false, reason: '这串字母缺少希腊语元音，像是随手按到的乱码哦，请认真拼写试一试！' };
     }
     // 拦截左手键盘连排乱按（α, σ, δ, φ, ψ, ζ, ξ）如 αψφ / ψαφ / αψδφσ / αψφαψφασ（放行常见真词 σας/ας/φας/φαξ）
     const REAL_LEFT_HAND_WORDS = new Set(['σας', 'ας', 'φας', 'φαξ']);
     if (
-      cleanU.length >= 2 &&
-      !REAL_LEFT_HAND_WORDS.has(cleanU) &&
-      (!cleanExp || !cleanExp.includes(cleanU))
+      greekLettersOnlyU.length >= 2 &&
+      !greekWordTokensU.every((tok) => REAL_LEFT_HAND_WORDS.has(tok.replace(/'$/g, ''))) &&
+      (!cleanExp || !cleanExp.includes(greekLettersOnlyU))
     ) {
-      const leftMashChars = Array.from(cleanU).filter((ch) => 'ασδφψζξς'.includes(ch)).length;
-      if (leftMashChars === cleanU.length) {
+      const leftMashChars = Array.from(greekLettersOnlyU).filter((ch) => 'ασδφψζξς'.includes(ch)).length;
+      if (leftMashChars === greekLettersOnlyU.length) {
         return { ok: false, reason: '检测到键盘左手区连按乱码（如 αψφ），不计作答次数哦，请认真拼写或点提示！' };
       }
     }
-    // 拦截同一字母连按 >=3 次（如 ααα / σσσ）或词尾相同辅音连按（如 γβηκκ / μασς）
-    // 不拦截不同双辅音词尾，避免误伤现代希腊语外来词（如 κόμικς / σάντουιτς / τεστ / κλαμπ / φιλμ / παζλ / πάρκινγκ）
-    const normRepeatU = cleanU.replace(/ς/g, 'σ');
-    const normRepeatExp = cleanExp.replace(/ς/g, 'σ');
-    const hasTripleRepeat = /(.)\1\1/.test(normRepeatU) && !/(.)\1\1/.test(normRepeatExp);
+    // 逐词拦截同一希腊字母连按 >=3 次（如 ααα / σσσ，绝不误判 10:00 / 1000 等数字或跨词边界）
+    // 及单个实词末尾相同双辅音乱按（如 γβηκκ / μασς，豁免 π.μ./μ.μ. 缩写、αλλ' 省音词与拼写题短词素）
+    const expHasTripleGreek = expNormWords.some((w) => /([α-ω])\1\1/.test(w));
+    const hasTripleRepeat =
+      !expHasTripleGreek &&
+      greekWordTokensU.some((rawTok) => {
+        const normTok = rawTok.replace(/'$/g, '').replace(/ς/g, 'σ');
+        return /([α-ω])\1\1/.test(normTok);
+      });
+    const ORTHO_MORPHEMES = new Set([
+      'αλλ', 'πολλ', 'συλλ', 'γραμμ', 'συγγ', 'ενν', 'ιππ', 'γλωσσ', 'ισσ',
+    ]);
     const hasSameDoubleConsonantEnd =
-      /([βγδζθκλμνξπρστφχψ])\1$/.test(normRepeatU) &&
-      !/([βγδζθκλμνξπρστφχψ])\1$/.test(normRepeatExp);
+      cleanExp.length >= 3 &&
+      greekWordTokensU.some((rawTok) => {
+        if (rawTok.endsWith("'")) return false;
+        const normTok = rawTok.replace(/ς/g, 'σ');
+        if (normTok.length < 3) return false;
+        if (ORTHO_MORPHEMES.has(normTok) || expNormWordsSet.has(normTok)) return false;
+        return /([βγδζθκλμνξπρστφχψ])\1$/.test(normTok);
+      });
     if (hasTripleRepeat || hasSameDoubleConsonantEnd) {
       return { ok: false, reason: '检测到重复乱按字母或无效词尾乱码，请认真作答哦！' };
     }
