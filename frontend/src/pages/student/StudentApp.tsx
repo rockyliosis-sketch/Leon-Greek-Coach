@@ -46,12 +46,17 @@ import { hasRealExampleTranslation, pickTfDistractor } from '../../lib/exerciseG
 import { AI_NO_RESPONSE_MSG } from '../../lib/holidayService';
 import localAlternatives from '../../data/alternative_translations.json';
 import unitKnowledgeData from '../../data/unit_knowledge_drills.json';
-import {
-  getEffectiveSectionProgress,
-  loadSectionQuestions,
-  pickActiveG3Section,
-} from '../../lib/tieredGraduationEngine';
+import { pickGraduatedReviewQuestions } from '../../lib/tieredGraduationEngine';
+import type { StaticWorkbookQuestion } from '../../lib/staticWorkbookBankLoader';
 import { dispatchTimerGuardCheck } from '../../lib/timerExerciseGuard';
+import {
+  WORD_MODULE_RANK,
+  applyBackflowResult,
+  assignDrillIds,
+  selectDueBackflow,
+  selectGrammarRetryKeys,
+} from '../../lib/practiceScheduling';
+import { computeNextSrs, normalizeGreekKey } from '../../lib/dailyMissionHelpers';
 import bGrammarDrills from '../../data/b_grammar_drills.json';
 import schoolGlossaGrammarDrills from '../../data/school_glossa_grammar_drills.json';
 import a1UnitMap from '../../data/a1_unit_map.json';
@@ -539,6 +544,8 @@ const partitionModules = (
   opts?: {
     wantOverrides?: Partial<Record<string, number>>;
     priorityBoostIds?: Set<number>;
+    /** 错词要回到「不低于当初做错的题型」里考，否则永远在判断题里打转、拼写的账销不掉 */
+    boostMinRank?: Map<number, number>;
   }
 ): Record<string, any[]> => {
   const specs = MODULE_SPECS_CONST.map(m => ({
@@ -632,6 +639,11 @@ const partitionModules = (
       } else if (ageDays >= 4 && ageDays <= 15) {
         aBias = PRODUCTION_KEYS.has(a.key) ? -0.30 : 0.15;
         bBias = PRODUCTION_KEYS.has(b.key) ? -0.30 : 0.15;
+      }
+      const minRank = opts?.boostMinRank?.get(w.id);
+      if (minRank !== undefined) {
+        aBias = WORD_MODULE_RANK[a.key] >= minRank ? -1 : 0;
+        bBias = WORD_MODULE_RANK[b.key] >= minRank ? -1 : 0;
       }
       return (aFill + aBias) - (bFill + bBias);
     });
@@ -912,6 +924,12 @@ const textSeed = (str: string): number => {
 const grammarNormKey = (str: string): string =>
   String(str || '').replace(/[’‘´`ʼ′]/g, "'").normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^\p{L}\p{N}\s']/gu, '').replace(/\s+/g, ' ').trim();
+
+/** 语法题的题面键：作答日志只存题面前 40 个字，题库这边也要先截到 40 个字再比，否则横线、标点多的题对不上 */
+const promptKeyOf = (text: string): string =>
+  grammarNormKey(String(text || '').split('\n')[0].slice(0, 40)).slice(0, 28);
+const grammarPromptKey = (d: any): string => promptKeyOf(d?.question);
+const GRAMMAR_PROMPT_KEYS = new Set<string>(ALL_GRAMMAR_DRILLS.map(grammarPromptKey).filter(Boolean));
 
 interface Word {
   id: number;
@@ -3270,44 +3288,41 @@ export default function StudentApp() {
           : [];
         adaptiveMasteryRef.current = state.adaptive_mastery_state || null;
         setPracticeBackflowItems(bfList);
-        // 2026-12-15 升级：将三年级希腊语 & 历史当前未毕业小节的 6 道静态大题库核心题（附完整三步中文解析）接入 /practice 语法特训，让每日刷题真正同步补齐薄弱语史进度
+        // 2026-12-15 升级：将三年级希腊语 & 历史的 6 道静态大题库题（附完整三步中文解析）接入 /practice 语法特训，让每日刷题真正同步补齐薄弱语史进度
         if (state.adaptive_mastery_state) {
           const mSt = state.adaptive_mastery_state;
           const todayS = getGreeceDateString();
-          const activeG3Glossa = pickActiveG3Section(mSt, todayS, 'glossa');
-          const activeG3Istoria = pickActiveG3Section(mSt, todayS, 'istoria');
+          // 2026-12-25：改从「已毕业小节」抽，当作回头复习。从前抽的是正在闯关的小节，
+          // 题目先在这里露过答案，转头又在闯关区当「第一次做」计分；而且固定取前几题，天天一样。
+          const seenPrompts = new Set(
+            (answerLogRef.current || [])
+              .filter((e: any) => e?.d && e.d < todayS && e.m === 'grammar_drill')
+              .map((e: any) => promptKeyOf(e.q))
+          );
           Promise.all([
-            activeG3Glossa ? loadSectionQuestions(activeG3Glossa.sectionId) : Promise.resolve(null),
-            activeG3Istoria ? loadSectionQuestions(activeG3Istoria.sectionId) : Promise.resolve(null),
-          ]).then(([glRes, hiRes]) => {
-            const picked: any[] = [];
-            const pushFrom = (res: Awaited<ReturnType<typeof loadSectionQuestions>>, label: string, limit: number) => {
-              if (!res) return;
-              const prog = getEffectiveSectionProgress(mSt, res.sec, todayS);
-              const okSet = new Set(prog.okIds || []);
-              const pool = (prog.stage === 'extension' ? res.extQs : res.baseQs)
-                .filter((q) => !okSet.has(q.id) && q.qType === 'choice' && Array.isArray(q.options) && q.options.length >= 2);
-              pool.slice(0, limit).forEach((q, idx) => {
-                const ans = q.options[q.answerIndex] || q.expectedAnswer || '';
-                if (!ans || !q.options.includes(ans)) return;
-                picked.push({
-                  id: 970000 + (textSeed(q.id) % 25000) + idx,
-                  book_id: `static_${q.subject}`,
-                  unit: q.unit,
-                  drill_type: 'choice',
-                  skill_type: q.conceptSlug || `${q.subject}_catchup`,
-                  question: `${q.promptEl}\n（${q.promptZh || ''}）`,
-                  translation: `${label} · ${res.sec.unitTitle} (P.${res.sec.fromPage}-${res.sec.toPage})`,
-                  options: q.options,
-                  answer: ans,
-                  acceptable_answers: q.acceptableAnswers?.length ? q.acceptableAnswers : [ans],
-                  detailed_tip: `🎯 ${q.explanation?.coreRuleZh || ''}\n🪜 ${q.explanation?.stepByStepZh || ''}\n⚠️ ${q.explanation?.trapTipZh || ''}`.trim(),
-                });
-              });
+            pickGraduatedReviewQuestions({ mastery: mSt, subject: 'glossa', todayStr: todayS, count: 4, isSeen: (q) => seenPrompts.has(promptKeyOf(q.promptEl)) }),
+            pickGraduatedReviewQuestions({ mastery: mSt, subject: 'istoria', todayStr: todayS, count: 2, isSeen: (q) => seenPrompts.has(promptKeyOf(q.promptEl)) }),
+          ]).then(([gl, hi]) => {
+            const toDrill = (q: StaticWorkbookQuestion, label: string) => {
+              const ans = q.options[q.answerIndex];
+              return {
+                srcId: q.id,
+                book_id: `static_${q.subject}`,
+                unit: q.unit,
+                drill_type: 'choice',
+                skill_type: q.conceptSlug || `${q.subject}_review`,
+                question: `${q.promptEl}\n（${q.promptZh || ''}）`,
+                translation: `${label} · ${q.unitTitle} (P.${q.fromPage}-${q.toPage})`,
+                options: q.options,
+                answer: ans,
+                acceptable_answers: q.acceptableAnswers?.length ? q.acceptableAnswers : [ans],
+                detailed_tip: `🎯 ${q.explanation?.coreRuleZh || ''}\n🪜 ${q.explanation?.stepByStepZh || ''}\n⚠️ ${q.explanation?.trapTipZh || ''}`.trim(),
+              };
             };
-            pushFrom(glRes, '📘 三年级希腊语补基', 4);
-            pushFrom(hiRes, '📙 三年级历史补基', 2);
-            setG3StaticPracticeDrills(picked);
+            setG3StaticPracticeDrills(assignDrillIds([
+              ...gl.map((q) => toDrill(q, '📘 三年级希腊语回头复习')),
+              ...hi.map((q) => toDrill(q, '📙 三年级历史回头复习')),
+            ], 970000, 25000));
           }).catch(() => {});
         }
         if (bfList.length > 0) {
@@ -3538,7 +3553,14 @@ export default function StudentApp() {
     const recentGlossarySolvedKeys = new Set<string>();
     const lastGlossaryOutcome = new Map<string, boolean>();
     const recentClozePrefixes = new Set<string>();
-    const recentGrammarNormPrefixes = new Set<string>();
+    // 语法题按「最近一次对没对」记：答对的避开，答错的要优先回来（从前不分对错一律躲开 3 天）
+    const recentGrammarOutcome = new Map<string, boolean>();
+    /** 错词 -> 当初做错的最难题型 */
+    const wrongWordMinRank = new Map<string, number>();
+    const noteWrongRank = (ck: string, mod: string) => {
+      const r = WORD_MODULE_RANK[mod];
+      if (r !== undefined) wrongWordMinRank.set(ck, Math.max(wrongWordMinRank.get(ck) ?? 0, r));
+    };
 
     (pastAnswerLog || []).forEach((e: any) => {
       const d = String(e?.d || '');
@@ -3552,9 +3574,17 @@ export default function StudentApp() {
         return;
       }
       if (mod === 'grammar_drill' || mod === 'quiz_grammar') {
-        const gk = grammarNormKey(rawQ.split('\n')[0]).slice(0, 28);
-        if (gk) recentGrammarNormPrefixes.add(gk);
+        const gk = promptKeyOf(rawQ);
+        if (gk) recentGrammarOutcome.set(gk, !!e.ok);
         return;
+      }
+      if (mod === 'zhgr') {
+        // 中译希里穿插的语法填空题，记在 zhgr 名下，同样要能回来
+        const gk = promptKeyOf(rawQ);
+        if (gk && GRAMMAR_PROMPT_KEYS.has(gk)) {
+          recentGrammarOutcome.set(gk, !!e.ok);
+          return;
+        }
       }
       if (mod === 'glossary') {
         const k = cleanGreekForComparison(rawQ);
@@ -3567,6 +3597,7 @@ export default function StudentApp() {
       const k = cleanGreekForComparison(rawQ);
       if (!k) return;
       lastWordOutcome.set(k, !!e.ok);
+      if (!e.ok) noteWrongRank(k, mod);
       if (e.ok) recentSolvedWordKeys.add(k);
     });
 
@@ -3580,8 +3611,17 @@ export default function StudentApp() {
     // 已跨日连续 2 次零提示答对(consecutiveOk>=2)则毕业移出紧急加练池。
     // 注意：与 pastAnswerLog 一致，今日（selectedDateStr）刚刚触发毕业（lastOkDate===今日）或刚刚满 2 错（wrongCount===2 且 lastDate===今日）
     // 的条目一律在次日生效，确保全天各模块题单从早到晚 100% 恒定，绝不在做题中途抽走已排入的题目！
+    const grammarLedger: Parameters<typeof selectGrammarRetryKeys>[0]['ledger'] = [];
     Object.values(mistakeLedgerState || {}).forEach((entry: any) => {
       if (!entry || !entry.q) return;
+      const em = String(entry.m || '');
+      if (em === 'grammar_drill' || em === 'quiz_grammar' || em === 'zhgr') {
+        const gk = promptKeyOf(entry.q);
+        if (em !== 'zhgr' || GRAMMAR_PROMPT_KEYS.has(gk)) {
+          grammarLedger.push({ ...entry, key: gk });
+          return;
+        }
+      }
       const wCount = Number(entry.wrongCount) || 0;
       const cOk = Number(entry.consecutiveOk) || 0;
       if (wCount < 2) return;
@@ -3592,13 +3632,16 @@ export default function StudentApp() {
       if (String(entry.m || '') === 'glossary') {
         if (!recentGlossarySolvedKeys.has(ck)) unresolvedGlossaryWrongKeys.add(ck);
       } else if (!['cloze', 'grammar_drill', 'quiz_grammar', 'mg_math', 'mg_greek'].includes(String(entry.m || ''))) {
-        if (!recentSolvedWordKeys.has(ck)) unresolvedWrongWordKeys.add(ck);
+        if (!recentSolvedWordKeys.has(ck)) {
+          unresolvedWrongWordKeys.add(ck);
+          noteWrongRank(ck, em);
+        }
       }
     });
 
     const srsForgotKeys = new Set<string>();
     Object.entries(vocabSrsState || {}).forEach(([k, entry]: [string, any]) => {
-      if (entry && entry.level === 0 && String(entry.nextDue || '') <= selectedDateStr) {
+      if (entry && ((entry.level === 0 && String(entry.nextDue || '') <= selectedDateStr) || entry.clearedOn === selectedDateStr)) {
         const ck = cleanGreekForComparison(k);
         if (ck) srsForgotKeys.add(ck);
       }
@@ -3610,8 +3653,15 @@ export default function StudentApp() {
       recentGlossarySolvedKeys,
       unresolvedGlossaryWrongKeys,
       srsForgotKeys,
+      wrongWordMinRank,
       recentClozePrefixes,
-      recentGrammarNormPrefixes,
+      recentGrammarOutcome,
+      grammarRetryKeys: selectGrammarRetryKeys({
+        recentOutcome: recentGrammarOutcome,
+        ledger: grammarLedger,
+        isKnown: (k) => GRAMMAR_PROMPT_KEYS.has(k),
+        today: selectedDateStr,
+      }),
     };
   }, [pastAnswerLog, vocabSrsState, mistakeLedgerState, selectedDateStr]);
 
@@ -3627,6 +3677,16 @@ export default function StudentApp() {
     });
     return boost;
   }, [unlockedVocab, pastAnswerInsights]);
+
+  const boostMinRank = useMemo(() => {
+    const m = new Map<number, number>();
+    unlockedVocab.forEach(w => {
+      if (!priorityBoostIds.has(w.id)) return;
+      const r = pastAnswerInsights.wrongWordMinRank.get(cleanGreekForComparison(w.word_greek));
+      if (r !== undefined) m.set(w.id, r);
+    });
+    return m;
+  }, [unlockedVocab, priorityBoostIds, pastAnswerInsights]);
 
   // 今天的卡组 = 今天这几个复习单元里的词 + 所有命中艾宾浩斯节点(0/1/2/4/7/15/30/60/90天及1-2天顺延)的自定义词 + 错题/闪卡加练词
   const dailyDeck = useMemo(() => {
@@ -4288,10 +4348,9 @@ export default function StudentApp() {
       const pastDayList = [...pastOrdered.filter(d => !avoid.has(d.id)), ...pastOrdered.filter(d => avoid.has(d.id))];
       pastDayList.slice(0, DRILLS_PER_DAY + GRAMMAR_IN_QUIZ + GRAMMAR_IN_ZHGR).forEach(d => avoid.add(d.id));
     }
-    if (pastAnswerInsights.recentGrammarNormPrefixes.size > 0) {
+    if (pastAnswerInsights.recentGrammarOutcome.size > 0) {
       ALL_GRAMMAR_DRILLS.forEach(d => {
-        const gk = grammarNormKey(String(d.question || '').split('\n')[0]).slice(0, 28);
-        if (gk && pastAnswerInsights.recentGrammarNormPrefixes.has(gk)) avoid.add(d.id);
+        if (pastAnswerInsights.recentGrammarOutcome.has(grammarPromptKey(d))) avoid.add(d.id);
       });
     }
 
@@ -4299,16 +4358,18 @@ export default function StudentApp() {
     const fresh = ordered.filter(d => !avoid.has(d.id));
     const reused = ordered.filter(d => avoid.has(d.id));
 
-    // 将先测后教回流的句子/语法错题按艾宾浩斯间隔 [0,1,2,4,7,15,30] 优先置顶合入今日语法池
-    const ebbinghausSet = new Set([0, 1, 2, 4, 7, 15, 30]);
-    const parseUtcDay = (s: string) => {
-      const [yy, mm, dd] = String(s || '').split('-').map(Number);
-      return yy && mm && dd ? Date.UTC(yy, mm - 1, dd) : 0;
-    };
-    const selUtc = parseUtcDay(selectedDateStr);
-    const dueBackflowDrills = (practiceBackflowItems || [])
+    // 做错过的语法题专门占名额回来（ordered 已过滤没教到的页码和家长停用的题）
+    const orderedByKey = new Map<string, any>();
+    ordered.forEach(d => {
+      const gk = grammarPromptKey(d);
+      if (!orderedByKey.has(gk)) orderedByKey.set(gk, d);
+    });
+    const retryDrills = pastAnswerInsights.grammarRetryKeys
+      .map(k => orderedByKey.get(k)).filter(Boolean);
+
+    // 将先测后教回流的句子/语法错题优先置顶合入今日语法池；排不上的次日继续排
+    const dueBackflowDrills = assignDrillIds(selectDueBackflow((practiceBackflowItems || [])
       .filter((bf: any) => {
-        if ((bf?.consecutiveOk || 0) >= 2) return false;
         // 仅语文与历史题回流到希腊语语法特训；数学/英语不混入希腊语语法模块（其词汇已通过 keyTermEl 进入词库）
         if (bf?.subject && bf.subject !== 'glossa' && bf.subject !== 'istoria') return false;
         // 拦截旧版因 keyTerms 覆盖题面导致的损坏条目（防平板本地旧缓存残留）
@@ -4322,14 +4383,10 @@ export default function StudentApp() {
         } else if (rawEl.split(/\s+/).length <= 3 && !rawEl.includes('_')) {
           return false;
         }
-        const addUtc = parseUtcDay(bf?.addedDate);
-        if (!addUtc || !selUtc) return true;
-        const diffDays = Math.max(0, Math.round((selUtc - addUtc) / 86400000));
-        return diffDays <= 2 || ebbinghausSet.has(diffDays);
-      })
-      .slice(0, 6)
+        return true;
+      }), selectedDateStr)
       .map((bf: any, idx: number) => ({
-        id: 950000 + (textSeed(String(bf.id || idx)) % 40000) + idx,
+        srcId: String(bf.id || idx),
         bfId: String(bf.id || ''),
         book_id: 'adaptive_backflow',
         unit: 1,
@@ -4341,7 +4398,7 @@ export default function StudentApp() {
         answer: bf.expectedAnswer || '',
         acceptable_answers: bf.acceptableAnswers || [bf.expectedAnswer || ''],
         detailed_tip: bf.tipZh || '来自区块一/三先测后教错题回流，巩固吃透！',
-      }));
+      })), 950000, 20000);
 
     const isValidChoiceDrill = (d: any) =>
       d?.drill_type !== 'choice' ||
@@ -4350,7 +4407,7 @@ export default function StudentApp() {
     // 去重合并：先测后教错题回流 -> 三年级语/史静态核心补基题 -> 常规语法特训
     const seenPrompt = new Set<string>();
     const merged: any[] = [];
-    for (const d of [...dueBackflowDrills, ...g3StaticPracticeDrills, ...fresh, ...reused]) {
+    for (const d of [...dueBackflowDrills, ...retryDrills, ...g3StaticPracticeDrills, ...fresh, ...reused]) {
       if (!isValidChoiceDrill(d)) continue;
       const pk = grammarNormKey(String(d?.question || '').split('\n')[0]).slice(0, 32);
       if (pk && seenPrompt.has(pk)) continue;
@@ -4486,8 +4543,9 @@ export default function StudentApp() {
     return partitionModules(dailyDeck, unlockedVocab, selectedDateStr, recentlyUsedWordIds, {
       wantOverrides,
       priorityBoostIds,
+      boostMinRank,
     });
-  }, [dailyDeck, unlockedVocab, selectedDateStr, recentlyUsedWordIds, activeExamLevel, clozePool, grammarSpillover, priorityBoostIds]);
+  }, [dailyDeck, unlockedVocab, selectedDateStr, recentlyUsedWordIds, activeExamLevel, clozePool, grammarSpillover, priorityBoostIds, boostMinRank]);
 
   const spellingPool = useMemo(() => {
     const pool = modulePartition.spelling || [];
@@ -4993,11 +5051,7 @@ export default function StudentApp() {
           (qLabel && String(qLabel).includes(String(bf.id)));
         if (matched) {
           touched = true;
-          return {
-            ...bf,
-            reviewCount: (bf.reviewCount || 0) + 1,
-            consecutiveOk: ok && !hintUsed ? (bf.consecutiveOk || 0) + 1 : 0,
-          };
+          return applyBackflowResult(bf, ok && !hintUsed, today);
         }
         return bf;
       });
@@ -5006,6 +5060,20 @@ export default function StudentApp() {
         adaptiveMasteryRef.current = nextMastery;
         setPracticeBackflowItems(updatedBf);
         saveSharedState({ adaptive_mastery_state: nextMastery });
+      }
+    }
+    // 闪卡点过「忘了」的词，在练习里不看提示答对就算想起来了：升到第 1 级，次日起不再天天加练
+    if (ok && !hintUsed && !extra?.s && (moduleKey === 'glossary' || moduleKey in WORD_MODULE_RANK)) {
+      const shared = getCurrentSharedState();
+      const srsKey = normalizeGreekKey(String(qLabel || ''));
+      const srs = shared.vocab_srs?.[srsKey];
+      if (shared._shardsHydrated && srs && srs.level === 0) {
+        saveSharedState({
+          vocab_srs: {
+            ...shared.vocab_srs,
+            [srsKey]: { ...computeNextSrs(srs, 'good', today), clearedOn: today },
+          },
+        });
       }
     }
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);

@@ -10,6 +10,7 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase";
 import { todayStr as greeceTodayStr } from "./lib/pageProgress";
+import { WORD_MODULE_RANK } from "./lib/practiceScheduling";
 
 /** 单段计时起止毫秒时间戳（仅用于最近 7 天日报展示希腊时间「几点到几点」，满 7 天自动清理） */
 export interface TimerSessionSegment {
@@ -238,6 +239,8 @@ export interface VocabSrsEntry {
   level: number;
   nextDue: string;
   lastReviewed: string;
+  /** 练习里答对而解除「忘了」的那天；当天题单仍按「忘了」排，次日生效 */
+  clearedOn?: string;
 }
 
 export interface CircledBookWord {
@@ -456,6 +459,8 @@ export interface PracticeBackflowItem {
   tipZh: string;
   reviewCount: number;
   consecutiveOk: number;
+  /** 最近一次在练习里做到它的日期 */
+  lastReviewDate?: string;
 }
 
 /** 长假（>=3天）远征课表配置（支持一键休整顺延与结营迷你模考） */
@@ -645,7 +650,7 @@ export const getInitialLocalState = (): SharedState => {
 
   try {
     const ml = localStorage.getItem("leon_mistake_ledger");
-    if (ml) mistake_ledger = JSON.parse(ml);
+    if (ml) mistake_ledger = normalizeMistakeLedger(JSON.parse(ml));
   } catch (e) {}
 
   try {
@@ -1055,6 +1060,49 @@ export const compactUserFeedbackList = (list: any[] | undefined): any[] => {
   return [...resolved, ...pending];
 };
 
+/** 易错账本的标准钥匙。全站只认这一种写法 */
+export const mistakeLedgerKey = (m: string, q: string): string =>
+  `${m}:${q}`.replace(/[./$#[\]]/g, '_').slice(0, 80);
+
+/**
+ * 把旧格式账本并进标准钥匙（只在读取时做，不改写云端旧条目）。
+ * 12 月初的清理脚本写成了 `spelling::词`（双冒号、去重音、日期字段叫 lastWrongDate），
+ * 应用只认 `spelling:词`，于是一千多条旧错题答对多少次都销不了账。
+ * 重复执行结果不变：标准条目已存在时以它为准，错误次数取较大值而不是相加。
+ */
+export const normalizeMistakeLedger = (
+  raw: Record<string, any> | null | undefined
+): Record<string, MistakeLedgerEntry> => {
+  const out: Record<string, MistakeLedgerEntry> = {};
+  const legacy: any[] = [];
+  for (const [k, e] of Object.entries(raw || {})) {
+    if (!e || typeof e !== 'object') continue;
+    if (!e.lastDate && e.lastWrongDate && e.q && e.m) legacy.push(e);
+    else out[k] = e as MistakeLedgerEntry;
+  }
+  for (const e of legacy) {
+    const key = mistakeLedgerKey(String(e.m), String(e.q).trim());
+    const cur = out[key];
+    out[key] = cur
+      ? {
+          ...cur,
+          wrongCount: Math.max(cur.wrongCount || 0, e.wrongCount || 0),
+          hintCount: Math.max(cur.hintCount || 0, e.hintCount || 0),
+        }
+      : {
+          q: String(e.q),
+          m: String(e.m),
+          wrongCount: e.wrongCount || 0,
+          hintCount: e.hintCount || 0,
+          lastDate: String(e.lastWrongDate),
+          consecutiveOk: e.consecutiveOk || 0,
+          ...(e.lastOkDate ? { lastOkDate: e.lastOkDate } : {}),
+          ...(e.lastWrongAns ? { lastWrong: String(e.lastWrongAns) } : {}),
+        };
+  }
+  return out;
+};
+
 /** 将刷题日志按 7 天窗口滚动过滤，并同时抽取所有易错/不熟悉题（永久留存于 answer_log_mistakes）及示范中学永久进度 */
 export const groupAnswerLogByMonth = (
   entries: any[] | undefined,
@@ -1078,7 +1126,7 @@ export const groupAnswerLogByMonth = (
     if (q.startsWith('mg_') && !e.fu) {
       mgOutcomes[q] = e;
     }
-    const key = q ? `${m}:${q}`.replace(/[./$#[\]]/g, '_').slice(0, 80) : '';
+    const key = q ? mistakeLedgerKey(m, q) : '';
     // 高频易错/看提示/跳过的题：永久沉淀进易错账本，绝不因 7 天流水清理而丢失
     if (key && (!e.ok || e.h || e.s)) {
       const base = mistakesPatch[key] || (existingLedger && existingLedger[key] ? { ...existingLedger[key] } : undefined);
@@ -1127,13 +1175,20 @@ export const groupAnswerLogByMonth = (
       }
     } else if (key && e.ok && !e.h && !e.s && !e.fu) {
       // 曾入易错本的题在后续日期零提示一次答对：累计跨日连续答对次数，满 2 天即标记为「真销账」
-      const base = mistakesPatch[key] || (existingLedger && existingLedger[key] ? { ...existingLedger[key] } : undefined);
-      if (base && String(e.d) > (base.lastOkDate || '') && String(e.d) >= (base.lastDate || '')) {
-        mistakesPatch[key] = {
-          ...base,
-          consecutiveOk: (base.consecutiveOk || 0) + 1,
-          lastOkDate: String(e.d),
-        };
+      // 单词在更难的题型里答对，同时替更容易题型的旧账销账（会拼写就不必再补判断题）
+      const rank = WORD_MODULE_RANK[m];
+      const creditKeys = rank === undefined
+        ? [key]
+        : Object.keys(WORD_MODULE_RANK).filter((x) => WORD_MODULE_RANK[x] <= rank).map((x) => mistakeLedgerKey(x, q));
+      for (const ck of creditKeys) {
+        const base = mistakesPatch[ck] || (existingLedger && existingLedger[ck] ? { ...existingLedger[ck] } : undefined);
+        if (base && String(e.d) > (base.lastOkDate || '') && String(e.d) >= (base.lastDate || '')) {
+          mistakesPatch[ck] = {
+            ...base,
+            consecutiveOk: (base.consecutiveOk || 0) + 1,
+            lastOkDate: String(e.d),
+          };
+        }
       }
     }
     // 常规逐题流水只保留最近 7 天，过期自动淘汰不占空间
@@ -1829,8 +1884,7 @@ class ShardedStoreHub {
           } else if (docId === 'ai_cache_current') {
             this.aiCacheData = d?.aiAssistCache && typeof d.aiAssistCache === 'object' ? d.aiAssistCache : {};
           } else if (docId === 'answer_log_mistakes') {
-            this.mistakeLedgerData =
-              d?.mistakes && typeof d.mistakes === 'object' ? d.mistakes : {};
+            this.mistakeLedgerData = normalizeMistakeLedger(d?.mistakes);
             try {
               localStorage.setItem("leon_mistake_ledger", JSON.stringify(this.mistakeLedgerData));
             } catch {}

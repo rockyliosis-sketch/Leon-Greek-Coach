@@ -28,6 +28,7 @@ import {
   validateNewVocabEntry,
 } from '../lib/dailyMissionHelpers';
 import { speakTextbookWord } from '../lib/textbookService';
+import { loadModelGymExtension, MODEL_GYM_EXT_PREFIX } from '../lib/modelGymExtension';
 import { LiveAccuracyBar } from './LiveAccuracyBar';
 
 export interface ModelGymQuestion {
@@ -56,7 +57,6 @@ export interface ModelGymQuestion {
 
 const MATH_BANK = mathBankRaw as ModelGymQuestion[];
 const GREEK_BANK = greekBankRaw as ModelGymQuestion[];
-const ALL_MG_BANK = [...MATH_BANK, ...GREEK_BANK];
 const ROUND_SIZE = 5;
 const DAILY_LOCKED_ROUND_SIZE = 8; // 4道数学（3四年级+1三年级） + 4道希腊语（3四年级+1三年级）
 
@@ -188,8 +188,8 @@ function selectAdaptiveRound(
   const score = (q: ModelGymQuestion, idx: number) => {
     const jitter = ((idx * 37 + seedBump * 17) % 13) * 0.01;
     if (wrongIds.has(q.id)) return 0 + jitter;
-    if (!doneIds.has(q.id)) return 1 + jitter;
-    return 2 + jitter;
+    if (!doneIds.has(q.id)) return (q.id.startsWith(MODEL_GYM_EXT_PREFIX) ? 2 : 1) + jitter;
+    return 3 + jitter;
   };
 
   const sorted = pool
@@ -211,7 +211,8 @@ function selectLockedDaily6Round(
   doneIds: Set<string>,
   wrongIds: Set<string>,
   todayStr: string,
-  seedBump: number
+  seedBump: number,
+  extBank: ModelGymQuestion[]
 ): ModelGymQuestion[] {
   const dateSeed = mgDailyHash(todayStr, 20261204 + seedBump * 97);
   const pickedIds = new Set<string>();
@@ -226,9 +227,10 @@ function selectLockedDaily6Round(
     const rankOf = (q: ModelGymQuestion) => {
       if (wrongIds.has(q.id)) return 0; // 错题优先清剿
       const inFrontier = grade === 3 || q.pageRange[0] <= curMaxPage + 25;
+      if (!doneIds.has(q.id) && q.id.startsWith(MODEL_GYM_EXT_PREFIX)) return 3; // 真题做完了，接大题库拔高题
       if (!doneIds.has(q.id) && inFrontier) return 1;
       if (!doneIds.has(q.id)) return 2;
-      return 3;
+      return 4;
     };
     const sorted = candidates
       .map((q) => ({
@@ -244,15 +246,67 @@ function selectLockedDaily6Round(
     return chosen;
   };
 
-  const mathG4 = pickBucket(MATH_BANK, 4, 3, progressInfo.mathMaxPage);
-  const mathG3 = pickBucket(MATH_BANK, 3, 1, 999);
-  const greekG4 = pickBucket(GREEK_BANK, 4, 3, progressInfo.greekMaxPage);
-  const greekG3 = pickBucket(GREEK_BANK, 3, 1, 999);
+  const mathBank = [...MATH_BANK, ...extBank.filter((q) => q.subject === 'math')];
+  const greekBank = [...GREEK_BANK, ...extBank.filter((q) => q.subject === 'greek')];
+  const mathG4 = pickBucket(mathBank, 4, 3, progressInfo.mathMaxPage);
+  const mathG3 = pickBucket(mathBank, 3, 1, 999);
+  const greekG4 = pickBucket(greekBank, 4, 3, progressInfo.greekMaxPage);
+  const greekG3 = pickBucket(greekBank, 3, 1, 999);
 
   return [...mathG4, ...mathG3, ...greekG4, ...greekG3].slice(0, DAILY_LOCKED_ROUND_SIZE);
 }
 
-export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = ({
+/** 从全部作答记录里读出做对过 / 仍做错的示范中学题 */
+function collectMgOutcomes(sharedState: SharedState): { doneIds: Set<string>; wrongIds: Set<string> } {
+  const done = new Set<string>();
+  const wrong = new Set<string>();
+  const log = (sharedState as any).answer_log;
+  const entries: any[] = Array.isArray(log)
+    ? log
+    : log && typeof log === 'object'
+      ? Object.values(log).flat()
+      : [];
+  for (const e of entries) {
+    const qid = String(e?.q || '');
+    if (!qid.startsWith('mg_')) continue;
+    if (e?.ok) {
+      done.add(qid);
+      wrong.delete(qid);
+    } else if (!e?.s) {
+      wrong.add(qid);
+    }
+  }
+  return { doneIds: done, wrongIds: wrong };
+}
+
+/** 真题快做完时先把 16 册大题库的拔高题取来，再打开答题面板；取不到（断网）就照旧只用真题。 */
+export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (props) => {
+  const [extBank, setExtBank] = useState<ModelGymQuestion[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const state = getCurrentSharedState();
+    const local = getLocalPracticeProgress()[getTodayStr()]?.model_gymnasium as ModelGymSessionProgress | undefined;
+    loadModelGymExtension({
+      bank: [...MATH_BANK, ...GREEK_BANK],
+      ...collectMgOutcomes(state),
+      sharedState: state,
+      todayStr: getTodayStr(),
+      pinnedIds: [...(props.savedProgress?.roundQuestionIds || []), ...(local?.roundQuestionIds || [])],
+    })
+      .catch(() => [])
+      .then((qs) => { if (!cancelled) setExtBank(qs); });
+    return () => { cancelled = true; };
+    // 只在打开面板时取一次，做题途中绝不换题
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!extBank) {
+    return <div style={{ padding: 48, textAlign: 'center', color: '#475569', fontWeight: 700 }}>正在准备今天的题目…</div>;
+  }
+  return <ModelGymnasiumExamPanelInner {...props} extBank={extBank} />;
+};
+
+const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { extBank: ModelGymQuestion[] }> = ({
+  extBank,
   onBack,
   isDailyCompleted = false,
   savedProgress = null,
@@ -338,38 +392,18 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
   const sharedState = useMemo(() => getCurrentSharedState(), [seedBump, subject, mode]);
   const progressInfo = useMemo(() => detectLeonSubjectProgress(sharedState), [sharedState]);
 
-  const { doneIds, wrongIds } = useMemo(() => {
-    const done = new Set<string>();
-    const wrong = new Set<string>();
-    const log = (sharedState as any).answer_log;
-    const entries: any[] = Array.isArray(log)
-      ? log
-      : log && typeof log === 'object'
-        ? Object.values(log).flat()
-        : [];
-    for (const e of entries) {
-      const qid = String(e?.q || '');
-      if (!qid.startsWith('mg_')) continue;
-      if (e?.ok) {
-        done.add(qid);
-        wrong.delete(qid);
-      } else if (!e?.s) {
-        wrong.add(qid);
-      }
-    }
-    return { doneIds: done, wrongIds: wrong };
-  }, [sharedState]);
+  const { doneIds, wrongIds } = useMemo(() => collectMgOutcomes(sharedState), [sharedState]);
 
   const roundQuestions = useMemo(() => {
     if (pinnedQuestionIds && pinnedQuestionIds.length > 0) {
-      const byId = new Map(ALL_MG_BANK.map((q) => [q.id, q]));
+      const byId = new Map([...MATH_BANK, ...GREEK_BANK, ...extBank].map((q) => [q.id, q]));
       const restored = pinnedQuestionIds.map((id) => byId.get(id)).filter(Boolean) as ModelGymQuestion[];
       if (restored.length > 0) return restored;
     }
     if (mode === 'locked_daily') {
-      return selectLockedDaily6Round(progressInfo, doneIds, wrongIds, getTodayStr(), seedBump);
+      return selectLockedDaily6Round(progressInfo, doneIds, wrongIds, getTodayStr(), seedBump, extBank);
     }
-    const bank = subject === 'math' ? MATH_BANK : GREEK_BANK;
+    const bank = [...(subject === 'math' ? MATH_BANK : GREEK_BANK), ...extBank.filter((q) => q.subject === subject)];
     return selectAdaptiveRound(
       bank,
       subject,
@@ -381,7 +415,7 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
       wrongIds,
       seedBump
     );
-  }, [mode, subject, syncMode, gradeFilter, tierFilter, progressInfo, doneIds, wrongIds, seedBump, pinnedQuestionIds]);
+  }, [mode, subject, syncMode, gradeFilter, tierFilter, progressInfo, doneIds, wrongIds, seedBump, pinnedQuestionIds, extBank]);
 
   const curQ = roundQuestions[qIdx];
 
@@ -1219,15 +1253,19 @@ export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (
                 </ol>
               </div>
 
-              <div style={{ fontSize: 13, color: '#475569', lineHeight: 1.55 }}>
-                <strong>❌ 干扰项排错：</strong>
-                {curQ.explanation.wrongOptionsNote}
-              </div>
+              {curQ.explanation.wrongOptionsNote && (
+                <div style={{ fontSize: 13, color: '#475569', lineHeight: 1.55 }}>
+                  <strong>❌ 干扰项排错：</strong>
+                  {curQ.explanation.wrongOptionsNote}
+                </div>
+              )}
 
+              {curQ.explanation.takeaway && (
               <div style={{ fontSize: 13.5, fontWeight: 800, color: '#0f766e', background: '#f0fdfa', padding: '8px 11px', borderRadius: 8 }}>
                 <strong>💎 举一反三口诀：</strong>
                 {curQ.explanation.takeaway}
               </div>
+              )}
 
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 {(() => {
