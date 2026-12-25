@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """统计选择题「正确选项是唯一最长 / 唯一最短项」的比例（防止孩子靠选最长蒙对）。
-用法：python3 scripts/audit/audit_choice_length_bias.py [bookId ...]（默认两本历史）"""
+用法：python3 scripts/audit/audit_choice_length_bias.py [bookId ...]（默认两本历史 + 三年级语文两册）"""
 import json
 import sys
 from pathlib import Path
@@ -16,7 +16,7 @@ def bias(face):
 
 
 def main():
-    for book in sys.argv[1:] or ["g3-istoria-wb", "g4-istoria-wb"]:
+    for book in sys.argv[1:] or ["g3-istoria-wb", "g4-istoria-wb", "g3-glossa-wb-a", "g3-glossa-wb-b"]:
         qs = json.loads((BANK / f"{book}.json").read_text("utf-8"))["questions"]
         for role, faces in (("主干", qs), ("追问", [q["followUp"] for q in qs])):
             b = [bias(f) for f in faces if f["qType"] == "choice"]

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-25T15:50:35.402325+00:00",
+  "updatedAt": "2026-12-25T17:16:28.631282+00:00",
   "totalMainQuestions": 6005,
   "totalFaces": 12010,
   "books": {
@@ -1238,7 +1238,7 @@
           "extension": 22
         }
       ],
-      "jsonBytes": 1285620
+      "jsonBytes": 1293660
     },
     "g3-glossa-wb-b": {
       "bookId": "g3-glossa-wb-b",
@@ -1299,7 +1299,7 @@
           "extension": 33
         }
       ],
-      "jsonBytes": 1253367
+      "jsonBytes": 1260216
     },
     "g3-math-wb-a": {
       "bookId": "g3-math-wb-a",
