@@ -7,6 +7,7 @@
  * 4) 语法说明不当译文；判断题不会把正确译文当错误选项
  * 5) AI 判对不再自动写入白名单
  * 6) AI 没回应不算错；7) 正确率奖全天收尾才结算；8) 领先页数；9) 题库更新与失败重试
+ * 10) 历史选择题：正确项不能总是最长 / 第二长 / 最短
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -172,6 +173,26 @@ assert.deepEqual(calls, ['no-cache', 'force-cache']);
 globalThis.fetch = offlineFetch;
 await new Promise((r) => setTimeout(r));
 assert.ok(await A.loadStaticWorkbookBank('g4-istoria-wb'), '断网失败后，恢复网络要能重新加载');
+
+// ── 10. 历史选择题：不能靠「选最长 / 第二长 / 最短」蒙对 ──
+for (const book of ['g3-istoria-wb', 'g4-istoria-wb']) {
+  const qs = JSON.parse(fs.readFileSync(path.join(bankDir, `${book}.json`), 'utf8')).questions;
+  for (const [role, faces] of [['主干', qs], ['追问', qs.map((q) => q.followUp)]]) {
+    const n = { longest: 0, second: 0, shortest: 0 };
+    const choice = faces.filter((f) => f.qType === 'choice');
+    for (const f of choice) {
+      const len = f.options.map((o) => o.trim().length);
+      const c = len[f.answerIndex];
+      const others = len.filter((_, i) => i !== f.answerIndex);
+      if (c > Math.max(...others)) n.longest++;
+      if (c < Math.min(...others)) n.shortest++;
+      if (others.filter((x) => x > c).length === 1) n.second++;
+    }
+    for (const [k, max] of [['longest', 0.3], ['second', 0.4], ['shortest', 0.3]]) {
+      assert.ok(n[k] / choice.length <= max, `${book} ${role}：正确项 ${k} 占 ${(100 * n[k] / choice.length).toFixed(1)}%，超过 ${max * 100}%，孩子能靠长短蒙对`);
+    }
+  }
+}
 
 console.log(`✅ 防作弊与判题回归全部通过（${faces} 题面，数学误放 0，遗留自检 ${selfFail.length}）`);
 process.exit(0);

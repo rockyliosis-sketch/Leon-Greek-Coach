@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-05T14:20:19.832764+00:00",
+  "updatedAt": "2026-12-25T15:50:35.402325+00:00",
   "totalMainQuestions": 6005,
   "totalFaces": 12010,
   "books": {
@@ -977,7 +977,7 @@
           "extension": 5
         }
       ],
-      "jsonBytes": 1288330
+      "jsonBytes": 1306833
     },
     "g4-agglika": {
       "bookId": "g4-agglika",
@@ -2102,7 +2102,7 @@
           "extension": 5
         }
       ],
-      "jsonBytes": 1573378
+      "jsonBytes": 1585106
     }
   }
 }
