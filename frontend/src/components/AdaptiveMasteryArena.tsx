@@ -673,7 +673,11 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       note: `[阶梯闯关:${scene}]`,
     });
 
-    setReportedToast('🚩 已提交家长审核队列！本题已为你暂挂跳过，不扣分也不影响进度。');
+    setReportedToast(
+      isLockedProbeWrong
+        ? '🚩 已提交家长审核！这题刚才答错了，先往下做，明天会再考你一次。'
+        : '🚩 已提交家长审核队列！本题已为你暂挂跳过，不扣分也不影响进度。'
+    );
     setTimeout(() => setReportedToast(null), 4000);
     void handleSkipQuestion();
   };
@@ -1925,7 +1929,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                             cursor: calmCountdown > 0 ? 'not-allowed' : 'pointer',
                           }}
                         >
-                          ⏭️ 跳过此题
+                          ⏭️ 先跳过（明天再考这题）
                         </button>
                       </div>
 

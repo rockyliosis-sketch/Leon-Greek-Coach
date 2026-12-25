@@ -33,6 +33,7 @@ import {
 import {
   pullStaticMasteryQuestions,
   pullUnseenExtensionMockQuestions,
+  loadStaticWorkbookBank,
   STATIC_WORKBOOK_BANK_IDS,
 } from './staticWorkbookBankLoader';
 import {
@@ -1234,6 +1235,10 @@ export async function loadOrTopUpMasteryQueue(params: {
 }> {
   const { scene, todayStr, sharedState, preferredTrack, forceMore = false, onSaveCloudCache } = params;
   const mastery = ensureAdaptiveMasteryState(sharedState, todayStr);
+  [mastery.due48hQueue, mastery.recentOverflowQueue] = await Promise.all([
+    repairLegacyDueReviews(mastery.due48hQueue, todayStr),
+    repairLegacyDueReviews(mastery.recentOverflowQueue, todayStr),
+  ]);
 
   // 1) 示范中学结营迷你模考（独立 12 题双主科组卷：优先全新示范中学真题思维库 → 无缝接力 16 册 6,005 题拔高拓展题库）
   if (scene === 'mini_mock') {
@@ -2245,11 +2250,15 @@ export async function gradeMasteryAnswer(params: {
     if (isLenientMathMatch(userAnswer, expectedAnswer, acceptableAnswers)) {
       return { ok: true };
     }
-    // 若该题答案实际是希腊词或中文词，再走对应语言宽容比对
-    if (isLenientGreekMatch(userAnswer, expectedAnswer, acceptableAnswers)) {
+    // 若该题答案实际是希腊词或中文词，再走对应语言宽容比对。
+    // 标准答案是三位小数（2,063）时，备选写法 2.063 不能被读成千分位的 2063。
+    const wordAccepts = /\d,\d{3}(?!\d)/.test(expectedAnswer)
+      ? acceptableAnswers.filter((a) => !/\d\.\d{3}(?!\d)/.test(a))
+      : acceptableAnswers;
+    if (isLenientGreekMatch(userAnswer, expectedAnswer, wordAccepts)) {
       return { ok: true };
     }
-    if (isLenientChineseMatch(userAnswer, expectedAnswer, acceptableAnswers, promptEl, cloudAltMap)) {
+    if (isLenientChineseMatch(userAnswer, expectedAnswer, wordAccepts, promptEl, cloudAltMap)) {
       return { ok: true };
     }
     return { ok: false };
@@ -2299,6 +2308,77 @@ export async function gradeMasteryAnswer(params: {
   return { ok: false };
 }
 
+type DueReviewCore = Pick<
+  AdaptiveMasteryQuestion,
+  | 'topicZh' | 'qType' | 'promptEl' | 'promptZh' | 'options' | 'answerIndex'
+  | 'expectedAnswer' | 'acceptableAnswers' | 'explanation' | 'followUp'
+>;
+
+const REVIEW_PREFIX = '【错题跨日复查】';
+
+/**
+ * 跨日复查题：把「主题」和「变式」对调。
+ * 复查考的是变式题，讲解就必须是变式自己的讲解；复查再答错时，追问回到原主题，
+ * 而不是把刚亮过答案的同一道题再端上来（2026-12-25 查实 13/13 道复查题都是这个毛病）。
+ */
+export function swapMainAndFollowUp(q: DueReviewCore): DueReviewCore {
+  const fu = q.followUp;
+  return {
+    topicZh: q.topicZh,
+    qType: fu.qType,
+    promptEl: fu.promptEl,
+    promptZh: `${REVIEW_PREFIX}${fu.promptZh.replace(REVIEW_PREFIX, '')}`,
+    options: fu.options,
+    answerIndex: fu.answerIndex,
+    expectedAnswer: fu.expectedAnswer,
+    acceptableAnswers: fu.acceptableAnswers,
+    explanation: {
+      coreRuleZh: `考点：${q.topicZh}`,
+      stepByStepZh: fu.explanationZh,
+      trapTipZh: '先看清题目到底问什么，再动笔。',
+    },
+    followUp: {
+      qType: q.qType,
+      promptEl: q.promptEl,
+      promptZh: q.promptZh.replace(REVIEW_PREFIX, ''),
+      options: q.options,
+      answerIndex: q.answerIndex,
+      expectedAnswer: q.expectedAnswer,
+      acceptableAnswers: q.acceptableAnswers,
+      explanationZh: q.explanation.stepByStepZh || q.explanation.coreRuleZh,
+    },
+  };
+}
+
+/** 修复云端已排队的旧复查题（变式 = 原题、讲解张冠李戴）：按题号找回原题重新对调；找不到就保持原样 */
+async function repairLegacyDueReviews(
+  list: AdaptiveMasteryQuestion[],
+  todayStr: string
+): Promise<AdaptiveMasteryQuestion[]> {
+  return Promise.all(
+    list.map(async (q) => {
+      if (!q.is48hCheck || !q.followUp || q.promptEl !== q.followUp.promptEl) return q;
+      const baseId = extractCanonicalFallbackId(
+        String(q.id).replace(/^ret48h_/, '').replace(/_\d{4}-\d{2}-\d{2}$/, '')
+      );
+      let origin: DueReviewCore | undefined;
+      if (/^mg_/.test(baseId)) {
+        const isMath = /^mg_math/.test(baseId);
+        const raw = ((isMath ? modelGymMathData : modelGymGreekData) as any[]).find(
+          (x) => String(x.id) === baseId
+        );
+        if (raw) {
+          origin = convertProtypaItemToMastery(raw, isMath ? 'math' : 'glossa', 'mini_mock', todayStr);
+        }
+      } else {
+        const bank = await loadStaticWorkbookBank(q.bookId);
+        origin = bank?.questions.find((x) => x.id === baseId);
+      }
+      return origin ? { ...q, ...swapMainAndFollowUp(origin) } : q;
+    })
+  );
+}
+
 /**
  * 结算一道先测后教 / 阶梯闯关题目的作答结果：
  * 1. 写入双维学情探针日志（cs / fu / ret48h / bc / ms）与近 7 天三年级/四年级日均速度统计
@@ -2332,11 +2412,16 @@ export async function settleMasteryQuestionOutcome(params: {
     followUpElapsedMs,
     followUpAttempts,
     elapsedMs,
-    skipped = false,
-    probeAlreadyLogged = false,
   } = params;
 
   const mastery = ensureAdaptiveMasteryState(sharedState, todayStr);
+  // 首答已判错、标准答案和讲解都亮过之后再点「跳过 / 报错」：照样放行下一题（不卡人），
+  // 但这题按答错结算 —— 进错题、回流与明日复查，绝不重新排队让他拿着答案再做一次「首答对」。
+  const abandonedAfterWrong = Boolean(
+    params.skipped && mastery.lockedProbeWrong?.[question.id]?.loggedAt
+  );
+  const skipped = Boolean(params.skipped) && !abandonedAfterWrong;
+  const probeAlreadyLogged = Boolean(params.probeAlreadyLogged) || abandonedAfterWrong;
   const modName =
     scene === 'mini_mock'
       ? 'adaptive_mock'
@@ -2477,24 +2562,14 @@ export async function settleMasteryQuestionOutcome(params: {
   let nextDue48h = [...mastery.due48hQueue];
   if (!skipped && !firstTryOk) {
     const baseKey = String(question.id).replace(/^ret48h_/, '').replace(/_\d{4}-\d{2}-\d{2}$/, '');
-    const delayDays = !question.is48hCheck && (followUpOk === false || (followUpAttempts || 1) > 1) ? 1 : 2;
+    const delayDays = abandonedAfterWrong || (!question.is48hCheck && (followUpOk === false || (followUpAttempts || 1) > 1)) ? 1 : 2;
     const dueItem: AdaptiveMasteryQuestion = {
       ...question,
+      ...swapMainAndFollowUp(question),
       id: `ret48h_${baseKey}_${todayStr}`,
       sourceKind: 'due_48h',
       is48hCheck: true,
       dueDate: addDaysStr(todayStr, delayDays),
-      qType: question.is48hCheck ? question.qType : question.followUp.qType,
-      promptEl: question.is48hCheck ? question.promptEl : question.followUp.promptEl,
-      promptZh: question.is48hCheck
-        ? question.promptZh
-        : `【错题跨日复查】${question.followUp.promptZh}`,
-      options: question.is48hCheck ? question.options : question.followUp.options,
-      answerIndex: question.is48hCheck ? question.answerIndex : question.followUp.answerIndex,
-      expectedAnswer: question.is48hCheck ? question.expectedAnswer : question.followUp.expectedAnswer,
-      acceptableAnswers: question.is48hCheck
-        ? question.acceptableAnswers
-        : question.followUp.acceptableAnswers,
     };
     nextDue48h = nextDue48h.filter(
       (x) => !String(x.id || '').includes(baseKey)
@@ -2652,7 +2727,8 @@ export async function settleMasteryQuestionOutcome(params: {
   }
 
   const nextLockedProbeWrong = { ...(mastery.lockedProbeWrong || {}) };
-  delete nextLockedProbeWrong[question.id];
+  // 真跳过（未判错，或用过沙漏后又跳过）时保留记录，防止跳一圈回来又能再用一次沙漏
+  if (!skipped) delete nextLockedProbeWrong[question.id];
 
   const nextCompletedMockIds = Array.isArray(mastery.completedMockIds)
     ? [...mastery.completedMockIds]

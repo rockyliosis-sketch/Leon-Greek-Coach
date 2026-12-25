@@ -237,6 +237,38 @@ export function levenshteinDist(a: string, b: string): number {
   return dp[b.length];
 }
 
+/** 抽出文本里的阿拉伯数字（保留小数逗号、分数线、时间冒号；千分位与整点 :00 归一），用于数字一个都不能错的判分闸 */
+function numericTokens(raw: string): string[] {
+  const found = String(raw || '')
+    .replace(/(\d)\s+(?=\d{3}(?!\d))/g, '$1')
+    .match(/\d+(?:[.,:\/]\d+)*/g);
+  return (found || [])
+    .map((t) => {
+      if (/^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(t)) t = t.replace(/\./g, '');
+      return t.replace(/^(\d{1,2}):00$/, '$1').replace(/\./g, ',');
+    })
+    .sort();
+}
+
+/** 同一个数的不同写法：3,20 = 3,2；标准答案是四位以上整数时，按中文习惯写的 1,250 也认 */
+function sameNumber(user: string, target: string): boolean {
+  if (user === target) return true;
+  const trim = (x: string) => (/^\d+,\d+$/.test(x) ? x.replace(/0+$/, '').replace(/,$/, '') : x);
+  if (trim(user) === trim(target)) return true;
+  return /^\d{4,}$/.test(target) && /^\d{1,3}(?:,\d{3})+$/.test(user) && user.replace(/,/g, '') === target;
+}
+
+/**
+ * 两边都写了数字时，数字必须完全一致，否则任何「差一个字也算对」的宽容规则都不许放行。
+ * 2026-12-25 查实：标准答案 5 写 15、4,35 写 435、3/4 只写 3、125000 写 125900 从前都会被判对。
+ */
+function numbersConflict(userRaw: string, targetRaw: string): boolean {
+  const u = numericTokens(userRaw);
+  const t = numericTokens(targetRaw);
+  if (u.length === 0 || t.length === 0) return false;
+  return u.length !== t.length || !u.every((x, i) => sameNumber(x, t[i]));
+}
+
 export function isSingleGreekWordMatch(userRaw: string, targetRaw: string): boolean {
   const u = unifyVerbDualEnding(cleanGreekToken(userRaw).replace(/^['\s]+|['\s]+$/g, ''));
   const t = unifyVerbDualEnding(cleanGreekToken(targetRaw).replace(/^['\s]+|['\s]+$/g, ''));
@@ -270,6 +302,7 @@ export function isLenientGreekMatch(
 
   const candidates = [expectedRaw, ...(acceptList || [])].filter(Boolean);
   for (const cand of candidates) {
+    if (numbersConflict(userRaw, cand)) continue;
     if (isSingleGreekWordMatch(userRaw, cand)) return true;
 
     const uToksAll = uClean.split(' ').map(unifyVerbDualEnding).filter(Boolean);
@@ -357,14 +390,17 @@ export function isLenientChineseMatch(
   const rawTargets = [expectedZh, ...(acceptZh || []), ...extraPool].filter(Boolean);
   const senses = new Set<string>();
   for (const r of rawTargets) {
-    const parts = String(r)
-      .replace(/\([^)]*\)|（[^）]*）/g, '')
+    const bare = String(r).replace(/\([^)]*\)|（[^）]*）/g, '');
+    // 数字之间的 / 和 , 是分数线和小数点（3/4、4,35），不是「两种说法」的分隔符，不许拆
+    const parts = bare
+      .replace(/(\d)\/(?=\d)/g, '$1\u0001')
+      .replace(/(\d),(?=\d)/g, '$1\u0002')
       .split(/[\/；;、，,|]+/)
-      .map((x) => normalizeZhText(x))
-      .filter(Boolean);
-    for (const p of parts) senses.add(p);
-    const whole = normalizeZhText(r);
-    if (whole) senses.add(whole);
+      .map((x) => x.replace(/\u0001/g, '/').replace(/\u0002/g, ','));
+    for (const part of [...parts, bare]) {
+      const p = normalizeZhText(part);
+      if (p && !numbersConflict(userRaw, part)) senses.add(p);
+    }
   }
 
   for (const s of senses) {
@@ -375,7 +411,7 @@ export function isLenientChineseMatch(
     if (uBase && sBase && uBase === sBase) return true;
 
     // Single-char expansion (如 鞋 -> 鞋子)
-    if (s.length === 1 && u.length === 2 && u.includes(s) && !/[不没无非别们]/.test(u.replace(s, ''))) {
+    if (s.length === 1 && u.length === 2 && u.includes(s) && !/\d\d/.test(u) && !/[不没无非别们]/.test(u.replace(s, ''))) {
       return true;
     }
     // Sentence fuzzy LCS >= 75%

@@ -42,6 +42,7 @@ import examQuestionsData from '../../data/exam_questions.json';
 import microReadingWarmupData from '../../data/micro_reading_warmup.json';
 import { ModelGymnasiumExamPanel } from '../../components/ModelGymnasiumExamPanel';
 import { LiveAccuracyBar } from '../../components/LiveAccuracyBar';
+import { hasRealExampleTranslation, pickTfDistractor } from '../../lib/exerciseGuards';
 import localAlternatives from '../../data/alternative_translations.json';
 import unitKnowledgeData from '../../data/unit_knowledge_drills.json';
 import {
@@ -3714,7 +3715,10 @@ export default function StudentApp() {
       
       tip = `【学习解析】\n- 希腊语原词/句: ${gr}\n- 中文释义: ${zh} ${pron}\n`;
       if (wordObj.example_greek && wordObj.example_greek !== gr) {
-        tip += `- 对应例句: ${wordObj.example_greek} → ${wordObj.example_chinese}\n`;
+        tip += `- 对应例句: ${wordObj.example_greek}\n`;
+        if (wordObj.example_chinese) {
+          tip += `- ${hasRealExampleTranslation(wordObj) ? '例句意思' : '词形说明'}: ${wordObj.example_chinese}\n`;
+        }
       }
       
       const cleanGr = gr.toLowerCase().trim();
@@ -4640,10 +4644,9 @@ export default function StudentApp() {
       const hasExamplePair =
         allowPromote &&
         promotedSentenceCount < 6 &&
-        !!word.example_greek &&
-        word.example_greek.trim().length >= 8 &&
-        !!word.example_chinese &&
-        word.example_chinese.trim().length >= 3;
+        hasRealExampleTranslation(word) &&
+        word.example_greek!.trim().length >= 8 &&
+        word.example_chinese!.trim().length >= 3;
       if (hasExamplePair) promotedSentenceCount += 1;
       const useExample = hasExamplePair;
       const greekPrompt = useExample ? word.example_greek!.trim() : word.word_greek;
@@ -5396,7 +5399,7 @@ export default function StudentApp() {
   const tfPool = useMemo(() => {
     const pool = modulePartition.tf || [];
     const toTfWordItem = (word: Word, idx: number) => {
-      const hasSentence = word.example_greek && word.example_greek.trim().length > 0;
+      const hasSentence = hasRealExampleTranslation(word);
       const testSentence = hasSentence && (idx % 2 === 1);
       return {
         id: word.id,
@@ -5501,9 +5504,12 @@ export default function StudentApp() {
     if (shouldBeCorrect) {
       return { translation: currentTfWord.chinese, isCorrect: true };
     } else {
-      const otherTfItems = tfPool.filter(item => item.id !== currentTfWord.id && item.type === currentTfWord.type);
-      const distractorItem = otherTfItems[seed % otherTfItems.length] || currentTfWord;
-      return { translation: distractorItem.chinese, isCorrect: false };
+      const others = tfPool.filter(item => item.id !== currentTfWord.id && item.type === currentTfWord.type);
+      const wrongZh = pickTfDistractor(
+        currentTfWord.chinese, others.map(item => item.chinese), seed, chineseMeaningsOverlap);
+      return wrongZh
+        ? { translation: wrongZh, isCorrect: false }
+        : { translation: currentTfWord.chinese, isCorrect: true };
     }
   }, [currentTfWord, tfIndex, tfPool]);
 
@@ -5636,19 +5642,8 @@ export default function StudentApp() {
     }
   };
 
-  const persistAcceptedAlternative = (greekRaw: string, acceptedAnswer: string) => {
-    const ck = cleanGreekForComparison(greekRaw || '');
-    const cleanAns = String(acceptedAnswer || '').trim().slice(0, 60);
-    if (!ck || !cleanAns) return;
-    const prevList = alternativeTranslations[ck] || [];
-    if (prevList.includes(cleanAns)) return;
-    const nextMap = {
-      ...alternativeTranslations,
-      [ck]: [...prevList, cleanAns].slice(-12),
-    };
-    setAlternativeTranslations(nextMap);
-    saveSharedState({ alternative_translations: nextMap });
-  };
+  // 2026-12-25: AI 判对只算这一次，不再自动写进 alternative_translations 白名单。
+  // 从前 AI 判错一次就永久算对（如 χάρηκα πολύ = χαιρετε πολυ）；白名单只由家长在后台批准。
 
   const handleCheckTransGrZh = async () => {
     if (!currentTransGrZh || isSemanticChecking || transGrZhChecked) return;
@@ -5689,8 +5684,7 @@ export default function StudentApp() {
         if (aiRes?.equivalent) {
           correct = true;
           usedSemanticAi = true;
-          setSemanticPassNote(aiRes.reasonZh || '同义中文表达准确，已自动纳入正确白名单！');
-          persistAcceptedAlternative(currentTransGrZh.greek, rawTrim);
+          setSemanticPassNote(aiRes.reasonZh || '同义中文表达准确，算你答对！');
         } else if (aiRes?.reasonZh) {
           semanticWrongReason = aiRes.reasonZh;
         }
@@ -5970,8 +5964,7 @@ export default function StudentApp() {
         if (aiRes?.equivalent) {
           correct = true;
           usedSemanticAi = true;
-          setSemanticPassNote(aiRes.reasonZh || '同义希腊语表达准确，已自动纳入正确白名单！');
-          persistAcceptedAlternative(currentTransZhGr.greek, rawTrim);
+          setSemanticPassNote(aiRes.reasonZh || '同义希腊语表达准确，算你答对！');
         } else if (aiRes?.reasonZh) {
           semanticWrongReason = aiRes.reasonZh;
         }
@@ -6177,8 +6170,7 @@ export default function StudentApp() {
         if (aiRes?.equivalent) {
           correct = true;
           usedSemanticAi = true;
-          setSemanticPassNote(aiRes.reasonZh || '同义希腊语表达准确，已自动纳入正确白名单！');
-          persistAcceptedAlternative(targetWord.word_greek || '', rawTrim);
+          setSemanticPassNote(aiRes.reasonZh || '同义希腊语表达准确，算你答对！');
         } else if (aiRes?.reasonZh) {
           semanticWrongReason = aiRes.reasonZh;
         }
