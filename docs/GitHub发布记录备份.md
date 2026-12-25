@@ -1,7 +1,7 @@
 # GitHub 发布记录备份
 
 > 自动生成，请勿手改。来源：https://github.com/rockyliosis-sketch/Leon-Greek-Coach/releases
-> 生成时间：2026-12-25 18:55（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
+> 生成时间：2026-12-25 19:21（希腊时间）· 重新生成：`bash scripts/backup_github_releases.sh`
 
 | 版本 | 标记日期 | 标题 |
 | --- | --- | --- |
