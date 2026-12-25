@@ -4,6 +4,16 @@
 
 ---
 
+## [2.46.5] - 2026-12-25
+
+> 完整专题档案见：`docs/v2.46.5_版本更新说明_2026-12-25.md` · Commit：`0226686` · PR：[#21](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/21)
+
+- **错题与重复**（`dbService.ts`、`StudentApp.tsx`、新增 `practiceScheduling.ts`）：旧格式错题能正常销账；闪卡「忘了」的词答对后不再天天出；做错的语法题优先回来；错题回流排不上的顺延；修复续做少一题。
+- **四年级热身 / 三年级补基**（`G4GlossaWarmupPanel.tsx`、`tieredGraduationEngine.ts`）：热身先出没做过的题；补基题改从已毕业小节抽，不再提前露出闯关题。
+- **示范中学每日 8 题**（`ModelGymnasiumExamPanel.tsx`、新增 `modelGymExtension.ts`）：真题快用完时自动接上 16 册大题库拔高题。
+- **新增回归测试**：`scripts/tests/test_practice_scheduling.mjs`。
+- 版本号由家长指定，跳过 2.46.4。
+
 ## [2.46.3] - 2026-12-25
 
 > 完整专题档案见：`docs/v2.46.3_版本更新说明_2026-12-25.md` · Commit：`0e01c44`
