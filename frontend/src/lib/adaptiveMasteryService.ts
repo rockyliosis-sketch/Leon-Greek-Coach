@@ -46,6 +46,7 @@ import {
   loadSectionQuestions,
   pickActiveG3Section,
   pickActiveG4Section,
+  reconcileSectionStage,
 } from './tieredGraduationEngine';
 import modelGymMathData from '../data/model_gymnasium_math.json';
 import modelGymGreekData from '../data/model_gymnasium_greek.json';
@@ -414,7 +415,7 @@ async function extractBookRangeSnippet(
 export function extractCanonicalFallbackId(rawId: string): string {
   let s = String(rawId || '').trim();
   if (!s) return '';
-  s = s.replace(/_fu$/i, '');
+  s = s.replace(/_fu$/i, '').replace(/^mg_ext_/i, '');
   s = s.replace(
     /^loc_(?:gr_)?(?:mini_mock|weekday_recent|cycle_clearing|frontier_advance|g3_graduation|g4_frontier)_/i,
     ''
@@ -1367,7 +1368,16 @@ export async function loadOrTopUpMasteryQueue(params: {
     );
 
     const schoolAnchors = extractG4SchoolAnchors(sharedState);
-    const activeSec = pickActiveG4Section(mastery, todayStr, preferredTrack, schoolAnchors);
+    let activeSec = pickActiveG4Section(mastery, todayStr, preferredTrack, schoolAnchors);
+    // 热身可能已把这一节的过关线凑满：先补晋级，毕业了就换下一节，避免空队列
+    for (let i = 0; activeSec && i < 4; i++) {
+      const before = getEffectiveSectionProgress(mastery, activeSec, todayStr);
+      const after = await reconcileSectionStage(activeSec, before, todayStr);
+      if (after === before) break;
+      mastery.tieredSections = { ...(mastery.tieredSections || {}), [activeSec.sectionId]: after };
+      if (after.stage !== 'graduated') break;
+      activeSec = pickActiveG4Section(mastery, todayStr, preferredTrack, schoolAnchors);
+    }
     if (!activeSec) {
       return {
         nextMasteryState: mastery,

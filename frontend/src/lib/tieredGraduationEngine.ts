@@ -945,3 +945,68 @@ export function computeG4FrontierLeadSummary(
     estimatedDualCoreFinishDate,
   };
 }
+
+const textRank = (text: string): number => {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 16), 2246822507);
+  return (h ^ (h >>> 13)) >>> 0;
+};
+
+/**
+ * 从已毕业的三年级小节里抽几道选择题回头复习。同一天结果恒定（只看今天之前毕业的小节）。
+ * 每天轮 count 个小节、每节各出一道，尽量不碰最近做过的。
+ */
+export async function pickGraduatedReviewQuestions(params: {
+  mastery: AdaptiveMasteryState;
+  subject: 'glossa' | 'istoria';
+  todayStr: string;
+  count: number;
+  isSeen: (q: StaticWorkbookQuestion) => boolean;
+}): Promise<StaticWorkbookQuestion[]> {
+  const { mastery, subject, todayStr, count, isSeen } = params;
+  const secs = getAllIndexedSections({ grade: 3, subject })
+    .filter((s) => {
+      const p = mastery.tieredSections?.[s.sectionId];
+      return p?.stage === 'graduated' && String(p.graduatedDate || '') < todayStr;
+    })
+    .sort((a, b) => textRank(`${todayStr}:${a.sectionId}`) - textRank(`${todayStr}:${b.sectionId}`));
+  const lists = await Promise.all(secs.slice(0, count).map(async (s) => {
+    const res = await loadSectionQuestions(s.sectionId);
+    if (!res) return [];
+    return [...res.baseQs, ...res.extQs]
+      .filter((q) => q.qType === 'choice' && q.options?.length >= 2 && Boolean(q.options[q.answerIndex]) && !isSeen(q))
+      .sort((a, b) => textRank(`${todayStr}:${a.id}`) - textRank(`${todayStr}:${b.id}`));
+  }));
+  const out: StaticWorkbookQuestion[] = [];
+  for (let depth = 0; out.length < count && lists.some((l) => depth < l.length); depth++) {
+    for (const l of lists) if (l[depth] && out.length < count) out.push(l[depth]);
+  }
+  return out;
+}
+
+/**
+ * 热身也会给小节记「已做对」，可能恰好凑满过关线，却没有下一次作答来触发晋级，
+ * 队列就空在那里。开题前按同一条过关线补一次晋级。
+ */
+export async function reconcileSectionStage(
+  sec: IndexedSectionMeta,
+  progress: TieredSectionProgress,
+  todayStr: string
+): Promise<TieredSectionProgress> {
+  if (progress.stage !== 'base' && progress.stage !== 'extension') return progress;
+  const loaded = await loadSectionQuestions(sec.sectionId);
+  if (!loaded || loaded.baseQs.length === 0) return progress;
+  const ok = new Set(progress.okIds || []);
+  const wrong = new Set(progress.wrongIds || []);
+  const passed = (qs: StaticWorkbookQuestion[]) => {
+    const okN = qs.filter((q) => ok.has(q.id)).length;
+    const tried = okN + qs.filter((q) => !ok.has(q.id) && wrong.has(q.id)).length;
+    return tried >= requiredCount85(qs.length) && (sec.grade === 4 || okN / Math.max(1, tried) >= 0.8);
+  };
+  let stage: TieredSectionProgress['stage'] = progress.stage;
+  if (stage === 'base' && passed(loaded.baseQs)) stage = 'extension';
+  if (stage === 'extension' && passed(loaded.extQs)) stage = 'graduated';
+  if (stage === progress.stage) return progress;
+  return { ...progress, stage, ...(stage === 'graduated' ? { graduatedDate: todayStr } : {}), updatedAt: todayStr };
+}

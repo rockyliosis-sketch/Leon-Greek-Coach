@@ -10,6 +10,7 @@ import {
 import { normalizeGreekKey } from '../lib/dailyMissionHelpers';
 import { ensureAdaptiveMasteryState, gradeMasteryAnswer } from '../lib/adaptiveMasteryService';
 import { AI_NO_RESPONSE_MSG } from '../lib/holidayService';
+import { pickWarmupQuestions } from '../lib/practiceScheduling';
 import {
   extractG4SchoolAnchors,
   getAllIndexedSections,
@@ -89,11 +90,16 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
     void loadSectionQuestions(targetSec.sectionId)
       .then((res) => {
         if (cancelled || !res) return;
-        // 挑 6 道代表性题目（优先 Base 选择题，再补 Base 其他题与 Extension，确保稳定 6 题独立参与正确率连击）
-        const choiceBase = res.baseQs.filter((q) => q.qType === 'choice');
-        const otherBase = res.baseQs.filter((q) => q.qType !== 'choice');
-        const extFallback = res.extQs.filter((q) => q.qType === 'choice');
-        setWarmupQs([...choiceBase, ...otherBase, ...extFallback, ...res.extQs].slice(0, 6));
+        // 6 道热身：先上没做过的（选择题优先），同一节连着几天也不会重复同样 6 题
+        const prog = getEffectiveSectionProgress(mastery, targetSec, todayStr);
+        setWarmupQs(pickWarmupQuestions({
+          baseQs: res.baseQs,
+          extQs: res.extQs,
+          okIds: prog.okIds || [],
+          wrongIds: prog.wrongIds || [],
+          logs: sharedState.answer_log || [],
+          today: todayStr,
+        }));
         setKeyTerms(res.allKeyTerms.slice(0, 12));
         setChoiceAns({});
         setTextAns({});
