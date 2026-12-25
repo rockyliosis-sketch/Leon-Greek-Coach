@@ -4,6 +4,13 @@
 
 ---
 
+## [2.46.1] - 2026-12-25
+
+> 完整专题档案见：`docs/v2.46.1_版本更新说明_2026-12-25.md` · Commit：`e800be8`
+
+- **历史题库**（`g3-istoria-wb.json`、`g4-istoria-wb.json` 及 Markdown 镜像）：改写 367 个题面的选项（含追问），正确项是唯一最长项的比例从 62%–75% 降到约 25%；题目 `id` 与 `answerIndex` 不变。
+- **防复发**：`test_no_cheat_guards.mjs` 新增选项长短检查；新增 `scripts/audit/audit_choice_length_bias.py`。
+
 ## [2.46.0] - 2026-12-25
 
 > 完整专题档案见：`docs/v2.46.0_版本更新说明_2026-12-25.md` · Commit：`a2529bd`、`a2c5a84`
