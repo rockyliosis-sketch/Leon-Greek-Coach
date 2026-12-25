@@ -174,8 +174,8 @@ globalThis.fetch = offlineFetch;
 await new Promise((r) => setTimeout(r));
 assert.ok(await A.loadStaticWorkbookBank('g4-istoria-wb'), '断网失败后，恢复网络要能重新加载');
 
-// ── 10. 历史与三年级语文选择题：不能靠「选最长 / 第二长 / 最短」蒙对 ──
-for (const book of ['g3-istoria-wb', 'g4-istoria-wb', 'g3-glossa-wb-a', 'g3-glossa-wb-b']) {
+// ── 10. 历史、三年级语文与四年级语文 Β册选择题：不能靠「选最长 / 第二长 / 最短」蒙对 ──
+for (const book of ['g3-istoria-wb', 'g4-istoria-wb', 'g3-glossa-wb-a', 'g3-glossa-wb-b', 'g4-glossa-wb-b']) {
   const qs = JSON.parse(fs.readFileSync(path.join(bankDir, `${book}.json`), 'utf8')).questions;
   for (const [role, faces] of [['主干', qs], ['追问', qs.map((q) => q.followUp)]]) {
     const n = { longest: 0, second: 0, shortest: 0 };

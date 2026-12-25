@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-25T17:16:28.631282+00:00",
+  "updatedAt": "2026-12-25T17:26:43.567355+00:00",
   "totalMainQuestions": 6005,
   "totalFaces": 12010,
   "books": {
@@ -136,7 +136,7 @@
           "extension": 42
         }
       ],
-      "jsonBytes": 1595720
+      "jsonBytes": 1601069
     },
     "g4-math-wb-a": {
       "bookId": "g4-math-wb-a",
