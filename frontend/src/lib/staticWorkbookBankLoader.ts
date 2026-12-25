@@ -80,7 +80,12 @@ export function loadStaticWorkbookBank(bookId: string): Promise<StaticWorkbookBa
 
   const promise = (async () => {
     try {
-      const resp = await fetch(`/question_banks/${bookId}.json`, { cache: 'force-cache' });
+      const url = `/question_banks/${bookId}.json`;
+      // no-cache = 每次先问服务器「变了没有」，没变就用本地那份（几乎不费流量）；断网时才直接用旧的。
+      // 从前用 force-cache，题库修好了平板也永远拿旧题。
+      const resp = await fetch(url, { cache: 'no-cache' }).catch(() =>
+        fetch(url, { cache: 'force-cache' })
+      );
       if (!resp.ok) return null;
       const data = (await resp.json()) as StaticWorkbookBankFile;
       if (!data || !Array.isArray(data.questions)) return null;
@@ -91,6 +96,10 @@ export function loadStaticWorkbookBank(bookId: string): Promise<StaticWorkbookBa
   })();
 
   bankCache.set(bookId, promise);
+  // 加载失败不留缓存，下次再试；否则网络抖一下，这本书要刷新网页才回得来
+  void promise.then((bank) => {
+    if (!bank) bankCache.delete(bookId);
+  });
   return promise;
 }
 

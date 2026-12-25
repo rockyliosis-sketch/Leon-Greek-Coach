@@ -1411,6 +1411,10 @@ export interface SemanticJudgeResult {
   reasonZh: string;
 }
 
+/** AI 没回应（断网 / 超时 / 服务故障）≠ 答错：调用方必须用这句话请孩子再交一次，不计错、不亮答案 */
+export const AI_NO_RESPONSE_MSG =
+  '老师（AI）刚才没回应，这次不算错！请再交一次；如果还是没反应，先点「跳过」，一会儿再回来做。';
+
 const semanticJudgeLocalCache = new Map<string, SemanticJudgeResult>();
 
 /**
@@ -1434,7 +1438,7 @@ export async function judgeSemanticTranslationOnline(params: {
   if (cached) return cached;
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 5000);
+  const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
     const resp = await fetch('/api/translate', {
       method: 'POST',
@@ -1476,6 +1480,8 @@ export async function gradeGreekAnswerOnline(params: {
   expectedEl: string;
   studentAnswer: string;
 }): Promise<OnlineGreekGradeResult | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
     const resp = await fetch('/api/textbook-assist', {
       method: 'POST',
@@ -1488,6 +1494,7 @@ export async function gradeGreekAnswerOnline(params: {
         expectedEl: params.expectedEl,
         studentAnswer: params.studentAnswer,
       }),
+      signal: ctrl.signal,
     });
     const json = await resp.json().catch(() => ({}));
     if (!resp.ok || !json?.data) return null;
@@ -1497,6 +1504,8 @@ export async function gradeGreekAnswerOnline(params: {
     return json.data as OnlineGreekGradeResult;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

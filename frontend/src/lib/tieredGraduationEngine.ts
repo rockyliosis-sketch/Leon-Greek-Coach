@@ -843,6 +843,38 @@ export interface G4FrontierLeadSummary {
   estimatedDualCoreFinishDate: string;
 }
 
+/** 把分册页码折算成全年累计页（四年级语言 Α 96 页 + Β 108 页 + Γ；其他学科只有一册） */
+function cumulativePage(bookId: string, page: number): number {
+  if (bookId === 'g4-glossa-g') return 96 + 108 + page;
+  if (bookId === 'g4-glossa-b') return 96 + page;
+  return page;
+}
+
+/**
+ * 「领先 / 落后学校几页」：拿已学完的最远一节和学校最新页比。
+ * 排课会跳到学校进度附近，前面留有没补的小节；从前拿「第一个没学完的小节」去比，
+ * 明明学到学校前面了，却显示「仅差 67 页，追赶中」。
+ */
+function describeLead(
+  secs: IndexedSectionMeta[],
+  mastery: AdaptiveMasteryState,
+  school: { bookId: string; latestPage: number }
+): string {
+  const endOf = (s: IndexedSectionMeta) => cumulativePage(s.tbBookId, s.tbTo);
+  const isDone = (s: IndexedSectionMeta) =>
+    mastery.tieredSections?.[s.sectionId]?.stage === 'graduated';
+  const done = secs.filter(isDone);
+  if (done.length === 0) return '还没学完第一节，加油起步！';
+  const far = done.reduce((a, b) => (endOf(b) > endOf(a) ? b : a));
+  const diff = endOf(far) - cumulativePage(school.bookId, school.latestPage);
+  const gaps = secs.filter((s) => !isDone(s) && endOf(s) < endOf(far)).length;
+  const gapNote = gaps > 0 ? ` · 前面还有 ${gaps} 节待补` : '';
+  const where = `已学到《${getBookById(far.tbBookId)?.shortTitle || '课本'}》P.${far.tbTo}`;
+  if (diff > 0) return `领先学校 ${diff} 页（${where}${gapNote}）`;
+  if (diff === 0) return `和学校同步（${where}${gapNote}）`;
+  return `离学校还差 ${-diff} 页（${where}${gapNote}）`;
+}
+
 /** 计算区块三「🚀 四年级超前领跑学校进度 & 双主科通关预测」 */
 export function computeG4FrontierLeadSummary(
   sharedState: SharedState,
@@ -864,36 +896,8 @@ export function computeG4FrontierLeadSummary(
   const hi = countSubj('istoria');
   const en = countSubj('agglika');
 
-  // 计算四年级希腊语相对学校进度的课本页码差（跨 Α/Β/Γ 册折算累计页）
-  const glossaBookOffset: Record<string, number> = {
-    'g4-glossa-a': 0,
-    'g4-glossa-b': 95,
-    'g4-glossa-g': 195,
-  };
-  const activeGlSec =
-    gl.secs.find((s) => mastery.tieredSections?.[s.sectionId]?.stage !== 'graduated') ||
-    gl.secs[gl.secs.length - 1];
-  const frontierGlAbs =
-    (glossaBookOffset[activeGlSec?.tbBookId || 'g4-glossa-a'] || 0) +
-    (activeGlSec?.tbFrom || 9);
-  const schoolGlAbs =
-    (glossaBookOffset[schoolGlossa.bookId] || 0) + schoolGlossa.latestPage;
-  const glDiff = frontierGlAbs - schoolGlAbs;
-  const activeGlTbMeta = getBookById(activeGlSec?.tbBookId);
-  const glossaLeadLabel =
-    glDiff >= 0
-      ? `已超前学校 +${glDiff} 页（当前在《${activeGlTbMeta?.shortTitle || '四年级语言'}》P.${activeGlSec?.tbFrom}）`
-      : `距超越学校仅差 ${Math.abs(glDiff)} 页（稳扎打底追赶中）`;
-
-  const activeMaSec =
-    ma.secs.find((s) => mastery.tieredSections?.[s.sectionId]?.stage !== 'graduated') ||
-    ma.secs[ma.secs.length - 1];
-  const frontierMaPage = activeMaSec?.tbFrom || 8;
-  const maDiff = frontierMaPage - schoolMath.latestPage;
-  const mathLeadLabel =
-    maDiff >= 0
-      ? `已超前学校 +${maDiff} 页（当前在第 ${activeMaSec?.unit || 1} 课 P.${frontierMaPage}）`
-      : `距超越学校仅差 ${Math.abs(maDiff)} 页（稳扎打底追赶中）`;
+  const glossaLeadLabel = describeLead(gl.secs, mastery, schoolGlossa);
+  const mathLeadLabel = describeLead(ma.secs, mastery, schoolMath);
 
   // 估算四年级双主科剩余题量与预计学完日期
   let remDualCoreQs = 0;

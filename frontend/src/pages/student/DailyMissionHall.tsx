@@ -1163,6 +1163,15 @@ const DailyMissionHall: React.FC = () => {
       let rollingRewards: Record<string, boolean> = { ...baseRewards };
       let totalNewlyEarnedXp = 0;
 
+      // 正确率奖改为全天收尾才结算后，隔一两天没打开网站也不能漏发：先按日期从早到晚补结前天、大前天
+      for (const back of [3, 2]) {
+        const d = addDaysStr(currentDateStr, -back);
+        if (!state.daily_missions?.[d]) continue;
+        const gs = evaluateGoldSaintXpIncrement(d, state, rollingRewards, true);
+        totalNewlyEarnedXp += gs.newlyEarnedXp;
+        rollingRewards = gs.nextDailyRewardsAwarded;
+      }
+
       const yesterdayStr = addDaysStr(currentDateStr, -1);
       const datesToCheck: Array<{ date: string; isPast: boolean }> = [
         { date: yesterdayStr, isPast: true },
@@ -1205,7 +1214,11 @@ const DailyMissionHall: React.FC = () => {
         rollingRewards = res.nextDailyRewardsAwarded;
 
         // 黄金十二宫（>=3,401 XP）专属精准连击 A/B/C 三轨增量结算
-        const gsInc = evaluateGoldSaintXpIncrement(date, state, rollingRewards);
+        const dayFinished =
+          isPast ||
+          (Boolean(rollingRewards[`${date}:drills`]) &&
+            blocksForDate.every((b) => missionForEval.blocks?.[b.id]?.status === 'done'));
+        const gsInc = evaluateGoldSaintXpIncrement(date, state, rollingRewards, dayFinished);
         totalNewlyEarnedXp += gsInc.newlyEarnedXp;
         rollingRewards = gsInc.nextDailyRewardsAwarded;
       }
@@ -5352,7 +5365,7 @@ const DailyMissionHall: React.FC = () => {
                     }}
                   >
                     {goldSummary.unlocked
-                      ? `已觉醒（第 ${goldSummary.palaceNo} 宫 · 今日已获 +${goldSummary.totalGoldXpToday} XP）`
+                      ? `已觉醒（第 ${goldSummary.palaceNo} 宫 · 按现在的成绩今日可得 +${goldSummary.totalGoldXpToday} XP）`
                       : `3,401 XP 觉醒解锁（当前 ${sharedState.score || 0} XP）`}
                   </span>
                 </div>
@@ -5400,7 +5413,7 @@ const DailyMissionHall: React.FC = () => {
                     {goldSummary.unlocked ? `(+${goldSummary.trackBXp} / 5 XP)` : ''}
                   </div>
                   <div style={{ fontSize: 11.5, color: '#475569', marginTop: 2 }}>
-                    ≥80% 奖 +2 XP · ≥88% 再奖 +3 XP（已做 {goldSummary.totalQuestions} 题）
+                    ≥80% 奖 +2 XP · ≥88% 再奖 +3 XP（已做 {goldSummary.totalQuestions} 题 · 全天做完后按最终成绩发）
                   </div>
                 </div>
 

@@ -19,6 +19,7 @@ import {
   isLenientChineseMatch,
   isLenientGreekMatch,
   isSingleGreekWordMatch,
+  AI_NO_RESPONSE_MSG,
   judgeSemanticTranslationOnline,
   validateSeriousAttempt,
   loadOrGenerateHolidayBlock1Pack,
@@ -1546,6 +1547,10 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                           studentAnswer: textInput.trim(),
                         });
                         setGradingOnline(false);
+                        if (!aiJudge) {
+                          setRetryWarn(AI_NO_RESPONSE_MSG);
+                          return;
+                        }
 
                         if (aiJudge?.equivalent) {
                           recordItemOutcome(item.id, {
@@ -1734,6 +1739,10 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                             studentAnswer: textInput.trim(),
                           });
                           setGradingOnline(false);
+                          if (!aiGrade) {
+                            setRetryWarn(AI_NO_RESPONSE_MSG);
+                            return;
+                          }
                           if (aiGrade?.isAcceptable) {
                             speakTextbookWord(aiGrade.polishedEl || item.expectedEl);
                             recordItemOutcome(item.id, {
@@ -1771,6 +1780,10 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                           studentAnswer: textInput.trim(),
                         });
                         setGradingOnline(false);
+                        if (!aiWordJudge) {
+                          setRetryWarn(AI_NO_RESPONSE_MSG);
+                          return;
+                        }
                         if (aiWordJudge?.equivalent) {
                           speakTextbookWord(item.expectedEl);
                           recordItemOutcome(item.id, {
@@ -2012,6 +2025,10 @@ export const HolidayBlock1Panel: React.FC<HolidayBlock1PanelProps> = ({
                           studentAnswer: textInput.trim(),
                         });
                         setGradingOnline(false);
+                        if (!aiGrade) {
+                          setRetryWarn(AI_NO_RESPONSE_MSG);
+                          return;
+                        }
 
                         if (aiGrade?.isAcceptable) {
                           speakTextbookWord(aiGrade.polishedEl || item.expectedEl);

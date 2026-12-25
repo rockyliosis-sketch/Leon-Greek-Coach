@@ -310,7 +310,7 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
             </div>
             <div>
               <strong>② B 轨 · 全天综合正确率奖（每日封顶 +5 XP）：</strong>
-              全天综合正确率 <strong>≥ 80% → +2 分</strong>；<strong>≥ 88% → 再 +3 分</strong>（A+B 合计最高 +10 分）。
+              全天综合正确率 <strong>≥ 80% → +2 分</strong>；<strong>≥ 88% → 再 +3 分</strong>（A+B 合计最高 +10 分）。<strong>A / B / C 三轨都在当天全部区块和九大模块做完后，按最终成绩一次结算</strong>；当天没做完的，第二天打开网站时结算。
             </div>
             <div>
               <strong>③ C 轨 · 80% 精准连胜 Combo（最高 +20 XP/天）：</strong>

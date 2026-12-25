@@ -23,7 +23,7 @@ import {
   type SharedState,
 } from '../dbService';
 import { formatDurationMinSec, normalizeGreekKey } from '../lib/dailyMissionHelpers';
-import { validateSeriousAttempt } from '../lib/holidayService';
+import { AI_NO_RESPONSE_MSG, validateSeriousAttempt } from '../lib/holidayService';
 import {
   ensureAdaptiveMasteryState,
   gradeMasteryAnswer,
@@ -451,6 +451,10 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         promptZh: currentQuestion.promptZh,
         cloudAltMap: sharedState.alternative_translations,
       });
+      if (res.aiUnavailable) {
+        setInputWarn(AI_NO_RESPONSE_MSG);
+        return;
+      }
 
       if (res.ok) {
         setPhaseQuestionId(currentQuestion.id);
@@ -578,6 +582,10 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         promptZh: fu.promptZh,
         cloudAltMap: sharedState.alternative_translations,
       });
+      if (res.aiUnavailable) {
+        setInputWarn(AI_NO_RESPONSE_MSG);
+        return;
+      }
       const nextAttempts = fuAttempts + 1;
       setFuAttempts(nextAttempts);
       if (res.ok) {

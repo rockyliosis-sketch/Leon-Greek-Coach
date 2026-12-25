@@ -9,6 +9,7 @@ import {
 } from '../dbService';
 import { normalizeGreekKey } from '../lib/dailyMissionHelpers';
 import { ensureAdaptiveMasteryState, gradeMasteryAnswer } from '../lib/adaptiveMasteryService';
+import { AI_NO_RESPONSE_MSG } from '../lib/holidayService';
 import {
   extractG4SchoolAnchors,
   getAllIndexedSections,
@@ -77,6 +78,7 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
   const [textAns, setTextAns] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [gradeWarn, setGradeWarn] = useState<string | null>(null);
   const [bookExpanded, setBookExpanded] = useState(true);
   const [addedTerms, setAddedTerms] = useState<Set<string>>(new Set());
 
@@ -132,6 +134,7 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
 
   const handleCheckAll = async () => {
     if (!targetSec || warmupQs.length === 0 || passedTodaySectionId) return;
+    setGradeWarn(null);
     const nextRes: Record<string, boolean> = {};
     let correctCnt = 0;
     const nowMs = Date.now();
@@ -150,6 +153,10 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
         promptZh: q.promptZh,
         cloudAltMap: sharedState.alternative_translations,
       });
+      if (graded.aiUnavailable) {
+        setGradeWarn(`第 ${i + 1} 题：${AI_NO_RESPONSE_MSG}`);
+        return;
+      }
       nextRes[q.id] = graded.ok;
       if (graded.ok) correctCnt += 1;
       warmupLogs.push({
@@ -581,6 +588,9 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
                     : '核验热身答案 →'}
               </button>
             </div>
+            {gradeWarn && (
+              <div style={{ color: '#dc2626', fontSize: 13, fontWeight: 700, marginTop: 8 }}>⚠️ {gradeWarn}</div>
+            )}
           </div>
         )}
       </div>

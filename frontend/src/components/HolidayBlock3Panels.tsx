@@ -27,6 +27,7 @@ import {
   inferHolidayPreviewTarget,
   isLenientChineseMatch,
   isLenientGreekMatch,
+  AI_NO_RESPONSE_MSG,
   judgeSemanticTranslationOnline,
   validateSeriousAttempt,
   loadOrGenerateHolidayPreviewPack,
@@ -210,6 +211,10 @@ export const HolidayReadingHistoryPanel: React.FC<HolidayReadingHistoryPanelProp
       studentAnswer: answerInput.trim(),
     });
     setGradingOnline(false);
+    if (!aiGrade) {
+      setRetryMsg(AI_NO_RESPONSE_MSG);
+      return;
+    }
 
     if (aiGrade?.isAcceptable) {
       speakTextbookWord(aiGrade.polishedEl || item.expectedEl);
@@ -1775,6 +1780,10 @@ export const HolidayPreviewDrillsPanel: React.FC<HolidayPreviewDrillsPanelProps>
                               studentAnswer: inputVal.trim(),
                             });
                             setGradingOnline(false);
+                            if (!aiZh) {
+                              setRetryWarn(AI_NO_RESPONSE_MSG);
+                              return;
+                            }
                             if (aiZh?.equivalent) {
                               recordPreviewAnswer(currentQ.id, {
                                 ok: true,
@@ -1794,6 +1803,10 @@ export const HolidayPreviewDrillsPanel: React.FC<HolidayPreviewDrillsPanelProps>
                               studentAnswer: inputVal.trim(),
                             });
                             setGradingOnline(false);
+                            if (!ai) {
+                              setRetryWarn(AI_NO_RESPONSE_MSG);
+                              return;
+                            }
                             if (ai?.isAcceptable) {
                               recordPreviewAnswer(currentQ.id, {
                                 ok: true,

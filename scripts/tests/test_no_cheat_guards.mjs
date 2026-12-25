@@ -6,6 +6,7 @@
  * 3) 跨日复查：讲解对得上、追问不是原题；云端旧复查题能修复
  * 4) 语法说明不当译文；判断题不会把正确译文当错误选项
  * 5) AI 判对不再自动写入白名单
+ * 6) AI 没回应不算错；7) 正确率奖全天收尾才结算；8) 领先页数；9) 题库更新与失败重试
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,7 +23,7 @@ const { rolldown } = await import(require.resolve('rolldown'));
 const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'leon-guards-'));
 const entry = path.join(outDir, 'entry.ts');
 const lib = (f) => JSON.stringify(path.join(fe, 'src/lib', f));
-fs.writeFileSync(entry, ['adaptiveMasteryService', 'holidayService', 'tieredGraduationEngine', 'exerciseGuards']
+fs.writeFileSync(entry, ['adaptiveMasteryService', 'holidayService', 'tieredGraduationEngine', 'exerciseGuards', 'goldSaintSanctuary', 'staticWorkbookBankLoader']
   .map((f) => `export * from ${lib(f)};`).join('\n'));
 const bundle = await rolldown({ input: entry, platform: 'node', logLevel: 'silent' });
 const out = path.join(outDir, 'out.cjs');
@@ -131,6 +132,46 @@ assert.equal(A.pickTfDistractor('苹果', ['苹果', '书包'], 0, same), '书�
 // ── 5. AI 白名单 ──
 const app = fs.readFileSync(path.join(fe, 'src/pages/student/StudentApp.tsx'), 'utf8');
 assert.ok(!/persistAcceptedAlternative\(|saveSharedState\(\{\s*alternative_translations/.test(app), '学生端不许自动写白名单');
+
+// ── 6. AI 没回应 ≠ 答错 ──
+const raw = (qType, expectedAnswer, userAnswer) => A.gradeMasteryAnswer({ qType, expectedAnswer, userAnswer, promptEl: 'x', promptZh: 'x' });
+assert.deepEqual(await raw('short_zh', '极好的状态', '处于特别棒的样子'), { ok: false, aiUnavailable: true });
+assert.deepEqual(await raw('short_el', 'κινηματογράφος', 'σινεμά'), { ok: false, aiUnavailable: true });
+const offlineFetch = globalThis.fetch;
+globalThis.fetch = async () => ({ ok: true, json: async () => ({ equivalent: false, reasonZh: '意思不同' }) });
+assert.deepEqual(await raw('short_zh', '漫画', '动画'), { ok: false }, 'AI 明确判错时照常算错');
+globalThis.fetch = offlineFetch;
+for (const [f, n] of [['pages/student/StudentApp.tsx', 3], ['components/HolidayBlock1Panel.tsx', 4], ['components/HolidayBlock3Panels.tsx', 3], ['components/AdaptiveMasteryArena.tsx', 2], ['components/G4GlossaWarmupPanel.tsx', 1]]) {
+  const src = fs.readFileSync(path.join(fe, 'src', f), 'utf8');
+  assert.equal(src.split('AI_NO_RESPONSE_MSG').length - 2, n, `${f} 每个 AI 判卷口都要接「没回应不算错」`);
+}
+
+// ── 7. 正确率奖 ──
+const mk = (ok, total) => Array.from({ length: total }, (_, i) => ({ d: T, m: ['quiz', 'tf', 'matching', 'spelling'][i % 4], q: `w${i}`, ok: i < ok, ms: 1, t: i }));
+const gold = (log, done, rewards = {}) => A.evaluateGoldSaintXpIncrement(T, { score: 4192, answer_log: log }, rewards, done);
+assert.equal(gold(mk(65, 65), false).newlyEarnedXp, 0, '做到一半全对也先不发');
+const fin = gold(mk(230, 290), true).nextDailyRewardsAwarded; // 79%
+assert.ok(!fin[`gs_b80_${T}`] && !fin[`gs_b88_${T}`]);
+const good = gold(mk(260, 290), true).nextDailyRewardsAwarded; // 90%
+assert.ok(good[`gs_b80_${T}`] && good[`gs_b88_${T}`]);
+assert.equal(gold(mk(260, 290), true, good).newlyEarnedXp, 0, '不许重复发');
+
+// ── 8. 领先页数 ──
+const g4 = A.getAllIndexedSections({ grade: 4, subject: 'glossa' });
+const farSec = g4.find((s) => s.tbBookId === 'g4-glossa-b');
+const lead = (secs, school) => A.computeG4FrontierLeadSummary({}, { ...mastery0, tieredSections: Object.fromEntries(secs.map((s) => [s.sectionId, { stage: 'graduated' }])) }, T, school, { bookId: 'g4-math', latestPage: 51 }).glossaLeadLabel;
+assert.ok(lead([g4[0], farSec], { bookId: 'g4-glossa-a', latestPage: 82 }).startsWith(`领先学校 ${96 + farSec.tbTo - 82} 页`));
+assert.match(lead([g4[0]], { bookId: 'g4-glossa-a', latestPage: 82 }), /^离学校还差 \d+ 页/);
+assert.match(lead([], { bookId: 'g4-glossa-a', latestPage: 82 }), /还没学完第一节/);
+
+// ── 9. 题库加载 ──
+const calls = [];
+globalThis.fetch = async (_u, o) => { calls.push(o.cache); throw new Error('offline'); };
+assert.equal(await A.loadStaticWorkbookBank('g4-istoria-wb'), null);
+assert.deepEqual(calls, ['no-cache', 'force-cache']);
+globalThis.fetch = offlineFetch;
+await new Promise((r) => setTimeout(r));
+assert.ok(await A.loadStaticWorkbookBank('g4-istoria-wb'), '断网失败后，恢复网络要能重新加载');
 
 console.log(`✅ 防作弊与判题回归全部通过（${faces} 题面，数学误放 0，遗留自检 ${selfFail.length}）`);
 process.exit(0);

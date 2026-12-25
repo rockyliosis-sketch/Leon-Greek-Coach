@@ -371,12 +371,17 @@ export function evaluateGoldSaintDailySummary(
 export function evaluateGoldSaintXpIncrement(
   dateStr: string,
   sharedState: SharedState,
-  currentRewards: Record<string, boolean>
+  currentRewards: Record<string, boolean>,
+  /** 当天是否已经收尾（全部区块 + 九大模块做完，或已经是过去的日子） */
+  dayFinished: boolean
 ): {
   newlyEarnedXp: number;
   nextDailyRewardsAwarded: Record<string, boolean>;
 } {
   const next = { ...currentRewards };
+  // 2026-12-25：正确率奖只按全天最终成绩发。从前边做边发，做到约 65 题碰巧达标就锁定，
+  // 后面怎么错都不影响（12-23 全天 81% 却拿了 ≥88% 的奖）。当天没收尾的，次日按最终成绩补结。
+  if (!dayFinished) return { newlyEarnedXp: 0, nextDailyRewardsAwarded: next };
   const summary = evaluateGoldSaintDailySummary(dateStr, {
     ...sharedState,
     daily_rewards_awarded: next,

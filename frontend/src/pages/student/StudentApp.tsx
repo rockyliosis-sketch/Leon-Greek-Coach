@@ -43,6 +43,7 @@ import microReadingWarmupData from '../../data/micro_reading_warmup.json';
 import { ModelGymnasiumExamPanel } from '../../components/ModelGymnasiumExamPanel';
 import { LiveAccuracyBar } from '../../components/LiveAccuracyBar';
 import { hasRealExampleTranslation, pickTfDistractor } from '../../lib/exerciseGuards';
+import { AI_NO_RESPONSE_MSG } from '../../lib/holidayService';
 import localAlternatives from '../../data/alternative_translations.json';
 import unitKnowledgeData from '../../data/unit_knowledge_drills.json';
 import {
@@ -5613,7 +5614,7 @@ export default function StudentApp() {
     const cached = semanticJudgeCacheRef.current.get(cacheKey);
     if (cached) return cached;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const timer = setTimeout(() => ctrl.abort(), 8000);
     try {
       const resp = await fetch('/api/translate', {
         method: 'POST',
@@ -5681,6 +5682,10 @@ export default function StudentApp() {
           rawTrim
         );
         setIsSemanticChecking(false);
+        if (!aiRes) {
+          setAttemptNote({ kind: 'same', text: AI_NO_RESPONSE_MSG });
+          return;
+        }
         if (aiRes?.equivalent) {
           correct = true;
           usedSemanticAi = true;
@@ -5961,6 +5966,10 @@ export default function StudentApp() {
           rawTrim
         );
         setIsSemanticChecking(false);
+        if (!aiRes) {
+          setAttemptNote({ kind: 'same', text: AI_NO_RESPONSE_MSG });
+          return;
+        }
         if (aiRes?.equivalent) {
           correct = true;
           usedSemanticAi = true;
@@ -6167,6 +6176,10 @@ export default function StudentApp() {
           rawTrim
         );
         setIsSemanticChecking(false);
+        if (!aiRes) {
+          setAttemptNote({ kind: 'same', text: AI_NO_RESPONSE_MSG });
+          return;
+        }
         if (aiRes?.equivalent) {
           correct = true;
           usedSemanticAi = true;

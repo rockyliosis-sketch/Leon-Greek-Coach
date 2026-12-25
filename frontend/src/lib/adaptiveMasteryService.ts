@@ -2224,7 +2224,7 @@ export async function gradeMasteryAnswer(params: {
   promptEl?: string;
   promptZh?: string;
   cloudAltMap?: Record<string, string[]>;
-}): Promise<{ ok: boolean; feedbackZh?: string }> {
+}): Promise<{ ok: boolean; feedbackZh?: string; aiUnavailable?: boolean }> {
   const {
     qType,
     userAnswer,
@@ -2282,10 +2282,13 @@ export async function gradeMasteryAnswer(params: {
           expectedEl: expectedAnswer,
           studentAnswer: userAnswer,
         });
-        if (online?.isAcceptable) {
+        if (!online) return { ok: false, aiUnavailable: true };
+        if (online.isAcceptable) {
           return { ok: true, feedbackZh: online.feedbackZh };
         }
-      } catch {}
+      } catch {
+        return { ok: false, aiUnavailable: true };
+      }
     }
     return { ok: false };
   }
@@ -2301,7 +2304,8 @@ export async function gradeMasteryAnswer(params: {
       expectedTarget: expectedAnswer,
       studentAnswer: userAnswer.trim(),
     });
-    if (aiZh?.equivalent) {
+    if (!aiZh) return { ok: false, aiUnavailable: true };
+    if (aiZh.equivalent) {
       return { ok: true, feedbackZh: aiZh.reasonZh || undefined };
     }
   }
