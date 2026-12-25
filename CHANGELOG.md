@@ -4,6 +4,15 @@
 
 ---
 
+## [2.46.0] - 2026-12-25
+
+> 完整专题档案见：`docs/v2.46.0_版本更新说明_2026-12-25.md` · Commit：`a2529bd`、`a2c5a84`
+
+- **判题**（`holidayService.ts`、`adaptiveMasteryService.ts`、`exerciseGuards.ts`、`StudentApp.tsx`）：数学数字必须完全一致（修复 845 个题面误放）；语法说明不再当译文；AI 判对只算当次、不再自动写入白名单；AI 没回应不算错；判断题补做只剩一道时不再判反。
+- **流程**（`settleMasteryQuestionOutcome`、`swapMainAndFollowUp`）：答错后「报错 / 跳过」按答错结算并次日复查；跨日复查的讲解与追问对应正确，旧复查题自动修复。
+- **奖励与显示**（`goldSaintSanctuary.ts`、`DailyMissionHall.tsx`、`tieredGraduationEngine.ts`、`staticWorkbookBankLoader.ts`）：A / B / C 三轨正确率奖改为全天收尾后结算；修正四年级领先页数；题库更新及时到平板、加载失败可重试。
+- **新增回归测试**：`scripts/tests/test_no_cheat_guards.mjs`（全库 12,010 题面自检）。
+
 ## [2.45.4] - 2026-12-24
 
 > 完整专题档案见：`docs/v2.45.4_版本更新说明_2026-12-24.md` · Commit：`d291fa4`
