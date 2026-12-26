@@ -3,6 +3,10 @@ import type { AdaptiveMasteryQuestion } from '../dbService';
 export interface StaticWorkbookQuestion {
   id: string;
   tier: 'base' | 'extension';
+  /** 第 4 级综合题（来自 challenge_l4.json） */
+  hard?: boolean;
+  /** 太简单、已被综合题换下，闯关不再出；旧记录和复查仍能查到 */
+  retired?: boolean;
   subject: 'glossa' | 'math' | 'istoria' | 'agglika';
   grade: 3 | 4;
   bookId: string;
@@ -69,6 +73,34 @@ export const STATIC_WORKBOOK_BANK_IDS = new Set<string>([
   'g4-agglika-wb',
 ]);
 
+interface ChallengeFile {
+  retired: string[];
+  questions: StaticWorkbookQuestion[];
+}
+
+let challengeCache: Promise<ChallengeFile | null> | null = null;
+
+/** 综合题单独放一个文件。取不到时照常用原题库，下次再试 */
+function loadChallenge(): Promise<ChallengeFile | null> {
+  if (challengeCache) return challengeCache;
+  const promise = (async () => {
+    try {
+      const url = '/question_banks/challenge_l4.json';
+      const resp = await fetch(url, { cache: 'no-cache' }).catch(() => fetch(url, { cache: 'force-cache' }));
+      if (!resp.ok) return null;
+      const data = (await resp.json()) as ChallengeFile;
+      return Array.isArray(data?.questions) && Array.isArray(data?.retired) ? data : null;
+    } catch {
+      return null;
+    }
+  })();
+  challengeCache = promise;
+  void promise.then((d) => {
+    if (!d) challengeCache = null;
+  });
+  return promise;
+}
+
 const bankCache = new Map<string, Promise<StaticWorkbookBankFile | null>>();
 
 export function loadStaticWorkbookBank(bookId: string): Promise<StaticWorkbookBankFile | null> {
@@ -83,13 +115,22 @@ export function loadStaticWorkbookBank(bookId: string): Promise<StaticWorkbookBa
       const url = `/question_banks/${bookId}.json`;
       // no-cache = 每次先问服务器「变了没有」，没变就用本地那份（几乎不费流量）；断网时才直接用旧的。
       // 从前用 force-cache，题库修好了平板也永远拿旧题。
-      const resp = await fetch(url, { cache: 'no-cache' }).catch(() =>
-        fetch(url, { cache: 'force-cache' })
-      );
+      const [resp, challenge] = await Promise.all([
+        fetch(url, { cache: 'no-cache' }).catch(() => fetch(url, { cache: 'force-cache' })),
+        loadChallenge(),
+      ]);
       if (!resp.ok) return null;
       const data = (await resp.json()) as StaticWorkbookBankFile;
       if (!data || !Array.isArray(data.questions)) return null;
-      return data;
+      if (!challenge) return data;
+      const retired = new Set(challenge.retired);
+      return {
+        ...data,
+        questions: [
+          ...data.questions.map((q) => (retired.has(q.id) ? { ...q, retired: true } : q)),
+          ...challenge.questions.filter((q) => q.bookId === bookId),
+        ],
+      };
     } catch {
       return null;
     }
@@ -164,7 +205,7 @@ export async function pullStaticMasteryQuestions(params: {
   const bank = await loadStaticWorkbookBank(bookId);
   if (!bank || bank.questions.length === 0) return [];
 
-  const isExcluded = (q: StaticWorkbookQuestion) => Boolean(excludeIds?.has(q.id));
+  const isExcluded = (q: StaticWorkbookQuestion) => Boolean(q.retired || excludeIds?.has(q.id));
 
   // 1) Exact overlapping page windows first
   let candidates = bank.questions.filter(
@@ -250,7 +291,8 @@ export async function pullUnseenExtensionMockQuestions(params: {
   for (const bank of banks) {
     if (!bank || !Array.isArray(bank.questions)) continue;
     for (const q of bank.questions) {
-      if (!q || !q.id || excludeIds.has(q.id)) continue;
+      // 综合题留给对应小节，模拟考不提前用掉
+      if (!q || !q.id || q.retired || q.hard || excludeIds.has(q.id)) continue;
       if (q.tier === 'extension') allUnseenExt.push(q);
       else allUnseenBase.push(q);
     }

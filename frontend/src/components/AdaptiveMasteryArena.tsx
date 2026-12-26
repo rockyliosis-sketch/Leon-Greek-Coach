@@ -32,6 +32,7 @@ import {
   inferLatestSchoolBookAndPage,
   loadOrTopUpMasteryQueue,
   settleMasteryQuestionOutcome,
+  isLadderQuestion,
   type MasteryScene,
 } from '../lib/adaptiveMasteryService';
 import {
@@ -39,10 +40,13 @@ import {
   computeG4FrontierLeadSummary,
   getEffectiveSectionProgress,
   getSectionMetaById,
+  levelOf,
   loadSectionQuestions,
+  sectionTrack,
   requiredCount85,
 } from '../lib/tieredGraduationEngine';
 import { getBookById, speakTextbookWord } from '../lib/textbookService';
+import { LEVEL_LABEL, questionLevel } from '../lib/difficulty';
 import { GeminiBadge } from './GeminiBadge';
 import { InteractiveTextbookViewer } from './InteractiveTextbookViewer';
 import { LiveAccuracyBar } from './LiveAccuracyBar';
@@ -120,6 +124,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   const [usedHourglassThisQ, setUsedHourglassThisQ] = useState(false);
   const [grading, setGrading] = useState(false);
   const [inputWarn, setInputWarn] = useState<string | null>(null);
+  const [zhShownFor, setZhShownFor] = useState<string | null>(null);
+  const [levelNotice, setLevelNotice] = useState<string | null>(null);
   const [reportedToast, setReportedToast] = useState<string | null>(null);
   const [sessionSolvedCount, setSessionSolvedCount] = useState(0);
   const [sessionFirstOkCount, setSessionFirstOkCount] = useState(0);
@@ -190,6 +196,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   }, [masteryState.recentOverflowQueue, scene, preferredTrack]);
 
   const currentQuestion: AdaptiveMasteryQuestion | null = activeQueue[0] || null;
+  const peeked = Boolean(currentQuestion?.hard && zhShownFor === currentQuestion.id);
 
   const activeSectionMeta = useMemo(
     () => (currentQuestion?.sectionId ? getSectionMetaById(currentQuestion.sectionId) : null),
@@ -410,7 +417,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       return;
     }
     if (currentQuestion.qType !== 'choice' && !textAnswer.trim()) {
-      setInputWarn('请先输入你的答案（若暂时不会可点下方「跳过此题」）');
+      setInputWarn(currentQuestion.skipUsed ? '先写出你能想到的，写错了会一步步教你' : '请先输入你的答案（若暂时不会可点下方「跳过此题」）');
       return;
     }
     if (
@@ -477,6 +484,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           ret48h: Boolean(currentQuestion.is48hCheck || currentQuestion.sourceKind === 'due_48h'),
           bookCode,
           conceptSlug: currentQuestion.conceptSlug,
+          ...(currentQuestion.tier && !currentQuestion.is48hCheck ? { lv: questionLevel(currentQuestion) } : {}),
+          ...(peeked ? { pk: true } : {}),
         };
         const latestMastery = ensureAdaptiveMasteryState(sharedStateRef.current, todayStr);
         const prevLock = latestMastery.lockedProbeWrong?.[currentQuestion.id];
@@ -517,7 +526,9 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         question: currentQuestion,
         firstTryOk: true,
         elapsedMs,
+        peeked,
       });
+      setLevelNotice(settled.levelNotice || null);
       setSessionSolvedCount((c) => c + 1);
       setSessionFirstOkCount((c) => c + 1);
       if (settled.frontierAdvanceBanner) {
@@ -550,6 +561,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         elapsedMs: lockedWrongEntry?.elapsedMs || Date.now() - questionStartMsRef.current,
         probeAlreadyLogged: isLockedProbeWrong,
       });
+      setLevelNotice(settled.levelNotice || null);
       clearRemedyProgress(remedyKey);
       setSessionSolvedCount((c) => c + 1);
       if (settled.frontierAdvanceBanner) {
@@ -575,7 +587,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentQuestion?.id, siblingsFor]);
 
-  const handleSkipQuestion = async () => {
+  const handleSkipQuestion = async (reported = false) => {
     if (!currentQuestion || settling) return;
     setSettling(true);
     try {
@@ -587,7 +599,9 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         firstTryOk: false,
         elapsedMs: Date.now() - questionStartMsRef.current,
         skipped: true,
+        reported,
       });
+      setLevelNotice(settled.levelNotice || null);
       resetQuestionUiState();
       persistMasteryAndMirror(settled.nextMasteryState, []);
     } finally {
@@ -623,7 +637,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         : '🚩 已提交家长审核队列！本题已为你暂挂跳过，不扣分也不影响进度。'
     );
     setTimeout(() => setReportedToast(null), 4000);
-    void handleSkipQuestion();
+    void handleSkipQuestion(true);
   };
 
   // 查证原版电子课本时优先定位对应课本（tbBookId），而非只看练习册页
@@ -649,6 +663,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     const extReq = requiredCount85(activeSectionMeta.extCount);
     return {
       stage: activeSectionProgress.stage,
+      lv: levelOf(activeSectionProgress, sectionTrack(masteryState, activeSectionMeta)),
       okCount,
       wrongCount,
       baseTotal: activeSectionMeta.baseCount,
@@ -656,7 +671,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       baseReq,
       extReq,
     };
-  }, [activeSectionMeta, activeSectionProgress]);
+  }, [activeSectionMeta, activeSectionProgress, masteryState]);
 
   return (
     <div
@@ -824,12 +839,12 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 8 }}>
             <div style={{ padding: '8px 11px', borderRadius: 10, background: '#fff', border: '1px solid #bfdbfe', fontSize: 12 }}>
-              <div style={{ fontWeight: 800, color: '#1d4ed8' }}>📘 三年级希腊语（Α/Β 册 · 无免修扎实刷）</div>
+              <div style={{ fontWeight: 800, color: '#1d4ed8' }}>📘 三年级希腊语（Α/Β 册 · 摸底全对可跳级）</div>
               <div style={{ fontWeight: 800, color: '#0f172a', marginTop: 2 }}>
                 已毕业 {g3Summary.bySubject.glossa.graduatedSections} / {g3Summary.bySubject.glossa.totalSections} 节
               </div>
               <div style={{ color: '#64748b', fontSize: 11, marginTop: 2 }}>
-                每节 Base ≥85% 解锁 Ext ≥85%（正确率 ≥80%）
+                先做 6 道摸底题：全对直接做拔高，错一道就照常打基础
               </div>
             </div>
             <div style={{ padding: '8px 11px', borderRadius: 10, background: '#fff', border: '1px solid #a7f3d0', fontSize: 12 }}>
@@ -881,6 +896,9 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, fontWeight: 900, color: '#5b21b6', flexWrap: 'wrap' }}>
               <Rocket size={17} />
               <span>四年级以题代学超前领航（默认主攻希腊语 + 数学双主科）</span>
+              <span style={{ padding: '2px 9px', borderRadius: 999, background: '#059669', color: '#fff', fontSize: 11.5, fontWeight: 800 }}>
+                🏅 已掌握 {g4Summary.masteredSections} / 学完 {g4Summary.finishedSections} 节
+              </span>
               <span
                 style={{
                   padding: '2px 9px',
@@ -954,7 +972,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       )}
 
       {/* Current Section Two-Tier Progress Pill Bar */}
-      {activeSectionMeta && currentSecTierStats && (
+      {activeSectionMeta && currentSecTierStats && !currentQuestion?.is48hCheck && (
         <div
           style={{
             padding: '10px 14px',
@@ -979,6 +997,11 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {(currentSecTierStats.stage === 'base' || currentSecTierStats.stage === 'extension') && (
+              <span style={{ padding: '3px 10px', borderRadius: 999, background: '#0f172a', color: '#fff', fontWeight: 800 }}>
+                难度第 {currentSecTierStats.lv} 级 · {LEVEL_LABEL[currentSecTierStats.lv]}
+              </span>
+            )}
             <span
               style={{
                 padding: '3px 10px',
@@ -1070,6 +1093,23 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           }}
         >
           {advanceNotice}
+        </div>
+      )}
+
+      {levelNotice && (
+        <div
+          style={{
+            padding: '9px 14px',
+            borderRadius: 12,
+            background: '#eef2ff',
+            border: '1.5px solid #c7d2fe',
+            color: '#3730a3',
+            fontWeight: 800,
+            fontSize: 13.5,
+            marginBottom: 14,
+          }}
+        >
+          {levelNotice}
         </div>
       )}
 
@@ -1330,7 +1370,13 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                     fontWeight: 800,
                   }}
                 >
-                  {currentQuestion.tier === 'extension' ? '🔥 示范中学拔高 (Extension)' : '🧱 校内基石 (Base)'}
+                  {currentQuestion.hard
+                    ? '🏔️ 第 4 级 · 综合题'
+                    : currentQuestion.stepDown
+                      ? '🧱 补基础'
+                      : currentQuestion.tier === 'extension'
+                        ? '🔥 示范中学拔高 (Extension)'
+                        : '🧱 校内基石 (Base)'}
                 </span>
               )}
               <span
@@ -1344,7 +1390,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                 }}
               >
                 {curBookMeta?.shortTitle || currentQuestion.bookId} P.{currentQuestion.fromPage}
-                {currentQuestion.toPage > currentQuestion.fromPage ? `-${currentQuestion.toPage}` : ''} · {currentQuestion.topicZh}
+                {currentQuestion.toPage > currentQuestion.fromPage ? `-${currentQuestion.toPage}` : ''} {currentQuestion.hard && activePhase === 'probe' ? '' : `· ${currentQuestion.topicZh}`}
               </span>
               {currentQuestion.is48hCheck && (
                 <span
@@ -1358,7 +1404,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                     fontWeight: 800,
                   }}
                 >
-                  {currentQuestion.retStage === 7 ? '第 7 天检查 · 做对 +2 积分' : '隔天检查 · 做对 +1 积分'}
+                  {currentQuestion.retStage === 7 ? '第 7 天检查' : '隔天检查'}
+                  {currentQuestion.secCheck ? ' · 两次都对就算已掌握' : currentQuestion.retStage === 7 ? ' · 做对 +2 积分' : ' · 做对 +1 积分'}
                 </span>
               )}
             </div>
@@ -1408,7 +1455,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
 
           {/* Key Greek Terms Helper Bar */}
           {/* 错题检查不给提示；学小卡时先自己想词义 */}
-          {activePhase === 'probe' && !currentQuestion.is48hCheck && currentQuestion.keyTerms && currentQuestion.keyTerms.length > 0 && (
+          {activePhase === 'probe' && !currentQuestion.is48hCheck && (!currentQuestion.hard || peeked) && currentQuestion.keyTerms && currentQuestion.keyTerms.length > 0 && (
             <div
               style={{
                 display: 'flex',
@@ -1526,7 +1573,26 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             </div>
           )}
 
-          {currentQuestion.promptZh && (
+          {currentQuestion.hard && activePhase === 'probe' && !peeked && (
+            <button
+              type="button"
+              onClick={() => setZhShownFor(currentQuestion.id)}
+              style={{
+                marginBottom: 14,
+                padding: '7px 13px',
+                borderRadius: 10,
+                border: '1.5px dashed #94a3b8',
+                background: '#fff',
+                color: '#475569',
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              实在看不懂再点：显示中文（做对照样算，但不升级）
+            </button>
+          )}
+          {currentQuestion.promptZh && (!currentQuestion.hard || peeked || activePhase !== 'probe') && (
             <div style={{ fontSize: 14.5, color: '#475569', fontWeight: 600, marginBottom: 14, lineHeight: 1.5 }}>
               {currentQuestion.promptZh}
             </div>
@@ -1624,6 +1690,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                     <Flag size={13} />
                     🚩 一键报错 / 纠错
                   </button>
+                  {!currentQuestion.skipUsed && (
                   <button
                     type="button"
                     disabled={settling}
@@ -1643,8 +1710,9 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                     }}
                   >
                     <SkipForward size={13} />
-                    ⏭️ 跳过此题（顺延队尾）
+                    {isLadderQuestion(currentQuestion) ? '⏭️ 先做下一道（这题马上回来）' : '⏭️ 跳过此题（顺延队尾）'}
                   </button>
+                  )}
                 </div>
 
                 <button

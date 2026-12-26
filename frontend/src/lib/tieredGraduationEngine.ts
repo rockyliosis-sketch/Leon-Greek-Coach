@@ -7,6 +7,14 @@ import type {
 } from '../dbService';
 import { addDaysStr } from './dailyMissionHelpers';
 import { loadStaticWorkbookBank, type StaticWorkbookQuestion } from './staticWorkbookBankLoader';
+import {
+  nextLevel,
+  orderByLevel,
+  pickPlacement,
+  placementAllowed,
+  startLevel,
+  trackKey,
+} from './difficulty';
 import { getBookById } from './textbookService';
 
 export interface IndexedSectionMeta {
@@ -176,6 +184,7 @@ function toMasteryQuestion(
     id: q.id,
     sourceKind,
     tier: q.tier,
+    ...(q.hard ? { hard: true } : {}),
     sectionId,
     isRemedialRetry: isRemedialRetry ? true : undefined,
     subject: q.subject,
@@ -211,7 +220,7 @@ export async function loadSectionQuestions(sectionId: string): Promise<{
   const bank = await loadStaticWorkbookBank(sec.bookId);
   if (!bank) return null;
   const inSec = bank.questions.filter(
-    (q) => q.unit === sec.unit && q.fromPage === sec.fromPage && q.toPage === sec.toPage
+    (q) => !q.retired && q.unit === sec.unit && q.fromPage === sec.fromPage && q.toPage === sec.toPage
   );
   const baseQs = inSec.filter((q) => q.tier === 'base');
   const extQs = inSec.filter((q) => q.tier === 'extension');
@@ -227,6 +236,79 @@ export async function loadSectionQuestions(sectionId: string): Promise<{
     }
   }
   return { sec, baseQs, extQs, allKeyTerms };
+}
+
+/** 数学免修的 4 道拔高题：有综合题时一半用综合题，免得靠容易题混过去 */
+function pickProbeExt(extQs: StaticWorkbookQuestion[]): StaticWorkbookQuestion[] {
+  const hard = extQs.filter((q) => q.hard).slice(0, 2);
+  return [...extQs.filter((q) => !q.hard).slice(0, 4 - hard.length), ...hard];
+}
+
+/** 这一节还在摸底就返回 6 道摸底题；不适用、或已经错过一道基础题，返回空 */
+export function activePlacement(
+  sec: IndexedSectionMeta,
+  progress: TieredSectionProgress,
+  baseQs: StaticWorkbookQuestion[],
+  track?: string
+): StaticWorkbookQuestion[] {
+  if (progress.stage !== 'base' || !placementAllowed(sec, track)) return [];
+  const wrong = new Set(progress.wrongIds || []);
+  return baseQs.some((q) => wrong.has(q.id)) ? [] : pickPlacement(baseQs);
+}
+
+export const levelOf = (progress: TieredSectionProgress, track?: string) =>
+  progress.lv ?? startLevel(progress.stage, track);
+
+/**
+ * 按当前难度重排本节还没做的题；拔高卡住（降到 1、2 级）时，从没做过的基础题里插一道来补。
+ * 答错没学完的题不动位置，由调用方放最前。
+ */
+export async function arrangeSectionQueue(params: {
+  sec: IndexedSectionMeta;
+  progress: TieredSectionProgress;
+  queue: AdaptiveMasteryQuestion[];
+  sourceKind: 'g3_graduation' | 'g4_frontier';
+  todayStr: string;
+  track?: string;
+}): Promise<AdaptiveMasteryQuestion[]> {
+  const { sec, progress, queue, sourceKind, todayStr, track } = params;
+  if (progress.stage === 'probe' || progress.stage === 'graduated') return queue;
+  const loaded = await loadSectionQuestions(sec.sectionId);
+  if (!loaded) return queue;
+  const lv = levelOf(progress, track);
+  const alive = new Set([...loaded.baseQs, ...loaded.extQs].map((q) => q.id));
+  const list = queue.filter((q) => alive.has(q.id) && (!q.stepDown || lv < 3));
+
+  if (progress.stage === 'base') {
+    const placement = new Set(activePlacement(sec, progress, loaded.baseQs, track).map((q) => q.id));
+    const sorted = orderByLevel(list, lv);
+    return [...sorted.filter((q) => placement.has(q.id) && !q.skips), ...sorted.filter((q) => !placement.has(q.id) || q.skips)];
+  }
+
+  const main = orderByLevel(list.filter((q) => !q.stepDown), lv);
+  let steps = list.filter((q) => q.stepDown);
+  if (lv < 3 && steps.length === 0) {
+    const done = new Set([...(progress.okIds || []), ...(progress.wrongIds || []), ...queue.map((q) => q.id)]);
+    const pick = orderByLevel(loaded.baseQs.filter((q) => !done.has(q.id)), lv)[0];
+    if (pick) steps = [{ ...toMasteryQuestion(pick, sourceKind, sec.sectionId, todayStr), stepDown: true }];
+  }
+  return [...steps.filter((q) => !q.skips), ...main, ...steps.filter((q) => q.skips)];
+}
+
+/** 四年级一节学完后挑 2 道，隔天和第 7 天再考；优先综合题，其次要自己写的 */
+export async function pickSectionCheckQuestions(
+  sectionId: string,
+  todayStr: string,
+  count = 2
+): Promise<AdaptiveMasteryQuestion[]> {
+  const loaded = await loadSectionQuestions(sectionId);
+  if (!loaded) return [];
+  const weight = (q: StaticWorkbookQuestion) => (q.hard ? 0 : 2) + (q.qType === 'choice' ? 1 : 0);
+  return loaded.extQs
+    .map((q, i) => ({ q, i }))
+    .sort((a, b) => weight(a.q) - weight(b.q) || a.i - b.i)
+    .slice(0, count)
+    .map(({ q }) => toMasteryQuestion(q, 'g4_frontier', sectionId, todayStr));
 }
 
 /**
@@ -247,6 +329,7 @@ export async function buildNextQuestionsForSection(params: {
   todayStr: string;
   alreadyQueuedIds?: Set<string>;
   maxBatch?: number;
+  track?: string;
 }): Promise<AdaptiveMasteryQuestion[]> {
   const {
     sec,
@@ -255,6 +338,7 @@ export async function buildNextQuestionsForSection(params: {
     todayStr,
     alreadyQueuedIds = new Set<string>(),
     maxBatch = 12,
+    track,
   } = params;
 
   if (progress.stage === 'graduated') return [];
@@ -267,7 +351,7 @@ export async function buildNextQuestionsForSection(params: {
 
   if (progress.stage === 'probe' && supportsFastProbeExemption(sec)) {
     const probeBase = baseQs.slice(0, 4);
-    const probeExt = extQs.slice(0, 4);
+    const probeExt = pickProbeExt(extQs);
     const pendingProbe = [...probeBase, ...probeExt].filter(
       (q) => !okSet.has(q.id) && !wrongSet.has(q.id) && !alreadyQueuedIds.has(q.id)
     );
@@ -276,7 +360,15 @@ export async function buildNextQuestionsForSection(params: {
       .map((q) => toMasteryQuestion(q, sourceKind, sec.sectionId, todayStr, false));
   }
 
-  const tierQs = progress.stage === 'extension' ? extQs : baseQs;
+  // 先按难度排好再取题：题量只要求 85%，最不合适的那几道自然不出
+  const placement = activePlacement(sec, progress, baseQs, track);
+  const placementIds = new Set(placement.map((q) => q.id));
+  const tierQs = [
+    ...placement,
+    ...orderByLevel(progress.stage === 'extension' ? extQs : baseQs, levelOf(progress, track)).filter(
+      (q) => !placementIds.has(q.id)
+    ),
+  ];
   const reqCount = requiredCount85(tierQs.length);
   const tierOk = tierQs.filter((q) => okSet.has(q.id)).length;
   const tierWrong = tierQs.filter((q) => wrongSet.has(q.id));
@@ -343,6 +435,8 @@ export function evaluateSectionTransitionAfterAnswer(params: {
   baseQuestionIds: Set<string>;
   extQuestionIds: Set<string>;
   todayStr: string;
+  /** 正在摸底的 6 道题；全对就跳过基础档 */
+  placementIds?: string[];
 }): {
   nextProgress: TieredSectionProgress;
   transitionBanner?: string;
@@ -412,7 +506,20 @@ export function evaluateSectionTransitionAfterAnswer(params: {
     }
   }
 
-  if (nextStage === 'base') {
+  const placementIds = params.placementIds || [];
+  const placementPassed =
+    nextStage === 'base' &&
+    prevProgress.stage === 'base' &&
+    placementIds.length > 0 &&
+    baseWrong === 0 &&
+    extQuestionIds.size > 0 &&
+    placementIds.every((id) => okSet.has(id));
+
+  if (placementPassed) {
+    nextStage = 'extension';
+    justUnlockedExtension = true;
+    transitionBanner = `⚡ ${placementIds.length} 道摸底题全对！《${sec.unitTitle}》跳过剩下的基础题，直接做拔高！`;
+  } else if (nextStage === 'base') {
     const acc = baseAttempted > 0 ? baseOk / baseAttempted : 0;
     const basePassed = isPreviewGrade
       ? baseAttempted >= baseReq
@@ -455,6 +562,7 @@ export function evaluateSectionTransitionAfterAnswer(params: {
       preReadDone: prevProgress.preReadDone ?? sec.grade === 3,
       okIds: Array.from(okSet),
       wrongIds: Array.from(wrongSet),
+      ...(placementPassed ? { baseSkipped: true } : {}),
       graduatedViaFastProbe,
       graduatedDate,
       updatedAt: todayStr,
@@ -837,6 +945,9 @@ export interface G4FrontierLeadSummary {
   istoriaTotal: number;
   agglikaGraduated: number;
   agglikaTotal: number;
+  /** 四科合计：隔天和第 7 天检查都通过的节数 / 已学完的节数 */
+  masteredSections: number;
+  finishedSections: number;
   glossaLeadLabel: string;
   mathLeadLabel: string;
   avgDailyG4Questions7d: number;
@@ -939,6 +1050,8 @@ export function computeG4FrontierLeadSummary(
     istoriaTotal: hi.total,
     agglikaGraduated: en.grad,
     agglikaTotal: en.total,
+    masteredSections: [gl, ma, hi, en].flatMap((x) => x.secs).filter((s) => mastery.tieredSections?.[s.sectionId]?.masteredDate).length,
+    finishedSections: gl.grad + ma.grad + hi.grad + en.grad,
     glossaLeadLabel,
     mathLeadLabel,
     avgDailyG4Questions7d,
@@ -1010,3 +1123,32 @@ export async function reconcileSectionStage(
   if (stage === progress.stage) return progress;
   return { ...progress, stage, ...(stage === 'graduated' ? { graduatedDate: todayStr } : {}), updatedAt: todayStr };
 }
+
+/** 答完一道闯关题后更新难度；换了阶段就从新阶段的起始级别开始 */
+export function applyLevelAfterAnswer(params: {
+  sec: IndexedSectionMeta;
+  prev: TieredSectionProgress;
+  next: TieredSectionProgress;
+  question: Pick<AdaptiveMasteryQuestion, 'tier' | 'qType' | 'hard'>;
+  ok: boolean;
+  /** 不含这道题的近期记录 */
+  track?: string;
+}): { progress: TieredSectionProgress; notice?: string } {
+  const { prev, next, question, ok, track } = params;
+  if (next.stage === 'graduated' || next.stage === 'probe') return { progress: next };
+  if (next.stage !== prev.stage) {
+    return { progress: { ...next, lv: startLevel(next.stage, track), lvUp: 0 } };
+  }
+  const from = levelOf(prev, track);
+  const to = nextLevel({ state: prev, stage: next.stage, question, ok, track });
+  const notice =
+    to.lv > from
+      ? `⬆️ 升到第 ${to.lv} 级${to.lv === 4 ? '：综合题，先只看希腊语' : ''}`
+      : to.lv < from
+        ? `先退到第 ${to.lv} 级，把底子补牢；同级题连对 2 道就升回来`
+        : undefined;
+  return { progress: { ...next, ...to }, notice };
+}
+
+export const sectionTrack = (mastery: AdaptiveMasteryState, sec: { grade: number; subject: string }) =>
+  mastery.lvTrack?.[trackKey(sec.grade, sec.subject)];

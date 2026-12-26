@@ -53,7 +53,7 @@ Greek is a highly inflected, flexible language. Never use strict, rigid single-s
 ### Rule B: Universal Non-Blocking Rule (Zero Frustration)
 Every single question across all 9 modules MUST provide:
 1. `🚩 一键报错 / 纠错 (Dispute / Report)`: Sends student input and question ID to parent admin queue. **It must NOT reveal the answer** (parent decision 2026-09-27: report had become a shortcut to the answer). Non-blocking is guaranteed by Skip, not by Report.
-2. `⏭️ 跳过此题 (Skip Question)`: Bypasses the current question without penalty.
+2. `⏭️ 跳过此题 (Skip Question)`: Bypasses the current question without penalty. 例外：闯关题每道只能往后放一次，见 Rule E。
 
 ### Rule C: 答错后学会为止（2026-12-26 家长确认）
 闯关与示范中学每日 8 题共用 `RemedyCoach.tsx` + `lib/remedy.ts`：
@@ -69,6 +69,15 @@ Every single question across all 9 modules MUST provide:
 - 证明「真读了」只靠做题、点依据句、隔天回想，不用倒计时或「读完了」按钮。
 - 题目和选项一律希腊语；新短文必须过 `scripts/daily_reading/build_daily_readings.py` 的检查。
 - 不许让孩子断档：库存用完由 `thirdModule()` 换回判断题。
+
+### Rule E: 难度升降与综合题（2026-12-26 第 4 批）
+- 规则只写在 `frontend/src/lib/difficulty.ts`：1 认得 → 2 自己写 → 3 换情境 → 4 综合题；连对 2 道升、答错降；近 12 题高于 90% 升得快，低于 60% 先补基础。不许另写一套，也不靠 AI 临场决定。
+- 毕业线不变（85% 题量；三年级另要 80% 正确率）。难度只决定先出哪道，不许因此卡住孩子。
+- 难度只由对错决定，孩子不能自己选难度（家长 2026-12-26 定：不给偷懒的机会）。闯关题每道只能往后放一次，做完一道别的就回来，回来必须作答；一键报错不受限，家长后台能看到。
+- 三年级语文每节先做 6 道摸底题（至少 3 道自己写），全对才跳过基础档。
+- 综合题先只显示希腊语；看过中文再做对，照常计分但不算升级。
+- 四年级「学完」不等于「已掌握」：隔天和第 7 天检查都通过才算；学完检查每天最多 6 道。
+- 加综合题：改 `scripts/challenge/*_items.py`，跑 `build_challenge_bank.py`，再跑 `scripts/tests/test_difficulty.mjs`。换下的旧题只登记在 `retired`，不删原题库。
 
 ---
 
