@@ -2,7 +2,7 @@
 /**
  * 家庭登录与接口验证回归测试（全程离线，用自造的钥匙签凭证，不碰真账号）。
  * 1) 只有自家两个账号的有效凭证能通过；伪造、过期、别家项目、陌生账号一律拦下
- * 2) 账号名单在前端、接口、数据库规则三处一致；前后端开关一致；代码里没有旧密码
+ * 2) 账号名单在前端、接口、数据库规则三处一致；代码里没有旧密码
  */
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -67,9 +67,8 @@ for (const e of FAMILY_EMAILS) {
   assert.ok(client.includes(`'${e}'`), `前端缺账号 ${e}`);
   assert.ok(rules.includes(`'${e}'`), `规则缺账号 ${e}`);
 }
-assert.ok(client.includes(`LOGIN_REQUIRED = ${LOGIN_REQUIRED};`), '前后端 LOGIN_REQUIRED 必须一起改');
 for (const f of ['api/translate.mjs', 'api/textbook-assist.mjs']) {
   assert.match(read(f), /const denied = await checkFamilyAccess\(req\);/, `${f} 没有验证登录`);
 }
-assert.doesNotMatch(read('frontend/src/pages/admin/AdminLogin.tsx') + read('frontend/src/App.tsx'), /123456|admin123|setItem\('leon_admin_auth'/);
+assert.doesNotMatch(read('frontend/src/pages/LoginPage.tsx') + read('frontend/src/App.tsx'), /123456|admin123|setItem\('leon_admin_auth'/);
 console.log('✅ 家庭登录：凭证校验、接口拦截、三处名单一致，全部通过');

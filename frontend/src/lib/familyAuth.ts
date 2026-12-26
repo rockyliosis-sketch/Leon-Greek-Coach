@@ -12,12 +12,8 @@ export const FAMILY_ACCOUNTS = {
   parent: 'parent@leon-greek-coach.firebaseapp.com',
 } as const;
 
-/**
- * false：没登录只在页面顶部提醒，照常能用。
- * true：没登录就挡住页面，防止孩子做了题却存不进云端。
- * 2026-12-26 两台设备登录后改为 true。要放开数据库时，先换回旧规则，再改回 false。
- */
-export const LOGIN_REQUIRED = true;
+/** 登录页上输入的账号名。以后加别的孩子时，先把资料库按孩子分开，再在这里加 */
+const LOGIN_NAMES: Record<string, 'child' | 'parent'> = { leon: 'child', parent: 'parent' };
 
 export type FamilyRole = 'loading' | 'none' | 'child' | 'parent';
 
@@ -27,10 +23,30 @@ export const roleFromEmail = (email?: string | null): FamilyRole => {
   return 'none';
 };
 
+const LAST_ROLE_KEY = 'leon_last_role';
+
+/**
+ * 网络慢时确认登录可能要等很久。上次在这台设备登录过，就先打开学习页面，确认没登录再回登录页。
+ * 这只管显示；能不能存数据由数据库规则决定。家长后台不走这条捷径。
+ */
+export const wasSignedIn = (): boolean => {
+  try {
+    return Boolean(localStorage.getItem(LAST_ROLE_KEY));
+  } catch {
+    return false;
+  }
+};
+
 let currentRole: FamilyRole = 'loading';
 const listeners = new Set<() => void>();
 onAuthStateChanged(auth, (user) => {
   currentRole = roleFromEmail(user?.email);
+  try {
+    if (currentRole === 'none') localStorage.removeItem(LAST_ROLE_KEY);
+    else localStorage.setItem(LAST_ROLE_KEY, currentRole);
+  } catch {
+    // 存不了只是下次要多等一下
+  }
   listeners.forEach((fn) => fn());
 });
 
@@ -44,19 +60,23 @@ const subscribe = (fn: () => void) => {
 export const useFamilyRole = (): FamilyRole => useSyncExternalStore(subscribe, () => currentRole);
 
 export const loginErrorZh = (code: string): string => {
-  if (/invalid-credential|wrong-password|user-not-found/.test(code)) return '密码不对，请再试一次。';
+  if (/invalid-credential|wrong-password|user-not-found/.test(code)) return '账号或密码不对，请再试一次。';
   if (code.includes('too-many-requests')) return '试错次数太多，请过几分钟再试。';
   if (code.includes('network-request-failed')) return '网络连不上，请检查网络后再试。';
   return `登录没有成功（${code || '未知错误'}）。`;
 };
 
-/** 登录成功返回 null，失败返回中文原因 */
-export const signInFamily = async (role: 'child' | 'parent', password: string): Promise<string | null> => {
+export const signInFamily = async (
+  username: string,
+  password: string
+): Promise<{ role?: 'child' | 'parent'; error?: string }> => {
+  const role = LOGIN_NAMES[username.trim().toLowerCase()];
+  if (!role) return { error: loginErrorZh('user-not-found') };
   try {
     await signInWithEmailAndPassword(auth, FAMILY_ACCOUNTS[role], password);
-    return null;
+    return { role };
   } catch (err) {
-    return loginErrorZh(String((err as { code?: string })?.code || ''));
+    return { error: loginErrorZh(String((err as { code?: string })?.code || '')) };
   }
 };
 

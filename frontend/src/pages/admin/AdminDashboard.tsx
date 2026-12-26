@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import React, { useState, useEffect } from 'react';
 import { 
   LogOut, 
@@ -2466,10 +2467,17 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </button>
         </nav>
 
+        <Link
+          to="/"
+          className="btn-premium btn-back"
+          style={{ marginTop: 'auto', marginBottom: '10px', width: '100%', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.08)', textDecoration: 'none' }}
+        >
+          <span>打开学习页面</span>
+        </Link>
         <button 
           onClick={onLogout}
           className="btn-premium btn-back"
-          style={{ marginTop: 'auto', width: '100%', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.08)' }}
+          style={{ width: '100%', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.08)' }}
         >
           <LogOut size={16} />
           <span>退出管理后台</span>
