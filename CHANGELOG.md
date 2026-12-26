@@ -4,6 +4,16 @@
 
 ---
 
+## [2.51.0] - 2026-12-26
+
+> 完整专题档案见：`docs/v2.51.0_版本更新说明_2026-12-26.md` · PR：[#41](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/41)
+
+- **学校英语 6 题**（新增 `lib/englishSync.ts`、`EnglishSyncPanel.tsx`）：上学日在区块一、假日在区块三，按学校课本页码出题，不加总时长。
+- **180 道新题**（新增 `question_banks/english_sync.json`、`scripts/english/`）：听力、短阅读、写句，覆盖四年级英语课本 10 个单元。
+- **写句点评**：新增 `grade_english_sentence` 接口模式；没回应不算错，可以先存下。
+- **不重复、不混淆**：区块三闯关不再轮到英语；英语错题不进希腊语易错本；日报、周报单独显示英语。
+- **新增回归测试**：`scripts/tests/test_english_sync.mjs`。
+
 ## [2.50.0] - 2026-12-26
 
 > 完整专题档案见：`docs/v2.50.0_版本更新说明_2026-12-26.md` · PR：[#37](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/37)
