@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { MathDiagramView } from './MathDiagramView';
 import { hashStr } from '../lib/remedy';
-import { isNextStep, parseStep, planName, sameValue, type MathVisual } from '../lib/mathVisual';
+import { isNextStep, parseStep, planName, sameValue, tailBeforeFill, type MathVisual } from '../lib/mathVisual';
 
 interface Props {
   id: string;
@@ -23,8 +23,8 @@ const btn = (off = false): React.CSSProperties => ({
 /** 一步讲解：没填对前空着；填对后显示完整句子 */
 const StepText: React.FC<{ text: string; filled?: boolean; children?: React.ReactNode }> = ({ text, filled, children }) => (
   <>
-    {parseStep(text).map((p, i) =>
-      'text' in p ? <span key={i}>{p.text}</span>
+    {parseStep(text).map((p, i, all) =>
+      'text' in p ? <span key={i}>{!filled && i > 0 && 'blank' in all[i - 1] ? tailBeforeFill(p.text) : p.text}</span>
         : filled ? <strong key={i} style={{ color: '#15803d' }}>{p.blank}</strong>
           : <React.Fragment key={i}>{children}</React.Fragment>
     )}

@@ -53,6 +53,7 @@ import { InteractiveTextbookViewer } from './InteractiveTextbookViewer';
 import { LiveAccuracyBar } from './LiveAccuracyBar';
 import { MathWalkthrough } from './MathWalkthrough';
 import { RemedyCoach, clearRemedyProgress } from './RemedyCoach';
+import { findWorkbookVisual, loadWorkbookVisuals, workbookOf, type WorkbookVisuals } from '../lib/workbookVisuals';
 import { pickSameTopicVariant, variantFromFollowUp, type RemedyQuestion, type RemedyResult } from '../lib/remedy';
 import {
   consumeHourglassInSanctuary,
@@ -576,6 +577,16 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     }
   };
 
+  // 练习册数学题的图解单独下载；还没到或取不到时按没有图解处理
+  const [wbVisuals, setWbVisuals] = useState<WorkbookVisuals | null>(null);
+  const curWorkbook = currentQuestion ? workbookOf(currentQuestion.id) : '';
+  useEffect(() => {
+    if (!curWorkbook) return;
+    let live = true;
+    void loadWorkbookVisuals(curWorkbook).then((v) => { if (live) setWbVisuals(v); });
+    return () => { live = false; };
+  }, [curWorkbook, currentQuestion?.id]);
+
   // 换的新题：练习册题用配好的变式；示范中学题没有变式，换同考点的另一题
   const remedyVariant = useMemo<RemedyQuestion | null>(() => {
     if (!currentQuestion) return null;
@@ -586,17 +597,22 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     }
     return variantFromFollowUp(currentQuestion, {
       ...currentQuestion.followUp,
-      visual: getModelGymVisual({ id: currentQuestion.id, promptEl: currentQuestion.followUp.promptEl }).visual,
+      visual: getModelGymVisual({ id: currentQuestion.id, promptEl: currentQuestion.followUp.promptEl }).visual
+        || findWorkbookVisual(wbVisuals, currentQuestion.id, currentQuestion.followUp),
     });
     // 只随题目变，做到一半不能换
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentQuestion?.id, siblingsFor]);
+  }, [currentQuestion?.id, siblingsFor, wbVisuals]);
 
-  // 示范中学数学题：答对答错都要看完图解
+  // 数学题有图解的，答对答错都要看完
   const { visual: curVisual, svgDiagram: curSvg } = useMemo(
-    () => (currentQuestion ? getModelGymVisual(currentQuestion) : { visual: undefined, svgDiagram: undefined }),
+    () => {
+      if (!currentQuestion) return { visual: undefined, svgDiagram: undefined };
+      const own = getModelGymVisual(currentQuestion);
+      return { ...own, visual: own.visual || findWorkbookVisual(wbVisuals, currentQuestion.id, currentQuestion) };
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [currentQuestion?.id]
+    [currentQuestion?.id, wbVisuals]
   );
   const [walkedId, setWalkedId] = useState('');
   const mustWalk = Boolean(curVisual && currentQuestion && walkedId !== currentQuestion.id);

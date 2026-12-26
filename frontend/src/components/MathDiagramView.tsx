@@ -102,11 +102,12 @@ const Line: React.FC<{ d: Extract<MathDiagram, { k: 'line' }>; done: number }> =
         const x1 = X(d.p[a][0]);
         const x2 = X(d.p[b][0]);
         const { now } = reveal(t, done);
+        const way = x2 < x1 ? -1 : 1; // 往回跳时箭头朝左
         return (
           <g key={i}>
             <path d={`M${x1},${y - 4} Q${(x1 + x2) / 2},${y - 48} ${x2},${y - 4}`} fill="none" stroke={now ? NOW : '#2563eb'} strokeWidth={2} />
-            <path d={`M${x2 - 5},${y - 11} L${x2},${y - 3} L${x2 + 3},${y - 12}`} fill="none" stroke={now ? NOW : '#2563eb'} strokeWidth={2} />
-            <Label x={(x1 + x2) / 2} y={y - 36} raw={t} done={done} size={13} max={Math.max(x2 - x1 + 14, 24)} />
+            <path d={`M${x2 - 5 * way},${y - 11} L${x2},${y - 3} L${x2 + 3 * way},${y - 12}`} fill="none" stroke={now ? NOW : '#2563eb'} strokeWidth={2} />
+            <Label x={(x1 + x2) / 2} y={y - 36} raw={t} done={done} size={13} max={Math.max(Math.abs(x2 - x1) + 14, 24)} />
           </g>
         );
       })}

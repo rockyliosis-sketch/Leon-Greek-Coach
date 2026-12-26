@@ -36,6 +36,18 @@ export function parseStep(text: string): StepPart[] {
     });
 }
 
+/** 空格后面的话可能会说出答案（「[[7]]，▲ 是 7」）：没填对前只留单位，标点后面的先收起来 */
+export const tailBeforeFill = (tail: string): string => tail.split(/[，。；：]/)[0];
+
+/** 提醒里有没有图解还要孩子自己算的数（题目里本来就有的不算） */
+export function tipGivesAway(tip: string, v: Pick<MathVisual, 's'>, prompt: string): boolean {
+  const nums = (s: string) => new Set(s.match(/\d+(?:[.,:]\d+)*/g) || []);
+  const known = nums(prompt);
+  const inTip = nums(tip);
+  return v.s.some(([, body]) =>
+    parseStep(body).some((p) => 'blank' in p && [...nums(p.blank)].some((n) => inTip.has(n) && !known.has(n))));
+}
+
 /** 图里的「内容@n」：第 n 步填对前是问号；now=正要填的就是它 */
 export function reveal(raw: string, done: number): { text: string; now: boolean } {
   let now = false;
