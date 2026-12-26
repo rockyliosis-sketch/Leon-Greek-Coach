@@ -43,6 +43,7 @@ import examQuestionsData from '../../data/exam_questions.json';
 import microReadingWarmupData from '../../data/micro_reading_warmup.json';
 import { upsertTutorItem } from '../../lib/remedy';
 import { ModelGymnasiumExamPanel } from '../../components/ModelGymnasiumExamPanel';
+const DailyReadingModule = React.lazy(() => import('../../components/DailyReadingModule'));
 import { LiveAccuracyBar } from '../../components/LiveAccuracyBar';
 import { hasRealExampleTranslation, pickTfDistractor } from '../../lib/exerciseGuards';
 import { AI_NO_RESPONSE_MSG } from '../../lib/holidayService';
@@ -51,6 +52,9 @@ import unitKnowledgeData from '../../data/unit_knowledge_drills.json';
 import { pickGraduatedReviewQuestions } from '../../lib/tieredGraduationEngine';
 import type { StaticWorkbookQuestion } from '../../lib/staticWorkbookBankLoader';
 import { dispatchTimerGuardCheck } from '../../lib/timerExerciseGuard';
+import dailyReadingsIndex from '../../data/daily_readings_index.json';
+import { isCoreModuleDone, readingsLeft, thirdModule, type DailyReadingState } from '../../lib/dailyReading';
+import { getWeeklyNoteUnit } from '../../lib/dailyMissionHelpers';
 import {
   WORD_MODULE_RANK,
   applyBackflowResult,
@@ -65,6 +69,7 @@ import a1UnitMap from '../../data/a1_unit_map.json';
 import {
   subscribeToSharedState,
   saveSharedState,
+  appendCustomVocabSafe,
   getInitialLocalState,
   getCurrentSharedState,
   settleDailyXpRewardsAtomic,
@@ -2464,7 +2469,7 @@ const WRITING_SPEAKING_CHALLENGES: WritingSpeakingChallenge[] = [
 
 
 export default function StudentApp() {
-  const [activeModule, setActiveModule] = useState<'dashboard' | 'matching' | 'spelling' | 'quiz' | 'truefalse' | 'translation_gr_zh' | 'translation_zh_gr' | 'writing_speaking' | 'glossary_review' | 'grammar_drill'>('dashboard');
+  const [activeModule, setActiveModule] = useState<'dashboard' | 'daily_reading' | 'matching' | 'spelling' | 'quiz' | 'truefalse' | 'translation_gr_zh' | 'translation_zh_gr' | 'writing_speaking' | 'glossary_review' | 'grammar_drill'>('dashboard');
   
   // Grammar & Dialogue Drill States (v2.0 单元核心技能与语法/情景日常特训 - 4大题型 + 错后平行追问防盲点)
   const [grammarDrillIndex, setGrammarDrillIndex] = useState(0);
@@ -2566,6 +2571,9 @@ export default function StudentApp() {
   const [expandedUnits, setExpandedUnits] = useState<Record<string, boolean>>({});
   const [expandedSubsections, setExpandedSubsections] = useState<Record<string, boolean>>({});
   const [completedModulesForDate, setCompletedModulesForDate] = useState<string[]>([]);
+  const [dailyReadingState, setDailyReadingState] = useState<DailyReadingState>(() => getCurrentSharedState().daily_reading || {});
+  /** 第三个模块：有没读过的短文就是阅读，库存用完换回判断题 */
+  const slotThree = thirdModule(getGreeceDateString(), completedModulesForDate, readingsLeft(dailyReadingsIndex, dailyReadingState));
 
   const toggleUnit = (key: string) => {
     setExpandedUnits(prev => ({
@@ -3462,6 +3470,7 @@ export default function StudentApp() {
           localStorage.setItem('leon_completed_date_modules', JSON.stringify(currentCompleted));
         } catch {}
         setCompletedModulesForDate(currentCompleted[dateStr] || []);
+        setDailyReadingState(state.daily_reading || {});
         const currentSkipped = state.skipped_date_modules || {};
         skippedRef.current = currentSkipped[dateStr] || {};
         setSkippedForDate(currentSkipped[dateStr] || {});
@@ -4539,7 +4548,8 @@ export default function StudentApp() {
       quiz: Math.max(15, 30 - clozeToday.length - grammarQuizCount - getDailyExams(level, 'quiz', 2).length),
       grzh: Math.max(15, TRANS_GR_ZH_PER_DAY - 4 - getDailyExams(level, 'translation_gr_zh', 1).length),
       zhgr: Math.max(12, TRANS_ZH_GR_PER_DAY - grammarZhgrCount - getDailyExams(level, 'translation_zh_gr', 1).length),
-      tf: Math.max(15, TF_PER_DAY - getDailyExams(level, 'truefalse', 1).length),
+      // 今天读短文就不给判断题分词，这些词分到别的题型
+      tf: slotThree === 'daily_reading' ? 0 : Math.max(15, TF_PER_DAY - getDailyExams(level, 'truefalse', 1).length),
     };
 
     return partitionModules(dailyDeck, unlockedVocab, selectedDateStr, recentlyUsedWordIds, {
@@ -4547,7 +4557,7 @@ export default function StudentApp() {
       priorityBoostIds,
       boostMinRank,
     });
-  }, [dailyDeck, unlockedVocab, selectedDateStr, recentlyUsedWordIds, activeExamLevel, clozePool, grammarSpillover, priorityBoostIds, boostMinRank]);
+  }, [dailyDeck, unlockedVocab, selectedDateStr, recentlyUsedWordIds, activeExamLevel, clozePool, grammarSpillover, priorityBoostIds, boostMinRank, slotThree]);
 
   const spellingPool = useMemo(() => {
     const pool = modulePartition.spelling || [];
@@ -5191,6 +5201,27 @@ export default function StudentApp() {
   /** 学生输入是否是真答案（排除占位符，避免把「(学生一键报错)」批准成正确答案） */
   const isRealTypedAnswer = (t: string) =>
     !!t && !/^\(.*\)$/.test(t.trim()) && t.trim().length > 0;
+
+  /** 阅读题报错：直接送家长后台，不弹窗，也不放答案 */
+  const reportReadingQuestion = (questionId: string, greek: string, expected: string) => {
+    const updated = [...userFeedbackList, {
+      id: Date.now().toString(), questionId, greek, expected, userTyped: '', wordKey: questionId,
+      reason: 'other' as const, note: '每日一篇阅读题', date: getGreeceDateString(), status: 'pending' as const, v: APP_VERSION,
+    }];
+    setUserFeedbackList(updated);
+    void saveSharedState({ user_feedback: updated });
+  };
+
+  /** 短文里存的词进自录词库，按遗忘曲线复习；词库里已有的词不重复加 */
+  const saveReadingWords = (words: { el: string; zh: string; ex: string }[]) => {
+    const today = getGreeceDateString();
+    const unit = getWeeklyNoteUnit(today, 200);
+    const base = Math.max(90000, ...(getCurrentSharedState().custom_vocab || []).map((w: any) => Number(w?.id) || 0));
+    void appendCustomVocabSafe(words.map((w, i) => ({
+      id: base + 1 + i, book_id: '今日生词笔记', unit, word_greek: w.el, word_chinese: w.zh, pronunciation: 'new',
+      example_greek: '', example_chinese: '', note_date: today, source: 'daily_reading',
+    })), { [`今日生词笔记_${unit}`]: today });
+  };
 
   const submitFeedback = async (reason: 'alt_answer' | 'bad_word' | 'other') => {
     if (!feedbackCtx) return;
@@ -6485,6 +6516,10 @@ export default function StudentApp() {
     return completedModulesForDate.includes(mod);
   };
 
+  const openDailyReading = () => {
+    if (!isModuleLockedCompleted('daily_reading')) setActiveModule('daily_reading');
+  };
+
   // Switch Module handler
   const startModule = (module: 'matching' | 'spelling' | 'quiz' | 'truefalse' | 'translation_gr_zh' | 'translation_zh_gr' | 'glossary_review' | 'grammar_drill') => {
     if (isModuleLockedCompleted(module)) {
@@ -6732,6 +6767,8 @@ export default function StudentApp() {
       const mod = parsed?.module;
       if (mod === 'writing_speaking') {
         setActiveModule('writing_speaking');
+      } else if (mod === 'daily_reading') {
+        openDailyReading();
       } else if (
         mod === 'matching' ||
         mod === 'spelling' ||
@@ -6812,7 +6849,7 @@ export default function StudentApp() {
   const CORE_NINE_MODULES = [
     'matching',           // 1. 单词连连看
     'spelling',           // 2. 拼字大作战
-    'truefalse',          // 3. 判断对错
+    'truefalse',          // 3. 每日一篇阅读（库存用完时是判断对错），完成判定见 isCoreModuleDone
     'quiz',               // 4. 智能选择题
     'translation_gr_zh',  // 5. 希腊语翻译汉语
     'translation_zh_gr',  // 6. 汉语翻译希腊语
@@ -6869,7 +6906,7 @@ export default function StudentApp() {
     }
 
     // Check if all 9 core modules (including 示范中学双主科专项) are completed today
-    const allCoreDone = CORE_NINE_MODULES.every(mod => updated.includes(mod));
+    const allCoreDone = CORE_NINE_MODULES.every(mod => isCoreModuleDone(mod, updated));
 
     const savePromise =
       Object.keys(updates).length > 0 ? saveSharedState(updates) : Promise.resolve();
@@ -6948,7 +6985,7 @@ export default function StudentApp() {
         }
       });
     } else {
-      pointsEarnedText = `\n今日已完成核心刷题模块: ${updated.filter((m: string) => CORE_NINE_MODULES.includes(m)).length} / 9\n全部九项完成后自动得 +4 XP（今日满分 20 XP）！\n当前总积分: ${score} XP`;
+      pointsEarnedText = `\n今日已完成核心刷题模块: ${CORE_NINE_MODULES.filter((m) => isCoreModuleDone(m, updated)).length} / 9\n全部九项完成后自动得 +4 XP（今日满分 20 XP）！\n当前总积分: ${score} XP`;
     }
 
     setMakeupSnapshot(null);
@@ -6956,7 +6993,7 @@ export default function StudentApp() {
       alert(`🎉 恭喜完成本模块练习！${pointsEarnedText}`);
       setActiveModule('dashboard');
     } else if (allCoreDone) {
-      alert(`🎉 恭喜完成示范中学双主科专项！${pointsEarnedText}`);
+      alert(`🎉 恭喜完成${modName === 'daily_reading' ? '今天的阅读' : '示范中学双主科专项'}！${pointsEarnedText}`);
     }
     return syncPromise;
   };
@@ -7053,6 +7090,7 @@ export default function StudentApp() {
     spelling: ['spelling'],
     quiz: ['quiz', 'cloze', 'quiz_grammar'],
     truefalse: ['tf'],
+    daily_reading: ['reading'],
     translation_gr_zh: ['grzh'],
     translation_zh_gr: ['zhgr'],
     glossary_review: ['glossary'],
@@ -7955,7 +7993,7 @@ export default function StudentApp() {
               {/* Daily 9 Core Tasks Completion Progress Badge */}
               {(() => {
                 const coreKeys = CORE_NINE_MODULES;
-                const doneCount = coreKeys.filter(k => completedModulesForDate.includes(k)).length;
+                const doneCount = coreKeys.filter(k => isCoreModuleDone(k, completedModulesForDate)).length;
                 const isAllDone = doneCount === 9;
                 return (
                   <div style={{
@@ -8082,7 +8120,41 @@ export default function StudentApp() {
               {renderCoreModuleButton('quiz')}
             </div>
 
-            {/* True/False */}
+            {/* 第三个模块：每日一篇阅读；库存用完换回判断对错 */}
+            {slotThree === 'daily_reading' ? (
+            <div className="game-card border-blue" style={{ position: 'relative', paddingRight: '90px' }}>
+              {renderModuleBadge('daily_reading')}
+              <img
+                src="/ares.png"
+                alt="Ares"
+                className="game-character-img"
+              />
+              <h3 className="game-title" style={{ marginBottom: '2px' }}>每日一篇阅读</h3>
+              <div style={{ fontSize: '11px', color: '#0071E3', fontWeight: 700, marginBottom: '8px' }}>
+                ΚΑΘΕ ΜΕΡΑ ΜΙΑ ΙΣΤΟΡΙΑ
+              </div>
+              <p className="game-description" style={{ marginBottom: '16px' }}>
+                选一个故事读两遍：第一遍靠自己，第二遍可以查词。读完解锁下一集。
+                <span style={{ display: 'block', fontSize: '12px', color: '#86868B', marginTop: '4px' }}>
+                  Διάλεξε μια ιστορία. Διάβασέ τη δύο φορές και ξεκλείδωσε το επόμενο μέρος.
+                </span>
+              </p>
+              <div style={{ fontSize: '13px', color: '#1D1D1F', marginBottom: '16px', fontWeight: 650 }}>
+                题量：1 篇短文，5 道题
+              </div>
+              <button
+                type="button"
+                disabled={isModuleLockedCompleted('daily_reading')}
+                onClick={openDailyReading}
+                className="btn-premium btn-blue-filled"
+                style={isModuleLockedCompleted('daily_reading')
+                  ? { background: '#ecfdf5', color: '#065f46', border: '1.5px solid #86efac', boxShadow: 'none', cursor: 'default' }
+                  : undefined}
+              >
+                {getModuleActionText('daily_reading', '开始读')} {!isModuleLockedCompleted('daily_reading') && <ChevronRight size={16} />}
+              </button>
+            </div>
+            ) : (
             <div className="game-card border-blue" style={{ position: 'relative', paddingRight: '90px' }}>
               {renderModuleBadge('truefalse')}
               <img 
@@ -8105,6 +8177,7 @@ export default function StudentApp() {
               </div>
               {renderCoreModuleButton('truefalse')}
             </div>
+            )}
 
             {/* Greek to Chinese Translation */}
             <div className="game-card border-green" style={{ position: 'relative', paddingRight: '90px' }}>
@@ -9002,7 +9075,31 @@ export default function StudentApp() {
           </div>
         )}
 
-        {/* 4. True/False Module */}
+        {/* 4. 每日一篇阅读 */}
+        {activeModule === 'daily_reading' && (
+          <React.Suspense fallback={<p style={{ padding: 40, textAlign: 'center' }}>正在打开短文…</p>}>
+            <DailyReadingModule
+              today={getGreeceDateString()}
+              state={dailyReadingState}
+              onSave={(id, record) => {
+                setDailyReadingState((prev) => ({ ...prev, [id]: record }));
+                void saveSharedState({ daily_reading: { [id]: record } });
+              }}
+              onLog={(q, ok, ms, skipped) => logAnswer('reading', q, ok, false, { msOverride: ms, s: skipped })}
+              onFlush={() => {
+                if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+                saveTimerRef.current = null;
+                void saveSharedState({ answer_log: answerLogRef.current });
+              }}
+              onWords={saveReadingWords}
+              onReport={reportReadingQuestion}
+              onComplete={() => { void finalizeModuleCompletion('daily_reading', { stayInModule: true }); }}
+              onExit={() => setActiveModule('dashboard')}
+            />
+          </React.Suspense>
+        )}
+
+        {/* 4b. True/False Module（阅读库存用完时顶替） */}
         {activeModule === 'truefalse' && currentTfWord && (
           <div className="game-module animate-fade-in" style={{ maxWidth: '600px' }}>
             <h2 className="module-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>

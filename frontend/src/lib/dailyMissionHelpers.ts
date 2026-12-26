@@ -1,3 +1,4 @@
+import { isCoreModuleDone } from './dailyReading';
 import type { DailyMissionRecord, LongHolidayCampConfig, TimerSessionSegment, VocabSrsEntry } from '../dbService';
 import { todayStr as greeceTodayStr } from './pageProgress';
 import vocabV2Data from '../data/vocabulary_v2.json';
@@ -695,7 +696,7 @@ export function evaluateDailyXpRewards(params: {
   const full20Key = `${todayStr}:full_20`;
   const comboBonusKey = `${todayStr}:combo_bonus`;
 
-  const drillsEligible = CORE_DRILL_MODULES.every((m) => completedModules.includes(m));
+  const drillsEligible = CORE_DRILL_MODULES.every((m) => isCoreModuleDone(m, completedModules));
   const historyEligible = Boolean(
     mission.historyLog?.listened ||
       (mission.historyLog?.episodesCount || 0) >= 1 ||

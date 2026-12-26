@@ -35,3 +35,7 @@ frontend/public/audio/history/
 
 # Isolated Git worktrees
 .worktrees/
+
+# 只留本机：家庭计划、诊断、云端数据备份（仓库是公开的）
+过程记录/
+backups/

@@ -2621,6 +2621,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 todayWords={todayStudentWords}
                 pageProgress={pageMarks}
                 answerLog={answerLog}
+                dailyReading={getCurrentSharedState().daily_reading}
                 vocabSrs={vocabSrs}
                 customVocab={cloudCustomVocab}
                 score={cloudScore}

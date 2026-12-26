@@ -1,3 +1,5 @@
+import { DailyReadingReportLine } from './DailyReadingReportLine';
+import type { DailyReadingState } from '../lib/dailyReading';
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, CheckCircle2, Clock, Copy, Download, Headphones, Printer, Share2, Sparkles, X } from 'lucide-react';
 import { getInitialLocalState, type DailyMissionRecord, type VocabSrsEntry } from '../dbService';
@@ -30,6 +32,7 @@ interface DailyStudyReportProps {
   todayWords: any[];
   pageProgress: any[];
   answerLog?: any[];
+  dailyReading?: DailyReadingState;
   vocabSrs?: Record<string, VocabSrsEntry>;
   customVocab?: any[];
   score?: number;
@@ -56,6 +59,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
   todayWords,
   pageProgress,
   answerLog,
+  dailyReading,
   vocabSrs,
   customVocab,
   score = 0,
@@ -1037,6 +1041,8 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                     </span>
                   </div>
                 </div>
+
+                <DailyReadingReportLine todayStr={todayStr} state={dailyReading || {}} />
 
                 {practice.total > 0 ? (
                   <>
