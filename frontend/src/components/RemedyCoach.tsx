@@ -4,6 +4,7 @@ import { speakTextbookWord } from '../lib/textbookService';
 import { gradeMasteryAnswer } from '../lib/adaptiveMasteryService';
 import { AI_NO_RESPONSE_MSG, explainMistakeOnline, validateSeriousAttempt } from '../lib/holidayService';
 import { MathWalkthrough } from './MathWalkthrough';
+import { tipGivesAway } from '../lib/mathVisual';
 import {
   buildRemedyCards,
   firstHint,
@@ -282,7 +283,13 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
     [question.id, variant.id, siblings]
   );
 
-  const stage = progress.stage;
+  // 提醒里写着要他自己填的数，就先不给看
+  const safeTip = (t: string) =>
+    question.visual && tipGivesAway(t, question.visual, `${question.promptEl} ${question.promptZh}`) ? '' : t;
+  const trapTip = safeTip(question.explanation.trapTipZh);
+
+  // 图解没取到（断网、刷新后还在下载）时改用动手小卡，不留空白页
+  const stage = progress.stage === 'walk' && !question.visual ? 'cards' : progress.stage;
   const cardIdx = Math.min(progress.cardIdx, cards.length - 1);
   const card = cards[cardIdx];
 
@@ -408,7 +415,7 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
           <div style={{ fontSize: 14.5, color: '#7c2d12', lineHeight: 1.65, marginBottom: 12 }}>
             {feedbackZh && question.qType !== 'choice' && maskAnswer(feedbackZh, question) === feedbackZh
               ? feedbackZh
-              : firstHint(question)}
+              : firstHint({ ...question, explanation: { ...question.explanation, trapTipZh: trapTip, coreRuleZh: safeTip(question.explanation.coreRuleZh) } })}
           </div>
           <AnswerBox q={question} out={outOpts} submitLabel="再交一次" busy={checking} warn={warn} onSubmit={(a) => void submitRetry(a)} />
         </div>
@@ -416,8 +423,8 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
 
       {stage === 'walk' && question.visual && (
         <div style={box('#fdba74', '#fff7ed')}>
-          {question.explanation.trapTipZh && (
-            <div style={{ fontSize: 14.5, color: '#7c2d12', fontWeight: 700, lineHeight: 1.65, marginBottom: 10 }}>容易错在：{question.explanation.trapTipZh}</div>
+          {trapTip && (
+            <div style={{ fontSize: 14.5, color: '#7c2d12', fontWeight: 700, lineHeight: 1.65, marginBottom: 10 }}>容易错在：{trapTip}</div>
           )}
           <MathWalkthrough id={question.id} visual={question.visual} ownSvg={question.svgDiagram} onDone={() => update({ stage: 'reason' })} />
         </div>

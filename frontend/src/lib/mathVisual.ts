@@ -1,5 +1,8 @@
 /** 数学图解的数据和判断规则（纯函数）。数据由 scripts/model_gym_visuals.py 生成，写在每道题的 visual 里。 */
 
+/** 自由画：l 线段、c 圆、p 多边形、x 文字；a 是坐标，n 是第几步填对后才出现 */
+export interface DrawItem { t: 'l' | 'c' | 'p' | 'x'; a: number[]; s?: string; f?: string; c?: string; d?: boolean; n?: number }
+
 export type MathDiagram =
   | { k: 'bar'; rows: Array<{ l: string; s: Array<[number, string]>; t: string }> }
   | { k: 'line'; p: Array<[number, string]>; j: Array<[number, number, string]> }
@@ -11,6 +14,7 @@ export type MathDiagram =
   | { k: 'grid'; g: Array<{ c: number; r: number; f: number[]; t: string; x: string[] }> }
   | { k: 'table'; rows: string[][] }
   | { k: 'coord'; p: Array<[number, number]>; t: string[] }
+  | { k: 'draw'; h: number; e: DrawItem[] }
   | { k: 'own' };
 
 export interface MathVisual {
@@ -34,6 +38,18 @@ export function parseStep(text: string): StepPart[] {
       const all = p.slice(2, -2).split('|');
       return { blank: all[0], choices: all.length > 1 ? all : [] };
     });
+}
+
+/** 空格后面的话可能会说出答案（「[[7]]，▲ 是 7」）：没填对前只留单位，标点后面的先收起来 */
+export const tailBeforeFill = (tail: string): string => tail.split(/[，。；：]/)[0];
+
+/** 提醒里有没有图解还要孩子自己算的数（题目里本来就有的不算） */
+export function tipGivesAway(tip: string, v: Pick<MathVisual, 's'>, prompt: string): boolean {
+  const nums = (s: string) => new Set(s.match(/\d+(?:[.,:]\d+)*/g) || []);
+  const known = nums(prompt);
+  const inTip = nums(tip);
+  return v.s.some(([, body]) =>
+    parseStep(body).some((p) => 'blank' in p && [...nums(p.blank)].some((n) => inTip.has(n) && !known.has(n))));
 }
 
 /** 图里的「内容@n」：第 n 步填对前是问号；now=正要填的就是它 */

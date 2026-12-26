@@ -1,6 +1,7 @@
 import type { SharedState } from '../dbService';
 import { extractCanonicalFallbackId } from './adaptiveMasteryService';
 import { loadStaticWorkbookBank, type StaticWorkbookQuestion } from './staticWorkbookBankLoader';
+import { findWorkbookVisual, loadWorkbookVisuals, type WorkbookVisuals } from './workbookVisuals';
 import type { ModelGymQuestion } from '../components/ModelGymnasiumExamPanel';
 
 /** 大题库题进示范中学专项时的题号前缀；以 mg_ 开头才会被永久记住做没做过 */
@@ -15,7 +16,7 @@ const BOOKS: Array<{ subject: 'math' | 'greek'; grade: 3 | 4; bookIds: string[] 
   { subject: 'greek', grade: 4, bookIds: ['g4-glossa-wb-a', 'g4-glossa-wb-b'] },
 ];
 
-const toModelGymQuestion = (q: StaticWorkbookQuestion, subject: 'math' | 'greek'): ModelGymQuestion => ({
+const toModelGymQuestion = (q: StaticWorkbookQuestion, subject: 'math' | 'greek', visuals: WorkbookVisuals | null): ModelGymQuestion => ({
   id: `${MODEL_GYM_EXT_PREFIX}${q.id}`,
   subject,
   grade: q.grade,
@@ -29,7 +30,8 @@ const toModelGymQuestion = (q: StaticWorkbookQuestion, subject: 'math' | 'greek'
   keyTerms: q.keyTerms || [],
   options: q.options,
   answerIndex: q.answerIndex,
-  followUp: q.followUp,
+  followUp: { ...q.followUp, visual: findWorkbookVisual(visuals, q.id, q.followUp) },
+  visual: findWorkbookVisual(visuals, q.id, q),
   explanation: {
     zhBreakdown: q.explanation?.coreRuleZh || '',
     trapWarning: q.explanation?.trapTipZh || '',
@@ -84,7 +86,8 @@ export async function loadModelGymExtension(params: {
     for (const q of usable) {
       if (keep.has(`${MODEL_GYM_EXT_PREFIX}${q.id}`) && !ids.has(q.id)) chosen.push(q);
     }
-    out.push(...chosen.map((q) => toModelGymQuestion(q, subject)));
+    const visuals = new Map(await Promise.all(bookIds.map(async (b) => [b, await loadWorkbookVisuals(b)] as const)));
+    out.push(...chosen.map((q) => toModelGymQuestion(q, subject, visuals.get(q.bookId) || null)));
   }
   return out;
 }

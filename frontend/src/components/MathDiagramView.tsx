@@ -102,11 +102,12 @@ const Line: React.FC<{ d: Extract<MathDiagram, { k: 'line' }>; done: number }> =
         const x1 = X(d.p[a][0]);
         const x2 = X(d.p[b][0]);
         const { now } = reveal(t, done);
+        const way = x2 < x1 ? -1 : 1; // 往回跳时箭头朝左
         return (
           <g key={i}>
             <path d={`M${x1},${y - 4} Q${(x1 + x2) / 2},${y - 48} ${x2},${y - 4}`} fill="none" stroke={now ? NOW : '#2563eb'} strokeWidth={2} />
-            <path d={`M${x2 - 5},${y - 11} L${x2},${y - 3} L${x2 + 3},${y - 12}`} fill="none" stroke={now ? NOW : '#2563eb'} strokeWidth={2} />
-            <Label x={(x1 + x2) / 2} y={y - 36} raw={t} done={done} size={13} max={Math.max(x2 - x1 + 14, 24)} />
+            <path d={`M${x2 - 5 * way},${y - 11} L${x2},${y - 3} L${x2 + 3 * way},${y - 12}`} fill="none" stroke={now ? NOW : '#2563eb'} strokeWidth={2} />
+            <Label x={(x1 + x2) / 2} y={y - 36} raw={t} done={done} size={13} max={Math.max(Math.abs(x2 - x1) + 14, 24)} />
           </g>
         );
       })}
@@ -250,26 +251,45 @@ const Coord: React.FC<{ d: Extract<MathDiagram, { k: 'coord' }>; done: number }>
   );
 };
 
-const Table: React.FC<{ d: Extract<MathDiagram, { k: 'table' }>; done: number }> = ({ d, done }) => (
-  <div style={{ overflowX: 'auto' }}>
-    <table style={{ borderCollapse: 'collapse', margin: '0 auto', fontSize: d.rows[0].length > 5 ? 13.5 : 15.5, fontWeight: 700, color: INK }}>
-      <tbody>
-        {d.rows.map((r, ri) => (
-          <tr key={ri}>
-            {r.map((cell, ci) => {
-              const { text, now } = reveal(cell, done);
-              return (
-                <td key={ci} style={{
-                  border: '1.5px solid #94a3b8', padding: d.rows[0].length > 5 ? '6px 5px' : '7px 11px', textAlign: 'center', minWidth: d.rows[0].length > 5 ? 18 : 26,
-                  background: now ? '#ffedd5' : ri === 0 ? '#dbeafe' : '#fff', color: now ? NOW : INK, fontWeight: now ? 900 : 700,
-                }}>{text}</td>
-              );
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
+const Table: React.FC<{ d: Extract<MathDiagram, { k: 'table' }>; done: number }> = ({ d, done }) => {
+  // 列多时字和边距收小；短词不折行，免得手机上变成竖排
+  const n = d.rows[0].length;
+  const size = n > 5 ? 13 : n > 3 ? 14 : 15.5;
+  const pad = n > 5 ? '6px 3px' : n > 3 ? '7px 5px' : '7px 9px';
+  return (
+    <div style={{ overflowX: 'auto' }}>
+      <table style={{ borderCollapse: 'collapse', margin: '0 auto', fontSize: size, fontWeight: 700, color: INK }}>
+        <tbody>
+          {d.rows.map((r, ri) => (
+            <tr key={ri}>
+              {r.map((cell, ci) => {
+                const { text, now } = reveal(cell, done);
+                return (
+                  <td key={ci} style={{
+                    border: '1.5px solid #94a3b8', padding: pad, textAlign: 'center', minWidth: d.rows[0][ci] === ',' ? 6 : n > 5 ? 18 : 24,
+                    whiteSpace: text.length <= 6 ? 'nowrap' : 'normal',
+                    background: now ? '#ffedd5' : ri === 0 ? '#dbeafe' : '#fff', color: now ? NOW : INK, fontWeight: now ? 900 : 700,
+                  }}>{text}</td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+const Draw: React.FC<{ d: Extract<MathDiagram, { k: 'draw' }>; done: number }> = ({ d, done }) => (
+  <Svg h={d.h}>
+    {d.e.filter((e) => done >= (e.n || 0)).map((e, i) => {
+      const look = { fill: e.f || 'none', stroke: e.c || '#1d4ed8', strokeWidth: 2.2, strokeDasharray: e.d ? '6 4' : undefined };
+      if (e.t === 'l') return <line key={i} x1={e.a[0]} y1={e.a[1]} x2={e.a[2]} y2={e.a[3]} {...look} />;
+      if (e.t === 'c') return <circle key={i} cx={e.a[0]} cy={e.a[1]} r={e.a[2]} {...look} />;
+      if (e.t === 'p') return <polygon key={i} points={e.a.join(' ')} {...look} />;
+      return <Label key={i} x={e.a[0]} y={e.a[1]} raw={e.s || ''} done={done} />;
+    })}
+  </Svg>
 );
 
 /** done = 已经填对了几步；还没填到的数在图里是问号 */
@@ -282,6 +302,7 @@ export const MathDiagramView: React.FC<{ d: MathDiagram; done: number; ownSvg?: 
     case 'grid': return <Grid d={d} />;
     case 'table': return <Table d={d} done={done} />;
     case 'coord': return <Coord d={d} done={done} />;
+    case 'draw': return <Draw d={d} done={done} />;
     case 'own': return ownSvg ? <div dangerouslySetInnerHTML={{ __html: ownSvg }} /> : null;
   }
 };

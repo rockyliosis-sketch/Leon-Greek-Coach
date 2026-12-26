@@ -90,7 +90,9 @@ Every single question across all 9 modules MUST provide:
 ### Rule G: 数学题图解与二次确认（2026-12-26 家长确认）
 - 每道数学题答对答错都要看图文讲解，过了二次确认才有下一题。不做「我看懂了」按钮：孩子在图上一步步填数，再收起图、按先后点出思路。规则在 `frontend/src/lib/mathVisual.ts`。
 - 这是 Rule B「不卡人」的例外：答完题、没过图解前不给跳过。但不能卡死：填错两次给出这一步的数，报错始终可用。
-- 目前只有示范中学启蒙题有图解；三、四年级练习册数学题待分批补。
+- 已有图解：示范中学启蒙题；练习册三年级 Β 册 15～19 节、四年级 Β 册 17～20 节，其余分批补。没有图解的题照旧做，不能卡住。
+- 练习册图解：每节一个 `scripts/workbook_visuals/g*_u*.py`，跑 `build.py`，再跑 `test_workbook_visuals.mjs`；新开一本书要登记到 `frontend/src/lib/workbookVisuals.ts`。题干或答案改过，要重跑 `build.py`。
+- 图、步骤文字、提醒里都不能先出现要孩子填的数。
 - 示范中学真卷（2021～2026）一道都不给孩子做，只参考考法；启蒙题不超出三、四年级课本，选项只用希腊语。
 - 加题：改 `scripts/model_gym_new_math.py`（或 `model_gym_new_greek.py`）和 `model_gym_visuals.py`，跑 `add_model_gymnasium_questions.py`，再跑 `test_model_gym_bank.mjs`、`test_math_visuals.mjs`。图解含嵌套数组，不能写进 Firestore。
 
