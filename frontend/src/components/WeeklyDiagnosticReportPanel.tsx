@@ -85,9 +85,15 @@ export const WeeklyDiagnosticReportPanel: React.FC<WeeklyDiagnosticReportPanelPr
 
   const handleSaveEmailSettings = (nextAuto = autoSendSunday) => {
     const cleaned = emailInput.trim();
+    // 空着保存会把云端已存的邮箱清掉；不想收邮件时取消勾选即可
+    if (!cleaned) {
+      setAutoSendSunday(savedCfg.autoSendSunday !== false);
+      setSendFeedback({ ok: false, msg: '请先填写家长收件邮箱，再保存。' });
+      return;
+    }
     onSaveReportConfig({
       ...savedCfg,
-      recipientEmail: cleaned || undefined,
+      recipientEmail: cleaned,
       autoSendSunday: nextAuto,
     });
     setSendFeedback({ ok: true, msg: '✓ 家长邮箱与周日自动推送设置已同步云端！' });
