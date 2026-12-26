@@ -4,6 +4,17 @@
 
 ---
 
+## [2.52.0] - 2026-12-26
+
+> 完整专题档案见：`docs/v2.52.0_版本更新说明_2026-12-26.md` · PR：[#44](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/44)、[#45](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/45)
+
+- **数学图解与思路确认**（新增 `lib/mathVisual.ts`、`MathWalkthrough.tsx`、`MathDiagramView.tsx`）：答对答错都要在图上填数，再按先后点出思路，才能做下一题。
+- **练习册第一批图解**（新增 `lib/workbookVisuals.ts`、`question_banks/visuals/`、`scripts/workbook_visuals/`）：三年级 Β 册 15～19 节、四年级 Β 册 17～20 节，188 题 376 份；没有图解的题照旧能做。
+- **示范中学启蒙题**：新增 61 道，停用 19 道超纲或太像真卷的旧题，152 道数学题全部有图解。
+- **iPad 和 MacBook 排版**：图在左、步骤在右，填对后光标自动进下一空。
+- **修复**：答完点跳过能躲开讲解；提醒和空格后面的话提前露数；模拟考“如图”题不显示图。
+- **新增回归测试**：`test_math_visuals.mjs`、`test_workbook_visuals.mjs`、`test_model_gym_bank.mjs`。
+
 ## [2.51.0] - 2026-12-26
 
 > 完整专题档案见：`docs/v2.51.0_版本更新说明_2026-12-26.md` · PR：[#41](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/41)
