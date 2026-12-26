@@ -4,6 +4,15 @@
 
 ---
 
+## [2.48.0] - 2026-12-26
+
+> 完整专题档案见：`docs/v2.48.0_版本更新说明_2026-12-26.md` · PR：#23、#25、#28、#30
+
+- **正式登录页**（新增 `LoginPage.tsx`、`lib/familyAuth.ts`）：没登录时任何网址都只显示登录页；孩子账号进学习首页，家长账号进后台。旧后台密码作废。
+- **数据保护**（`firestore.rules`、新增 `api/_auth.mjs`）：只有孩子、家长两个账号能写数据、用 Gemini 接口。
+- **修复**：家长后台周报邮箱框总是空的，直接保存会清掉已存邮箱（`dbService.ts`、`WeeklyDiagnosticReportPanel.tsx`）。
+- **新增回归测试**：`scripts/tests/test_family_auth.mjs`。
+
 ## [2.47.0] - 2026-12-26
 
 > 完整专题档案见：`docs/v2.47.0_版本更新说明_2026-12-26.md` · Commit：`14f2b27` · PR：[#22](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/22)
