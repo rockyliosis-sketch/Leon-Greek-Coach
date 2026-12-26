@@ -14,14 +14,14 @@ const books = readdirSync(new URL('public/question_banks/visuals/', root)).map((
 const listed = read('src/lib/workbookVisuals.ts').match(/WORKBOOK_VISUAL_BOOKS = new Set<string>\(\[([^\]]*)\]/)[1].match(/[\w-]+/g);
 assert.deepEqual([...listed].sort(), [...books].sort(), '登记的书和图解文件对不上');
 
-// 答案不是一个数（选算式、选食物）的题，不比最后一步
-const NOT_A_NUMBER = new Set(['g3-math-wb-b-u15-p12_13-b-05_fu', 'g3-math-wb-b-u15-p12_13-e-05']);
 // 答案是上一步结果里的一位，图上本来就看得到
 const DIGIT_OF = new Set(['g3-math-wb-b-u15-p12_13-e-01_fu']);
 
-const tokens = (s) => new Set(String(s).match(/\d+(?:[.,]\d+)*/g) || []);
+// 1.200 和 1200 当成同一个数
+const tokens = (s) => new Set((String(s).match(/\d+(?:[.,]\d+)*/g) || []).map((n) => (/^\d{1,3}(\.\d{3})+$/.test(n) ? n.replaceAll('.', '') : n)));
 const plain = (s) => s.replace(/\[\[([^\]|]*)[^\]]*\]\]/g, '$1');
-const challenge = JSON.parse(read('public/question_banks/challenge_l4.json')).questions;
+const challenge = JSON.parse(read('public/question_banks/challenge_l4.json'));
+const retired = new Set(challenge.retired); // 已经不出的题不用做图解
 const sections = new Map();
 const problems = [];
 
@@ -35,7 +35,7 @@ function one(id, q, v) {
         ...texts(v.d).map((t) => M.reveal(t, i).text),
         `${body.split('[[')[0]} ${M.tailBeforeFill(body.split(']]')[1] || '')}`,
       ];
-      const small = Number(blank.blank.replace(',', '.')) < 10; // 一位数常和别的数位撞上，靠人看
+      const small = /^\d$/.test(blank.blank); // 一位数常和别的数位撞上，靠人看
       if (!small && !known.has(blank.blank) && !DIGIT_OF.has(id))
         for (const t of shown) assert.ok(!tokens(t).has(blank.blank), `${id} 第 ${i + 1} 步提前露出 ${blank.blank}：${t}`);
       assert.ok(!tokens(shown.at(-1)).has(blank.blank) || known.has(blank.blank) || small, `${id} 第 ${i + 1} 步文字里就有答案`);
@@ -44,15 +44,16 @@ function one(id, q, v) {
     known.add(blank.blank);
     for (const t of tokens(plain(body))) known.add(t);
   });
-  if (!NOT_A_NUMBER.has(id)) {
-    const last = M.parseStep(v.s.at(-1)[1]).find((p) => 'blank' in p).blank;
-    assert.ok(M.sameValue(last, q.expectedAnswer.replace(/[^\d.,:/]/g, '')), `${id} 最后填的是 ${last}，标准答案是 ${q.expectedAnswer}`);
-  }
+  // 答案里有数的，最后一步填的数要在答案里；排大小、选一句话的题最后一步是选择
+  const last = M.parseStep(v.s.at(-1)[1]).find((p) => 'blank' in p);
+  const want = [...tokens(q.expectedAnswer)];
+  if (!last.choices.length && !q.expectedAnswer.includes('<'))
+    assert.ok(want.length ? want.some((n) => M.sameValue(n, last.blank)) : v.s.some(([, b]) => b.includes('|')), `${id} 最后填的是 ${last.blank}，标准答案是 ${q.expectedAnswer}`);
 }
 
 for (const book of books) {
   const visuals = JSON.parse(read(`public/question_banks/visuals/${book}.json`));
-  const bank = [...JSON.parse(read(`public/question_banks/${book}.json`)).questions, ...challenge.filter((q) => q.bookId === book)];
+  const bank = [...JSON.parse(read(`public/question_banks/${book}.json`)).questions, ...challenge.questions.filter((q) => q.bookId === book)].filter((q) => !retired.has(q.id));
   const byId = new Map(bank.map((q) => [q.id, q]));
   for (const [id, entry] of Object.entries(visuals)) {
     const q = byId.get(id);

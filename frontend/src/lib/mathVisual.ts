@@ -1,5 +1,8 @@
 /** 数学图解的数据和判断规则（纯函数）。数据由 scripts/model_gym_visuals.py 生成，写在每道题的 visual 里。 */
 
+/** 自由画：l 线段、c 圆、p 多边形、x 文字；a 是坐标，n 是第几步填对后才出现 */
+export interface DrawItem { t: 'l' | 'c' | 'p' | 'x'; a: number[]; s?: string; f?: string; c?: string; d?: boolean; n?: number }
+
 export type MathDiagram =
   | { k: 'bar'; rows: Array<{ l: string; s: Array<[number, string]>; t: string }> }
   | { k: 'line'; p: Array<[number, string]>; j: Array<[number, number, string]> }
@@ -11,6 +14,7 @@ export type MathDiagram =
   | { k: 'grid'; g: Array<{ c: number; r: number; f: number[]; t: string; x: string[] }> }
   | { k: 'table'; rows: string[][] }
   | { k: 'coord'; p: Array<[number, number]>; t: string[] }
+  | { k: 'draw'; h: number; e: DrawItem[] }
   | { k: 'own' };
 
 export interface MathVisual {

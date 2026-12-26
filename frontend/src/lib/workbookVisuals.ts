@@ -2,7 +2,7 @@ import type { MathVisual } from './mathVisual';
 import { hashStr } from './remedy';
 
 /** 已经有图解的练习册；新做一本就加进来（文件由 scripts/workbook_visuals/build.py 生成） */
-export const WORKBOOK_VISUAL_BOOKS = new Set<string>(['g3-math-wb-b']);
+export const WORKBOOK_VISUAL_BOOKS = new Set<string>(['g3-math-wb-b', 'g4-math-wb-b']);
 
 export type WorkbookVisuals = Record<string, Record<string, MathVisual>>;
 

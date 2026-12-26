@@ -38,10 +38,11 @@ for f in sorted(BANKS.glob('*.json')):
     for q in json.loads(f.read_text('utf-8')).get('questions', []):
         questions[q['id']] = q
 
+retired = set(json.loads((BANKS / 'challenge_l4.json').read_text('utf-8'))['retired'])  # 已经不出的题不用做
 out = defaultdict(dict)
 for f in sorted(HERE.glob('g*_u*.py')):
     mod = importlib.import_module(f.stem)
-    want = {i for i in questions if i.startswith(mod.UNIT + '-')}
+    want = {i for i in questions if i.startswith(mod.UNIT + '-') and i not in retired}
     got = {f'{mod.UNIT}-{k}' for k in mod.ITEMS}
     assert want == got, f'{f.name} 缺 {sorted(want - got)}，多 {sorted(got - want)}'
     for key, (main, follow) in mod.ITEMS.items():

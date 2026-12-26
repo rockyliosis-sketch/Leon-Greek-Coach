@@ -19,6 +19,7 @@ export const texts = (d) => {
     case 'grid': return d.g.map((g) => g.t);
     case 'table': return d.rows.flat();
     case 'coord': return d.t;
+    case 'draw': return d.e.map((e) => e.s || '');
     default: return [];
   }
 };
