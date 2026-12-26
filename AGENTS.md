@@ -79,6 +79,14 @@ Every single question across all 9 modules MUST provide:
 - 四年级「学完」不等于「已掌握」：隔天和第 7 天检查都通过才算；学完检查每天最多 6 道。
 - 加综合题：改 `scripts/challenge/*_items.py`，跑 `build_challenge_bank.py`，再跑 `scripts/tests/test_difficulty.mjs`。换下的旧题只登记在 `retired`，不删原题库。
 
+### Rule F: 学校英语 6 题（2026-12-26 家长确认）
+- 英语不单独加时间，融进学校部分，少而精，以学校英语教材为主。规则只写在 `frontend/src/lib/englishSync.ts`。
+- 上学日在区块一第 1 步，当天登记了英语才出；假日在区块三第 1 步，每周凑够 2 次就不再出。每次 6 题：复习、听力、课本练习、短阅读、写一句话。
+- 绝不出还没学到的小节。区块三的四年级闯关不再轮到英语，免得两处重复。
+- 判题、答错重学、难度升降都用现成的（Rule C、Rule E）。没做完不能过这一步；题库取不到时不拦。
+- 写句由 Gemini 点评，没回应不算错，可以先存下。不许给出改好的整句，改过两次还没过才给。
+- 加题：改 `scripts/english/items.py`（第 4～6 单元）或 `items_rest.py`（其余单元），跑 `build_english_sync.py`，再跑 `scripts/tests/test_english_sync.mjs`。
+
 ---
 
 ## 4. Build, Validation & Deployment Routine

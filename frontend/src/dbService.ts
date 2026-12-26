@@ -10,6 +10,7 @@ import {
 } from "firebase/firestore";
 import type { DailyReadingState } from './lib/dailyReading';
 import { db } from "./firebase";
+import { compactEnglish, type EnglishSyncState } from './lib/englishSync';
 import { todayStr as greeceTodayStr } from "./lib/pageProgress";
 import { WORD_MODULE_RANK } from "./lib/practiceScheduling";
 
@@ -533,6 +534,8 @@ export interface AdaptiveMasteryState {
   checkedSchoolRangeKeys?: string[];
   /** 学了两轮仍没过、需要请私教讲的题（第 7 天检查做对后自动移除） */
   tutorList?: Array<{ id: string; date: string; topicZh: string; promptEl: string; promptZh: string; bookCode: string }>;
+  /** 学校英语同步 6 题（见 lib/englishSync.ts） */
+  english?: EnglishSyncState;
   /** 长假远征配置 */
   longHolidayCamp?: LongHolidayCampConfig;
   updatedAt?: string;
@@ -1079,6 +1082,7 @@ export const compactAdaptiveMasteryState = (raw: AdaptiveMasteryState | undefine
   }
   return {
     ...safe,
+    ...(safe.english ? { english: compactEnglish(safe.english) } : {}),
     curriculumFrontier: safe.curriculumFrontier || {},
     tieredSections: slimSections,
     g4DailyWarmupByDate: slimWarmup,
@@ -1174,8 +1178,8 @@ export const groupAnswerLogByMonth = (
     if (q.startsWith('mg_') && !e.fu) {
       mgOutcomes[q] = e;
     }
-    // 阅读题不会原题重出，不进易错账本
-    const key = q && m !== 'reading' ? mistakeLedgerKey(m, q) : '';
+    // 阅读题不会原题重出；学校英语有自己的错题检查，混进来会被当成希腊语错词
+    const key = q && m !== 'reading' && !m.startsWith('english_') ? mistakeLedgerKey(m, q) : '';
     // 高频易错/看提示/跳过的题：永久沉淀进易错账本，绝不因 7 天流水清理而丢失
     if (key && (!e.ok || e.h || e.s)) {
       const base = mistakesPatch[key] || (existingLedger && existingLedger[key] ? { ...existingLedger[key] } : undefined);

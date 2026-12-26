@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Volume2 } from 'lucide-react';
+import { speakTextbookWord } from '../lib/textbookService';
 import { gradeMasteryAnswer } from '../lib/adaptiveMasteryService';
 import { AI_NO_RESPONSE_MSG, explainMistakeOnline, validateSeriousAttempt } from '../lib/holidayService';
 import {
@@ -90,8 +92,25 @@ const primaryBtn = (disabled: boolean): React.CSSProperties => ({
 const langOf = (t: RemedyQuestion['qType']): 'el' | 'en' | 'math' | 'zh' =>
   t === 'short_el' ? 'el' : t === 'short_en' ? 'en' : t === 'math_input' ? 'math' : 'zh';
 
+export const ListenButton: React.FC<{ text: string; onPlay?: () => void }> = ({ text, onPlay }) => (
+  <button
+    type="button"
+    onClick={() => {
+      speakTextbookWord(text, true);
+      onPlay?.();
+    }}
+    style={{
+      display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 20px', minHeight: 48, marginBottom: 12,
+      borderRadius: 12, border: '2px solid #0284c7', background: '#f0f9ff', color: '#0369a1', fontWeight: 800, fontSize: 16, cursor: 'pointer',
+    }}
+  >
+    <Volume2 size={20} /> 播放句子（可以反复听）
+  </button>
+);
+
 const Prompt: React.FC<{ q: RemedyQuestion }> = ({ q }) => (
   <>
+    {q.listen && <div><ListenButton text={q.listen} /></div>}
     {q.promptEl && (
       <div style={{ fontSize: 17, fontWeight: 800, color: '#0f172a', marginBottom: 6, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>
         {q.promptEl}

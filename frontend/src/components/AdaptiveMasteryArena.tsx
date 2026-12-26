@@ -961,7 +961,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             </div>
             <div style={{ padding: '8px 11px', borderRadius: 10, background: '#fff', border: '1px solid #e2e8f0', fontSize: 12 }}>
               <div style={{ fontWeight: 800, color: '#475569' }}>
-                🌍 四年级拓展：英语 {g4Summary.agglikaGraduated}/{g4Summary.agglikaTotal} 节 · 历史 {g4Summary.istoriaGraduated}/{g4Summary.istoriaTotal} 节
+                🌍 四年级历史：已毕业 {g4Summary.istoriaGraduated}/{g4Summary.istoriaTotal} 节
               </div>
               <div style={{ color: '#64748b', fontSize: 11, marginTop: 3 }}>
                 每节先看电子课本认词 → Base 85% → Extension 85%（超前预习不计正确率）
