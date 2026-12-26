@@ -90,6 +90,7 @@ python3 scripts/tests/check_note_import.py materials/notes/YYYY-MM-DD.md
    再补两样：`id` = 云端 `custom_vocab` 最大 id + 1 起顺延；`unit` = 后台 `getNoteUnitFromDate(日期)` 的真结果。
 3. 同时写 `unit_study_dates["笔记_<unit>"] = getMondayDateStr(日期)`（后台就是这么写的；已有这个键就不动）。
 4. Firestore REST PATCH：`updateMask.fieldPaths=custom_vocab&updateMask.fieldPaths=unit_study_dates`，
+   写入要带管理员凭证：`gcloud auth print-access-token` 放进 `Authorization: Bearer`（只在命令里用，不打印、不写进文件；数据库锁上后没有它会返回 403）。
    加 `currentDocument.updateTime=<刚读到的时间>`，防止覆盖孩子同时写入的东西。原有词条原样保留，只在末尾追加。
 5. 写完重读，逐项核对：只有这两个字段变了、原有词条一字未动、新增条数与文件一致。
 

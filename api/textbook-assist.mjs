@@ -14,6 +14,7 @@
  *   - mode = "explain_mistake"         : 新题又做错时，针对孩子写的错答案换一种讲法（标准答案由题库给定，不许改判）
  *   - mode = "grade_greek_answer"      : 网页开放式希腊语造句/阅读与历史希腊语简答题智能宽容批改与语法点拨
  */
+import { checkFamilyAccess } from './_auth.mjs';
 
 const SCHEMAS = {
   explain_mistake: {
@@ -901,6 +902,9 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return sendJson(res, 405, { error: '仅支持 POST 请求' });
   }
+
+  const denied = await checkFamilyAccess(req);
+  if (denied) return sendJson(res, denied.status, denied.body);
 
   const apiKey =
     process.env.GEMINI_API_KEY ||

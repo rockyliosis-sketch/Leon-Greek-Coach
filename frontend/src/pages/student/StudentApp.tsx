@@ -1,3 +1,4 @@
+import { familyFetch } from '../../lib/familyAuth';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { 
@@ -5693,7 +5694,7 @@ export default function StudentApp() {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 8000);
     try {
-      const resp = await fetch('/api/translate', {
+      const resp = await familyFetch('/api/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

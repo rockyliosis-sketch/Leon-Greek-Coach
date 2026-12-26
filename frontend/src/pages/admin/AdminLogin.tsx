@@ -1,29 +1,23 @@
 import React, { useState } from 'react';
-import { Lock, User, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
+import { signInFamily, type FamilyRole } from '../../lib/familyAuth';
 
 interface AdminLoginProps {
-  onLogin: () => void;
+  currentRole: FamilyRole;
 }
 
-export default function AdminLogin({ onLogin }: AdminLoginProps) {
-  const [username, setUsername] = useState('');
+export default function AdminLogin({ currentRole }: AdminLoginProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanUser = username.trim().toLowerCase();
-    const cleanPass = password.trim();
-    
-    // Support combination of admin/admin123/123456 for robust login
-    if (
-      (cleanUser === 'admin' || cleanUser === 'admin123') &&
-      (cleanPass === 'admin' || cleanPass === 'admin123' || cleanPass === '123456')
-    ) {
-      onLogin();
-    } else {
-      setError('用户名或密码错误');
-    }
+    if (busy) return;
+    setBusy(true);
+    // 登录成功后 App 会自动切到后台页面
+    setError((await signInFamily('parent', password)) || '');
+    setBusy(false);
   };
 
   return (
@@ -60,27 +54,22 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
             <ShieldCheck size={32} />
           </div>
           <h2 style={{ fontFamily: 'Outfit, sans-serif', fontSize: '26px', fontWeight: 800, color: '#1D1D1F' }}>家长控制中心</h2>
-          <p style={{ fontSize: '14px', color: '#86868B', marginTop: '4px' }}>请输入管理员账号密码</p>
+          <p style={{ fontSize: '14px', color: '#86868B', marginTop: '4px' }}>请输入家长密码</p>
         </div>
 
         <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div className="admin-input-group" style={{ marginBottom: 0 }}>
-            <label className="admin-label">管理员账号</label>
-            <input
-              type="text"
-              placeholder="Username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="admin-input"
-              style={{ width: '100%', padding: '12px 16px', fontSize: '15px' }}
-            />
-          </div>
+          {currentRole === 'child' && (
+            <p style={{ color: '#B25000', fontSize: '13px', lineHeight: 1.6 }}>
+              这台设备现在登录的是孩子账号。继续会换成家长账号，孩子用之前请退出后台，再用孩子账号登录。
+            </p>
+          )}
 
           <div className="admin-input-group" style={{ marginBottom: 0 }}>
             <label className="admin-label">登录密码</label>
             <input
               type="password"
-              placeholder="Password"
+              placeholder="家长密码"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="admin-input"
@@ -96,10 +85,11 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
 
           <button
             type="submit"
+            disabled={busy || !password}
             className="btn-premium btn-blue-filled"
             style={{ padding: '14px', fontSize: '15px', fontWeight: 'bold', cursor: 'pointer', border: 'none', borderRadius: '12px', marginTop: '8px' }}
           >
-            登录后台
+            {busy ? '正在登录…' : '登录后台'}
           </button>
         </form>
       </div>

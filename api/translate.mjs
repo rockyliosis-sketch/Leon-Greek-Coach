@@ -4,6 +4,7 @@
  * 将孩子用 iPad 语音录入的希腊语生词批量翻译成准确、简洁的简体中文释义（供 Leon Greek Coach 录词框一键填中文使用）。
  * 密钥仅存放在 Vercel 后台环境变量 GEMINI_API_KEY（大小写不敏感）中，绝不暴露给前端或 GitHub 公开仓库。
  */
+import { checkFamilyAccess } from './_auth.mjs';
 
 const MAX_WORDS_PER_BATCH = 40;
 const MAX_WORD_LEN = 120;
@@ -209,6 +210,9 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return sendJson(res, 405, { error: '仅支持 POST 请求' });
   }
+
+  const denied = await checkFamilyAccess(req);
+  if (denied) return sendJson(res, denied.status, denied.body);
 
   const apiKey =
     process.env.GEMINI_API_KEY ||
