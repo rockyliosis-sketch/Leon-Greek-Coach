@@ -2,32 +2,29 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import DailyMissionHall from './pages/student/DailyMissionHall';
 import AdminLogin from './pages/admin/AdminLogin';
 import AdminDashboard from './pages/admin/AdminDashboard';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 
 import ErrorBoundary from './components/ErrorBoundary';
 import { GlobalTimerWidget } from './components/GlobalTimerWidget';
+import DeviceLoginGate from './components/DeviceLoginGate';
+import { signOutDevice, useFamilyRole } from './lib/familyAuth';
 
 const StudentApp = lazy(() => import('./pages/student/StudentApp'));
 const HistoryStoryHall = lazy(() => import('./pages/student/HistoryStoryHall'));
 
 function App() {
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => {
-    return localStorage.getItem('leon_admin_auth') === 'true';
-  });
+  const role = useFamilyRole();
+  const checking = <p role="status" style={{ padding: 24 }}>正在确认登录状态…</p>;
 
-  const handleLoginSuccess = () => {
-    localStorage.setItem('leon_admin_auth', 'true');
-    setIsAdminAuthenticated(true);
-  };
-
-  const handleLogout = () => {
+  useEffect(() => {
+    // 旧版的本机标记谁都能伪造，已作废
     localStorage.removeItem('leon_admin_auth');
-    setIsAdminAuthenticated(false);
-  };
+  }, []);
 
   return (
     <ErrorBoundary>
       <Router>
+        <DeviceLoginGate />
         <Routes>
           {/* Frontend Learning App: Daily Mission Dashboard is now Home */}
           <Route path="/" element={<DailyMissionHall />} />
@@ -45,14 +42,16 @@ function App() {
 
           {/* Independent Admin Backend */}
           <Route path="/admin" element={
-            isAdminAuthenticated ? 
-            <Navigate to="/admin/dashboard" replace /> : 
-            <AdminLogin onLogin={handleLoginSuccess} />
+            role === 'loading' ? checking :
+            role === 'parent' ?
+            <Navigate to="/admin/dashboard" replace /> :
+            <AdminLogin currentRole={role} />
           } />
           
           <Route path="/admin/dashboard/*" element={
-            isAdminAuthenticated ? 
-            <AdminDashboard onLogout={handleLogout} /> : 
+            role === 'loading' ? checking :
+            role === 'parent' ?
+            <AdminDashboard onLogout={() => void signOutDevice()} /> :
             <Navigate to="/admin" replace />
           } />
 

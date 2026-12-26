@@ -81,16 +81,19 @@ function patchDoc(docId, plainObj) {
   }
   const mask = Object.keys(fields).map((f) => `updateMask.fieldPaths=${encodeURIComponent(f)}`).join('&');
   const url = `${BASE}/${encodeURIComponent(docId)}?${mask}&key=${encodeURIComponent(apiKey)}`;
+  // 数据库改成登录后才能写以后，维护脚本用本机 gcloud 管理员身份写入；凭证走标准输入，不出现在命令行里
+  const token = execFileSync('gcloud', ['auth', 'print-access-token'], { encoding: 'utf8' }).trim();
   const tmpFile = path.join('/tmp', `fs_patch_${docId}_${Date.now()}.json`);
   fs.writeFileSync(tmpFile, JSON.stringify({ fields }));
   try {
     const raw = execFileSync('curl', [
       '-sS', '-X', 'PATCH',
       '-H', 'Content-Type: application/json',
+      '-H', '@-',
       '--data-binary', `@${tmpFile}`,
       '-w', '\n%{http_code}',
       url,
-    ], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+    ], { input: `Authorization: Bearer ${token}\n`, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
     const idx = raw.lastIndexOf('\n');
     const status = Number(raw.slice(idx + 1).trim());
     const body = raw.slice(0, idx);

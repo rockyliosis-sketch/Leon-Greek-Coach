@@ -1,3 +1,4 @@
+import { familyFetch } from '../lib/familyAuth';
 import React, { useMemo, useState } from 'react';
 import { Mic, Plus, Volume2, Trash2, CheckCircle2, Sparkles, BookOpen, X, Loader2 } from 'lucide-react';
 import { GeminiBadge } from './GeminiBadge';
@@ -155,7 +156,7 @@ export const QuickVocabRecorder: React.FC<QuickVocabRecorderProps> = ({
     }
 
     try {
-      const resp = await fetch('/api/translate', {
+      const resp = await familyFetch('/api/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ words: needApi.map((item) => item.greek) }),

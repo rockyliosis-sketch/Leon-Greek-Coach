@@ -1,4 +1,5 @@
 import { initializeApp } from "firebase/app";
+import { browserLocalPersistence, indexedDBLocalPersistence, initializeAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -13,6 +14,11 @@ const firebaseConfig = {
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
+
+// 登录状态长期存在这台设备上，登录一次即可（先存 IndexedDB，不行再存 localStorage）
+export const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+});
 
 // Initialize Cloud Firestore and get a reference to the service
 export const db = getFirestore(app);

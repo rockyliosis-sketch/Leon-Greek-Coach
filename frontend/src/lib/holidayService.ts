@@ -1,3 +1,4 @@
+import { familyFetch } from './familyAuth';
 import { compactAiAssistCache, type SharedState, type TextbookPreferencesState } from '../dbService';
 import { addDaysStr, getTodayStr, stripLeadingArticleParens } from './dailyMissionHelpers';
 import { getBookFrontier } from './pageProgress';
@@ -1440,7 +1441,7 @@ export async function judgeSemanticTranslationOnline(params: {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
-    const resp = await fetch('/api/translate', {
+    const resp = await familyFetch('/api/translate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1483,7 +1484,7 @@ export async function gradeGreekAnswerOnline(params: {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
-    const resp = await fetch('/api/textbook-assist', {
+    const resp = await familyFetch('/api/textbook-assist', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1520,7 +1521,7 @@ export async function explainMistakeOnline(params: {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
-    const resp = await fetch('/api/textbook-assist', {
+    const resp = await familyFetch('/api/textbook-assist', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mode: 'explain_mistake', ...params }),

@@ -1,3 +1,4 @@
+import { familyFetch } from './familyAuth';
 import catalogData from '../data/school_textbooks_catalog.json';
 import historyCatalogData from '../data/history_catalog.json';
 import {
@@ -554,7 +555,7 @@ export async function callTextbookAssist<T = any>(
     if (hit) return hit;
   }
 
-  const resp = await fetch('/api/textbook-assist', {
+  const resp = await familyFetch('/api/textbook-assist', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
