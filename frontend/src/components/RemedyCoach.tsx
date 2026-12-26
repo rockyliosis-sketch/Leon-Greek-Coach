@@ -4,7 +4,7 @@ import { speakTextbookWord } from '../lib/textbookService';
 import { gradeMasteryAnswer } from '../lib/adaptiveMasteryService';
 import { AI_NO_RESPONSE_MSG, explainMistakeOnline, validateSeriousAttempt } from '../lib/holidayService';
 import { MathWalkthrough } from './MathWalkthrough';
-import { tipGivesAway } from '../lib/mathVisual';
+import { tipGivesAway, type WalkStats } from '../lib/mathVisual';
 import {
   buildRemedyCards,
   firstHint,
@@ -25,6 +25,9 @@ interface SavedProgress {
   variantOk?: boolean;
   passed?: boolean;
   variantAnswer?: string;
+  retryOk?: boolean;
+  walk?: WalkStats;
+  walk2?: WalkStats;
   startedAt: number;
 }
 
@@ -350,7 +353,7 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
     const ok = await check(question, a);
     if (ok === null) return;
     // 数学题有图解的，再试做对了也要看：可能只是排除法蒙对的
-    update({ stage: question.visual ? 'walk' : ok ? 'reason' : 'cards', cardIdx: 0 });
+    update({ stage: question.visual ? 'walk' : ok ? 'reason' : 'cards', cardIdx: 0, retryOk: ok });
   };
 
   const submitOriginal = async (a: { choice: number | null; text: string }) => {
@@ -388,6 +391,10 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
       attempts: progress.variantOk ? 1 : 2,
       needsTutor: !progress.passed,
       elapsedMs: Math.max(500, Date.now() - progress.startedAt),
+      retryOk: progress.retryOk,
+      variantAnswer: progress.variantAnswer,
+      walk: progress.walk,
+      walk2: progress.walk2,
     });
   };
 
@@ -426,7 +433,7 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
           {trapTip && (
             <div style={{ fontSize: 14.5, color: '#7c2d12', fontWeight: 700, lineHeight: 1.65, marginBottom: 10 }}>容易错在：{trapTip}</div>
           )}
-          <MathWalkthrough id={question.id} visual={question.visual} ownSvg={question.svgDiagram} onDone={() => update({ stage: 'reason' })} />
+          <MathWalkthrough id={question.id} visual={question.visual} ownSvg={question.svgDiagram} onDone={(walk) => update({ stage: 'reason', walk })} />
         </div>
       )}
 
@@ -565,7 +572,7 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
             <div style={{ fontSize: 14, color: '#7c2d12', marginBottom: 8 }}>你的答案：{progress.variantAnswer}</div>
           )}
           {variant.visual && !variantSeen && (
-            <MathWalkthrough id={variant.id} visual={variant.visual} ownSvg={variant.svgDiagram} onDone={() => setVariantSeen(true)} />
+            <MathWalkthrough id={variant.id} visual={variant.visual} ownSvg={variant.svgDiagram} onDone={(walk2) => { update({ walk2 }); setVariantSeen(true); }} />
           )}
           {(!variant.visual || variantSeen) && <>
           <div style={{ fontSize: 15, fontWeight: 900, color: '#166534', marginBottom: 8 }}>正确答案：{variant.expectedAnswer}</div>

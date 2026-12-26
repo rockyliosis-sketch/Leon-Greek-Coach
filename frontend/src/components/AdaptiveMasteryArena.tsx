@@ -52,6 +52,7 @@ import { GeminiBadge } from './GeminiBadge';
 import { InteractiveTextbookViewer } from './InteractiveTextbookViewer';
 import { LiveAccuracyBar } from './LiveAccuracyBar';
 import { MathWalkthrough } from './MathWalkthrough';
+import type { WalkStats } from '../lib/mathVisual';
 import { RemedyCoach, clearRemedyProgress } from './RemedyCoach';
 import { findWorkbookVisual, loadWorkbookVisuals, workbookOf, type WorkbookVisuals } from '../lib/workbookVisuals';
 import { pickSameTopicVariant, variantFromFollowUp, type RemedyQuestion, type RemedyResult } from '../lib/remedy';
@@ -139,6 +140,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   const [addedTermSet, setAddedTermSet] = useState<Set<string>>(new Set());
 
   const questionStartMsRef = useRef<number>(Date.now());
+  /** 答对那一刻的用时：后面看图解、看讲解的时间不算做题速度 */
+  const answeredRef = useRef<{ id: string; ms: number } | null>(null);
   const sharedStateRef = useRef<SharedState>(sharedState);
   sharedStateRef.current = sharedState;
 
@@ -413,6 +416,9 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     onSaveVocab([...curVocab, newItem], sharedStateRef.current.unit_study_dates || {}, 1);
   };
 
+  const myAnswer = () =>
+    (currentQuestion?.qType === 'choice' ? currentQuestion.options[selectedChoice ?? -1] || '' : textAnswer).trim().slice(0, 40);
+
   const handleSubmitProbe = async () => {
     if (!currentQuestion || grading || isLockedProbeWrong) return;
     if (currentQuestion.qType === 'choice' && selectedChoice === null) {
@@ -467,6 +473,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       }
 
       if (res.ok) {
+        answeredRef.current = { id: currentQuestion.id, ms: Date.now() - questionStartMsRef.current };
         setPhaseQuestionId(currentQuestion.id);
         setPhase('probe_correct');
       } else {
@@ -489,6 +496,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           conceptSlug: currentQuestion.conceptSlug,
           ...(currentQuestion.tier && !currentQuestion.is48hCheck ? { lv: questionLevel(currentQuestion) } : {}),
           ...(peeked ? { pk: true } : {}),
+          ...(myAnswer() ? { w: [myAnswer()] } : {}),
         };
         const latestMastery = ensureAdaptiveMasteryState(sharedStateRef.current, todayStr);
         const prevLock = latestMastery.lockedProbeWrong?.[currentQuestion.id];
@@ -521,7 +529,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     if (!currentQuestion || settling) return;
     setSettling(true);
     try {
-      const elapsedMs = Date.now() - questionStartMsRef.current;
+      const id = currentQuestion.id;
+      const elapsedMs = answeredRef.current?.id === id ? answeredRef.current.ms : Date.now() - questionStartMsRef.current;
       const settled = await settleMasteryQuestionOutcome({
         sharedState: sharedStateRef.current,
         todayStr,
@@ -530,6 +539,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         firstTryOk: true,
         elapsedMs,
         peeked,
+        answer: myAnswer(),
+        walk: walkRef.current?.id === id ? walkRef.current.stats : undefined,
       });
       setLevelNotice(settled.levelNotice || null);
       setSessionSolvedCount((c) => c + 1);
@@ -561,6 +572,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
         followUpAttempts: r.attempts,
         reason: r.reason,
         needsTutor: r.needsTutor,
+        remedy: r,
         elapsedMs: lockedWrongEntry?.elapsedMs || Date.now() - questionStartMsRef.current,
         probeAlreadyLogged: isLockedProbeWrong,
       });
@@ -615,6 +627,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     [currentQuestion?.id, wbVisuals]
   );
   const [walkedId, setWalkedId] = useState('');
+  const walkRef = useRef<{ id: string; stats: WalkStats } | null>(null);
   const mustWalk = Boolean(curVisual && currentQuestion && walkedId !== currentQuestion.id);
 
   const handleSkipQuestion = async (reported = false) => {
@@ -1787,7 +1800,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                 ✨ 核心印证：{currentQuestion.explanation.coreRuleZh}（标准答案：<strong>{currentQuestion.expectedAnswer}</strong>）
               </div>
               {mustWalk && curVisual ? (
-                <MathWalkthrough key={currentQuestion.id} id={currentQuestion.id} visual={curVisual} ownSvg={curSvg} onDone={() => setWalkedId(currentQuestion.id)} />
+                <MathWalkthrough key={currentQuestion.id} id={currentQuestion.id} visual={curVisual} ownSvg={curSvg} onDone={(stats) => { walkRef.current = { id: currentQuestion.id, stats }; setWalkedId(currentQuestion.id); }} />
               ) : (
               <button
                 type="button"

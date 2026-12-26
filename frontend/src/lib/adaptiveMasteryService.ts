@@ -1,4 +1,4 @@
-import { SECOND_CHECK_GAP_DAYS, upsertTutorItem, variantFromFollowUp, type RemedyQuestion, type RemedyReason } from './remedy';
+import { SECOND_CHECK_GAP_DAYS, remedyLogFields, upsertTutorItem, variantFromFollowUp, type RemedyQuestion, type RemedyReason, type RemedyResult } from './remedy';
 import {
   compactAdaptiveMasteryState,
   type AdaptiveMasteryQuestion,
@@ -57,7 +57,7 @@ import {
   type IndexedSectionMeta,
 } from './tieredGraduationEngine';
 import { pushTrack, questionLevel, trackKey } from './difficulty';
-import type { MathVisual } from './mathVisual';
+import type { MathVisual, WalkStats } from './mathVisual';
 import modelGymMathData from '../data/model_gymnasium_math.json';
 import modelGymGreekData from '../data/model_gymnasium_greek.json';
 import schoolGlossaDrillsData from '../data/school_glossa_grammar_drills.json';
@@ -2517,6 +2517,12 @@ export async function settleMasteryQuestionOutcome(params: {
   probeAlreadyLogged?: boolean;
   /** 综合题看过中文才作答：照常计分，但不算升级 */
   peeked?: boolean;
+  /** 他的答案 */
+  answer?: string;
+  /** 答对后看图解的过程 */
+  walk?: WalkStats;
+  /** 答错重学的过程 */
+  remedy?: RemedyResult;
 }): Promise<{
   nextMasteryState: AdaptiveMasteryState;
   newLogEntries: AnswerLogEntry[];
@@ -2576,6 +2582,8 @@ export async function settleMasteryQuestionOutcome(params: {
         ret48h: Boolean(question.is48hCheck || question.sourceKind === 'due_48h'),
         ...(question.tier && !question.is48hCheck ? { lv: questionLevel(question) } : {}),
         ...(params.peeked ? { pk: true } : {}),
+        ...(params.answer ? (firstTryOk ? { a: params.answer.slice(0, 40) } : { w: [params.answer.slice(0, 40)] }) : {}),
+        ...(params.walk ? { wk: params.walk } : {}),
         ...(question.is48hCheck && !question.secCheck ? { chk: question.retStage === 7 ? (7 as const) : (1 as const) } : {}),
         bookCode,
         conceptSlug: question.conceptSlug,
@@ -2600,6 +2608,7 @@ export async function settleMasteryQuestionOutcome(params: {
           : {}),
         ...(params.reason ? { rs: params.reason } : {}),
         ...(params.needsTutor ? { nt: true } : {}),
+        ...(params.remedy ? remedyLogFields(params.remedy) : {}),
         bookCode,
         conceptSlug: question.conceptSlug,
       });

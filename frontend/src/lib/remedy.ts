@@ -1,6 +1,6 @@
 import type { AdaptiveMasteryQuestion, AnswerLogEntry } from '../dbService';
 import { addDaysStr } from './dailyMissionHelpers';
-import type { MathVisual } from './mathVisual';
+import type { MathVisual, WalkStats } from './mathVisual';
 
 /**
  * 「答错后学会为止」的核心规则（纯函数，不碰云端）。
@@ -46,7 +46,22 @@ export interface RemedyResult {
   /** 两轮都没过，进「请私教讲」清单 */
   needsTutor: boolean;
   elapsedMs: number;
+  /** 「再试一次」做对了没有 */
+  retryOk?: boolean;
+  /** 新题答错时他写的答案 */
+  variantAnswer?: string;
+  /** 看原题、同类题图解的过程 */
+  walk?: WalkStats;
+  walk2?: WalkStats;
 }
+
+/** 重学结果里写进做题记录的几项 */
+export const remedyLogFields = (r: Pick<RemedyResult, 'retryOk' | 'variantAnswer' | 'variantOk' | 'walk' | 'walk2'>) => ({
+  ...(typeof r.retryOk === 'boolean' ? { rt: r.retryOk } : {}),
+  ...(!r.variantOk && r.variantAnswer ? { w: [r.variantAnswer.trim().slice(0, 40)] } : {}),
+  ...(r.walk ? { wk: r.walk } : {}),
+  ...(r.walk2 ? { wk2: r.walk2 } : {}),
+});
 
 export interface TutorListItem {
   id: string;

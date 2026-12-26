@@ -1,14 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MathDiagramView } from './MathDiagramView';
 import { hashStr } from '../lib/remedy';
-import { isNextStep, parseStep, planName, sameValue, tailBeforeFill, type MathVisual } from '../lib/mathVisual';
+import { isNextStep, parseStep, planName, sameValue, tailBeforeFill, type MathVisual, type WalkStats } from '../lib/mathVisual';
 
 interface Props {
   id: string;
   visual: MathVisual;
   ownSvg?: string;
   /** 看完图解并通过思路确认后才调用 */
-  onDone: () => void;
+  onDone: (stats: WalkStats) => void;
 }
 
 const shuffled = <T,>(xs: T[], key: (x: T) => string, seed: string): T[] =>
@@ -56,6 +56,12 @@ export const MathWalkthrough: React.FC<Props> = ({ id, visual, ownSvg, onDone })
   const [round, setRound] = useState(0);
   const [wait, setWait] = useState(0);
   const wide = useWide();
+  // 只统计页面开着的时间，切走不算
+  const stats = useRef<WalkStats>({ s: 0, f: 0, p: 0 });
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === 'visible') stats.current.s++; }, 1000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -77,12 +83,15 @@ export const MathWalkthrough: React.FC<Props> = ({ id, visual, ownSvg, onDone })
       return;
     }
     setMiss(miss + 1);
+    stats.current.f++;
+    stats.current.i ??= done + 1;
     setText('');
     setWarn(miss >= 1 ? `这里应该是 ${need.blank}。看着图想一想它是怎么来的，再填进去。` : '还不对。看看图上橙色的问号，再算一次。');
   };
 
   const pick = (idx: number) => {
     if (!isNextStep(visual, picked, idx)) {
+      stats.current.p++;
       setPicked([]);
       setRound(round + 1);
       setPhase('again');
@@ -91,7 +100,7 @@ export const MathWalkthrough: React.FC<Props> = ({ id, visual, ownSvg, onDone })
     }
     const next = [...picked, idx];
     setPicked(next);
-    if (next.length === total) onDone();
+    if (next.length === total) onDone({ ...stats.current });
   };
 
   const steps = (upTo: number, all = false) => (

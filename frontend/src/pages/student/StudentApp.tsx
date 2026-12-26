@@ -41,7 +41,7 @@ import {
 import { builtinPageDate, hasBuiltinCalendar, BOOK_WINDOW } from '../../lib/studyCalendar';
 import examQuestionsData from '../../data/exam_questions.json';
 import microReadingWarmupData from '../../data/micro_reading_warmup.json';
-import { upsertTutorItem } from '../../lib/remedy';
+import { remedyLogFields, upsertTutorItem } from '../../lib/remedy';
 import { ModelGymnasiumExamPanel } from '../../components/ModelGymnasiumExamPanel';
 const DailyReadingModule = React.lazy(() => import('../../components/DailyReadingModule'));
 import { LiveAccuracyBar } from '../../components/LiveAccuracyBar';
@@ -3384,9 +3384,14 @@ export default function StudentApp() {
           const localHgSigs = new Set(
             (answerLogRef.current || []).filter((e: any) => e?.hg).map(sig)
           );
-          const remoteNormalized = state.answer_log.map((e: any) =>
-            localHgSigs.has(sig(e)) ? { ...e, hg: true } : e
+          const localWalks = new Map(
+            (answerLogRef.current || []).filter((e: any) => e?.wk).map((e: any) => [sig(e), e.wk])
           );
+          const remoteNormalized = state.answer_log.map((e: any) => {
+            const wk = !e?.wk && localWalks.get(sig(e));
+            const kept = wk ? { ...e, wk } : e;
+            return localHgSigs.has(sig(e)) ? { ...kept, hg: true } : kept;
+          });
           const seen = new Set(remoteNormalized.map(sig));
           const todayNow = getGreeceDateString();
           const minPendingDate = shiftDateStr(todayNow, -1);
@@ -5007,6 +5012,8 @@ export default function StudentApp() {
       rs?: 'read' | 'rule' | 'slip';
       nt?: boolean;
       fuAttempts?: number;
+      /** 看图解的过程等，原样写进记录 */
+      more?: Record<string, unknown>;
     }
   ) => {
     const now = Date.now();
@@ -5038,6 +5045,7 @@ export default function StudentApp() {
     if (extra?.fuAttempts) entry.fuAttempts = extra.fuAttempts;
     if (typeof extra?.slips === 'number' && extra.slips > 0) entry.slips = extra.slips;
     if (extra?.forgot) entry.forgot = true;
+    if (extra?.more) Object.assign(entry, extra.more);
     const ageDays = extra?.ageDays !== undefined ? extra.ageDays : resolveItemAgeDays(qLabel);
     if (!extra?.fu && (extra?.csOverride || (typeof ageDays === 'number' && ageDays >= 3))) {
       entry.cs = true;
@@ -5101,6 +5109,27 @@ export default function StudentApp() {
       saveTimerRef.current = null;
       saveSharedState({ answer_log: answerLogRef.current });
     }, 2500);
+  };
+
+  /** 答对后看完图解，把过程补到刚才那条记录上 */
+  const patchLatestLog = (moduleKey: string, qLabel: string, patch: Record<string, unknown>) => {
+    const today = getGreeceDateString();
+    const cur = [...(answerLogRef.current || [])];
+    for (let i = cur.length - 1; i >= 0; i--) {
+      const e = cur[i];
+      if (e?.d !== today || e.m !== moduleKey || e.q !== qLabel.slice(0, 40) || e.fu || e.s) continue;
+      cur[i] = { ...e, ...patch };
+      answerLogRef.current = cur;
+      try {
+        localStorage.setItem('leon_answer_log', JSON.stringify(cur));
+      } catch { /* 本机存不下时，云端那份照样会存 */ }
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      saveSharedState({ answer_log: cur });
+      return;
+    }
   };
 
   /** 消耗时空逆转沙漏时，把刚产生的那一条当日错题流水标为 hg: true 并立即同步落盘 */
@@ -10135,8 +10164,10 @@ export default function StudentApp() {
                 csOverride: meta?.coldStart,
                 extra: meta?.extra,
                 chk: meta?.chk,
+                ...(meta?.answer ? (isCorrect ? { a: meta.answer } : { w: [meta.answer.trim().slice(0, 40)] }) : {}),
               });
             }}
+            onWalked={(q, stats) => patchLatestLog(`mg_${q.subject}`, q.id, { wk: stats })}
             onRemedyDone={(q, r, isExtra) => {
               logAnswer(`mg_${q.subject}`, `${q.id.slice(0, 36)}_fu`, r.variantOk, false, {
                 fu: true,
@@ -10145,6 +10176,7 @@ export default function StudentApp() {
                 nt: r.needsTutor,
                 fuAttempts: r.attempts,
                 extra: isExtra,
+                more: remedyLogFields(r),
               });
               if (!r.needsTutor || !getCurrentSharedState()._shardsHydrated) return;
               const mastery = getCurrentSharedState().adaptive_mastery_state;

@@ -637,6 +637,9 @@ export interface SharedState {
     lv?: 1 | 2 | 3 | 4; // 闯关题的难度级别
     pk?: boolean;     // 综合题看过中文才作答，不算升级
     v?: string;       // 当时页面的版本号
+    wk?: { s: number; f: number; i?: number; p: number };  // 看这道题图解的过程（秒、填错、最先卡在第几步、思路排错）
+    wk2?: { s: number; f: number; i?: number; p: number }; // 同类题又错时，看同类题图解的过程
+    rt?: boolean;     // 答错后「再试一次」做对了没有
   }>;
   /** 永久高频易错与不熟悉题账本（存于 answer_log_mistakes，跨月跨年永久保留） */
   mistake_ledger?: Record<string, MistakeLedgerEntry>;

@@ -32,7 +32,7 @@ import { speakTextbookWord } from '../lib/textbookService';
 import { loadModelGymExtension, MODEL_GYM_EXT_PREFIX } from '../lib/modelGymExtension';
 import { LiveAccuracyBar } from './LiveAccuracyBar';
 import { MathWalkthrough } from './MathWalkthrough';
-import type { MathVisual } from '../lib/mathVisual';
+import type { MathVisual, WalkStats } from '../lib/mathVisual';
 import { RemedyCoach, clearRemedyProgress } from './RemedyCoach';
 import { getModelGymRemedySiblings, toRemedyFromBank } from '../lib/adaptiveMasteryService';
 import {
@@ -86,6 +86,8 @@ export interface ModelGymAttemptMeta {
   extra?: boolean;
   /** 错题检查：1=隔天，7=第 7 天 */
   chk?: 1 | 7;
+  /** 他选的答案 */
+  answer?: string;
 }
 
 interface ModelGymnasiumExamPanelProps {
@@ -104,6 +106,8 @@ interface ModelGymnasiumExamPanelProps {
   ) => void;
   /** 答错后学完一轮（含换新题结果） */
   onRemedyDone?: (q: ModelGymQuestion, result: RemedyResult, extra: boolean) => void;
+  /** 答对后看完图解 */
+  onWalked?: (q: ModelGymQuestion, stats: WalkStats) => void;
   onRoundComplete?: (
     roundCorrect: number,
     totalQuestions: number,
@@ -357,6 +361,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
   onUseHourglass,
   onAwardPoints,
   onRemedyDone,
+  onWalked,
   onRoundComplete,
   onReportQuestion,
 }) => {
@@ -555,6 +560,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
         coldStart: wasColdStart,
         extra: isFreeExtra,
         chk: curCheck,
+        answer: curQ.options[optIdx],
       });
     } else {
       setCombo(0);
@@ -564,6 +570,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
         coldStart: wasColdStart,
         extra: isFreeExtra,
         chk: curCheck,
+        answer: curQ.options[optIdx],
       });
     }
   };
@@ -1330,7 +1337,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
               </div>
 
               {mustWalk && curQ.visual && (
-                <MathWalkthrough key={remedyKey} id={curQ.id} visual={curQ.visual} ownSvg={curQ.svgDiagram} onDone={() => setWalkedKey(remedyKey)} />
+                <MathWalkthrough key={remedyKey} id={curQ.id} visual={curQ.visual} ownSvg={curQ.svgDiagram} onDone={(stats) => { onWalked?.(curQ, stats); setWalkedKey(remedyKey); }} />
               )}
 
               {!mustWalk && <>

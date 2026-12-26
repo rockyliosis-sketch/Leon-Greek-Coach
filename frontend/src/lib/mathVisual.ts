@@ -27,6 +27,9 @@ export interface MathVisual {
   o: number[];
 }
 
+/** 看一次图解的过程：s 秒（离开页面不算），f 填错几次，i 最先卡在第几步，p 思路排错几次 */
+export interface WalkStats { s: number; f: number; i?: number; p: number }
+
 export type StepPart = { text: string } | { blank: string; choices: string[] };
 
 export function parseStep(text: string): StepPart[] {

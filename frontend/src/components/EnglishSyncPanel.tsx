@@ -268,7 +268,7 @@ export const EnglishSyncPanel: React.FC<EnglishSyncPanelProps> = ({ where, today
         setWarn(AI_NO_RESPONSE_MSG);
         return;
       }
-      const out = settleFirst(latest(), todayStr, slot, q, { ok: res.ok, ...timing(), peeked });
+      const out = settleFirst(latest(), todayStr, slot, q, { ok: res.ok, ...timing(), peeked, text: isChoice ? shown.options[choice ?? -1] : text });
       if (res.ok) setJustOk({ id: q.id });
       persist(out.en, out.logs);
     } finally {

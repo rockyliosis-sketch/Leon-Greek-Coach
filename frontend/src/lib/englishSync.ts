@@ -1,7 +1,7 @@
 import type { AdaptiveMasteryState, AnswerLogEntry, SharedState } from '../dbService';
 import { addDaysStr } from './dailyMissionHelpers';
 import { nextLevel, orderByLevel, pushTrack, questionLevel, type Lv } from './difficulty';
-import { SECOND_CHECK_GAP_DAYS, type RemedyQuestion, type RemedyReason } from './remedy';
+import { SECOND_CHECK_GAP_DAYS, remedyLogFields, type RemedyQuestion, type RemedyReason, type RemedyResult } from './remedy';
 import { loadStaticWorkbookBank, type StaticWorkbookQuestion } from './staticWorkbookBankLoader';
 
 /**
@@ -348,6 +348,7 @@ export function settleFirst(en: EnglishSyncState, today: string, slot: EnSlot, q
     ...(a.peeked ? { h: true } : {}),
     ...(slot.chk ? { chk: slot.chk, ret48h: true } : { lv: questionLevel(q) }),
     ...(isWrite && a.text ? { a: a.text.slice(0, 120) } : {}),
+    ...(!isWrite && a.text ? (a.ok ? { a: a.text.trim().slice(0, 40) } : { w: [a.text.trim().slice(0, 40)] }) : {}),
   };
   let due = en.due.filter((x) => x.id !== q.id);
   if (a.ok && !a.peeked && slot.chk === 1) due = [...due, { id: q.id, d: addDaysStr(today, SECOND_CHECK_GAP_DAYS), st: 7 }];
@@ -367,7 +368,7 @@ export function settleFirst(en: EnglishSyncState, today: string, slot: EnSlot, q
 /** 重学走完 */
 export function settleRemedy(
   en: EnglishSyncState, today: string, q: EnQuestion,
-  r: { variantOk: boolean; attempts: number; needsTutor: boolean; reason?: RemedyReason; elapsedMs: number; now: number; where: EnWhere }
+  r: Omit<RemedyResult, 'reason'> & { reason?: RemedyReason; now: number; where: EnWhere }
 ): { en: EnglishSyncState; logs: AnswerLogEntry[] } {
   return {
     en: patchSlot(en, today, q.id, { r: 'fixed' }),
@@ -379,6 +380,7 @@ export function settleRemedy(
       fuAttempts: r.attempts,
       ...(r.reason ? { rs: r.reason } : {}),
       ...(r.needsTutor ? { nt: true } : {}),
+      ...remedyLogFields(r),
     }],
   };
 }

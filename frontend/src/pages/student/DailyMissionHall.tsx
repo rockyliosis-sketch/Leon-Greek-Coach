@@ -110,7 +110,7 @@ import {
 import { getAllIndexedSections } from '../../lib/tieredGraduationEngine';
 import { GeminiStarIcon } from '../../components/GeminiBadge';
 import { getTutorBookId } from '../../lib/textbookService';
-import { LONG_AWAY_MS, reloadToBuild, watchForNewVersion } from '../../lib/autoUpdate';
+import { APP_VERSION, LONG_AWAY_MS, reloadToBuild, watchForNewVersion } from '../../lib/autoUpdate';
 
 interface WizardStepDef {
   title: string;
@@ -1957,7 +1957,7 @@ const DailyMissionHall: React.FC = () => {
     const latest = sharedStateRef.current;
     const mergedLogs =
       appendedLogs.length > 0
-        ? [...(latest.answer_log || []), ...appendedLogs].slice(-8000)
+        ? [...(latest.answer_log || []), ...appendedLogs.map((e) => ({ ...e, v: e.v || APP_VERSION }))].slice(-8000)
         : latest.answer_log;
     const patch: Partial<SharedState> = {
       adaptive_mastery_state: nextMasteryState,

@@ -11,6 +11,7 @@ This document establishes the universal development, maintenance, and synchroniz
   - **收工必推送**：每次本地改动验证通过后，必须及时 commit 并 `git push origin main`，确保 GitHub 远端永远保持最新。
   - **合并后必清理分支与 Worktree**：功能分支/PR 合并至 `main` 后，必须立即删除远端与本地已合并分支、移除对应的本地 Git Worktree 目录（`git worktree remove` + `git worktree prune`），并将本地 `main` 快进同步至最新，严禁遗留已合并的废旧 Worktree 或分支。
 - **开工先读 `工作进程.md`**（项目根目录）：当前状态、遗留事项、上一次停在哪。
+- **分析做题情况先跑 `node scripts/collect_practice_data.mjs`**（只读）：速度只看 `ms`，看图解的时间在 `wk`，两者不能混；原始记录和报告只留本机 `过程记录/`，不提交。
 - **涉及 Firebase Storage / 云端资源必读 `00_重要_Firebase_Blaze方案与费用监控红线.md`**（永久保留，严禁删除）：每次上传或改动云端音频前必须先实测已用容量、汇报当前 Blaze 方案与已用占比（5 GB 存储 / 100 GB 月流量 / 5,000 次月上传），并更新该文件底部用量记录表。
 - **收工更新 `工作进程.md`**：在「三、工作记录」最上面加一节（家长问了什么 / 做了什么 / 停在哪 / 遗留），并同步「一、当前状态」「二、遗留事项」。
 - **功能更新必问发版（MANDATORY）**：以后只要完成任何功能更新（推送至 `main` 上线后），必须主动询问家长**是否需要更新 GitHub Release**（以及同步归档详细版本说明 `.md` 到 GitHub 和本地）；家长确认后再打 Tag、发布 Release，并运行 `bash scripts/backup_github_releases.sh` 将 GitHub Release 说明备份到 `docs/GitHub发布记录备份.md`。
