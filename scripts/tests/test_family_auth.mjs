@@ -62,7 +62,7 @@ await translate({ method: 'POST', headers: {}, body: { words: [] } }, res);
 assert.equal(res.statusCode, LOGIN_REQUIRED ? 401 : process.env.GEMINI_API_KEY ? 400 : 503);
 
 const client = read('frontend/src/lib/familyAuth.ts');
-const rules = fs.existsSync(path.join(root, 'firestore.locked.rules')) ? read('firestore.locked.rules') : read('firestore.rules');
+const rules = read('firestore.rules');
 for (const e of FAMILY_EMAILS) {
   assert.ok(client.includes(`'${e}'`), `前端缺账号 ${e}`);
   assert.ok(rules.includes(`'${e}'`), `规则缺账号 ${e}`);
