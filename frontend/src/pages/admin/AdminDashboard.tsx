@@ -48,6 +48,7 @@ import {
   type VocabSrsEntry,
   type WeeklyReportConfig,
 } from '../../dbService';
+import { LearnedPanel } from '../../components/LearnedPanel';
 import { WeeklyDiagnosticReportPanel } from '../../components/WeeklyDiagnosticReportPanel';
 import { calculateMissionStreak, createDefaultMissionRecord, getTodayStr } from '../../lib/dailyMissionHelpers';
 import { DailyStudyReport } from '../../components/DailyStudyReport';
@@ -1965,6 +1966,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     };
 
     return (
+      <>
+      <LearnedPanel sharedState={effectiveState} answerLog={answerLog} />
       <WeeklyDiagnosticReportPanel
         sharedState={effectiveState}
         answerLog={answerLog}
@@ -1973,6 +1976,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         onChangeWeekOffset={(updater) => setReportWeekOffset(updater)}
         onSaveReportConfig={handleSaveWeeklyReportConfig}
       />
+      </>
     );
   };
 

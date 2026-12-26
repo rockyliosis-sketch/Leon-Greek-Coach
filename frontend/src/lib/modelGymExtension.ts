@@ -29,6 +29,7 @@ const toModelGymQuestion = (q: StaticWorkbookQuestion, subject: 'math' | 'greek'
   keyTerms: q.keyTerms || [],
   options: q.options,
   answerIndex: q.answerIndex,
+  followUp: q.followUp,
   explanation: {
     zhBreakdown: q.explanation?.coreRuleZh || '',
     trapWarning: q.explanation?.trapTipZh || '',

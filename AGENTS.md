@@ -55,6 +55,15 @@ Every single question across all 9 modules MUST provide:
 1. `🚩 一键报错 / 纠错 (Dispute / Report)`: Sends student input and question ID to parent admin queue. **It must NOT reveal the answer** (parent decision 2026-09-27: report had become a shortcut to the answer). Non-blocking is guaranteed by Skip, not by Report.
 2. `⏭️ 跳过此题 (Skip Question)`: Bypasses the current question without penalty.
 
+### Rule C: 答错后学会为止（2026-12-26 家长确认）
+闯关与示范中学每日 8 题共用 `RemedyCoach.tsx` + `lib/remedy.ts`：
+- 不检查「看没看讲解」，只检查「会不会用」。**不许再用倒计时或「我看完了」按钮放行。**
+- 顺序：再试一次（不亮答案）→ 动手小卡 → 选错因 → 换新题 → 还错就换讲法、退一级，最多两轮后放行并进「请私教讲」。
+- 隔天和第 7 天不给提示再考，两次都对才算学会；又错就从隔天重来。
+- 标准答案只来自题库。Gemini 只点评他自己写的答案、换讲法；没回应时用题库讲解。
+- 讲解里不要写「选 A / B 项」：选项会洗牌，字母会指错。
+- 跳过和报错始终可用（Rule B）；跳过的错题次日再考。
+
 ---
 
 ## 4. Build, Validation & Deployment Routine

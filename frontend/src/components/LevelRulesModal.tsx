@@ -221,6 +221,22 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
             ))}
           </div>
 
+          <div
+            style={{
+              padding: '12px 14px',
+              borderRadius: 14,
+              background: '#ecfdf5',
+              border: '1.5px solid #6ee7b7',
+              fontSize: 13.5,
+              color: '#065f46',
+              lineHeight: 1.6,
+              marginBottom: 14,
+            }}
+          >
+            <strong>翻身题加分：</strong>
+            做错过的题，隔天不看提示做对 +1 XP，第 7 天再做对 +2 XP，每天最多 +5 XP。
+          </div>
+
           {/* Consecutive Full-Score Combo Multiplier Rule */}
           <div
             style={{

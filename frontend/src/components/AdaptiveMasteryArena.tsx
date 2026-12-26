@@ -26,6 +26,8 @@ import { formatDurationMinSec, normalizeGreekKey } from '../lib/dailyMissionHelp
 import { AI_NO_RESPONSE_MSG, validateSeriousAttempt } from '../lib/holidayService';
 import {
   ensureAdaptiveMasteryState,
+  getModelGymRemedySiblings,
+  getSectionRemedySiblings,
   gradeMasteryAnswer,
   inferLatestSchoolBookAndPage,
   loadOrTopUpMasteryQueue,
@@ -44,6 +46,8 @@ import { getBookById, speakTextbookWord } from '../lib/textbookService';
 import { GeminiBadge } from './GeminiBadge';
 import { InteractiveTextbookViewer } from './InteractiveTextbookViewer';
 import { LiveAccuracyBar } from './LiveAccuracyBar';
+import { RemedyCoach, clearRemedyProgress } from './RemedyCoach';
+import { pickSameTopicVariant, variantFromFollowUp, type RemedyQuestion, type RemedyResult } from '../lib/remedy';
 import {
   consumeHourglassInSanctuary,
   ensureSanctuaryState,
@@ -106,19 +110,16 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
 
   // Per-question interaction state
   const [phase, setPhase] = useState<
-    'probe' | 'probe_correct' | 'teach_and_followup' | 'followup_done'
+    'probe' | 'probe_correct' | 'teach_and_followup'
   >('probe');
   const [phaseQuestionId, setPhaseQuestionId] = useState<string | null>(null);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [textAnswer, setTextAnswer] = useState('');
-  const [fuChoice, setFuChoice] = useState<number | null>(null);
-  const [fuTextAnswer, setFuTextAnswer] = useState('');
-  const [fuOk, setFuOk] = useState<boolean | null>(null);
-  const [fuAttempts, setFuAttempts] = useState(0);
+  const [probeFeedback, setProbeFeedback] = useState<string | null>(null);
+  const [siblingsFor, setSiblingsFor] = useState<{ id: string; list: RemedyQuestion[] } | null>(null);
   const [usedHourglassThisQ, setUsedHourglassThisQ] = useState(false);
   const [grading, setGrading] = useState(false);
   const [inputWarn, setInputWarn] = useState<string | null>(null);
-  const [calmCountdown, setCalmCountdown] = useState(0);
   const [reportedToast, setReportedToast] = useState<string | null>(null);
   const [sessionSolvedCount, setSessionSolvedCount] = useState(0);
   const [sessionFirstOkCount, setSessionFirstOkCount] = useState(0);
@@ -129,7 +130,6 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   const [addedTermSet, setAddedTermSet] = useState<Set<string>>(new Set());
 
   const questionStartMsRef = useRef<number>(Date.now());
-  const fuStartMsRef = useRef<number>(Date.now());
   const sharedStateRef = useRef<SharedState>(sharedState);
   sharedStateRef.current = sharedState;
 
@@ -315,11 +315,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   const isLockedProbeWrong = Boolean(lockedWrongEntry && lockedWrongEntry.loggedAt);
 
   // 严格把答案/讲解阶段绑定到当前题目 ID，且一旦首答判错即持久化锁定为 teach_and_followup，彻底杜绝刷新/切走免费重做！
-  const activePhase: 'probe' | 'probe_correct' | 'teach_and_followup' | 'followup_done' = (() => {
+  const activePhase: 'probe' | 'probe_correct' | 'teach_and_followup' = (() => {
     if (!currentQuestion) return 'probe';
-    if (phaseQuestionId === currentQuestion.id && phase === 'followup_done') {
-      return 'followup_done';
-    }
     if (isLockedProbeWrong) {
       return 'teach_and_followup';
     }
@@ -334,30 +331,33 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     setPhaseQuestionId(null);
     setSelectedChoice(null);
     setTextAnswer('');
-    setFuChoice(null);
-    setFuTextAnswer('');
-    setFuOk(null);
-    setFuAttempts(0);
+    setProbeFeedback(null);
     setUsedHourglassThisQ(false);
     setInputWarn(null);
-    setCalmCountdown(0);
     setShowSourceBook(false);
     questionStartMsRef.current = Date.now();
-    fuStartMsRef.current = Date.now();
   };
 
   useEffect(() => {
     resetQuestionUiState();
   }, [currentQuestion?.id]);
 
-  // 5 秒强制精读三步中文讲解倒计时锁（家长铁律：答错必须看完讲解才允许提交变式与进入下一题！）
+  // 答错后要用到同一节的题（出小卡干扰项、退一级），提前取好；取不到也能往下走
   useEffect(() => {
-    if (calmCountdown <= 0) return;
-    const timer = window.setTimeout(() => {
-      setCalmCountdown((c) => Math.max(0, c - 1));
-    }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [calmCountdown]);
+    if (!currentQuestion) return;
+    let live = true;
+    const id = currentQuestion.id;
+    const mgId = id.match(/mg_(?:math_g\d|gr)_\d+/)?.[0];
+    const load = mgId
+      ? Promise.resolve(getModelGymRemedySiblings(mgId, currentQuestion.grade))
+      : getSectionRemedySiblings(currentQuestion);
+    void load.then((list) => {
+      if (live) setSiblingsFor({ id, list });
+    });
+    return () => {
+      live = false;
+    };
+  }, [currentQuestion?.id]);
 
   const handleConfirmG4PreRead = () => {
     if (!activeSectionMeta || !activeSectionProgress) return;
@@ -498,10 +498,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
 
         setPhaseQuestionId(currentQuestion.id);
         setPhase('teach_and_followup');
-        setFuAttempts(0);
-        fuStartMsRef.current = nowMs;
-        // 强制 5 秒精读三步中文拆解讲解！
-        setCalmCountdown(5);
+        setProbeFeedback(res.feedbackZh || null);
       }
     } finally {
       setGrading(false);
@@ -533,99 +530,27 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
     }
   };
 
-  const handleSubmitFollowUp = async () => {
-    if (!currentQuestion || grading || calmCountdown > 0) return;
-    const fu = currentQuestion.followUp;
-    if (fu.qType === 'choice' && fuChoice === null) {
-      setInputWarn('请先选择下方「同类变式追问」的答案！');
-      return;
-    }
-    if (fu.qType !== 'choice' && !fuTextAnswer.trim()) {
-      setInputWarn('请先填写「同类变式追问」的答案！');
-      return;
-    }
-    if (
-      fu.qType === 'short_el' ||
-      fu.qType === 'short_zh' ||
-      fu.qType === 'short_en' ||
-      fu.qType === 'math_input'
-    ) {
-      const check = validateSeriousAttempt(
-        fuTextAnswer,
-        fu.qType === 'short_el'
-          ? 'el'
-          : fu.qType === 'short_en'
-            ? 'en'
-            : fu.qType === 'math_input'
-              ? 'math'
-              : 'zh',
-        fu.expectedAnswer
-      );
-      if (!check.ok) {
-        setInputWarn(check.reason);
-        return;
-      }
-    }
+  const remedyKey = currentQuestion ? `${currentQuestion.id}@${lockedWrongEntry?.loggedAt || 0}` : '';
 
-    setInputWarn(null);
-    setGrading(true);
-    try {
-      const res = await gradeMasteryAnswer({
-        qType: fu.qType,
-        userAnswer: fuTextAnswer,
-        choiceIndex: fuChoice ?? undefined,
-        options: fu.options,
-        answerIndex: fu.answerIndex,
-        expectedAnswer: fu.expectedAnswer,
-        acceptableAnswers: fu.acceptableAnswers,
-        promptEl: fu.promptEl,
-        promptZh: fu.promptZh,
-        cloudAltMap: sharedState.alternative_translations,
-      });
-      if (res.aiUnavailable) {
-        setInputWarn(AI_NO_RESPONSE_MSG);
-        return;
-      }
-      const nextAttempts = fuAttempts + 1;
-      setFuAttempts(nextAttempts);
-      if (res.ok) {
-        setFuOk(nextAttempts === 1);
-        setPhaseQuestionId(currentQuestion.id);
-        setPhase('followup_done');
-      } else if (nextAttempts < 2) {
-        // 堵住“乱填秒过”漏洞：第 1 次追问算错绝不直接放行，要求再看一遍上面三步解析重新认真作答！
-        setFuChoice(null);
-        setFuTextAnswer('');
-        setInputWarn('还不对哦！别靠猜，请再对照上方橙色【分步拆解】认真算/选一遍，再提交一次！');
-      } else {
-        setFuOk(false);
-        setCalmCountdown(4);
-        setPhaseQuestionId(currentQuestion.id);
-        setPhase('followup_done');
-      }
-    } finally {
-      setGrading(false);
-    }
-  };
-
-  const handleCompleteAfterFollowUp = async () => {
-    if (!currentQuestion || settling || calmCountdown > 0) return;
+  const handleRemedyDone = async (r: RemedyResult) => {
+    if (!currentQuestion || settling) return;
     setSettling(true);
     try {
-      const elapsedMs = Date.now() - questionStartMsRef.current;
-      const followUpElapsedMs = Math.max(500, Date.now() - fuStartMsRef.current);
       const settled = await settleMasteryQuestionOutcome({
         sharedState: sharedStateRef.current,
         todayStr,
         scene,
         question: currentQuestion,
         firstTryOk: false,
-        followUpOk: Boolean(fuOk),
-        followUpElapsedMs,
-        followUpAttempts: Math.max(1, fuAttempts),
-        elapsedMs: lockedWrongEntry?.elapsedMs || elapsedMs,
+        followUpOk: r.variantOk,
+        followUpElapsedMs: r.elapsedMs,
+        followUpAttempts: r.attempts,
+        reason: r.reason,
+        needsTutor: r.needsTutor,
+        elapsedMs: lockedWrongEntry?.elapsedMs || Date.now() - questionStartMsRef.current,
         probeAlreadyLogged: isLockedProbeWrong,
       });
+      clearRemedyProgress(remedyKey);
       setSessionSolvedCount((c) => c + 1);
       if (settled.frontierAdvanceBanner) {
         setAdvanceNotice(settled.frontierAdvanceBanner);
@@ -636,6 +561,19 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       setSettling(false);
     }
   };
+
+  // 换的新题：练习册题用配好的变式；示范中学题没有变式，换同考点的另一题
+  const remedyVariant = useMemo<RemedyQuestion | null>(() => {
+    if (!currentQuestion) return null;
+    if (/mg_(?:math_g\d|gr)_\d+/.test(currentQuestion.id) && siblingsFor?.id === currentQuestion.id) {
+      const queued = new Set(activeQueue.map((q) => q.id.match(/mg_(?:math_g\d|gr)_\d+/)?.[0] || q.id));
+      const other = pickSameTopicVariant(currentQuestion, siblingsFor.list, queued, new Set(masteryState.completedMockIds || []));
+      if (other) return other;
+    }
+    return variantFromFollowUp(currentQuestion, currentQuestion.followUp);
+    // 只随题目变，做到一半不能换
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentQuestion?.id, siblingsFor]);
 
   const handleSkipQuestion = async () => {
     if (!currentQuestion || settling) return;
@@ -658,13 +596,11 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
   };
 
   // Rule B: 一键报错只提交家长后台复核队列并放行跳过，绝不泄露标准答案！
-  const handleReportCurrent = () => {
+  const handleReportCurrent = (remedyAnswer?: string) => {
     if (!currentQuestion) return;
     const studentAttempt =
-      activePhase === 'teach_and_followup' || activePhase === 'followup_done'
-        ? currentQuestion.followUp.qType === 'choice'
-          ? currentQuestion.followUp.options[fuChoice ?? -1] || '(未选)'
-          : fuTextAnswer || '(空)'
+      typeof remedyAnswer === 'string'
+        ? remedyAnswer || '(空)'
         : currentQuestion.qType === 'choice'
           ? currentQuestion.options[selectedChoice ?? -1] || '(未选)'
           : textAnswer || '(空)';
@@ -1116,7 +1052,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       >
         <span>{sourceBanner || '📚 正在按阶梯毕业进度调度高含金量静态真题…'}</span>
         <span style={{ fontWeight: 700, color: '#0f766e' }}>
-          💡 答错强制精读 5 秒讲解 + 同类变式追问 · 时间到自动保存进度顺延明日
+          💡 答错不亮答案：先动手学会，再换一道新题 · 时间到自动保存进度顺延明日
         </span>
       </div>
 
@@ -1422,7 +1358,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                     fontWeight: 800,
                   }}
                 >
-                  ⏰ 48h 跨日真掌握核验
+                  {currentQuestion.retStage === 7 ? '第 7 天检查 · 做对 +2 积分' : '隔天检查 · 做对 +1 积分'}
                 </span>
               )}
             </div>
@@ -1471,7 +1407,8 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           )}
 
           {/* Key Greek Terms Helper Bar */}
-          {currentQuestion.keyTerms && currentQuestion.keyTerms.length > 0 && (
+          {/* 错题检查不给提示；学小卡时先自己想词义 */}
+          {activePhase === 'probe' && !currentQuestion.is48hCheck && currentQuestion.keyTerms && currentQuestion.keyTerms.length > 0 && (
             <div
               style={{
                 display: 'flex',
@@ -1669,7 +1606,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
                     type="button"
-                    onClick={handleReportCurrent}
+                    onClick={() => handleReportCurrent()}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -1770,244 +1707,30 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             </div>
           )}
 
-          {/* Stage 2 Wrong -> Mandatory 5s 3-Step Explanation Reading Lock + Immediate Same-Tier Twin Follow-Up */}
-          {(activePhase === 'teach_and_followup' || activePhase === 'followup_done') && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div
-                style={{
-                  padding: '14px 16px',
-                  borderRadius: 14,
-                  background: '#fff7ed',
-                  border: '2px solid #fb923c',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-                  <div style={{ fontWeight: 900, fontSize: 15, color: '#9a3412' }}>
-                    📖 答错必看讲解！标准答案是「{currentQuestion.expectedAnswer}」—— 请认真读完以下三步拆解：
-                  </div>
-                  {calmCountdown > 0 && (
-                    <span
-                      style={{
-                        padding: '3px 10px',
-                        borderRadius: 999,
-                        background: '#ea580c',
-                        color: '#fff',
-                        fontSize: 12,
-                        fontWeight: 900,
-                      }}
-                    >
-                      🔒 强制阅读讲解锁：{calmCountdown} 秒后解锁作答
-                    </span>
-                  )}
-                </div>
-                <div style={{ fontSize: 13.5, color: '#7c2d12', lineHeight: 1.65, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div>
-                    <strong>🎯 核心规律 / 模型：</strong>
-                    {currentQuestion.explanation.coreRuleZh}
-                  </div>
-                  <div style={{ whiteSpace: 'pre-wrap' }}>
-                    <strong>🪜 分步拆解：</strong>
-                    {currentQuestion.explanation.stepByStepZh}
-                  </div>
-                  <div>
-                    <strong>⚠️ 避坑口诀：</strong>
-                    {currentQuestion.explanation.trapTipZh}
-                  </div>
-                </div>
-              </div>
-
-              {/* Twin Follow-up Card */}
-              <div
-                style={{
-                  padding: '15px 16px',
-                  borderRadius: 14,
-                  background: '#f5f3ff',
-                  border: '2px solid #a78bfa',
-                  opacity: calmCountdown > 0 ? 0.78 : 1,
-                  transition: 'opacity 0.2s',
-                }}
-              >
-                <div style={{ fontWeight: 900, fontSize: 14.5, color: '#5b21b6', marginBottom: 8 }}>
-                  🔄 同难度变式追问（读懂上面讲解后，当场换一道同考点题检验是否真会！）
-                </div>
-                {currentQuestion.followUp.promptEl && (
-                  <div style={{ fontSize: 16.5, fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>
-                    {currentQuestion.followUp.promptEl}
-                  </div>
-                )}
-                <div style={{ fontSize: 14, color: '#475569', fontWeight: 600, marginBottom: 12 }}>
-                  {currentQuestion.followUp.promptZh}
-                </div>
-
-                {activePhase === 'teach_and_followup' ? (
-                  <div>
-                    {currentQuestion.followUp.qType === 'choice' ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8, marginBottom: 12 }}>
-                        {currentQuestion.followUp.options.map((opt, idx) => {
-                          const active = fuChoice === idx;
-                          return (
-                            <button
-                              key={idx}
-                              type="button"
-                              disabled={calmCountdown > 0}
-                              onClick={() => setFuChoice(idx)}
-                              style={{
-                                textAlign: 'left',
-                                padding: '10px 12px',
-                                borderRadius: 10,
-                                border: active ? '2px solid #7c3aed' : '1.5px solid #cbd5e1',
-                                background: active ? '#ede9fe' : '#fff',
-                                fontWeight: 700,
-                                fontSize: 14.5,
-                                cursor: calmCountdown > 0 ? 'not-allowed' : 'pointer',
-                              }}
-                            >
-                              <span style={{ color: '#6d28d9', fontWeight: 900, marginRight: 6 }}>
-                                {String.fromCharCode(65 + idx)}.
-                              </span>
-                              {opt}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <input
-                        type="text"
-                        disabled={calmCountdown > 0}
-                        value={fuTextAnswer}
-                        onChange={(e) => setFuTextAnswer(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && calmCountdown <= 0) void handleSubmitFollowUp();
-                        }}
-                        placeholder={
-                          calmCountdown > 0
-                            ? `请先读完上方橙色三步讲解（${calmCountdown} 秒后解锁输入）…`
-                            : '请根据上方拆解规律，输入同类变式题答案…'
-                        }
-                        style={{
-                          width: '100%',
-                          boxSizing: 'border-box',
-                          padding: '11px 14px',
-                          borderRadius: 10,
-                          border: '1.5px solid #a78bfa',
-                          background: calmCountdown > 0 ? '#f1f5f9' : '#fff',
-                          fontSize: 15.5,
-                          fontWeight: 700,
-                          marginBottom: 12,
-                        }}
-                      />
-                    )}
-
-                    {inputWarn && (
-                      <div style={{ color: '#dc2626', fontSize: 13, fontWeight: 700, marginBottom: 8 }}>
-                        ⚠️ {inputWarn}
-                      </div>
-                    )}
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                      <div style={{ display: 'flex', gap: 8 }}>
-                        <button
-                          type="button"
-                          onClick={handleReportCurrent}
-                          style={{
-                            padding: '7px 11px',
-                            borderRadius: 9,
-                            border: '1px solid #fcd34d',
-                            background: '#fffbeb',
-                            color: '#b45309',
-                            fontSize: 12,
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          🚩 报错
-                        </button>
-                        <button
-                          type="button"
-                          disabled={calmCountdown > 0 || settling}
-                          onClick={() => void handleSkipQuestion()}
-                          style={{
-                            padding: '7px 11px',
-                            borderRadius: 9,
-                            border: '1px solid #cbd5e1',
-                            background: '#fff',
-                            color: '#475569',
-                            fontSize: 12,
-                            fontWeight: 700,
-                            cursor: calmCountdown > 0 ? 'not-allowed' : 'pointer',
-                          }}
-                        >
-                          ⏭️ 先跳过（明天再考这题）
-                        </button>
-                      </div>
-
-                      <button
-                        type="button"
-                        disabled={calmCountdown > 0 || grading}
-                        onClick={() => void handleSubmitFollowUp()}
-                        style={{
-                          padding: '10px 20px',
-                          borderRadius: 10,
-                          border: 'none',
-                          background: calmCountdown > 0 ? '#94a3b8' : '#7c3aed',
-                          color: '#fff',
-                          fontWeight: 800,
-                          fontSize: 14.5,
-                          cursor: calmCountdown > 0 ? 'not-allowed' : 'pointer',
-                        }}
-                      >
-                        {calmCountdown > 0
-                          ? `🔒 请先看完讲解 (${calmCountdown}s)…`
-                          : grading
-                            ? '核验中…'
-                            : '提交变式追问 →'}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: 10,
-                      background: fuOk ? '#ecfdf5' : '#fef2f2',
-                      border: `1.5px solid ${fuOk ? '#6ee7b7' : '#fca5a5'}`,
-                    }}
-                  >
-                    <div style={{ fontWeight: 800, color: fuOk ? '#065f46' : '#991b1b', marginBottom: 6 }}>
-                      {fuOk
-                        ? '🎉 变式追问一击命中！已排入 48 小时后跨日留存抽检，确保真记住！'
-                        : `💡 变式标准答案：「${currentQuestion.followUp.expectedAnswer}」。已记入本节错题待重测与日常刷题循环！`}
-                    </div>
-                    {currentQuestion.followUp.explanationZh && (
-                      <div style={{ fontSize: 13, color: '#334155', marginBottom: 10 }}>
-                        {currentQuestion.followUp.explanationZh}
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      disabled={settling || calmCountdown > 0}
-                      onClick={() => void handleCompleteAfterFollowUp()}
-                      style={{
-                        padding: '9px 20px',
-                        borderRadius: 10,
-                        border: 'none',
-                        background: calmCountdown > 0 ? '#94a3b8' : '#6d28d9',
-                        color: '#fff',
-                        fontWeight: 800,
-                        fontSize: 14,
-                        cursor: settling ? 'wait' : calmCountdown > 0 ? 'not-allowed' : 'pointer',
-                      }}
-                    >
-                      {settling
-                        ? '同步进度中…'
-                        : calmCountdown > 0
-                          ? `🔒 请看懂解析 (${calmCountdown}s)…`
-                          : '收入囊中，继续下一题 →'}
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
+          {/* 答错后：动手学会，不亮答案 */}
+          {activePhase === 'teach_and_followup' && remedyVariant && siblingsFor?.id === currentQuestion.id && (
+            <RemedyCoach
+              key={remedyKey}
+              progressKey={remedyKey}
+              question={currentQuestion}
+              variant={remedyVariant}
+              siblings={siblingsFor.list}
+              doneIds={new Set([...(activeSectionProgress?.okIds || []), ...(activeSectionProgress?.wrongIds || [])])}
+              wrongChoice={currentQuestion.qType === 'choice' ? selectedChoice : null}
+              wrongText={textAnswer}
+              feedbackZh={probeFeedback}
+              cloudAltMap={sharedState.alternative_translations}
+              busy={settling}
+              onDone={(r) => void handleRemedyDone(r)}
+              onSkip={() => {
+                clearRemedyProgress(remedyKey);
+                void handleSkipQuestion();
+              }}
+              onReport={(a) => {
+                clearRemedyProgress(remedyKey);
+                handleReportCurrent(a);
+              }}
+            />
           )}
         </div>
       )}
@@ -2086,7 +1809,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           setPhaseQuestionId(null);
           setSelectedChoice(null);
           setTextAnswer('');
-          setCalmCountdown(0);
+          clearRemedyProgress(remedyKey);
           setInputWarn('🔄 时空逆转沙漏已生效！本次失误已撤销，请认真再做一遍这道题！');
         };
         if (scene === 'g4_frontier') {
@@ -2108,7 +1831,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
               }}
             >
               <span style={{ fontWeight: 800 }}>
-                🌱 四年级超前探索模式 · 不计入正确率考核（放心试错，看懂讲解与变式就是收获！）
+                🌱 四年级超前探索模式 · 不计入正确率考核（放心试错，学会就是收获！）
               </span>
               <span
                 style={{

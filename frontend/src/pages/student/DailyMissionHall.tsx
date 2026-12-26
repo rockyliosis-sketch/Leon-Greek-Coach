@@ -100,6 +100,7 @@ import {
   HolidayReadingHistoryPanel,
 } from '../../components/HolidayBlock3Panels';
 import { AdaptiveMasteryArena } from '../../components/AdaptiveMasteryArena';
+import { countTurnarounds, evaluateTurnaroundXp } from '../../lib/remedy';
 import {
   ensureAdaptiveMasteryState,
   recommendGuidedPreviewTargets,
@@ -394,10 +395,10 @@ function buildBlocksForMode(
           title: 'Step 1：三年级补课毕业专场 · 希腊语/数学/历史阶梯闯关（先测后教 · 做不完顺延）',
           shortLabel: '专刷三年级语/数/史静态题库（Base ≥85% 解锁 Ext ≥85% · 算准三年级毕业日）',
           whyShort:
-            '长假大块时间先把三年级漏掉的希腊语、历史实词和数学底子彻底补齐！答错强制读懂三步拆解并完成同难度变式追问，未做完自动顺延！',
+            '长假大块时间先把三年级漏掉的希腊语、历史实词和数学底子彻底补齐！答错先动手学会，再换一道新题检验，未做完自动顺延！',
           checklist: [
             '在下方【三年级阶梯毕业专场】按小节推进：语文/历史每节 Base ≥85% 解锁 Extension ≥85%（正确率 ≥80%），数学支持 8 题满分免修',
-            '遇到做错的题，强制静心读满 5 秒【核心规律 + 分步拆解 + 避坑口诀】，并当场拿下【同难度变式追问】',
+            '遇到做错的题，跟着小卡一步步自己推出答案，再做对一道【新题】',
             '未做完的题目精确保存到本节第几题，自动顺延到明天继续做',
           ],
           buttonText: '三年级阶梯闯关热身完成，去做近期生词六大题型过筛 →',
@@ -457,10 +458,10 @@ function buildBlocksForMode(
               title: 'Step 2：三年级语/数/史阶梯毕业专场（Base 85% → 解锁 Extension 85% · 填满剩余时长）',
               shortLabel: '专攻三年级希腊语/数学/历史直至毕业（实时推算毕业日期 · 做不完顺延）',
               whyShort:
-                '把三年级没听懂过的希腊语、历史一节不落刷透（≥85%题量+≥80%正确率），数学支持 8 题满分免修，做错强制读 5 秒讲解！',
+                '把三年级没听懂过的希腊语、历史一节不落刷透（≥85%题量+≥80%正确率），数学支持 8 题满分免修，做错先动手学会再往下走！',
               checklist: [
                 '在下方【三年级阶梯毕业专场】按小节扎实闯关（查看顶部三年级毕业进度条与预计毕业日期）',
-                '答错强制读满 5 秒三步讲解并完成【同难度变式追问】，做不完自动保存顺延明日',
+                '答错跟着小卡学会，再做对一道【新题】，做不完自动保存顺延明日',
               ],
               buttonText: '三年级专场推进完成，去核对补录生词 →',
               kind: 'holiday_cycle_clearing',
@@ -531,7 +532,7 @@ function buildBlocksForMode(
                 '专门把三年级没听懂过的希腊语、历史及数学漏洞一节不落补齐毕业（绝不混四年级题凑数）！满 40 分钟后未做完的题自动精准顺延到明天！',
               checklist: [
                 '在下方【🎓 三年级毕业专场】扎实闯关：先刷本节 Base（完成 ≥85% 且正确率 ≥80%）→ 解锁本节 Extension 拔高（完成 ≥85% 且 ≥80% 毕业）；三年级数学支持 8 题满分免修',
-                '任何一题答错，必须读满 5 秒【橙色三步中文拆解讲解】并完成【同难度变式追问】才算过关',
+                '任何一题答错，都要跟着小卡自己推出答案，再换一道【新题】检验；隔天和第 7 天还会再考',
                 '做到本区块满 40 分钟（或自主做完当前小节）即可点右下角通关，剩余进度精确顺延明天继续',
               ],
               buttonText: '区块一全部通关！',
@@ -614,7 +615,7 @@ function buildBlocksForMode(
               '每进新节先看对应课本页认清生词 → 扎实练完 Base 与 Extension（超前预习不计入正确率考核，放心思考试错，读懂讲解就是最大收获）！',
             checklist: [
               '新小节先在【📖 新课前哨卡】阅读对应原版课本页、认清重点词后再开题',
-              '按【Base 基石探索 → Extension 拔高探索】稳步推进；预习不考正确率，答错静心读满 5 秒讲解并完成变式追问',
+              '按【Base 基石探索 → Extension 拔高探索】稳步推进；预习不考正确率，答错跟着小卡学会，再做一道新题',
               '题量充沛，未做完自动保存顺延明日；收官日可开启结营双主科迷你模拟考',
             ],
             buttonText: campConfig?.miniMockActive
@@ -629,7 +630,7 @@ function buildBlocksForMode(
                 whyShort: '用 12 道高含金量双主科实战题检验本轮长假超前推进的真实战力！',
                 checklist: [
                   '独立完成 6 道数学思维题 + 6 道希腊语深层语感题',
-                  '做错的题认真看懂三步拆解并完成变式追问，全部吃透后结块通关',
+                  '做错的题跟着小卡学会，再做一道新题，全部吃透后结块通关',
                 ],
                 buttonText: '区块三全部通关！',
                 kind: 'holiday_mini_mock',
@@ -702,7 +703,7 @@ function buildBlocksForMode(
                 '先看对应原版课本页认词，再按 Base → Extension 两级阶梯轻松推进四年级双主科；超前预习不计入正确率考核，放心思考试错！',
               checklist: [
                 '新小节先看【📖 新课前哨卡】读课本认生词，再依次探索 Base 与 Extension（完成 ≥85% 题量即推进，不考正确率）',
-                '答错静心读满 5 秒三步拆解并完成变式追问；时长达标即可通关，未做完自动保存顺延',
+                '答错跟着小卡学会，再做一道新题；时长达标即可通关，未做完自动保存顺延',
               ],
               buttonText: '区块三全部通关！',
               kind: 'weekday_b3_frontier',
@@ -766,7 +767,7 @@ function buildBlocksForMode(
                 '按「先读对应原版课本页认清生词 → 探索 Base 与 Extension」稳扎稳打往前推；超前预习不计入正确率考核，放心思考试错！',
               checklist: [
                 '每进入四年级新小节，先在【📖 新课前哨卡】看懂对应电子课本页、把陌生词收进词库后再开题',
-                '完成 Base 与 Extension 探索（各完成 ≥85% 题量即推进，不考正确率）；答错静心读满 5 秒三步讲解并完成同难度变式追问',
+                '完成 Base 与 Extension 探索（各完成 ≥85% 题量即推进，不考正确率）；答错跟着小卡学会，再做一道新题',
                 '做到本区块满 40 分钟即可随时通关，当前小节未做完进度精确顺延明天继续',
               ],
               buttonText: '区块三全部通关！',
@@ -1221,6 +1222,11 @@ const DailyMissionHall: React.FC = () => {
         const gsInc = evaluateGoldSaintXpIncrement(date, state, rollingRewards, dayFinished);
         totalNewlyEarnedXp += gsInc.newlyEarnedXp;
         rollingRewards = gsInc.nextDailyRewardsAwarded;
+
+        // 翻身题：曾经做错、隔天或第 7 天不看提示做对
+        const turn = evaluateTurnaroundXp(date, countTurnarounds(state.answer_log || [], date), rollingRewards);
+        totalNewlyEarnedXp += turn.newlyEarnedXp;
+        rollingRewards = turn.nextDailyRewardsAwarded;
       }
 
       const hasMissingFlag = Object.keys(rollingRewards).some(

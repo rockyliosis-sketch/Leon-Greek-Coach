@@ -437,6 +437,8 @@ export interface AdaptiveMasteryQuestion {
   /** 48 小时回访题目指定触发日期 YYYY-MM-DD */
   dueDate?: string;
   is48hCheck?: boolean;
+  /** 错题检查到第几次：1（或空）=隔天，7=第 7 天 */
+  retStage?: 1 | 7;
 }
 
 /** 区块 API 诊断做错后自动回流至 /practice 按艾宾浩斯周期复测的条目 */
@@ -503,6 +505,8 @@ export interface AdaptiveMasteryState {
   completedMockIds?: string[];
   /** 已完成学校同步抽检的页码段（防对学校慢进度旧页码反复炒冷饭） */
   checkedSchoolRangeKeys?: string[];
+  /** 学了两轮仍没过、需要请私教讲的题（第 7 天检查做对后自动移除） */
+  tutorList?: Array<{ id: string; date: string; topicZh: string; promptEl: string; promptZh: string; bookCode: string }>;
   /** 长假远征配置 */
   longHolidayCamp?: LongHolidayCampConfig;
   updatedAt?: string;
@@ -598,6 +602,9 @@ export interface SharedState {
     fuAttempts?: number; // 错题变式追问实际尝试次数
     extra?: boolean;  // 自由加练区记录（不计入今日正确率进度条与黄金十二宫结算，防止刷简单题稀释分母）
     hg?: boolean;     // 已被「🔄 时空逆转沙漏」撤销重做的失误记录（不计入正确率统计）
+    chk?: 1 | 7;      // 错题检查：1=隔天，7=第 7 天（做对即「翻身题」）
+    rs?: 'read' | 'rule' | 'slip'; // 孩子自己选的错因：没看懂题 / 规则不会 / 粗心
+    nt?: boolean;     // 两轮新题都没过，需要请私教讲
     v?: string;       // 当时页面的版本号
   }>;
   /** 永久高频易错与不熟悉题账本（存于 answer_log_mistakes，跨月跨年永久保留） */
@@ -1039,7 +1046,7 @@ export const compactAdaptiveMasteryState = (raw: AdaptiveMasteryState | undefine
     lockedProbeWrong: slimLockedProbeWrong,
     dailySolvedStats: slimStats,
     recentOverflowQueue: Array.isArray(safe.recentOverflowQueue) ? safe.recentOverflowQueue.slice(0, 100) : [],
-    due48hQueue: Array.isArray(safe.due48hQueue) ? safe.due48hQueue.slice(0, 50) : [],
+    due48hQueue: Array.isArray(safe.due48hQueue) ? safe.due48hQueue.slice(0, 160) : [],
     practiceBackflowItems: Array.isArray(safe.practiceBackflowItems)
       ? safe.practiceBackflowItems.filter((it) => (it?.consecutiveOk || 0) < 2).slice(-85)
       : [],
@@ -1048,6 +1055,7 @@ export const compactAdaptiveMasteryState = (raw: AdaptiveMasteryState | undefine
       ? Array.from(new Set(safe.completedMockIds.map((x) => String(x || '').trim()).filter(Boolean))).slice(-3000)
       : [],
     checkedSchoolRangeKeys: Array.isArray(safe.checkedSchoolRangeKeys) ? safe.checkedSchoolRangeKeys.slice(-60) : [],
+    tutorList: Array.isArray(safe.tutorList) ? safe.tutorList.slice(-30) : [],
     updatedAt: new Date().toISOString(),
   };
 };
