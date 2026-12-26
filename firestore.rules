@@ -1,5 +1,6 @@
 rules_version = '2';
 
+// 登录后才能写。改规则前先确认平板已登录，否则会存不进进度。
 service cloud.firestore {
   match /databases/{database}/documents {
     // Leon Greek Coach 分仓同步文档白名单：
@@ -12,8 +13,20 @@ service cloud.firestore {
     // - missions_YYYY_MM: 按自然月永久归档的每日任务完整记录
     // - user_feedback_*: 孩子报错反馈独立仓
     match /leon_greek_coach/{docId} {
-      allow read, write: if docId == 'shared_state'
-        || docId.matches('^(vocab_bank|textbook_notes|ai_cache|answer_log|missions|user_feedback|model_gym)_[a-z0-9_]+$');
+      function isAppDoc() {
+        return docId == 'shared_state'
+          || docId.matches('^(vocab_bank|textbook_notes|ai_cache|answer_log|missions|user_feedback|model_gym)_[a-z0-9_]+$');
+      }
+      // 只认自家两个账号；光「已登录」不够，防止陌生人自己注册一个账号就能写
+      function isFamily() {
+        return request.auth != null && request.auth.token.email in [
+          'child@leon-greek-coach.firebaseapp.com',
+          'parent@leon-greek-coach.firebaseapp.com'
+        ];
+      }
+      allow read: if isAppDoc();
+      allow create, update: if isAppDoc() && isFamily();
+      // 网页从不删除整份文档，一律不许删；Agent 的维护脚本走 gcloud 管理员身份，不受此限
     }
   }
 }

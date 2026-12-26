@@ -15,9 +15,9 @@ export const FAMILY_ACCOUNTS = {
 /**
  * false：没登录只在页面顶部提醒，照常能用。
  * true：没登录就挡住页面，防止孩子做了题却存不进云端。
- * 两台设备都登录成功后才改成 true，然后再发布新的数据库规则。
+ * 2026-12-26 两台设备登录后改为 true。要放开数据库时，先换回旧规则，再改回 false。
  */
-export const LOGIN_REQUIRED = false;
+export const LOGIN_REQUIRED = true;
 
 export type FamilyRole = 'loading' | 'none' | 'child' | 'parent';
 

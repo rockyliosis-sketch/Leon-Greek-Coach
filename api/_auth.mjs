@@ -11,8 +11,8 @@ export const FAMILY_EMAILS = [
   'parent@leon-greek-coach.firebaseapp.com',
 ];
 
-/** 与 frontend/src/lib/familyAuth.ts 的同名开关一起改：两台设备都登录成功后才改成 true */
-export const LOGIN_REQUIRED = false;
+/** 与 frontend/src/lib/familyAuth.ts 的同名开关一起改 */
+export const LOGIN_REQUIRED = true;
 
 let keyCache = { keys: [], expiresAt: 0 };
 
