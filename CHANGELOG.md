@@ -4,6 +4,17 @@
 
 ---
 
+## [2.50.0] - 2026-12-26
+
+> 完整专题档案见：`docs/v2.50.0_版本更新说明_2026-12-26.md` · PR：[#37](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/37)
+
+- **闯关难度自动升降**（新增 `lib/difficulty.ts`）：四级难度只由连对、答错决定，孩子不能手动选；毕业要求不变。
+- **不能靠跳过躲难题**：闯关题每道只能往后放一次，回来必须作答；一键报错不受限。
+- **124 道综合题**（新增 `question_banks/challenge_l4.json`、`scripts/challenge/`）：覆盖 48 节，每道配一道换新题。
+- **摸底与已掌握**：三年级语文 6 道摸底全对可跳过基础档；四年级隔天和第 7 天检查通过才算已掌握。
+- **修复**：小节学完或换阶段时，保留同一节已到期的错题复查。
+- **新增回归测试**：`scripts/tests/test_difficulty.mjs`。
+
 ## [2.49.0] - 2026-12-26
 
 > 完整专题档案见：`docs/v2.49.0_版本更新说明_2026-12-26.md` · PR：[#34](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/34)
