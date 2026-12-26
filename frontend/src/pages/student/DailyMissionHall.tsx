@@ -628,7 +628,7 @@ function buildBlocksForMode(
           campConfig?.miniMockActive
             ? {
                 title: 'Step 3：结营 BOSS 验收 · 示范中学双主科迷你模拟考（数学 6 题 + 希腊语 6 题）',
-                shortLabel: '对标近 5 年示范中学真题难度（四带三 2:1 混编 · 实战验收）',
+                shortLabel: '三、四年级难度 · 仿示范中学考法',
                 whyShort: '用 12 道高含金量双主科实战题检验本轮长假超前推进的真实战力！',
                 checklist: [
                   '独立完成 6 道数学思维题 + 6 道希腊语深层语感题',
@@ -4757,7 +4757,7 @@ const DailyMissionHall: React.FC = () => {
                 <div>
                   🧭 长假远征（{breakSpanInfo.reason || '连休长假'}
                   {breakSpanInfo.totalDays >= 3 ? ` · 第 ${breakSpanInfo.dayIndex}/${breakSpanInfo.totalDays} 天` : ''}）：
-                  纯「先测后教 / 以题代学」一路前推四年级全册，对标近 5 年示范中学真题！
+                  纯「先测后教 / 以题代学」一路前推四年级全册，练示范中学的考法！
                   {(campConfig?.pausedDates || []).includes(todayStr) && (
                     <span style={{ marginLeft: 8, color: '#fde047', fontWeight: 900 }}>
                       【🏖️ 今日已标记出游休整 · 进度已无损顺延一天】

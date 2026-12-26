@@ -5,7 +5,7 @@ import type { ModelGymQuestion } from '../components/ModelGymnasiumExamPanel';
 
 /** 大题库题进示范中学专项时的题号前缀；以 mg_ 开头才会被永久记住做没做过 */
 export const MODEL_GYM_EXT_PREFIX = 'mg_ext_';
-/** 某科某年级没做过的真题少于这个数，就把大题库拔高题取来接上 */
+/** 某科某年级没做过的启蒙题少于这个数，就把大题库拔高题取来接上 */
 const LOW_WATER = 10;
 
 const BOOKS: Array<{ subject: 'math' | 'greek'; grade: 3 | 4; bookIds: string[] }> = [
@@ -40,9 +40,9 @@ const toModelGymQuestion = (q: StaticWorkbookQuestion, subject: 'math' | 'greek'
 });
 
 /**
- * 示范中学真题快做完时，从 16 册大题库取拔高（Extension）选择题接上。
+ * 示范中学启蒙题快做完时，从 16 册大题库取拔高（Extension）选择题接上。
  * 只取两类小节：已经毕业的（当回头复习），和还没轮到的里最靠前的几节；
- * 正在闯关的小节一律不碰，免得题目提前露底。真题还够用时返回空数组，不下载题库。
+ * 正在闯关的小节一律不碰，免得题目提前露底。启蒙题还够用时返回空数组，不下载题库。
  */
 export async function loadModelGymExtension(params: {
   bank: ModelGymQuestion[];

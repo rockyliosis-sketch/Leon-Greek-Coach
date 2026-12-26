@@ -268,7 +268,7 @@ const MOCK_EXTENSION_BOOKS: Record<'math' | 'glossa', Record<3 | 4, string[]>> =
 
 /**
  * 为「结营 BOSS 示范中学双主科模拟考」从 16 册 6,005 题静态大题库中抽取未做过的 Extension（拔高拓展题），
- * 实现与 240 题示范中学真题思维库无缝衔接，永不重复且保持跨单元阶梯进阶。
+ * 实现与 示范中学启蒙题库无缝衔接，永不重复且保持跨单元阶梯进阶。
  */
 export async function pullUnseenExtensionMockQuestions(params: {
   grade: 3 | 4;

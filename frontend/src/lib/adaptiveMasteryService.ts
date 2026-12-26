@@ -515,7 +515,7 @@ function collectSeenMasteryIds(
   };
 }
 
-/** 构造一道示范中学真题思维题（统一使用原始裸题号 `raw.id`，彻底告别马甲错位） */
+/** 构造一道示范中学启蒙题（统一使用原始裸题号 `raw.id`，彻底告别马甲错位） */
 function convertProtypaItemToMastery(
   raw: any,
   subj: 'math' | 'glossa',
@@ -647,8 +647,8 @@ function pickProtypaPoolQuestions(params: {
 
 /**
  * 示范中学结营 BOSS 模拟考混合组卷引擎（严格 12 题：数学 4 四年级 + 2 三年级，希腊语 4 四年级 + 2 三年级）：
- * - 第一梯队：优先从 240 题示范中学真题思维库（Protypa）抽取全新未做题（跨区块/跨月全局去重 + 轮次洗牌）
- * - 第二梯队：一旦某年级全新真题思维题刷穿，无缝从 16 册 6,005 题静态大题库抽未做过的 Extension（拔高拓展题）接力
+ * - 第一梯队：优先从 示范中学启蒙题库（Protypa）抽取全新未做题（跨区块/跨月全局去重 + 轮次洗牌）
+ * - 第二梯队：一旦某年级全新启蒙题做完，无缝从 16 册 6,005 题静态大题库抽未做过的 Extension（拔高拓展题）接力
  * - 彻底杜绝点击「继续冲刺」反复重出同一套原卷！
  */
 export async function buildHybridMiniMockPaper(params: {
@@ -714,7 +714,7 @@ export async function buildHybridMiniMockPaper(params: {
       }
     }
 
-    // 极端兜底：仅当 240 题真题 + 16 册拔高拓展题全部刷穿一遍时，再从非今日错题/旧题中洗牌补齐
+    // 极端兜底：仅当 启蒙题 + 16 册拔高拓展题全部刷穿一遍时，再从非今日错题/旧题中洗牌补齐
     if (out.length < need) {
       const recycled = pickProtypaPoolQuestions({
         arr,
@@ -1272,7 +1272,7 @@ export async function loadOrTopUpMasteryQueue(params: {
     ];
   };
 
-  // 1) 示范中学结营迷你模考（独立 12 题双主科组卷：优先全新示范中学真题思维库 → 无缝接力 16 册 6,005 题拔高拓展题库）
+  // 1) 示范中学结营迷你模考（独立 12 题双主科组卷：优先全新示范中学启蒙题库 → 无缝接力 16 册 6,005 题拔高拓展题库）
   if (scene === 'mini_mock') {
     const existingMock = mastery.recentOverflowQueue.filter((q) => q.sourceKind === 'mini_mock');
     if (existingMock.length > 0 && !forceMore) {
@@ -1300,8 +1300,8 @@ export async function loadOrTopUpMasteryQueue(params: {
       nextMasteryState: nextState,
       activeQueue: mockItems,
       sourceBannerZh: built.usedExtensionBank
-        ? `🏛️ 示范中学双主科结营模拟考 · 第 ${built.roundNumber} 套全新卷（示范中学真题 + 16 册拔高拓展题库无缝联考）`
-        : `🏛️ 示范中学双主科结营模拟考 · 第 ${built.roundNumber} 套全新卷（数学 6 题 + 希腊语 6 题 · 零重复真题思维实战）`,
+        ? `🏛️ 示范中学双主科结营模拟考 · 第 ${built.roundNumber} 套全新卷（示范中学启蒙题 + 16 册拔高拓展题库无缝联考）`
+        : `🏛️ 示范中学双主科结营模拟考 · 第 ${built.roundNumber} 套全新卷（数学 6 题 + 希腊语 6 题 · 全部新题）`,
     };
   }
 

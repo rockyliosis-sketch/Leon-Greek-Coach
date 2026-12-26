@@ -1073,7 +1073,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
           gap: 8,
         }}
       >
-        <span>{sourceBanner || '📚 正在按阶梯毕业进度调度高含金量静态真题…'}</span>
+        <span>{sourceBanner || '📚 正在按阶梯毕业进度准备题目…'}</span>
         <span style={{ fontWeight: 700, color: '#0f766e' }}>
           💡 答错不亮答案：先动手学会，再换一道新题 · 时间到自动保存进度顺延明日
         </span>
