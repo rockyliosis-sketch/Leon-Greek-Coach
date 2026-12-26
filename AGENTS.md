@@ -87,6 +87,13 @@ Every single question across all 9 modules MUST provide:
 - 写句由 Gemini 点评，没回应不算错，可以先存下。不许给出改好的整句，改过两次还没过才给。
 - 加题：改 `scripts/english/items.py`（第 4～6 单元）或 `items_rest.py`（其余单元），跑 `build_english_sync.py`，再跑 `scripts/tests/test_english_sync.mjs`。
 
+### Rule G: 数学题图解与二次确认（2026-12-26 家长确认）
+- 每道数学题答对答错都要看图文讲解，过了二次确认才有下一题。不做「我看懂了」按钮：孩子在图上一步步填数，再收起图、按先后点出思路。规则在 `frontend/src/lib/mathVisual.ts`。
+- 这是 Rule B「不卡人」的例外：答完题、没过图解前不给跳过。但不能卡死：填错两次给出这一步的数，报错始终可用。
+- 目前只有示范中学启蒙题有图解；三、四年级练习册数学题待分批补。
+- 示范中学真卷（2021～2026）一道都不给孩子做，只参考考法；启蒙题不超出三、四年级课本，选项只用希腊语。
+- 加题：改 `scripts/model_gym_new_math.py`（或 `model_gym_new_greek.py`）和 `model_gym_visuals.py`，跑 `add_model_gymnasium_questions.py`，再跑 `test_model_gym_bank.mjs`、`test_math_visuals.mjs`。图解含嵌套数组，不能写进 Firestore。
+
 ---
 
 ## 4. Build, Validation & Deployment Routine

@@ -2516,7 +2516,7 @@ export default function StudentApp() {
    *   2) 引入 14 天冷却期（EXAM_COOLDOWN_DAYS = 14）：任何一道静态真题 14 天内最多只允许出现 1 次；
    *      处于冷却期时直接返回空数组，把题位 100% 交还给当日艾宾浩斯复习单元！
    */
-  // 2026-11-29 升级：下线旧 A1/A2 静态真题插播，原真题位全面升级为「示范中学双主科专项（240 题）」+ 翻译大类「2–3 句微阅读分析热身（80 题）」
+  // 2026-11-29 升级：下线旧 A1/A2 静态真题插播，原真题位全面升级为「示范中学启蒙题」+ 翻译大类「2–3 句微阅读分析热身（80 题）」
   const getDailyExams = (_level: string, _type: string, _count: number = 1) => {
     void examQuestionsData;
     return [];
@@ -8271,7 +8271,7 @@ export default function StudentApp() {
                 ΜΑΘΗΜΑΤΙΚΑ & ΝΕΟΕΛΛΗΝΙΚΗ ΓΛΩΣΣΑ
               </div>
               <p className="game-description" style={{ marginBottom: '16px' }}>
-                对标 2021–2026 希腊示范中学真题，内置三/四年级数学思维（含图示）与现代希腊语专项，自动同步学习进度并配超细致精讲。
+                仿照希腊示范中学的考法，按三、四年级难度出题：数学思维（含图示）与现代希腊语专项，自动同步学习进度并配超细致精讲。
                 <span style={{ display: 'block', fontSize: '12px', color: '#86868B', marginTop: '4px' }}>
                   Προετοιμασία για Πρότυπα Γυμνάσια — Μαθηματικά & Γλώσσα.
                 </span>

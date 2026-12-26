@@ -3,6 +3,7 @@ import { Volume2 } from 'lucide-react';
 import { speakTextbookWord } from '../lib/textbookService';
 import { gradeMasteryAnswer } from '../lib/adaptiveMasteryService';
 import { AI_NO_RESPONSE_MSG, explainMistakeOnline, validateSeriousAttempt } from '../lib/holidayService';
+import { MathWalkthrough } from './MathWalkthrough';
 import {
   buildRemedyCards,
   firstHint,
@@ -14,7 +15,7 @@ import {
   type RemedyResult,
 } from '../lib/remedy';
 
-type Stage = 'retry' | 'cards' | 'reason' | 'variant' | 'reteach' | 'easier' | 'done';
+type Stage = 'retry' | 'walk' | 'cards' | 'reason' | 'variant' | 'reteach' | 'easier' | 'done';
 
 interface SavedProgress {
   stage: Stage;
@@ -252,6 +253,7 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
   const [misses, setMisses] = useState(0);
   const [calcText, setCalcText] = useState('');
   const [aiText, setAiText] = useState<{ why: string; way: string } | 'loading' | null>('loading');
+  const [variantSeen, setVariantSeen] = useState(false);
   const lastAnswerRef = useRef(wrongText || '');
   const doneRef = useRef(false);
 
@@ -340,7 +342,8 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
   const submitRetry = async (a: { choice: number | null; text: string }) => {
     const ok = await check(question, a);
     if (ok === null) return;
-    update({ stage: ok ? 'reason' : 'cards', cardIdx: 0 });
+    // 数学题有图解的，再试做对了也要看：可能只是排除法蒙对的
+    update({ stage: question.visual ? 'walk' : ok ? 'reason' : 'cards', cardIdx: 0 });
   };
 
   const submitOriginal = async (a: { choice: number | null; text: string }) => {
@@ -408,6 +411,15 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
               : firstHint(question)}
           </div>
           <AnswerBox q={question} out={outOpts} submitLabel="再交一次" busy={checking} warn={warn} onSubmit={(a) => void submitRetry(a)} />
+        </div>
+      )}
+
+      {stage === 'walk' && question.visual && (
+        <div style={box('#fdba74', '#fff7ed')}>
+          {question.explanation.trapTipZh && (
+            <div style={{ fontSize: 14.5, color: '#7c2d12', fontWeight: 700, lineHeight: 1.65, marginBottom: 10 }}>容易错在：{question.explanation.trapTipZh}</div>
+          )}
+          <MathWalkthrough id={question.id} visual={question.visual} ownSvg={question.svgDiagram} onDone={() => update({ stage: 'reason' })} />
         </div>
       )}
 
@@ -514,7 +526,7 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
 
       {stage === 'reason' && (
         <div style={box('#93c5fd', '#eff6ff')}>
-          {title('这题你做对了。刚才为什么会错？', '#1e40af')}
+          {title(question.visual ? '思路说对了。刚才为什么会错？' : '这题你做对了。刚才为什么会错？', '#1e40af')}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 9 }}>
             {REASONS.map((r) => (
               <button
@@ -545,6 +557,10 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
           {progress.variantAnswer && (
             <div style={{ fontSize: 14, color: '#7c2d12', marginBottom: 8 }}>你的答案：{progress.variantAnswer}</div>
           )}
+          {variant.visual && !variantSeen && (
+            <MathWalkthrough id={variant.id} visual={variant.visual} ownSvg={variant.svgDiagram} onDone={() => setVariantSeen(true)} />
+          )}
+          {(!variant.visual || variantSeen) && <>
           <div style={{ fontSize: 15, fontWeight: 900, color: '#166534', marginBottom: 8 }}>正确答案：{variant.expectedAnswer}</div>
           <div style={{ fontSize: 14, color: '#334155', lineHeight: 1.7, background: '#fff', borderRadius: 10, padding: '10px 12px', whiteSpace: 'pre-wrap' }}>
             {variant.explanation.stepByStepZh}
@@ -564,6 +580,7 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
           >
             {easier ? '做一道简单点的' : '先记下来'}
           </button>
+          </>}
         </div>
       )}
 
@@ -602,14 +619,15 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
           >
             🚩 一键报错
           </button>
-          <button
+          {/* 有图解的数学题答错后不能跳过，讲解必须看完；题目真有错可以报错 */}
+          {!question.visual && <button
             type="button"
             disabled={busy}
             onClick={onSkip}
             style={{ padding: '8px 12px', borderRadius: 9, border: '1px solid #cbd5e1', background: '#fff', color: '#475569', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}
           >
             ⏭️ 先跳过（明天再考这题）
-          </button>
+          </button>}
         </div>
       )}
     </div>

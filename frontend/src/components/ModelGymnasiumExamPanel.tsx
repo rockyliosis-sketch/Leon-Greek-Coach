@@ -31,6 +31,8 @@ import {
 import { speakTextbookWord } from '../lib/textbookService';
 import { loadModelGymExtension, MODEL_GYM_EXT_PREFIX } from '../lib/modelGymExtension';
 import { LiveAccuracyBar } from './LiveAccuracyBar';
+import { MathWalkthrough } from './MathWalkthrough';
+import type { MathVisual } from '../lib/mathVisual';
 import { RemedyCoach, clearRemedyProgress } from './RemedyCoach';
 import { getModelGymRemedySiblings, toRemedyFromBank } from '../lib/adaptiveMasteryService';
 import {
@@ -59,7 +61,9 @@ export interface ModelGymQuestion {
   answerIndex: number;
   svgDiagram?: string;
   /** 大题库接进来的题自带变式 */
-  followUp?: AdaptiveMasteryQuestion['followUp'];
+  followUp?: AdaptiveMasteryQuestion['followUp'] & { visual?: MathVisual };
+  /** 数学图解：答对答错都要看完，过了思路确认才有下一题 */
+  visual?: MathVisual;
   explanation: {
     zhBreakdown: string;
     trapWarning: string;
@@ -247,7 +251,7 @@ function selectLockedDaily6Round(
       if (wrongIds.has(q.id)) return 0; // 错题优先清剿
       if (mgCheckStage(checks.get(q.id), todayStr) === 7) return 0.5; // 隔天做对过的，第 7 天再考一次
       const inFrontier = grade === 3 || q.pageRange[0] <= curMaxPage + 25;
-      if (!doneIds.has(q.id) && q.id.startsWith(MODEL_GYM_EXT_PREFIX)) return 3; // 真题做完了，接大题库拔高题
+      if (!doneIds.has(q.id) && q.id.startsWith(MODEL_GYM_EXT_PREFIX)) return 3; // 启蒙题做完了，接大题库拔高题
       if (!doneIds.has(q.id) && inFrontier) return 1;
       if (!doneIds.has(q.id)) return 2;
       return 4;
@@ -299,7 +303,25 @@ function collectMgOutcomes(sharedState: SharedState): { doneIds: Set<string>; wr
   return { doneIds: done, wrongIds: wrong };
 }
 
-/** 真题快做完时先把 16 册大题库的拔高题取来，再打开答题面板；取不到（断网）就照旧只用真题。 */
+/** 做到一半时题库更新、断点里的题已停用：原位换成同科四年级没做过的题，题数和位置不变 */
+function replaceRetiredPins(saved: ModelGymSessionProgress, extBank: ModelGymQuestion[]): ModelGymSessionProgress {
+  const known = new Set([...MATH_BANK, ...GREEK_BANK, ...extBank].map((q) => q.id));
+  const ids = saved.roundQuestionIds;
+  if (ids.every((id) => known.has(id))) return saved;
+  const { doneIds } = collectMgOutcomes(getCurrentSharedState());
+  const used = new Set(ids);
+  const next = ids.map((id) => {
+    if (known.has(id)) return id;
+    const pool = (/math/.test(id) ? MATH_BANK : GREEK_BANK).filter((q) => q.grade === 4 && !used.has(q.id));
+    const sub = pool.find((q) => !doneIds.has(q.id)) || pool[0];
+    used.add(sub.id);
+    return sub.id;
+  });
+  const curChanged = next[saved.qIdx] !== ids[saved.qIdx];
+  return { ...saved, roundQuestionIds: next, selectedOpt: curChanged ? null : saved.selectedOpt };
+}
+
+/** 启蒙题快做完时先把 16 册大题库的拔高题取来，再打开答题面板；取不到（断网）就照旧只用启蒙题。 */
 export const ModelGymnasiumExamPanel: React.FC<ModelGymnasiumExamPanelProps> = (props) => {
   const [extBank, setExtBank] = useState<ModelGymQuestion[] | null>(null);
   useEffect(() => {
@@ -359,7 +381,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
     if (isDailyCompleted && (candidate.mode || 'locked_daily') === 'locked_daily') {
       return null;
     }
-    return candidate;
+    return replaceRetiredPins(candidate, extBank);
   }, []);
 
   const [mode, setMode] = useState<'locked_daily' | 'free'>(() => {
@@ -384,6 +406,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
   const [roundDone, setRoundDone] = useState(false);
   const [cloudSyncState, setCloudSyncState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [showZhHint, setShowZhHint] = useState(false);
+  const [walkedKey, setWalkedKey] = useState('');
   const [savedTerms, setSavedTerms] = useState<Record<string, boolean>>({});
   const [reportedIds, setReportedIds] = useState<Record<string, boolean>>({});
   const [makeupNotice, setMakeupNotice] = useState<string | null>(null);
@@ -545,6 +568,9 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
     }
   };
 
+  // 答对的数学题：图解没看完、思路没确认，就没有「下一题」
+  const mustWalk = Boolean(curQ?.visual && selectedOpt !== null && walkedKey !== remedyKey);
+
   const handleRemedyDone = (r: RemedyResult) => {
     if (!curQ || remedyFinishedRef.current === remedyKey) return;
     remedyFinishedRef.current = remedyKey;
@@ -703,7 +729,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
               border: '1px solid #bfdbfe',
             }}
           >
-            🏛️ 示范中学双主科专项（240 题精编库）
+            🏛️ 示范中学启蒙题 · 数学 + 希腊语
           </span>
         </div>
       </div>
@@ -1303,6 +1329,12 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
                   : `答错了，没关系！正确答案是：${curQ.options[curQ.answerIndex]}`}
               </div>
 
+              {mustWalk && curQ.visual && (
+                <MathWalkthrough key={remedyKey} id={curQ.id} visual={curQ.visual} ownSvg={curQ.svgDiagram} onDone={() => setWalkedKey(remedyKey)} />
+              )}
+
+              {!mustWalk && <>
+              {curQ.visual && <div style={{ fontSize: 15, fontWeight: 900, color: '#15803d' }}>思路说对了。再看一眼完整讲解，就可以做下一题。</div>}
               <div style={{ fontSize: 13.5, color: '#0f172a', lineHeight: 1.6 }}>
                 <strong>📖 题干完整中文拆解：</strong>
                 {curQ.explanation.zhBreakdown}
@@ -1372,6 +1404,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
                   );
                 })()}
               </div>
+              </>}
             </div>
           )}
 
@@ -1401,7 +1434,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
               <Flag size={13} /> {reportedIds[curQ.id] ? '已提交家长复核' : '一键报错 / 纠错'}
             </button>
 
-            <button
+            {selectedOpt === null && <button
               type="button"
               onClick={handleSkip}
               style={{
@@ -1419,7 +1452,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
               }}
             >
               <SkipForward size={13} /> 跳过此题
-            </button>
+            </button>}
           </div>
 
           {mode === 'locked_daily' ? (

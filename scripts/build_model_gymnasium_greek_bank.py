@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
+⚠️ 会重新生成旧版题库。跑完必须再跑 scripts/revise_model_gymnasium_bank_2026_12.py，
+   否则停用的超纲题、和封存真卷太像的题会回来。
+
 Generate & verify 120 Model Gymnasium (Πρότυπα Γυμνάσια) style Modern Greek
 questions anchored to Grade 3 & Grade 4 Greek Language textbooks (Γλώσσα Γ΄ & Δ΄).
 

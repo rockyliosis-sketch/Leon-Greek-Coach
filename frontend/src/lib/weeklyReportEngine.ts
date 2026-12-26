@@ -474,7 +474,7 @@ export function computeWeeklyDiagnosticReport(params: {
     paceVerdict = {
       code: 'accelerate',
       badge: '🚀 接受力强 · 建议加速超前推进',
-      summaryZh: `初见裸测免修率 ${baselineMasteryPct ?? '—'}%、一点就透率 ${immediateUptakePct ?? '—'}%、48h 留存 ${ret48hRetentionPct ?? '—'}%，孩子消化游刃有余，系统可保持快进节奏直推四年级后半程与真题拔高。`,
+      summaryZh: `初见裸测免修率 ${baselineMasteryPct ?? '—'}%、一点就透率 ${immediateUptakePct ?? '—'}%、48h 留存 ${ret48hRetentionPct ?? '—'}%，孩子消化游刃有余，系统可保持快进节奏直推四年级后半程与拔高题。`,
     };
   } else if (
     (immediateUptakePct !== null && immediateUptakePct < 60) ||

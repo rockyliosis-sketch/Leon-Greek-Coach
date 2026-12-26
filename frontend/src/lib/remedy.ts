@@ -1,5 +1,6 @@
 import type { AdaptiveMasteryQuestion, AnswerLogEntry } from '../dbService';
 import { addDaysStr } from './dailyMissionHelpers';
+import type { MathVisual } from './mathVisual';
 
 /**
  * 「答错后学会为止」的核心规则（纯函数，不碰云端）。
@@ -23,6 +24,8 @@ export interface RemedyQuestion {
   keyTerms?: Array<{ el: string; zh: string }>;
   explanation: { coreRuleZh: string; stepByStepZh: string; trapTipZh: string };
   svgDiagram?: string;
+  /** 数学图解：答错后必须一步步填完 */
+  visual?: MathVisual;
   /** 听力题要读出来的英语；屏幕上不显示原文 */
   listen?: string;
 }
@@ -325,9 +328,10 @@ export function pickSameTopicVariant(
   return pool.sort((a, b) => rank(b) - rank(a) || hashStr(q.id + a.id) - hashStr(q.id + b.id))[0] || null;
 }
 
-export function variantFromFollowUp(q: RemedyQuestion, fu: AdaptiveMasteryQuestion['followUp']): RemedyQuestion {
+export function variantFromFollowUp(q: RemedyQuestion, fu: AdaptiveMasteryQuestion['followUp'] & { visual?: MathVisual }): RemedyQuestion {
   return {
     id: `${q.id}_fu`,
+    visual: fu.visual,
     subject: q.subject,
     tier: q.tier,
     topicZh: q.topicZh,
