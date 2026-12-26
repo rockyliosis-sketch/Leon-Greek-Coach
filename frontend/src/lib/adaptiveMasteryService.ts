@@ -57,6 +57,7 @@ import {
   type IndexedSectionMeta,
 } from './tieredGraduationEngine';
 import { pushTrack, questionLevel, trackKey } from './difficulty';
+import type { MathVisual } from './mathVisual';
 import modelGymMathData from '../data/model_gymnasium_math.json';
 import modelGymGreekData from '../data/model_gymnasium_greek.json';
 import schoolGlossaDrillsData from '../data/school_glossa_grammar_drills.json';
@@ -561,7 +562,8 @@ function convertProtypaItemToMastery(
       stepByStepZh: steps,
       trapTipZh: String(raw.explanation?.trapWarning || '看清希腊语题干限定词再落笔！'),
     },
-    followUp: {
+    // 新题自带换过内容的同类题；图解有嵌套数组，云端存不了，只留在题库里按题号取
+    followUp: raw.followUp ? (({ visual: _visual, ...rest }) => rest)(raw.followUp) : {
       qType: fuType,
       promptEl: hasTerm
         ? `Πώς λέγεται στα κινεζικά ο βασικός όρος «${term0.el}» αυτής της άσκησης;`
@@ -2987,8 +2989,19 @@ const toRemedyFromBank = (raw: any, subject: 'math' | 'glossa'): RemedyQuestion 
     stepByStepZh: (raw.explanation?.stepByStep || []).join('\n'),
     trapTipZh: String(raw.explanation?.trapWarning || ''),
   },
+  visual: raw.visual || undefined,
   svgDiagram: raw.svgDiagram || undefined,
 });
+
+/** 模拟考、回访里的示范中学数学题：按题号和题干取图解（回访会把主题目和同类题对调，要按题干认） */
+export function getModelGymVisual(q: { id: string; promptEl: string }): { visual?: MathVisual; svgDiagram?: string } {
+  if (!q.id.includes('mg_math_')) return {};
+  const raw = (modelGymMathData as any[]).find((x) => x.greekStem === q.promptEl || x.followUp?.promptEl === q.promptEl);
+  if (!raw) return {};
+  return raw.greekStem === q.promptEl
+    ? { visual: raw.visual, svgDiagram: raw.svgDiagram || undefined }
+    : { visual: raw.followUp?.visual };
+}
 
 /** 示范中学专项：同科同年级的题，供「换新题」和「退一级」挑选 */
 export function getModelGymRemedySiblings(id: string, grade: number): RemedyQuestion[] {

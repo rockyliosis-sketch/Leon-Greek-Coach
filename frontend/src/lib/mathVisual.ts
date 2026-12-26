@@ -1,0 +1,76 @@
+/** 数学图解的数据和判断规则（纯函数）。数据由 scripts/model_gym_visuals.py 生成，写在每道题的 visual 里。 */
+
+export type MathDiagram =
+  | { k: 'bar'; rows: Array<{ l: string; s: Array<[number, string]>; t: string }> }
+  | { k: 'line'; p: Array<[number, string]>; j: Array<[number, number, string]> }
+  | { k: 'flow'; b: string[]; f: string[]; r: string[] }
+  | {
+      k: 'rect'; w: number; h: number; top: string; left: string; mid: string;
+      inner?: [number, number, number, number, string]; gap?: [number, string]; cols?: number; fill?: number; wall?: boolean; diag?: boolean; axes?: boolean; solid?: boolean;
+    }
+  | { k: 'grid'; g: Array<{ c: number; r: number; f: number[]; t: string; x: string[] }> }
+  | { k: 'table'; rows: string[][] }
+  | { k: 'coord'; p: Array<[number, number]>; t: string[] }
+  | { k: 'own' };
+
+export interface MathVisual {
+  d: MathDiagram;
+  /** [思路名, 讲解]；讲解里 [[答案]] 要孩子填，[[对|错|错]] 要孩子选 */
+  s: Array<[string, string]>;
+  /** 思路确认时混进去的、用不上的一步 */
+  x: string;
+  /** 每步的先后；数字相同的两步谁先都行 */
+  o: number[];
+}
+
+export type StepPart = { text: string } | { blank: string; choices: string[] };
+
+export function parseStep(text: string): StepPart[] {
+  return text
+    .split(/(\[\[[^\]]+\]\])/)
+    .filter(Boolean)
+    .map((p) => {
+      if (!p.startsWith('[[')) return { text: p };
+      const all = p.slice(2, -2).split('|');
+      return { blank: all[0], choices: all.length > 1 ? all : [] };
+    });
+}
+
+/** 图里的「内容@n」：第 n 步填对前是问号；now=正要填的就是它 */
+export function reveal(raw: string, done: number): { text: string; now: boolean } {
+  let now = false;
+  const text = String(raw).replace(/([^\s|]*)@(\d)/g, (_, v: string, n: string) => {
+    if (Number(n) === done + 1) now = true;
+    return done >= Number(n) ? v : '?';
+  });
+  return { text, now };
+}
+
+/** 小数逗号、句点都收；1.625 和 1625 算一样（希腊写法的千位点） */
+export function sameValue(input: string, expected: string): boolean {
+  const clean = (s: string) => s.replace(/\s/g, '').replace(/[€%]/g, '');
+  const a = clean(input);
+  const b = clean(expected);
+  if (!a) return false;
+  if (a === b) return true;
+  if (/[:：]/.test(b)) {
+    const hm = (s: string) => s.replace('：', ':').replace(/^0/, '').replace('.', ':');
+    return hm(a) === hm(b);
+  }
+  if (b.includes('/')) return false;
+  if (!/^\d+([.,]\d+)*$/.test(a)) return false;
+  const want = Number(b.replace(',', '.'));
+  if (!b.includes(',') && /^\d{1,3}(\.\d{3})+$/.test(a)) return Number(a.replace(/\./g, '')) === want;
+  // 要求写成两位小数的空（如 2,60），少写末尾的 0 也算对，不在这里考格式
+  return Number(a.replace(',', '.')) === want;
+}
+
+/** 排思路时去掉「先 / 再 / 最后」，免得名字把顺序说出来 */
+export const planName = (label: string): string => label.replace(/^(先|再|最后)/, '');
+
+/** 已经点了 picked 步，下一步点 idx 对不对；idx=-1 是用不上的那一步 */
+export function isNextStep(v: Pick<MathVisual, 'o'>, picked: number[], idx: number): boolean {
+  if (idx < 0 || picked.includes(idx)) return false;
+  const rest = v.o.filter((_, i) => !picked.includes(i));
+  return v.o[idx] === Math.min(...rest);
+}

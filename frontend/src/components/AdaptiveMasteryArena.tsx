@@ -27,6 +27,7 @@ import { AI_NO_RESPONSE_MSG, validateSeriousAttempt } from '../lib/holidayServic
 import {
   ensureAdaptiveMasteryState,
   getModelGymRemedySiblings,
+  getModelGymVisual,
   getSectionRemedySiblings,
   gradeMasteryAnswer,
   inferLatestSchoolBookAndPage,
@@ -50,6 +51,7 @@ import { LEVEL_LABEL, questionLevel } from '../lib/difficulty';
 import { GeminiBadge } from './GeminiBadge';
 import { InteractiveTextbookViewer } from './InteractiveTextbookViewer';
 import { LiveAccuracyBar } from './LiveAccuracyBar';
+import { MathWalkthrough } from './MathWalkthrough';
 import { RemedyCoach, clearRemedyProgress } from './RemedyCoach';
 import { pickSameTopicVariant, variantFromFollowUp, type RemedyQuestion, type RemedyResult } from '../lib/remedy';
 import {
@@ -582,10 +584,22 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
       const other = pickSameTopicVariant(currentQuestion, siblingsFor.list, queued, new Set(masteryState.completedMockIds || []));
       if (other) return other;
     }
-    return variantFromFollowUp(currentQuestion, currentQuestion.followUp);
+    return variantFromFollowUp(currentQuestion, {
+      ...currentQuestion.followUp,
+      visual: getModelGymVisual({ id: currentQuestion.id, promptEl: currentQuestion.followUp.promptEl }).visual,
+    });
     // 只随题目变，做到一半不能换
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentQuestion?.id, siblingsFor]);
+
+  // 示范中学数学题：答对答错都要看完图解
+  const { visual: curVisual, svgDiagram: curSvg } = useMemo(
+    () => (currentQuestion ? getModelGymVisual(currentQuestion) : { visual: undefined, svgDiagram: undefined }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentQuestion?.id]
+  );
+  const [walkedId, setWalkedId] = useState('');
+  const mustWalk = Boolean(curVisual && currentQuestion && walkedId !== currentQuestion.id);
 
   const handleSkipQuestion = async (reported = false) => {
     if (!currentQuestion || settling) return;
@@ -1572,6 +1586,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
               <span style={{ whiteSpace: 'pre-wrap' }}>{currentQuestion.promptEl}</span>
             </div>
           )}
+          {curSvg && <div style={{ marginBottom: 12 }} dangerouslySetInnerHTML={{ __html: curSvg }} />}
 
           {currentQuestion.hard && activePhase === 'probe' && !peeked && (
             <button
@@ -1755,6 +1770,9 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
               <div style={{ fontSize: 13.5, color: '#047857', lineHeight: 1.5, marginBottom: 12 }}>
                 ✨ 核心印证：{currentQuestion.explanation.coreRuleZh}（标准答案：<strong>{currentQuestion.expectedAnswer}</strong>）
               </div>
+              {mustWalk && curVisual ? (
+                <MathWalkthrough key={currentQuestion.id} id={currentQuestion.id} visual={curVisual} ownSvg={curSvg} onDone={() => setWalkedId(currentQuestion.id)} />
+              ) : (
               <button
                 type="button"
                 disabled={settling}
@@ -1772,6 +1790,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
               >
                 {settling ? '同步进度中…' : '下一题 →'}
               </button>
+              )}
             </div>
           )}
 
@@ -1780,7 +1799,7 @@ export const AdaptiveMasteryArena: React.FC<AdaptiveMasteryArenaProps> = ({
             <RemedyCoach
               key={remedyKey}
               progressKey={remedyKey}
-              question={currentQuestion}
+              question={curVisual ? { ...currentQuestion, visual: curVisual, svgDiagram: curSvg } : currentQuestion}
               variant={remedyVariant}
               siblings={siblingsFor.list}
               doneIds={new Set([...(activeSectionProgress?.okIds || []), ...(activeSectionProgress?.wrongIds || [])])}

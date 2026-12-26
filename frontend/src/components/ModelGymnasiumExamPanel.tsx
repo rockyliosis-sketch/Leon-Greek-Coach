@@ -31,6 +31,8 @@ import {
 import { speakTextbookWord } from '../lib/textbookService';
 import { loadModelGymExtension, MODEL_GYM_EXT_PREFIX } from '../lib/modelGymExtension';
 import { LiveAccuracyBar } from './LiveAccuracyBar';
+import { MathWalkthrough } from './MathWalkthrough';
+import type { MathVisual } from '../lib/mathVisual';
 import { RemedyCoach, clearRemedyProgress } from './RemedyCoach';
 import { getModelGymRemedySiblings, toRemedyFromBank } from '../lib/adaptiveMasteryService';
 import {
@@ -59,7 +61,9 @@ export interface ModelGymQuestion {
   answerIndex: number;
   svgDiagram?: string;
   /** 大题库接进来的题自带变式 */
-  followUp?: AdaptiveMasteryQuestion['followUp'];
+  followUp?: AdaptiveMasteryQuestion['followUp'] & { visual?: MathVisual };
+  /** 数学图解：答对答错都要看完，过了思路确认才有下一题 */
+  visual?: MathVisual;
   explanation: {
     zhBreakdown: string;
     trapWarning: string;
@@ -402,6 +406,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
   const [roundDone, setRoundDone] = useState(false);
   const [cloudSyncState, setCloudSyncState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [showZhHint, setShowZhHint] = useState(false);
+  const [walkedKey, setWalkedKey] = useState('');
   const [savedTerms, setSavedTerms] = useState<Record<string, boolean>>({});
   const [reportedIds, setReportedIds] = useState<Record<string, boolean>>({});
   const [makeupNotice, setMakeupNotice] = useState<string | null>(null);
@@ -562,6 +567,9 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
       });
     }
   };
+
+  // 答对的数学题：图解没看完、思路没确认，就没有「下一题」
+  const mustWalk = Boolean(curQ?.visual && selectedOpt !== null && walkedKey !== remedyKey);
 
   const handleRemedyDone = (r: RemedyResult) => {
     if (!curQ || remedyFinishedRef.current === remedyKey) return;
@@ -1321,6 +1329,12 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
                   : `答错了，没关系！正确答案是：${curQ.options[curQ.answerIndex]}`}
               </div>
 
+              {mustWalk && curQ.visual && (
+                <MathWalkthrough key={remedyKey} id={curQ.id} visual={curQ.visual} ownSvg={curQ.svgDiagram} onDone={() => setWalkedKey(remedyKey)} />
+              )}
+
+              {!mustWalk && <>
+              {curQ.visual && <div style={{ fontSize: 15, fontWeight: 900, color: '#15803d' }}>思路说对了。再看一眼完整讲解，就可以做下一题。</div>}
               <div style={{ fontSize: 13.5, color: '#0f172a', lineHeight: 1.6 }}>
                 <strong>📖 题干完整中文拆解：</strong>
                 {curQ.explanation.zhBreakdown}
@@ -1390,6 +1404,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
                   );
                 })()}
               </div>
+              </>}
             </div>
           )}
 
@@ -1419,7 +1434,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
               <Flag size={13} /> {reportedIds[curQ.id] ? '已提交家长复核' : '一键报错 / 纠错'}
             </button>
 
-            <button
+            {selectedOpt === null && <button
               type="button"
               onClick={handleSkip}
               style={{
@@ -1437,7 +1452,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
               }}
             >
               <SkipForward size={13} /> 跳过此题
-            </button>
+            </button>}
           </div>
 
           {mode === 'locked_daily' ? (
