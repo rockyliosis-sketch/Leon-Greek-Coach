@@ -431,4 +431,10 @@ const crossMonthDocs = {
   assert.equal(resendCalls.length, 1);
 }
 
+// 2026-12-26：拼装云端状态时漏掉 weekly_report_config，后台邮箱框永远是空的，空着保存会清掉已存邮箱
+{
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../../frontend/src/dbService.ts', import.meta.url), 'utf8');
+  assert.match(src, /weekly_report_config: m\.weekly_report_config/);
+}
 console.log('✅ All 11 weekly report API security & cross-month tests passed!');

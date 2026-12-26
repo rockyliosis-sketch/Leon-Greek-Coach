@@ -1614,6 +1614,9 @@ class ShardedStoreHub {
       if (updates.gold_saint_sanctuary !== undefined) {
         nextMain.gold_saint_sanctuary = updates.gold_saint_sanctuary;
       }
+      if (updates.weekly_report_config !== undefined) {
+        nextMain.weekly_report_config = updates.weekly_report_config;
+      }
       if (updates.daily_missions !== undefined) {
         nextMain.daily_missions = {
           ...(nextMain.daily_missions || {}),
@@ -2096,6 +2099,7 @@ class ShardedStoreHub {
           dailyCompletedLesson: {},
         },
       textbook_preferences: textbookPreferences,
+      ...(m.weekly_report_config ? { weekly_report_config: m.weekly_report_config } : {}),
       ...(m.gold_saint_sanctuary || localFallback.gold_saint_sanctuary
         ? {
             gold_saint_sanctuary:
