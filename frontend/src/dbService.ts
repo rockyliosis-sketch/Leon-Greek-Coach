@@ -387,6 +387,15 @@ export interface TieredSectionProgress {
   /** 是否通过三年级数学 8 题 100% 满分免修直接毕业 */
   graduatedViaFastProbe?: boolean;
   graduatedDate?: string;
+  /** 当前难度 1～4（见 lib/difficulty.ts）和这一级已连对几道 */
+  lv?: 1 | 2 | 3 | 4;
+  lvUp?: number;
+  /** 6 道摸底全对，跳过了基础档 */
+  baseSkipped?: boolean;
+  /** 四年级学完后还没通过第 7 天检查的题；全部通过才写 masteredDate */
+  checkIds?: string[];
+  checkStart?: string;
+  masteredDate?: string;
   updatedAt: string;
 }
 
@@ -404,6 +413,18 @@ export interface AdaptiveMasteryQuestion {
   tier?: 'base' | 'extension';
   sectionId?: string;
   isRemedialRetry?: boolean;
+  /** 第 4 级综合题：先只显示希腊语 */
+  hard?: boolean;
+  /** 拔高卡住时插进来补基础的题 */
+  stepDown?: boolean;
+  /** 被跳过几次，排队时往后放 */
+  skips?: number;
+  /** 闯关题只能往后放一次，回来必须作答（不许靠跳过避开难题） */
+  skipUsed?: boolean;
+  /** 孩子报过错，等家长看，一直排在后面 */
+  reported?: boolean;
+  /** 四年级学完后的检查题（不是错题） */
+  secCheck?: boolean;
   subject: 'glossa' | 'math' | 'istoria' | 'agglika';
   grade: 3 | 4;
   bookId: string;
@@ -494,6 +515,10 @@ export interface AdaptiveMasteryState {
   >;
   /** v3.0 每日主干题完成计数 { 'YYYY-MM-DD': { g3: number, g4: number } } 用于近 7 天真实毕业日期预测 */
   dailySolvedStats?: Record<string, { g3: number; g4: number }>;
+  /** 各年级各科近 12 题首答对错（'1101…'），决定升降级快慢 */
+  lvTrack?: Record<string, string>;
+  /** 今天已放出几道四年级「学完检查」题，每天有上限 */
+  secCheckDay?: { d: string; n: number };
   /** 未做完自动顺延总队列（按 sourceKind 路由至三年级毕业池、四年级超前池或结营模考） */
   recentOverflowQueue: AdaptiveMasteryQuestion[];
   /** 超前新知 48 小时跨日回访测验队列 */
@@ -606,6 +631,8 @@ export interface SharedState {
     chk?: 1 | 7;      // 错题检查：1=隔天，7=第 7 天（做对即「翻身题」）
     rs?: 'read' | 'rule' | 'slip'; // 孩子自己选的错因：没看懂题 / 规则不会 / 粗心
     nt?: boolean;     // 两轮新题都没过，需要请私教讲
+    lv?: 1 | 2 | 3 | 4; // 闯关题的难度级别
+    pk?: boolean;     // 综合题看过中文才作答，不算升级
     v?: string;       // 当时页面的版本号
   }>;
   /** 永久高频易错与不熟悉题账本（存于 answer_log_mistakes，跨月跨年永久保留） */
@@ -1005,6 +1032,10 @@ export const compactAdaptiveMasteryState = (raw: AdaptiveMasteryState | undefine
           preReadDone: true,
           graduatedViaFastProbe: v.graduatedViaFastProbe ? true : undefined,
           graduatedDate: v.graduatedDate,
+          ...(v.baseSkipped ? { baseSkipped: true } : {}),
+          ...(Array.isArray(v.checkIds) ? { checkIds: v.checkIds.slice(0, 12) } : {}),
+          ...(v.checkStart ? { checkStart: v.checkStart } : {}),
+          ...(v.masteredDate ? { masteredDate: v.masteredDate } : {}),
           updatedAt: v.updatedAt,
         };
       } else {

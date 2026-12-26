@@ -75,7 +75,7 @@ export async function loadModelGymExtension(params: {
     const stageOf = (q: StaticWorkbookQuestion) =>
       sections.find((s) => s.bookId === q.bookId && s.sectionId === `${q.bookId}:u${q.unit}:p${q.fromPage}-${q.toPage}`)?.stage;
     const usable = all.filter((q) => q.qType === 'choice' && q.options?.length === 4 && q.answerIndex >= 0 && q.answerIndex < 4);
-    const pool = usable.filter((q) => q.tier === 'extension' && !usedElsewhere.has(q.id) &&
+    const pool = usable.filter((q) => q.tier === 'extension' && !q.hard && !q.retired && !usedElsewhere.has(q.id) &&
       !doneIds.has(`${MODEL_GYM_EXT_PREFIX}${q.id}`));
     const graduated = pool.filter((q) => stageOf(q) === 'graduated');
     const upcoming = pool.filter((q) => stageOf(q) === undefined);

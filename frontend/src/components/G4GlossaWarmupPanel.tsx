@@ -94,7 +94,7 @@ export const G4GlossaWarmupPanel: React.FC<G4GlossaWarmupPanelProps> = ({
         const prog = getEffectiveSectionProgress(mastery, targetSec, todayStr);
         setWarmupQs(pickWarmupQuestions({
           baseQs: res.baseQs,
-          extQs: res.extQs,
+          extQs: res.extQs.filter((q) => !q.hard),
           okIds: prog.okIds || [],
           wrongIds: prog.wrongIds || [],
           logs: sharedState.answer_log || [],

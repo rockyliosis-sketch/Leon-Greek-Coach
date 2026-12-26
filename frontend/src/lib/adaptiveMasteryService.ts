@@ -8,6 +8,7 @@ import {
   type DailyMissionRecord,
   type PracticeBackflowItem,
   type SharedState,
+  type TieredSectionProgress,
 } from '../dbService';
 import {
   addDaysStr,
@@ -44,11 +45,18 @@ import {
   getAllIndexedSections,
   getEffectiveSectionProgress,
   getSectionMetaById,
+  activePlacement,
+  applyLevelAfterAnswer,
+  arrangeSectionQueue,
   loadSectionQuestions,
+  pickSectionCheckQuestions,
+  sectionTrack,
   pickActiveG3Section,
   pickActiveG4Section,
   reconcileSectionStage,
+  type IndexedSectionMeta,
 } from './tieredGraduationEngine';
+import { pushTrack, questionLevel, trackKey } from './difficulty';
 import modelGymMathData from '../data/model_gymnasium_math.json';
 import modelGymGreekData from '../data/model_gymnasium_greek.json';
 import schoolGlossaDrillsData from '../data/school_glossa_grammar_drills.json';
@@ -1248,6 +1256,22 @@ export async function loadOrTopUpMasteryQueue(params: {
     ...list.filter((q) => !isUnfinishedWrong(q)),
   ];
 
+  /** 答错没学完的题原样保留，其余按当前难度重排 */
+  const arrangeOpenQueue = async (
+    sec: IndexedSectionMeta,
+    progress: TieredSectionProgress,
+    list: AdaptiveMasteryQuestion[],
+    sourceKind: 'g3_graduation' | 'g4_frontier'
+  ) => {
+    const inSec = (q: AdaptiveMasteryQuestion) => q.sectionId === sec.sectionId && !isUnfinishedWrong(q);
+    return [
+      ...list.filter((q) => !inSec(q)),
+      ...(await arrangeSectionQueue({
+        sec, progress, queue: list.filter(inSec), sourceKind, todayStr, track: sectionTrack(mastery, sec),
+      })),
+    ];
+  };
+
   // 1) 示范中学结营迷你模考（独立 12 题双主科组卷：优先全新示范中学真题思维库 → 无缝接力 16 册 6,005 题拔高拓展题库）
   if (scene === 'mini_mock') {
     const existingMock = mastery.recentOverflowQueue.filter((q) => q.sourceKind === 'mini_mock');
@@ -1310,7 +1334,7 @@ export async function loadOrTopUpMasteryQueue(params: {
       if (q.grade !== 3) return false;
       if (isUnfinishedWrong(q)) return true; // 答错还没学完的，刷新或换小节都不能丢
       if (q.sectionId !== activeSec.sectionId) return false;
-      if (secProg.stage === 'extension' && q.tier === 'base') return false;
+      if (secProg.stage === 'extension' && q.tier === 'base' && !q.stepDown) return false;
       if (secProg.stage === 'base' && q.tier === 'extension') return false;
       if ((secProg.okIds || []).includes(q.id)) return false;
       return true;
@@ -1326,6 +1350,7 @@ export async function loadOrTopUpMasteryQueue(params: {
         todayStr,
         alreadyQueuedIds: alreadyIds,
         maxBatch: 14,
+        track: sectionTrack(mastery, activeSec),
       });
     }
 
@@ -1338,7 +1363,8 @@ export async function loadOrTopUpMasteryQueue(params: {
     const mergedDueG3Map = new Map<string, AdaptiveMasteryQuestion>();
     for (const q of [...existingDueG3, ...due48hG3]) mergedDueG3Map.set(q.id, q);
     const mergedDueG3 = Array.from(mergedDueG3Map.values());
-    const g3ActiveQueue = wrongFirst([...mergedDueG3, ...validExistingG3, ...appended]);
+    const arrangedG3 = await arrangeOpenQueue(activeSec, secProg, [...validExistingG3, ...appended], 'g3_graduation');
+    const g3ActiveQueue = wrongFirst([...mergedDueG3, ...arrangedG3]);
     const nextSections = {
       ...(mastery.tieredSections || {}),
       [activeSec.sectionId]: secProg,
@@ -1368,12 +1394,36 @@ export async function loadOrTopUpMasteryQueue(params: {
 
   // 1.6) v3.0 区块三专场：100% 纯四年级「先看课本认词 → Base 85%/80% → 解锁 Extension 85%/80%」超前预习系统
   if (scene === 'g4_frontier') {
-    const due48hG4 = mastery.due48hQueue
-      .filter((q) => q.grade === 4 && (!q.dueDate || q.dueDate <= todayStr))
-      .map((q) => ({ ...q, sourceKind: 'due_48h' as const, is48hCheck: true }));
-    const keepFuture48h = mastery.due48hQueue.filter(
-      (q) => !(q.grade === 4 && (!q.dueDate || q.dueDate <= todayStr))
+    // 以前学完、还没做过检查的小节，每天补查一节，不一次全堆给孩子
+    const sections = mastery.tieredSections || {};
+    const waiting = Object.values(sections)
+      .filter((s) => s.grade === 4 && s.stage === 'graduated' && !s.checkIds && !s.masteredDate && String(s.graduatedDate || '') < todayStr)
+      .sort((a, b) => String(a.graduatedDate || '').localeCompare(String(b.graduatedDate || '')));
+    if (waiting.length > 0 && !Object.values(sections).some((s) => s.checkStart === todayStr)) {
+      const started = await startSectionChecks(
+        waiting[0],
+        [...mastery.due48hQueue, ...mastery.recentOverflowQueue.filter((q) => q.is48hCheck)],
+        todayStr,
+        todayStr
+      );
+      if (started) {
+        mastery.tieredSections = { ...sections, [waiting[0].sectionId]: started.progress };
+        mastery.due48hQueue = [...mastery.due48hQueue, ...started.items];
+      }
+    }
+    // 错题检查全部放出；「学完检查」每天最多 6 道，其余顺延，免得新题没时间做
+    let checksToday = mastery.secCheckDay?.d === todayStr ? mastery.secCheckDay.n : 0;
+    const dueNow = new Set(
+      mastery.due48hQueue.filter((q) => {
+        if (q.grade !== 4 || (q.dueDate && q.dueDate > todayStr)) return false;
+        return !q.secCheck || ++checksToday <= SECTION_CHECK_DAILY_CAP;
+      })
     );
+    mastery.secCheckDay = { d: todayStr, n: Math.min(checksToday, SECTION_CHECK_DAILY_CAP) };
+    const due48hG4 = mastery.due48hQueue
+      .filter((q) => dueNow.has(q))
+      .map((q) => ({ ...q, sourceKind: 'due_48h' as const, is48hCheck: true }));
+    const keepFuture48h = mastery.due48hQueue.filter((q) => !dueNow.has(q));
 
     const schoolAnchors = extractG4SchoolAnchors(sharedState);
     let activeSec = pickActiveG4Section(mastery, todayStr, preferredTrack, schoolAnchors);
@@ -1400,7 +1450,7 @@ export async function loadOrTopUpMasteryQueue(params: {
       if (q.grade !== 4) return false;
       if (isUnfinishedWrong(q)) return true; // 答错还没学完的，刷新或换小节都不能丢
       if (q.sectionId !== activeSec.sectionId) return false;
-      if (secProg.stage === 'extension' && q.tier === 'base') return false;
+      if (secProg.stage === 'extension' && q.tier === 'base' && !q.stepDown) return false;
       if (secProg.stage === 'base' && q.tier === 'extension') return false;
       if ((secProg.okIds || []).includes(q.id)) return false;
       return true;
@@ -1416,6 +1466,7 @@ export async function loadOrTopUpMasteryQueue(params: {
         todayStr,
         alreadyQueuedIds: alreadyIds,
         maxBatch: 14,
+        track: sectionTrack(mastery, activeSec),
       });
     }
 
@@ -1428,7 +1479,8 @@ export async function loadOrTopUpMasteryQueue(params: {
     const mergedDueG4Map = new Map<string, AdaptiveMasteryQuestion>();
     for (const q of [...existingDueG4, ...due48hG4]) mergedDueG4Map.set(q.id, q);
     const mergedDueG4 = Array.from(mergedDueG4Map.values());
-    const g4ActiveQueue = wrongFirst([...mergedDueG4, ...validExistingG4, ...appended]);
+    const arrangedG4 = await arrangeOpenQueue(activeSec, secProg, [...validExistingG4, ...appended], 'g4_frontier');
+    const g4ActiveQueue = wrongFirst([...mergedDueG4, ...arrangedG4]);
     const nextSections = {
       ...(mastery.tieredSections || {}),
       [activeSec.sectionId]: secProg,
@@ -2403,6 +2455,40 @@ async function repairLegacyDueReviews(
   );
 }
 
+const SECTION_CHECK_DAILY_CAP = 6;
+
+const reviewBaseKey = (id: string) => String(id).replace(/^ret48h_/, '').replace(/_\d{4}-\d{2}-\d{2}$/, '');
+
+/** 给学完的四年级小节安排检查：挑 2 道新的，再加上这一节还没过关的错题 */
+async function startSectionChecks(
+  sec: TieredSectionProgress,
+  dueQueue: AdaptiveMasteryQuestion[],
+  todayStr: string,
+  dueDate: string
+): Promise<{ progress: TieredSectionProgress; items: AdaptiveMasteryQuestion[] } | null> {
+  const wrongKeys = dueQueue.filter((q) => q.sectionId === sec.sectionId).map((q) => reviewBaseKey(q.id));
+  const picked = (await pickSectionCheckQuestions(sec.sectionId, todayStr)).filter((q) => !wrongKeys.includes(q.id));
+  if (picked.length === 0 && wrongKeys.length === 0) return null;
+  return {
+    progress: { ...sec, checkStart: todayStr, checkIds: Array.from(new Set([...wrongKeys, ...picked.map((q) => q.id)])) },
+    items: picked.map((q) => ({
+      ...q,
+      ...swapMainAndFollowUp(q),
+      promptZh: q.followUp.promptZh,
+      id: `ret48h_${q.id}_${todayStr}`,
+      sourceKind: 'due_48h' as const,
+      is48hCheck: true,
+      secCheck: true,
+      retStage: 1 as const,
+      dueDate,
+    })),
+  };
+}
+
+/** 会升降难度的闯关题（不含隔天、第 7 天检查） */
+export const isLadderQuestion = (q: AdaptiveMasteryQuestion) =>
+  Boolean(q.sectionId) && !q.is48hCheck && (q.sourceKind === 'g3_graduation' || q.sourceKind === 'g4_frontier');
+
 /**
  * 结算一道先测后教 / 阶梯闯关题目的作答结果：
  * 1. 写入双维学情探针日志（cs / fu / ret48h / bc / ms）与近 7 天三年级/四年级日均速度统计
@@ -2424,11 +2510,17 @@ export async function settleMasteryQuestionOutcome(params: {
   needsTutor?: boolean;
   elapsedMs: number;
   skipped?: boolean;
+  /** 因为报错才跳过 */
+  reported?: boolean;
   probeAlreadyLogged?: boolean;
+  /** 综合题看过中文才作答：照常计分，但不算升级 */
+  peeked?: boolean;
 }): Promise<{
   nextMasteryState: AdaptiveMasteryState;
   newLogEntries: AnswerLogEntry[];
   frontierAdvanceBanner?: string;
+  /** 难度升降提示 */
+  levelNotice?: string;
 }> {
   const {
     sharedState,
@@ -2480,7 +2572,9 @@ export async function settleMasteryQuestionOutcome(params: {
         cs: scene === 'cycle_clearing' || scene === 'g3_graduation' || Boolean(question.is48hCheck),
         bc: !firstTryOk && safeMs < 2500 ? true : undefined,
         ret48h: Boolean(question.is48hCheck || question.sourceKind === 'due_48h'),
-        ...(question.is48hCheck ? { chk: question.retStage === 7 ? (7 as const) : (1 as const) } : {}),
+        ...(question.tier && !question.is48hCheck ? { lv: questionLevel(question) } : {}),
+        ...(params.peeked ? { pk: true } : {}),
+        ...(question.is48hCheck && !question.secCheck ? { chk: question.retStage === 7 ? (7 as const) : (1 as const) } : {}),
         bookCode,
         conceptSlug: question.conceptSlug,
       });
@@ -2513,7 +2607,17 @@ export async function settleMasteryQuestionOutcome(params: {
   // 从待做队列移除当前题（若跳过则挪到队尾，保证不阻塞且后续还能补做）
   let remainingQueue = mastery.recentOverflowQueue.filter((q) => q.id !== question.id);
   if (skipped) {
-    remainingQueue.push(question);
+    // 闯关题只能往后放一次；第二次再跳，题目留在原位。报错的不限
+    if (question.skipUsed && !params.reported) {
+      remainingQueue = mastery.recentOverflowQueue;
+    } else {
+      remainingQueue.push({
+        ...question,
+        skips: (question.skips || 0) + 1,
+        ...(isLadderQuestion(question) ? { skipUsed: true } : {}),
+        ...(params.reported ? { reported: true } : {}),
+      });
+    }
   }
 
   // 错题自动回流到 /practice 九大模块（仅限希腊语与历史，防止数学题滞留死队列；数学错题走 due48hQueue + 本节重测闭环）
@@ -2598,9 +2702,11 @@ export async function settleMasteryQuestionOutcome(params: {
       ...question,
       // 示范中学题自带的变式只是问一个词，太弱：检查时仍考原题
       ...(/^mg_(?:math_g\d|gr)_\d+/.test(checkBaseKey) ? {} : swapMainAndFollowUp(question)),
+      ...(firstTryOk && question.secCheck ? { promptZh: question.followUp.promptZh } : {}),
       id: `ret48h_${checkBaseKey}_${todayStr}`,
       sourceKind: 'due_48h',
       is48hCheck: true,
+      secCheck: firstTryOk ? question.secCheck : undefined,
       retStage: passedFirstCheck ? 7 : 1,
       dueDate: addDaysStr(todayStr, passedFirstCheck ? SECOND_CHECK_GAP_DAYS : 1),
     };
@@ -2623,7 +2729,9 @@ export async function settleMasteryQuestionOutcome(params: {
   let nextFrontier = { ...mastery.curriculumFrontier };
   let nextTieredSections = { ...(mastery.tieredSections || {}) };
   let nextDailySolved = { ...(mastery.dailySolvedStats || {}) };
+  let nextLvTrack = { ...(mastery.lvTrack || {}) };
   let frontierAdvanceBanner: string | undefined;
+  let levelNotice: string | undefined;
 
   if (!skipped && !question.is48hCheck) {
     const prevDayRow = nextDailySolved[todayStr] || { g3: 0, g4: 0 };
@@ -2646,6 +2754,7 @@ export async function settleMasteryQuestionOutcome(params: {
       const prevProg = getEffectiveSectionProgress(mastery, secMeta, todayStr);
       const baseIdSet = new Set(loadedSec.baseQs.map((q) => q.id));
       const extIdSet = new Set(loadedSec.extQs.map((q) => q.id));
+      const track = sectionTrack(mastery, secMeta);
       // 几秒乱点又没学会的，不给闯关进度：这题之后还会再出
       const blindMiss = !firstTryOk && safeMs < 2500 && followUpOk === false;
       const evalRes = blindMiss ? { nextProgress: prevProg, transitionBanner: undefined, justGraduated: false } : evaluateSectionTransitionAfterAnswer({
@@ -2657,7 +2766,19 @@ export async function settleMasteryQuestionOutcome(params: {
         baseQuestionIds: baseIdSet,
         extQuestionIds: extIdSet,
         todayStr,
+        placementIds: activePlacement(secMeta, prevProg, loadedSec.baseQs, track).map((q) => q.id),
       });
+      // 看过中文才做对的不算数；答错照样降级
+      if (!(firstTryOk && params.peeked)) {
+        const leveled = applyLevelAfterAnswer({
+          sec: secMeta, prev: prevProg, next: evalRes.nextProgress, question, ok: firstTryOk, track,
+        });
+        evalRes.nextProgress = leveled.progress;
+        levelNotice = leveled.notice;
+        const tk = trackKey(secMeta.grade, secMeta.subject);
+        nextLvTrack[tk] = pushTrack(nextLvTrack[tk], firstTryOk);
+      }
+      const nextTrack = nextLvTrack[trackKey(secMeta.grade, secMeta.subject)];
 
       nextTieredSections[secMeta.sectionId] = evalRes.nextProgress;
       if (evalRes.transitionBanner) {
@@ -2668,7 +2789,16 @@ export async function settleMasteryQuestionOutcome(params: {
 
       if (evalRes.justGraduated) {
         // 清理已毕业小节的剩余队列项
-        remainingQueue = remainingQueue.filter((q) => q.sectionId !== secMeta.sectionId);
+        remainingQueue = remainingQueue.filter((q) => q.sectionId !== secMeta.sectionId || q.is48hCheck);
+
+        // 四年级学完只算「学完」，隔天和第 7 天都做对才算「已掌握」
+        if (secMeta.grade === 4) {
+          const started = await startSectionChecks(evalRes.nextProgress, [...nextDue48h, ...remainingQueue.filter((q) => q.is48hCheck)], todayStr, addDaysStr(todayStr, 1));
+          if (started) {
+            nextTieredSections[secMeta.sectionId] = started.progress;
+            nextDue48h = [...nextDue48h, ...started.items];
+          }
+        }
 
         // 若是四年级小节毕业，同步推进 curriculumFrontier 课本页码指针（与 Step 2 预习领航联动）
         if (secMeta.grade === 4) {
@@ -2719,23 +2849,25 @@ export async function settleMasteryQuestionOutcome(params: {
             sourceKind: question.sourceKind,
             todayStr,
             maxBatch: 14,
+            track: nextLvTrack[trackKey(nextSec.grade, nextSec.subject)],
           });
           remainingQueue = [...remainingQueue, ...nextBatch];
         }
       } else if (stageChanged) {
         // 例如 probe -> base（免修探底出错转全量 Base）或 base -> extension（解锁拔高）：立即刷新本节队列为新阶段题目！
-        remainingQueue = remainingQueue.filter((q) => q.sectionId !== secMeta.sectionId);
+        remainingQueue = remainingQueue.filter((q) => q.sectionId !== secMeta.sectionId || q.is48hCheck);
         const nextBatch = await buildNextQuestionsForSection({
           sec: secMeta,
           progress: evalRes.nextProgress,
           sourceKind: question.sourceKind,
           todayStr,
           maxBatch: 14,
+          track: nextTrack,
         });
         remainingQueue = [...remainingQueue, ...nextBatch];
       } else {
         // 同阶段继续：若本节剩余已排队的题少于 3 道且仍未达标（如需要补出剩余新题或错题重测），立即补齐！
-        const leftInSec = remainingQueue.filter((q) => q.sectionId === secMeta.sectionId);
+        const leftInSec = remainingQueue.filter((q) => q.sectionId === secMeta.sectionId && !q.is48hCheck && !q.stepDown);
         if (leftInSec.length < 3) {
           const alreadyIds = new Set(leftInSec.map((q) => q.id));
           const extra = await buildNextQuestionsForSection({
@@ -2745,9 +2877,22 @@ export async function settleMasteryQuestionOutcome(params: {
             todayStr,
             alreadyQueuedIds: alreadyIds,
             maxBatch: 10,
+            track: nextTrack,
           });
           remainingQueue = [...remainingQueue, ...extra];
         }
+        const open = (q: AdaptiveMasteryQuestion) =>
+          q.sectionId === secMeta.sectionId && !q.is48hCheck && !mastery.lockedProbeWrong?.[q.id]?.loggedAt;
+        const arranged = await arrangeSectionQueue({
+          sec: secMeta,
+          progress: evalRes.nextProgress,
+          // 做完一道，刚才跳过的就回到原来的难度位置，不能一直躲在后面
+          queue: remainingQueue.filter(open).map((q) => (q.skips && !q.reported ? { ...q, skips: 0 } : q)),
+          sourceKind: question.sourceKind,
+          todayStr,
+          track: nextTrack,
+        });
+        remainingQueue = [...remainingQueue.filter((q) => !open(q)), ...arranged];
       }
     }
   } else if (!skipped && question.sourceKind === 'frontier_probe') {
@@ -2771,6 +2916,22 @@ export async function settleMasteryQuestionOutcome(params: {
     }
   }
 
+  // 第 7 天检查通过：从待检查里划掉；全部划完，这一节才是「已掌握」
+  if (!skipped && firstTryOk && question.is48hCheck && question.retStage === 7 && question.sectionId) {
+    const sec = nextTieredSections[question.sectionId];
+    if (sec?.checkIds && !sec.masteredDate) {
+      const left = sec.checkIds.filter((id) => id !== checkBaseKey);
+      nextTieredSections[question.sectionId] = {
+        ...sec,
+        checkIds: left,
+        ...(left.length === 0 ? { masteredDate: todayStr } : {}),
+      };
+      if (left.length === 0) {
+        frontierAdvanceBanner = `🏅 《${getSectionMetaById(question.sectionId)?.unitTitle || '这一节'}》两次检查都通过，已掌握！`;
+      }
+    }
+  }
+
   const nextLockedProbeWrong = { ...(mastery.lockedProbeWrong || {}) };
   // 真跳过（未判错，或用过沙漏后又跳过）时保留记录，防止跳一圈回来又能再用一次沙漏
   if (!skipped) delete nextLockedProbeWrong[question.id];
@@ -2789,6 +2950,7 @@ export async function settleMasteryQuestionOutcome(params: {
     ...mastery,
     curriculumFrontier: nextFrontier,
     tieredSections: nextTieredSections,
+    lvTrack: nextLvTrack,
     dailySolvedStats: nextDailySolved,
     lockedProbeWrong: nextLockedProbeWrong,
     recentOverflowQueue: remainingQueue,
@@ -2803,6 +2965,7 @@ export async function settleMasteryQuestionOutcome(params: {
     nextMasteryState: nextState,
     newLogEntries: newLogs,
     frontierAdvanceBanner,
+    levelNotice,
   };
 }
 
