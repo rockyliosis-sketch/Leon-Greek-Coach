@@ -19,6 +19,7 @@ import {
   getCurrentSharedState,
   getLocalPracticeProgress,
   savePracticeModuleProgress,
+  type AdaptiveMasteryQuestion,
   type ModelGymSessionProgress,
   type SharedState,
 } from '../dbService';
@@ -30,6 +31,17 @@ import {
 import { speakTextbookWord } from '../lib/textbookService';
 import { loadModelGymExtension, MODEL_GYM_EXT_PREFIX } from '../lib/modelGymExtension';
 import { LiveAccuracyBar } from './LiveAccuracyBar';
+import { RemedyCoach, clearRemedyProgress } from './RemedyCoach';
+import { getModelGymRemedySiblings, toRemedyFromBank } from '../lib/adaptiveMasteryService';
+import {
+  computeMgChecks,
+  mgCheckStage,
+  pickSameTopicVariant,
+  variantFromFollowUp,
+  type MgCheckState,
+  type RemedyQuestion,
+  type RemedyResult,
+} from '../lib/remedy';
 
 export interface ModelGymQuestion {
   id: string;
@@ -46,6 +58,8 @@ export interface ModelGymQuestion {
   options: string[];
   answerIndex: number;
   svgDiagram?: string;
+  /** 大题库接进来的题自带变式 */
+  followUp?: AdaptiveMasteryQuestion['followUp'];
   explanation: {
     zhBreakdown: string;
     trapWarning: string;
@@ -66,6 +80,8 @@ export interface ModelGymAttemptMeta {
   skipped?: boolean;
   coldStart?: boolean;
   extra?: boolean;
+  /** 错题检查：1=隔天，7=第 7 天 */
+  chk?: 1 | 7;
 }
 
 interface ModelGymnasiumExamPanelProps {
@@ -82,6 +98,8 @@ interface ModelGymnasiumExamPanelProps {
     subject: 'math' | 'greek',
     meta?: ModelGymAttemptMeta
   ) => void;
+  /** 答错后学完一轮（含换新题结果） */
+  onRemedyDone?: (q: ModelGymQuestion, result: RemedyResult, extra: boolean) => void;
   onRoundComplete?: (
     roundCorrect: number,
     totalQuestions: number,
@@ -212,7 +230,8 @@ function selectLockedDaily6Round(
   wrongIds: Set<string>,
   todayStr: string,
   seedBump: number,
-  extBank: ModelGymQuestion[]
+  extBank: ModelGymQuestion[],
+  checks: Map<string, MgCheckState>
 ): ModelGymQuestion[] {
   const dateSeed = mgDailyHash(todayStr, 20261204 + seedBump * 97);
   const pickedIds = new Set<string>();
@@ -226,6 +245,7 @@ function selectLockedDaily6Round(
     const candidates = bank.filter((q) => q.grade === grade && !pickedIds.has(q.id));
     const rankOf = (q: ModelGymQuestion) => {
       if (wrongIds.has(q.id)) return 0; // 错题优先清剿
+      if (mgCheckStage(checks.get(q.id), todayStr) === 7) return 0.5; // 隔天做对过的，第 7 天再考一次
       const inFrontier = grade === 3 || q.pageRange[0] <= curMaxPage + 25;
       if (!doneIds.has(q.id) && q.id.startsWith(MODEL_GYM_EXT_PREFIX)) return 3; // 真题做完了，接大题库拔高题
       if (!doneIds.has(q.id) && inFrontier) return 1;
@@ -314,6 +334,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
   hourglassCount = 0,
   onUseHourglass,
   onAwardPoints,
+  onRemedyDone,
   onRoundComplete,
   onReportQuestion,
 }) => {
@@ -393,6 +414,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
   const progressInfo = useMemo(() => detectLeonSubjectProgress(sharedState), [sharedState]);
 
   const { doneIds, wrongIds } = useMemo(() => collectMgOutcomes(sharedState), [sharedState]);
+  const checks = useMemo(() => computeMgChecks(sharedState.answer_log || [], getTodayStr()), [sharedState]);
 
   const roundQuestions = useMemo(() => {
     if (pinnedQuestionIds && pinnedQuestionIds.length > 0) {
@@ -401,7 +423,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
       if (restored.length > 0) return restored;
     }
     if (mode === 'locked_daily') {
-      return selectLockedDaily6Round(progressInfo, doneIds, wrongIds, getTodayStr(), seedBump, extBank);
+      return selectLockedDaily6Round(progressInfo, doneIds, wrongIds, getTodayStr(), seedBump, extBank, checks);
     }
     const bank = [...(subject === 'math' ? MATH_BANK : GREEK_BANK), ...extBank.filter((q) => q.subject === subject)];
     return selectAdaptiveRound(
@@ -415,9 +437,25 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
       wrongIds,
       seedBump
     );
-  }, [mode, subject, syncMode, gradeFilter, tierFilter, progressInfo, doneIds, wrongIds, seedBump, pinnedQuestionIds, extBank]);
+  }, [mode, subject, syncMode, gradeFilter, tierFilter, progressInfo, doneIds, wrongIds, seedBump, pinnedQuestionIds, extBank, checks]);
 
   const curQ = roundQuestions[qIdx];
+  // 答错后学会才显示完整讲解与答案
+  const isWrongPick = Boolean(curQ && selectedOpt !== null && selectedOpt !== curQ.answerIndex);
+  const curCheck = curQ ? mgCheckStage(checks.get(curQ.id), getTodayStr()) : undefined;
+  const remedyKey = curQ ? `mg:${curQ.id}@${getTodayStr()}:${qIdx}:${hourglassIds.includes(curQ.id) ? 1 : 0}` : '';
+  const remedyCtx = useMemo(() => {
+    if (!curQ) return null;
+    const siblings = getModelGymRemedySiblings(curQ.id, curQ.grade);
+    const question: RemedyQuestion = toRemedyFromBank(curQ, curQ.subject === 'math' ? 'math' : 'glossa');
+    const variant = curQ.followUp
+      ? variantFromFollowUp(question, curQ.followUp)
+      : pickSameTopicVariant(question, siblings, new Set(roundQuestions.map((q) => q.id)), doneIds);
+    return variant ? { question, siblings, variant } : null;
+    // 只随题目变，做到一半不能换
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [curQ?.id]);
+  const remedyFinishedRef = React.useRef<string>('');
 
   useEffect(() => {
     qShownAtRef.current = Date.now();
@@ -493,18 +531,26 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
         hintUsed: showZhHint,
         coldStart: wasColdStart,
         extra: isFreeExtra,
+        chk: curCheck,
       });
     } else {
       setCombo(0);
-      setWrongReadUnlockAt(Date.now() + 3000);
-      setNowTick(Date.now());
       onAwardPoints(0, false, curQ.id, curQ.subject, {
         ms: elapsedMs,
         hintUsed: showZhHint,
         coldStart: wasColdStart,
         extra: isFreeExtra,
+        chk: curCheck,
       });
     }
+  };
+
+  const handleRemedyDone = (r: RemedyResult) => {
+    if (!curQ || remedyFinishedRef.current === remedyKey) return;
+    remedyFinishedRef.current = remedyKey;
+    clearRemedyProgress(remedyKey);
+    onRemedyDone?.(curQ, r, mode === 'free');
+    handleNext();
   };
 
   const handleNext = () => {
@@ -1084,7 +1130,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
           )}
 
           {/* Key Terms Chips (Tap to listen & save to daily vocab!) */}
-          {curQ.keyTerms && curQ.keyTerms.length > 0 && (
+          {!curCheck && !isWrongPick && curQ.keyTerms && curQ.keyTerms.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
               <span style={{ fontSize: 12, fontWeight: 800, color: '#64748b' }}>关键词：</span>
               {curQ.keyTerms.map((kt, i) => (
@@ -1148,8 +1194,8 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
             />
           )}
 
-          {/* 4 Options */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
+          {/* 4 Options（答错后由下面的学习流程接手，不重复显示） */}
+          <div style={{ display: isWrongPick && remedyCtx ? 'none' : 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
             {curQ.options.map((opt, idx) => {
               const letters = ['Α', 'Β', 'Γ', 'Δ'];
               const isSelected = selectedOpt === idx;
@@ -1158,7 +1204,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
               let border = '#cbd5e1';
               let color = '#0f172a';
               if (selectedOpt !== null) {
-                if (isCorrect) {
+                if (isCorrect && !isWrongPick) {
                   bg = '#dcfce7';
                   border = '#16a34a';
                   color = '#14532d';
@@ -1195,8 +1241,8 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
                       width: 26,
                       height: 26,
                       borderRadius: 999,
-                      background: selectedOpt !== null && isCorrect ? '#16a34a' : '#e2e8f0',
-                      color: selectedOpt !== null && isCorrect ? '#fff' : '#334155',
+                      background: selectedOpt !== null && isCorrect && !isWrongPick ? '#16a34a' : '#e2e8f0',
+                      color: selectedOpt !== null && isCorrect && !isWrongPick ? '#fff' : '#334155',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1214,7 +1260,30 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
           </div>
 
           {/* Ultra-Detailed Multi-Layer Explanation Card (Shown Immediately After Answering!) */}
-          {selectedOpt !== null && (
+          {isWrongPick && remedyCtx && (
+            <RemedyCoach
+              key={remedyKey}
+              progressKey={remedyKey}
+              question={remedyCtx.question}
+              variant={remedyCtx.variant}
+              siblings={remedyCtx.siblings}
+              doneIds={doneIds}
+              wrongChoice={selectedOpt}
+              onDone={handleRemedyDone}
+              onSkip={() => {
+                clearRemedyProgress(remedyKey);
+                handleNext();
+              }}
+              onReport={(a) => {
+                clearRemedyProgress(remedyKey);
+                setReportedIds((p) => ({ ...p, [curQ.id]: true }));
+                onReportQuestion(curQ.id, curQ.greekStem, `示范中学${curQ.subject === 'math' ? '数学' : '语文'}题报错${a ? `，他的答案：${a}` : ''}`);
+                handleNext();
+              }}
+            />
+          )}
+
+          {selectedOpt !== null && !(isWrongPick && remedyCtx) && (
             <div
               style={{
                 marginTop: 4,
@@ -1307,7 +1376,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
           )}
 
           {/* Universal Non-Blocking Footer (Rule B: Report without revealing answer + Skip) */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px dashed #e2e8f0' }}>
+          <div style={{ display: isWrongPick && remedyCtx ? 'none' : 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px dashed #e2e8f0' }}>
             <button
               type="button"
               disabled={reportedIds[curQ.id]}

@@ -1509,6 +1509,36 @@ export async function gradeGreekAnswerOnline(params: {
   }
 }
 
+/** 新题又做错时，请 Gemini 针对他的错答案换个讲法。没回应就返回 null，界面只用题库讲解 */
+export async function explainMistakeOnline(params: {
+  questionEl: string;
+  questionZh: string;
+  expected: string;
+  studentAnswer: string;
+  explanationZh: string;
+}): Promise<{ whyWrongZh: string; newWayZh: string } | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const resp = await fetch('/api/textbook-assist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'explain_mistake', ...params }),
+      signal: ctrl.signal,
+    });
+    const json = await resp.json().catch(() => ({}));
+    const whyWrongZh = String(json?.data?.whyWrongZh || '').trim();
+    const newWayZh = String(json?.data?.newWayZh || '').trim();
+    if (json?.usage) recordGeminiTokenUsage(json.usage);
+    if (!resp.ok || newWayZh.length < 8 || newWayZh.length > 400 || whyWrongZh.length > 200) return null;
+    return { whyWrongZh, newWayZh };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * 构造符合全站规范的「🚩 一键报错」条目（严守 AGENTS.md Rule B：只上报到家长后台队列，绝不直接泄露答案！）
  */

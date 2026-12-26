@@ -40,6 +40,7 @@ import {
 import { builtinPageDate, hasBuiltinCalendar, BOOK_WINDOW } from '../../lib/studyCalendar';
 import examQuestionsData from '../../data/exam_questions.json';
 import microReadingWarmupData from '../../data/micro_reading_warmup.json';
+import { upsertTutorItem } from '../../lib/remedy';
 import { ModelGymnasiumExamPanel } from '../../components/ModelGymnasiumExamPanel';
 import { LiveAccuracyBar } from '../../components/LiveAccuracyBar';
 import { hasRealExampleTranslation, pickTfDistractor } from '../../lib/exerciseGuards';
@@ -4991,6 +4992,10 @@ export default function StudentApp() {
       slips?: number;
       forgot?: boolean;
       extra?: boolean;
+      chk?: 1 | 7;
+      rs?: 'read' | 'rule' | 'slip';
+      nt?: boolean;
+      fuAttempts?: number;
     }
   ) => {
     const now = Date.now();
@@ -5016,6 +5021,10 @@ export default function StudentApp() {
     if (extra?.fu) entry.fu = true;
     if (extra?.ai) entry.ai = true;
     if (extra?.extra) entry.extra = true;
+    if (extra?.chk) entry.chk = extra.chk;
+    if (extra?.rs) entry.rs = extra.rs;
+    if (extra?.nt) entry.nt = true;
+    if (extra?.fuAttempts) entry.fuAttempts = extra.fuAttempts;
     if (typeof extra?.slips === 'number' && extra.slips > 0) entry.slips = extra.slips;
     if (extra?.forgot) entry.forgot = true;
     const ageDays = extra?.ageDays !== undefined ? extra.ageDays : resolveItemAgeDays(qLabel);
@@ -10027,7 +10036,34 @@ export default function StudentApp() {
                 msOverride: meta?.ms,
                 csOverride: meta?.coldStart,
                 extra: meta?.extra,
+                chk: meta?.chk,
               });
+            }}
+            onRemedyDone={(q, r, isExtra) => {
+              logAnswer(`mg_${q.subject}`, `${q.id.slice(0, 36)}_fu`, r.variantOk, false, {
+                fu: true,
+                msOverride: r.elapsedMs,
+                rs: r.reason,
+                nt: r.needsTutor,
+                fuAttempts: r.attempts,
+                extra: isExtra,
+              });
+              if (!r.needsTutor || !getCurrentSharedState()._shardsHydrated) return;
+              const mastery = getCurrentSharedState().adaptive_mastery_state;
+              if (!mastery) return;
+              const nextMastery = {
+                ...mastery,
+                tutorList: upsertTutorItem(mastery.tutorList, {
+                  id: q.id,
+                  date: getGreeceDateString(),
+                  topicZh: q.topic,
+                  promptEl: q.greekStem.slice(0, 400),
+                  promptZh: q.zhStem.slice(0, 300),
+                  bookCode: `${q.bookId}:p${q.pageRange[0]}-${q.pageRange[1]}`,
+                }),
+              };
+              adaptiveMasteryRef.current = nextMastery;
+              saveSharedState({ adaptive_mastery_state: nextMastery });
             }}
             onRoundComplete={(_rc, _tot, isMandatoryRound) => {
               if (isMandatoryRound || !completedModulesForDate.includes('writing_speaking')) {

@@ -142,7 +142,7 @@ const offlineFetch = globalThis.fetch;
 globalThis.fetch = async () => ({ ok: true, json: async () => ({ equivalent: false, reasonZh: '意思不同' }) });
 assert.deepEqual(await raw('short_zh', '漫画', '动画'), { ok: false }, 'AI 明确判错时照常算错');
 globalThis.fetch = offlineFetch;
-for (const [f, n] of [['pages/student/StudentApp.tsx', 3], ['components/HolidayBlock1Panel.tsx', 4], ['components/HolidayBlock3Panels.tsx', 3], ['components/AdaptiveMasteryArena.tsx', 2], ['components/G4GlossaWarmupPanel.tsx', 1]]) {
+for (const [f, n] of [['pages/student/StudentApp.tsx', 3], ['components/HolidayBlock1Panel.tsx', 4], ['components/HolidayBlock3Panels.tsx', 3], ['components/AdaptiveMasteryArena.tsx', 1], ['components/RemedyCoach.tsx', 1], ['components/G4GlossaWarmupPanel.tsx', 1]]) {
   const src = fs.readFileSync(path.join(fe, 'src', f), 'utf8');
   assert.equal(src.split('AI_NO_RESPONSE_MSG').length - 2, n, `${f} 每个 AI 判卷口都要接「没回应不算错」`);
 }
