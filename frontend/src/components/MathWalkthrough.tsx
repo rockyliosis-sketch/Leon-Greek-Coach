@@ -20,6 +20,17 @@ const btn = (off = false): React.CSSProperties => ({
   background: off ? '#94a3b8' : '#1d4ed8', cursor: off ? 'not-allowed' : 'pointer',
 });
 
+/** iPad 和电脑：图放左边、步骤放右边，弹出键盘时也看得见图；手机太窄，上下排 */
+const useWide = () => {
+  const [wide, setWide] = useState(() => window.innerWidth >= 740);
+  useEffect(() => {
+    const f = () => setWide(window.innerWidth >= 740);
+    window.addEventListener('resize', f);
+    return () => window.removeEventListener('resize', f);
+  }, []);
+  return wide;
+};
+
 /** 一步讲解：没填对前空着；填对后显示完整句子 */
 const StepText: React.FC<{ text: string; filled?: boolean; children?: React.ReactNode }> = ({ text, filled, children }) => (
   <>
@@ -44,6 +55,7 @@ export const MathWalkthrough: React.FC<Props> = ({ id, visual, ownSvg, onDone })
   const [picked, setPicked] = useState<number[]>([]);
   const [round, setRound] = useState(0);
   const [wait, setWait] = useState(0);
+  const wide = useWide();
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -97,7 +109,7 @@ export const MathWalkthrough: React.FC<Props> = ({ id, visual, ownSvg, onDone })
                   ))}
                 </span>
               ) : (
-                <input key={done} value={text} autoComplete="off" aria-label="填出这个数"
+                <input key={done} autoFocus={done > 0} value={text} autoComplete="off" aria-label="填出这个数"
                   inputMode={/[:/]/.test(need?.blank || '') ? 'text' : 'decimal'}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && text.trim()) submit(text); }}
@@ -133,18 +145,22 @@ export const MathWalkthrough: React.FC<Props> = ({ id, visual, ownSvg, onDone })
           <div style={{ fontWeight: 900, fontSize: 16, color: '#1e3a8a' }}>
             {phase === 'again' ? '顺序不对，再看一遍图和步骤' : '看图，一步一步填出来'}
           </div>
-          <div style={{ ...card, padding: '12px 8px' }}>
-            <MathDiagramView d={visual.d} done={phase === 'again' ? total : done} ownSvg={ownSvg} />
+          <div style={wide ? { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12, alignItems: 'start' } : { display: 'grid', gap: 12 }}>
+            <div style={{ ...card, padding: '12px 8px', minWidth: 0, ...(wide ? { position: 'sticky' as const, top: 8 } : {}) }}>
+              <MathDiagramView d={visual.d} done={phase === 'again' ? total : done} ownSvg={ownSvg} />
+            </div>
+            <div style={{ display: 'grid', gap: 12, minWidth: 0 }}>
+              {phase === 'again' ? steps(total, true) : steps(done)}
+              {phase === 'steps' && done === total && (
+                <button type="button" onClick={() => setPhase('plan')} style={btn()}>收起图，说说思路</button>
+              )}
+              {phase === 'again' && (
+                <button type="button" disabled={wait > 0} onClick={() => setPhase('plan')} style={btn(wait > 0)}>
+                  {wait > 0 ? `先看图（${wait}）` : '再排一次思路'}
+                </button>
+              )}
+            </div>
           </div>
-          {phase === 'again' ? steps(total, true) : steps(done)}
-          {phase === 'steps' && done === total && (
-            <button type="button" onClick={() => setPhase('plan')} style={btn()}>收起图，说说思路</button>
-          )}
-          {phase === 'again' && (
-            <button type="button" disabled={wait > 0} onClick={() => setPhase('plan')} style={btn(wait > 0)}>
-              {wait > 0 ? `先看图（${wait}）` : '再排一次思路'}
-            </button>
-          )}
         </>
       )}
       {phase === 'plan' && (
