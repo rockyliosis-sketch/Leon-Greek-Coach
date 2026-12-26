@@ -5894,6 +5894,7 @@ const DailyMissionHall: React.FC = () => {
           todayWords={todayWords}
           pageProgress={sharedState.page_progress || []}
           answerLog={(sharedState as any).answer_log || []}
+          dailyReading={sharedState.daily_reading}
           vocabSrs={sharedState.vocab_srs || {}}
           customVocab={sharedState.custom_vocab || []}
           score={sharedState.score || 0}

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { DailyReadingCover } from './DailyReadingCover';
 import {
   MAX_LOOKUPS, MAX_SAVED, independentScore, isWord, reviewQuestions, tokenize, wordKey,
-  type Reading, type ReadingQuestion,
+  type DailyReadingRecord, type Reading, type ReadingQuestion,
 } from '../lib/dailyReading';
 import './DailyReading.css';
 
@@ -44,6 +44,10 @@ interface Props {
   storageKey: string;
   /** 昨天读完的那篇：先不看短文回想一题，才能选今天的 */
   recall?: Reading;
+  /** 第一遍在别的设备交过卷：直接从第二遍接着做，独立分不能重来 */
+  resume?: { readingId: string; record: DailyReadingRecord };
+  onScored?: (result: { readingId: string; first: Record<string, number>; score: number; total: number; sec: number; marked: string[] }) => void;
+  onExit?: () => void;
   onRecall?: (readingId: string, firstTry: boolean) => void;
   /** 全部做完（没有欠题）才调用，每日任务的绿勾只认它 */
   onFinish: (result: DailyReadingResult) => void;
@@ -60,8 +64,19 @@ const onKey = (fn: () => void) => (e: React.KeyboardEvent) => {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); }
 };
 
-export const DailyReading: React.FC<Props> = ({ readings, storageKey, recall, onRecall, onFinish, onReport }) => {
-  const [p, setP] = useState<Progress | null>(() => load(storageKey));
+export const DailyReading: React.FC<Props> = ({ readings, storageKey, recall, resume, onScored, onExit, onRecall, onFinish, onReport }) => {
+  const [p, setP] = useState<Progress | null>(() => {
+    const local = load(storageKey);
+    const usable = local && readings.some((x) => x.id === local.readingId) ? local : null;
+    if (resume && !(usable && ['scored', 'study', 'done'].includes(usable.stage))) {
+      return {
+        readingId: resume.readingId, stage: 'scored', open: 3, guesses: [], marked: resume.record.marked || [],
+        first: resume.record.first, looked: [], tooHard: false, saved: [], reviewIdx: 0, fixed: [], skipped: [],
+        queue: [], reported: [], firstSec: resume.record.sec,
+      };
+    }
+    return usable;
+  });
   const [word, setWord] = useState<{ id: string; token: string } | null>(null);
   const [showZh, setShowZh] = useState(false);
   const [note, setNote] = useState('');
@@ -111,8 +126,9 @@ export const DailyReading: React.FC<Props> = ({ readings, storageKey, recall, on
       <div className="dr" translate="no">
         <div className="dr-one">
           <div className="dr-banner"><DailyReadingCover kind={recall.cover} /></div>
-          <h1>昨天讲到哪儿了？</h1>
-          <p className="dr-sub" style={{ marginBottom: 18 }}>想起来，今天的新一集就打开。</p>
+          <h1>上次讲到哪儿了？</h1>
+          <p lang="el" style={{ fontSize: 20 }}>{recall.titleEl}</p>
+          <p className="dr-sub" style={{ marginBottom: 18 }}>先回想上次读的这一篇，答对就打开今天的。</p>
           {out.length > 0 && (
             <div className="dr-text"><p lang="el">{recall.paragraphs[recall.paragraphs.length - 1].join(' ')}</p></div>
           )}
@@ -120,7 +136,7 @@ export const DailyReading: React.FC<Props> = ({ readings, storageKey, recall, on
           {q.options.map((o, i) => (
             <button key={o} type="button" lang="el" className="dr-opt" disabled={out.includes(i)} onClick={() => pick(i)}>{o}</button>
           ))}
-          <p className="dr-msg bad" aria-live="polite">{out.length > 0 ? '不是这个。上面是昨天的最后一段，再读一遍。' : ''}</p>
+          <p className="dr-msg bad" aria-live="polite">{out.length > 0 ? '不是这个。上面是最后一段，再读一遍。' : ''}</p>
         </div>
       </div>
     );
@@ -170,7 +186,7 @@ export const DailyReading: React.FC<Props> = ({ readings, storageKey, recall, on
     }
     if (r.gloss[id] && !p.looked.includes(id)) {
       if (p.looked.length >= MAX_LOOKUPS) {
-        setNote(`${MAX_LOOKUPS} 个词已经查完了。这篇对你偏难，下一篇会换短一点的。`);
+        setNote(`${MAX_LOOKUPS} 个词已经查完了。剩下的靠上下文猜一猜。`);
         save({ tooHard: true });
         return;
       }
@@ -231,6 +247,11 @@ export const DailyReading: React.FC<Props> = ({ readings, storageKey, recall, on
       ))}
     </div>
   );
+
+  const submitFirst = () => {
+    goto('scored');
+    onScored?.({ readingId: r.id, first: p.first, score, total: r.questions.length, sec: p.firstSec, marked: p.marked });
+  };
 
   const report = (qid: string) => (
     <button type="button" className="dr-link" disabled={p.reported.includes(qid)}
@@ -297,7 +318,7 @@ export const DailyReading: React.FC<Props> = ({ readings, storageKey, recall, on
               </fieldset>
             ))}
             <button type="button" className="dr-go"
-              onClick={() => (left ? setNote(`还有 ${left} 题没做。不会的可以跳过。`) : goto('scored'))}>交卷</button>
+              onClick={() => (left ? setNote(`还有 ${left} 题没做。不会的可以跳过。`) : submitFirst())}>交卷</button>
             <p className="dr-msg bad" aria-live="polite">{note}</p>
           </div>
         </div>
@@ -356,11 +377,16 @@ export const DailyReading: React.FC<Props> = ({ readings, storageKey, recall, on
                 ))}
               </ul>
             )}
-            {p.tooHard && <p className="dr-sub">这篇要查的词超过 {MAX_LOOKUPS} 个，下一篇会换短一点的。</p>}
+            {p.tooHard && <p className="dr-sub">这篇要查的词超过 {MAX_LOOKUPS} 个，偏难，已经记下来了。</p>}
           </div>
-          <p style={{ marginBottom: 20 }}>你猜剧情猜中了 {guessed} / {r.guesses.length} 次。</p>
-          <h2>明天的下一集已经解锁</h2>
-          <p lang="el" style={{ fontSize: 22, margin: '4px 0 0' }}>{r.nextEl}…</p>
+          {p.guesses.length > 0 && <p style={{ marginBottom: 20 }}>你猜剧情猜中了 {guessed} / {r.guesses.length} 次。</p>}
+          {r.nextEl ? (
+            <>
+              <h2>明天的下一集已经解锁</h2>
+              <p lang="el" style={{ fontSize: 22, margin: '4px 0 0' }}>{r.nextEl}…</p>
+            </>
+          ) : <h2>这个系列全部读完了！</h2>}
+          {onExit && <button type="button" className="dr-go" style={{ marginTop: 22 }} onClick={onExit}>回到首页</button>}
         </div>
       </div>
     );

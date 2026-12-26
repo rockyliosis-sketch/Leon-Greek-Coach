@@ -8,6 +8,7 @@ import {
   deleteField,
   type Unsubscribe,
 } from "firebase/firestore";
+import type { DailyReadingState } from './lib/dailyReading';
 import { db } from "./firebase";
 import { todayStr as greeceTodayStr } from "./lib/pageProgress";
 import { WORD_MODULE_RANK } from "./lib/practiceScheduling";
@@ -625,6 +626,8 @@ export interface SharedState {
   weekly_report_config?: WeeklyReportConfig;
   /** 黄金十二宫专属精准连击与三大圣域道具状态 */
   gold_saint_sanctuary?: GoldSaintSanctuaryState;
+  /** 每日一篇阅读：一篇一条，只写有变化的那一篇（点路径更新） */
+  daily_reading?: DailyReadingState;
   /** 仅运行期内存标志（不落库）：全量云端分片是否已完成首次水合，防止刷新自动恢复模块抢跑 */
   _shardsHydrated?: boolean;
 }
@@ -755,7 +758,13 @@ export const getInitialLocalState = (): SharedState => {
     if (feed) user_feedback = JSON.parse(feed);
   } catch (e) {}
 
+  let daily_reading: DailyReadingState = {};
+  try {
+    daily_reading = JSON.parse(localStorage.getItem("leon_daily_reading_state") || "{}") || {};
+  } catch (e) {}
+
   return {
+    daily_reading,
     ...(shard_manifest ? { shard_manifest } : {}),
     unit_study_dates,
     page_progress,
@@ -1134,7 +1143,8 @@ export const groupAnswerLogByMonth = (
     if (q.startsWith('mg_') && !e.fu) {
       mgOutcomes[q] = e;
     }
-    const key = q ? mistakeLedgerKey(m, q) : '';
+    // 阅读题不会原题重出，不进易错账本
+    const key = q && m !== 'reading' ? mistakeLedgerKey(m, q) : '';
     // 高频易错/看提示/跳过的题：永久沉淀进易错账本，绝不因 7 天流水清理而丢失
     if (key && (!e.ok || e.h || e.s)) {
       const base = mistakesPatch[key] || (existingLedger && existingLedger[key] ? { ...existingLedger[key] } : undefined);
@@ -1382,6 +1392,10 @@ const persistUpdatesToLocalStorage = (updates: Partial<SharedState>) => {
     if (updates.adaptive_mastery_state) {
       localStorage.setItem("leon_adaptive_mastery_state", JSON.stringify(updates.adaptive_mastery_state));
     }
+    if (updates.daily_reading) {
+      const prev = JSON.parse(localStorage.getItem("leon_daily_reading_state") || "{}") || {};
+      localStorage.setItem("leon_daily_reading_state", JSON.stringify({ ...prev, ...updates.daily_reading }));
+    }
     if (updates.gold_saint_sanctuary) {
       localStorage.setItem("leon_gold_saint_sanctuary", JSON.stringify(updates.gold_saint_sanctuary));
     }
@@ -1613,6 +1627,9 @@ class ShardedStoreHub {
       }
       if (updates.gold_saint_sanctuary !== undefined) {
         nextMain.gold_saint_sanctuary = updates.gold_saint_sanctuary;
+      }
+      if (updates.daily_reading !== undefined) {
+        nextMain.daily_reading = { ...(nextMain.daily_reading || {}), ...updates.daily_reading };
       }
       if (updates.weekly_report_config !== undefined) {
         nextMain.weekly_report_config = updates.weekly_report_config;
@@ -2099,6 +2116,7 @@ class ShardedStoreHub {
           dailyCompletedLesson: {},
         },
       textbook_preferences: textbookPreferences,
+      daily_reading: m.daily_reading || localFallback.daily_reading || {},
       ...(m.weekly_report_config ? { weekly_report_config: m.weekly_report_config } : {}),
       ...(m.gold_saint_sanctuary || localFallback.gold_saint_sanctuary
         ? {
@@ -2597,6 +2615,9 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
         if (prefs.geminiUsageByDate !== undefined) {
           mainPatch['textbook_preferences.geminiUsageByDate'] = cleanJson(prefs.geminiUsageByDate);
         }
+      } else if (key === 'daily_reading' && val && typeof val === 'object') {
+        // 一篇一篇写，另一台设备写的记录不会被整份覆盖
+        for (const [id, rec] of Object.entries(val)) mainPatch[`daily_reading.${id}`] = cleanJson(rec);
       } else {
         mainPatch[key] = cleanJson(val);
       }

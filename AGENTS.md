@@ -64,6 +64,12 @@ Every single question across all 9 modules MUST provide:
 - 讲解里不要写「选 A / B 项」：选项会洗牌，字母会指错。
 - 跳过和报错始终可用（Rule B）；跳过的错题次日再考。
 
+### Rule D: 每日一篇阅读（2026-12-26 家长确认）
+- 第一遍不能查词，独立分交卷后不能改；第二遍可查词（每篇最多 8 个，进单词本最多 5 个），改对后要点出依据句。
+- 证明「真读了」只靠做题、点依据句、隔天回想，不用倒计时或「读完了」按钮。
+- 题目和选项一律希腊语；新短文必须过 `scripts/daily_reading/build_daily_readings.py` 的检查。
+- 不许让孩子断档：库存用完由 `thirdModule()` 换回判断题。
+
 ---
 
 ## 4. Build, Validation & Deployment Routine

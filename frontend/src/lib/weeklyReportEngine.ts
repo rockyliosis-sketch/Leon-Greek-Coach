@@ -168,6 +168,7 @@ export const REPORT_MODULE_LABELS: Record<string, string> = {
   quiz: '词义选择题',
   quiz_grammar: '语法选择题',
   tf: '判断对错',
+  reading: '每日一篇阅读',
   grzh: '希→中翻译',
   zhgr: '中→希翻译',
   glossary: '纸质词表自测',

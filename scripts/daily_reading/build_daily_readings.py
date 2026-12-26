@@ -4,6 +4,7 @@
 import json, re, unicodedata, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / 'frontend/src/data/daily_readings.json'
+IDX = ROOT / 'frontend/src/data/daily_readings_index.json'
 
 SMALL = {
  'ο':'定冠词（阳性）','η':'定冠词（阴性）','το':'定冠词（中性）；它','τα':'定冠词（中性复数）','οι':'定冠词（复数）',
@@ -12,12 +13,19 @@ SMALL = {
  'και':'和','κι':'和，也','για':'为了；关于','από':'从','με':'和；用','δεν':'不','δε':'不','να':'引出后面的动作','ένα':'一个',
  'έναν':'一个','μια':'一个','αλλά':'但是','αν':'如果','ήταν':'是（过去）','σου':'你的','εκείνη':'她；那个','εκεί':'那里',
  'θα':'将要','πολύ':'很','είχε':'有（过去）','γιατί':'因为；为什么','εγώ':'我','δύο':'二','έτσι':'这样',
+ 'ένας':'一个','ενός':'一个（……的）','μία':'一个；一','μη':'不要','μην':'不要','μου':'我的；给我','μας':'我们的','σας':'你们的；你们','εμάς':'我们',
+ 'πού':'哪里','πώς':'怎么','τι':'什么','που':'……的（引出说明）','ότι':'引出后面的内容（说、想……）','τού':'给他','τούς':'把他们','στις':'在、到',
+ 'στα':'在、到','όταν':'当……的时候','όμως':'可是','ποιος':'谁','αυτό':'这个','αυτόν':'这个','αυτή':'这个','εκείνης':'那个','είμαι':'我是','είναι':'是','είμαστε':'我们是',
+ 'ήμασταν':'我们是（过去）','εδώ':'这里；εδώ και = ……以来','πιο':'更','προς':'朝着','σαν':'像','λοιπόν':'于是、那么',
 }
 NAMES = {'Νίκος':'人名：男孩 Nikos','Δανάη':'人名：女孩 Danai','Αθήνα':'地名：雅典','Αθηναίοι':'雅典人','Αιγέας':'人名：国王埃勾斯',
- 'Θησέας':'人名：忒修斯','Κρήτη':'地名：克里特岛','Μινώταυρος':'牛头怪米诺陶','Αριάδνη':'人名：公主阿里阿德涅','Μίνωα':'人名：国王米诺斯'}
+ 'Θησέας':'人名：忒修斯','Κρήτη':'地名：克里特岛','Μινώταυρος':'牛头怪米诺陶','Αριάδνη':'人名：公主阿里阿德涅','Μίνωα':'人名：国王米诺斯',
+ 'Στρατή':'人名：Stratis','Στρατής':'人名：Stratis','Μυρτώ':'人名：女孩 Myrto','Θησέα':'人名：忒修斯','Αθήνας':'地名：雅典','Αιγαίο':'爱琴海','Μίνωας':'人名：国王米诺斯',
+ 'Δαίδαλος':'人名：代达罗斯','Δαίδαλο':'人名：代达罗斯','Ίκαρος':'人名：伊卡洛斯','Ίκαρο':'人名：伊卡洛斯','Ίκαρου':'人名：伊卡洛斯','Ικαρία':'地名：伊卡里亚岛',
+ 'Νεμέα':'地名：涅墨亚','Ευρυσθέας':'人名：国王欧律斯透斯','Ηρακλή':'人名：赫拉克勒斯','Ηρακλής':'人名：赫拉克勒斯'}
 
 # 词条：(原形, 中文, 简单希腊语解释, 例句, 学过没有)
-def w(lemma, zh, el, ex, new=False): return dict(lemma=lemma, zh=zh, el=el, ex=ex, isNew=new)
+def w(lemma, zh, el, ex, new=False): return dict(lemma=lemma, zh=zh, el=el, ex=ex)
 
 R1 = dict(
  id='dr_cave_1', series='Το φως στη σπηλιά', part=1, genreZh='冒险连载', cover='cave', words=0, tier=1,
@@ -73,7 +81,7 @@ R1 = dict(
   'πειρατές':w('ο πειρατής','海盗','κλέφτης της θάλασσας','Οι πειρατές είχαν ένα μεγάλο καράβι.'),
   'μπορούσε':w('μπορώ','能（过去）','ξέρω ή έχω τη δύναμη να κάνω κάτι','Δεν μπορούσε να τρέξει.'),
   'κοιμηθεί':w('κοιμάμαι','睡觉','κλείνω τα μάτια μου και ξεκουράζομαι','Θέλω να κοιμηθώ.'),
-  'έκανε':w('κάνω','κάνει ζέστη = 天气热（过去）','έτσι μιλάμε για τον καιρό','Χθες έκανε κρύο.'),
+  'έκανε':w('κάνω','做；κάνει ζέστη = 天气热（过去）','έτσι μιλάμε για τον καιρό','Χθες έκανε κρύο.'),
   'πολλή':w('πολύς, πολλή, πολύ','很多','όχι λίγη','Έχω πολλή δουλειά.'),
   'ζέστη':w('η ζέστη','热','όχι κρύο','Σήμερα έχει ζέστη.'),
   'άνοιξε':w('ανοίγω','打开了','το αντίθετο του «έκλεισε»','Άνοιξε το βιβλίο του.'),
@@ -216,31 +224,96 @@ R2 = dict(
  })
 
 WORD = re.compile(r'[^\W\d_]+')
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from episodes import EPISODES, CAVE
+
+TENSE = {'~': '（过去，持续或反复）', '^': '（过去，一次）', '!': '（命令）'}
+def lexicon():
+    out, bad = {}, []
+    for line in (HERE / 'lexicon.txt').read_text().splitlines():
+        if not line.strip() or line.startswith('#'): continue
+        cols = [c.strip() for c in line.split('|')]
+        if len(cols) != 5: bad.append('词表格式：' + line); continue
+        forms, lemma, zh, el, ex = cols
+        for f in forms.split():
+            tag = TENSE.get(f[-1], ''); f = f.rstrip('~^!')
+            if f in out: bad.append('词表重复：' + f)
+            out[f] = w(lemma, zh + tag, el, ex)
+    return out, bad
+
+ARTICLE = re.compile(r'^(ο|η|το|οι|τα)\s+')
+def book_word(g):
+    """进单词本的写法：去掉冠词和词尾变化；中文不带时态说明、不带希腊字母"""
+    el = ARTICLE.sub('', g['lemma'].split(',')[0].strip())
+    zh = re.sub(r'（[^）]*）', '', g['zh'])
+    parts = [p.strip() for p in re.split('[；、]', zh) if not re.search('[α-ωά-ώ]', p)]
+    parts = [re.sub('了$', '', p) for p in parts if p.strip()]
+    zh_fix = {'κάνω': ['做'], 'παιδί': ['孩子']}
+    parts = zh_fix.get(el, parts)
+    if not parts: sys.exit('单词本中文为空：' + g['lemma'])
+    return dict(el=el, zh='；'.join(parts))
+
+def place(right, wrong, pos): return wrong[:pos] + [right] + wrong[pos:]
+
+def expand(e, first):
+    """第 2~7 集的紧凑写法 → 和第 1 集一样的结构"""
+    return dict(id=e['id'], part=e['part'], cover=e['cover'], titleEl=e['title'], hookEl=e['hook'], tier=1, words=0,
+        series=first['series'], genreZh=first['genreZh'], sourceZh='原创故事' if e['line'] == CAVE else '希腊神话，按课本内容改写',
+        paragraphs=[p.split('|') for p in e['paras']],
+        guesses=[dict(q=q, options=place(r, wr, pos), answer=pos) for q, r, wr, pos in e['guesses']],
+        recall=dict(promptEl=e['recall'][0], options=place(*e['recall'][1:]), answer=e['recall'][3]),
+        questions=[dict(id=f'q{i+1}', kindZh=k, promptEl=pr, options=place(r, wr, pos), answer=pos, evidence=ev)
+                   for i, (k, pr, r, wr, pos, ev) in enumerate(e['qs'])],
+        checkIfPerfect=e['perfect'], nextEl=e['next'])
+
 def main():
-    bad = []
+    lex, bad = lexicon()
+    R2['series'] = 'Μύθοι'
+    base = {}
     for r in (R1, R2):
-        small = {}
+        for k, v in r['gloss'].items(): base.setdefault(k, v)
+    base['έκανε'] = w('κάνω', '做；κάνει ζέστη = 天气热（过去）', 'φτιάχνω κάτι ή έτσι μιλάμε για τον καιρό', 'Χθες έκανε κρύο.')
+    for k in lex:
+        if k in base: bad.append('词表和第 1 集重复：' + k)
+    base.update(lex)
+    alls = [R1, R2] + [expand(e, R1 if e['line'] == CAVE else R2) for e in EPISODES]
+    unused = set(lex)
+    for r in alls:
+        own = r.pop('gloss', None)
+        gloss, small = {}, {}
         toks = [t for p in r['paragraphs'] for s in p for t in WORD.findall(s)]
         r['words'] = len(toks)
         if not 100 <= len(toks) <= 150: bad.append(f"{r['id']} 篇幅 {len(toks)}")
         for t in toks:
+            k = t.lower()
+            unused.discard(k)
             if t in NAMES: small[t] = NAMES[t]
-            elif t.lower() in r['gloss']: pass
-            elif t.lower() in SMALL: small[t.lower()] = SMALL[t.lower()]
+            elif own and k in own: gloss[k] = own[k]
+            elif k in SMALL: small[k] = SMALL[k]
+            elif k in base: gloss[k] = base[k]
             else: bad.append(f"{r['id']} 缺解释：{t}")
-        r['small'] = small
-        used = {t.lower() for t in toks}
-        bad += [f"{r['id']} 多余词条：{k}" for k in r['gloss'] if k not in used]
-        for q in r['questions']:
-            if len(set(q['options'])) != 4: bad.append(q['id'] + ' 选项重复')
+        gloss = {k: dict(g, book=book_word(g)) for k, g in gloss.items()}
+        r['gloss'], r['small'] = gloss, small
+        if own: bad += [f"{r['id']} 多余词条：{k}" for k in own if k not in gloss]
+        for q in r['questions'] + [dict(r['recall'], id='recall', evidence=[])] + [dict(promptEl=g['q'], id='猜', options=g['options'], answer=g['answer'], evidence=[]) for g in r['guesses']]:
+            n = 3 if q['id'] == '猜' else 4
+            if len(set(q['options'])) != n: bad.append(f"{r['id']} {q['id']} 选项数量不对或重复")
             for e in q['evidence']:
-                p, s = map(int, e.split('.')); r['paragraphs'][p][s]
-            L = [len(o) for o in q['options']]
-            if L.count(max(L)) == 1 and L[q['answer']] == max(L): print(f"  提醒 {r['id']} {q['id']}：正确项是最长的")
-        if len(r['guesses']) != len(r['paragraphs']) - 1: bad.append(r['id'] + ' 小任务数不对')
-        new = [k for k, v in r['gloss'].items() if v['isNew']]
-        print(r['id'], len(toks), '词；新词', len(new), '个：', ' '.join(new), '；答案', [q['answer'] for q in r['questions']])
+                p, s = map(int, e.split('.'))
+                if p >= 3 or s >= len(r['paragraphs'][p]): bad.append(f"{r['id']} {q['id']} 依据句 {e} 不存在")
+        if len(r['questions']) != 5 or len(r['guesses']) != 2 or len(r['paragraphs']) != 3: bad.append(r['id'] + ' 题数或段数不对')
+        if r['checkIfPerfect'] not in {q['id'] for q in r['questions']}: bad.append(r['id'] + ' 抽查题不存在')
+    bad += ['词表没用到：' + k for k in sorted(unused)]
+    # 选项长短不能泄露答案
+    qs = [q for r in alls for q in r['questions']]
+    longest = [q for q in qs if len(q['options'][q['answer']]) > max(len(o) for i, o in enumerate(q['options']) if i != q['answer'])]
+    print(f"{len(alls)} 篇，{len(qs)} 题；正确项是唯一最长的 {len(longest)} 题；答案位置", [sum(q['answer'] == i for q in qs) for i in range(4)])
+    if len(longest) > len(qs) * 0.3: bad.append('太多题的正确项最长：' + ' / '.join(q['options'][q['answer']] for q in longest))
     if bad: sys.exit('\n'.join(bad))
-    OUT.write_text(json.dumps(dict(schema='daily_readings_v1', readings=[R1, R2]), ensure_ascii=False, indent=1) + '\n')
-    print('已写入', OUT.relative_to(ROOT))
-main()
+    # 交替排：两条线各自按集数往下走
+    alls.sort(key=lambda r: (r['part'], r['series'] != R1['series']))
+    OUT.write_text(json.dumps(dict(schema='daily_readings_v1', readings=alls), ensure_ascii=False, separators=(',', ':')) + '\n')
+    IDX.write_text(json.dumps([dict(id=r['id'], series=r['series'], part=r['part'], titleEl=r['titleEl']) for r in alls], ensure_ascii=False, indent=1) + '\n')
+    print('已写入', OUT.relative_to(ROOT), round(OUT.stat().st_size / 1024), 'KB')
+if __name__ == '__main__': main()

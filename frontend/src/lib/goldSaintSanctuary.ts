@@ -178,6 +178,7 @@ const LOG_PART_DEFS: PartDef[] = [
   { key: 'adaptive_g3', label: '三年级阶梯闯关', blockLabel: '区块一', minRequired: 10, matchModules: ['adaptive_g3', 'adaptive_b1', 'adaptive_cycle'] },
   { key: 'matching', label: '配对连连看', blockLabel: '区块二', minRequired: 6, matchModules: ['matching'] },
   { key: 'tf', label: '词义判断题', blockLabel: '区块二', minRequired: 6, matchModules: ['tf'] },
+  { key: 'reading', label: '每日一篇阅读', blockLabel: '区块二', minRequired: 5, matchModules: ['reading'] },
   { key: 'quiz', label: '词义选择题', blockLabel: '区块二', minRequired: 6, matchModules: ['quiz', 'cloze', 'quiz_grammar'] },
   { key: 'spelling', label: '拼字大作战', blockLabel: '区块二', minRequired: 6, matchModules: ['spelling'] },
   { key: 'grzh', label: '希→中翻译', blockLabel: '区块二', minRequired: 6, matchModules: ['grzh'] },

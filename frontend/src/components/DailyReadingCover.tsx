@@ -50,4 +50,100 @@ const Maze = () => (
   </svg>
 );
 
-export const DailyReadingCover: React.FC<{ kind: string }> = ({ kind }) => (kind === 'cave' ? <Cave /> : <Maze />);
+const Scene: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">{children}</svg>
+);
+const Hull = ({ x, y, k = 1, c = '#7a4320' }: { x: number; y: number; k?: number; c?: string }) => (
+  <path transform={`translate(${x} ${y}) scale(${k})`} d="M-120 0h240q-14 52-60 56H-62Q-108 50-120 0z" fill={c} />
+);
+const Person = ({ x, y, k = 1, c = '#14263a' }: { x: number; y: number; k?: number; c?: string }) => (
+  <g transform={`translate(${x} ${y}) scale(${k})`} fill={c}><circle cy="-52" r="12" /><path d="M-15 0l4-34q11-10 22 0l4 34z" /></g>
+);
+
+const MapCover = () => (
+  <Scene>
+    <rect width="640" height="360" fill="#6b4526" />
+    <path d="M0 90h640M0 190h640M0 290h640" stroke="#5a381d" strokeWidth="5" />
+    <g transform="rotate(-4 320 190)">
+      <path d="M104 74l206-10 8 30-14 26 16 34-12 34 14 36-16 34 10 34-212 6z" fill="#f1d38f" />
+      <path d="M340 64l196 14 4 212-200-2-10-32 16-34-14-36 14-34-16-32 14-28z" fill="#f5dca1" />
+      <path d="M150 232c24-70 66-92 118-78 26 8 30 30 20 52-18 38-96 56-138 26z" fill="#7fa36a" />
+      <path d="M372 210c10-50 60-84 108-64 40 18 36 74 0 92-40 20-118 24-108-28z" fill="#7fa36a" />
+      <path d="M196 206q60 44 110 4t110-20" fill="none" stroke="#a03a23" strokeWidth="6" strokeDasharray="14 11" />
+      <path d="M418 170l28 28m0-28l-28 28" stroke="#a03a23" strokeWidth="9" strokeLinecap="round" />
+      <path d="M152 110h34m-17-17v34" stroke="#8a5a2b" strokeWidth="5" />
+    </g>
+  </Scene>
+);
+const Boat = () => (
+  <Scene>
+    <rect width="640" height="360" fill="#8fcbe0" />
+    <circle cx="112" cy="84" r="36" fill="#ffe39a" />
+    <path d="M420 208q90-96 220-70v90H420z" fill="#6f9a5b" />
+    <path d="M534 144v-52" stroke="#5b3a1e" strokeWidth="10" /><circle cx="534" cy="78" r="34" fill="#3f7a45" />
+    <rect y="206" width="640" height="154" fill="#2e86a8" />
+    <Person x={214} y={240} c="#7a2f1c" /><Person x={258} y={240} k={1.15} /><Person x={304} y={240} k={0.85} c="#a8651a" /><Person x={342} y={240} k={0.8} c="#4b2a63" />
+    <Hull x={278} y={236} k={1.15} c="#1f5fa8" />
+    <path d="M0 296q40-20 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0v64H0z" fill="#22708f" />
+    <path d="M470 292q34-52 78-24-22 0-30 26z" fill="#35586b" />
+  </Scene>
+);
+const Chest = () => (
+  <Scene>
+    <rect width="640" height="360" fill="#27466b" />
+    <path d="M320 180 60 0h520z" fill="#ffd97a" opacity=".28" /><path d="M320 200 190 0h260z" fill="#ffe9ae" opacity=".4" />
+    <rect y="286" width="640" height="74" fill="#c9a86d" />
+    <path d="M188 150q132-78 264 0l-14 34H202z" fill="#8a5227" />
+    <rect x="196" y="196" width="248" height="112" rx="8" fill="#a3642f" />
+    <path d="M196 226h248M240 196v112M400 196v112" stroke="#6b3d1a" strokeWidth="8" />
+    <rect x="300" y="212" width="40" height="44" rx="6" fill="#ffd36b" /><circle cx="320" cy="230" r="6" fill="#4a2a10" />
+    <path d="M262 196l30-44 66 14-12 30z" fill="#fff6df" /><Hull x={392} y={176} k={0.24} c="#1f5fa8" /><path d="M392 176v-32l20 26z" fill="#fff" />
+  </Scene>
+);
+const Sail = () => (
+  <Scene>
+    <rect width="640" height="360" fill="#f0a35e" />
+    <circle cx="470" cy="196" r="58" fill="#ffe0a0" />
+    <rect y="210" width="640" height="150" fill="#2f5876" />
+    <path d="M300 236V60" stroke="#3a2212" strokeWidth="9" />
+    <path d="M222 76h156q24 60 0 116H222q22-58 0-116z" fill="#15151c" />
+    <Hull x={300} y={222} k={1.25} c="#5c2f17" />
+    <path d="M0 290q40-18 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0v70H0z" fill="#244962" />
+    <path d="M0 360V150l70-26 60 60 10 80 40 96z" fill="#5b3b2c" /><Person x={78} y={138} k={0.95} c="#2b1810" />
+  </Scene>
+);
+const Wing = ({ flip = false }: { flip?: boolean }) => (
+  <g transform={flip ? 'scale(-1 1)' : undefined} fill="#fffaf0">
+    <path d="M10-24q60-60 150-46-6 24-30 28 14 6 4 20-14 10-34 6 6 14-10 20-20 6-34-6-4 14-20 12-18-6-26-34z" />
+  </g>
+);
+const Wings = () => (
+  <Scene>
+    <rect width="640" height="360" fill="#5fb1dc" />
+    <circle cx="500" cy="80" r="54" fill="#ffd35c" />
+    <path d="M500 4V-10M500 170v-18M424 80h-20M596 80h20M446 26l-14-14M554 26l14-14M446 134l-14 14M554 134l14 14" stroke="#ffd35c" strokeWidth="9" strokeLinecap="round" />
+    <rect y="286" width="640" height="74" fill="#22708f" />
+    <path d="M40 300q70-52 150 0z" fill="#8aa35f" />
+    <g transform="translate(376 156) rotate(-14)"><Wing /><Wing flip /><Person x={0} y={22} c="#7a2f1c" /></g>
+    <g transform="translate(180 208) scale(.78)"><Wing /><Wing flip /><Person x={0} y={22} /></g>
+    <path d="M430 214q8 12 0 22M456 236q8 12 0 22" stroke="#fffaf0" strokeWidth="6" strokeLinecap="round" fill="none" />
+  </Scene>
+);
+const Lion = () => (
+  <Scene>
+    <rect width="640" height="360" fill="#e8b765" />
+    <path d="M0 250 140 96l90 80 120-130 150 150 70-60 70 70v150H0z" fill="#b0763a" />
+    <rect y="290" width="640" height="70" fill="#7f5427" />
+    <circle cx="410" cy="196" r="104" fill="#7a3b17" /><circle cx="410" cy="200" r="70" fill="#e09a3e" />
+    <circle cx="352" cy="142" r="20" fill="#e09a3e" /><circle cx="468" cy="142" r="20" fill="#e09a3e" />
+    <circle cx="386" cy="190" r="8" fill="#2b1408" /><circle cx="434" cy="190" r="8" fill="#2b1408" />
+    <path d="M396 214h28l-14 16z" fill="#2b1408" /><path d="M410 230v8q-14 16-28 4m28-4q14 16 28 4" stroke="#2b1408" strokeWidth="5" fill="none" strokeLinecap="round" />
+    <Person x={160} y={306} k={2} c="#2b1408" /><path d="M186 252l44-58" stroke="#2b1408" strokeWidth="13" strokeLinecap="round" /><circle cx="234" cy="188" r="15" fill="#2b1408" />
+  </Scene>
+);
+const COVERS: Record<string, React.FC> = { cave: Cave, maze: Maze, map: MapCover, boat: Boat, chest: Chest, sail: Sail, wings: Wings, lion: Lion };
+
+export const DailyReadingCover: React.FC<{ kind: string }> = ({ kind }) => {
+  const Cover = COVERS[kind] || Cave;
+  return <Cover />;
+};

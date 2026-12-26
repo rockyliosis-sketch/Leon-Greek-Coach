@@ -13,6 +13,8 @@ export const PRACTICE_MODULE_LABELS: Record<string, string> = {
   spelling: '拼字大作战',
   tf: '判断对错',
   truefalse: '判断对错',
+  reading: '每日一篇阅读',
+  daily_reading: '每日一篇阅读',
   quiz: '选择题',
   quiz_grammar: '语法选择题',
   cloze: '选词填空',
@@ -60,7 +62,7 @@ const BOOK_ID_ZH_LABELS: Record<string, string> = {
   'g4-istoria': '四年级历史课本',
 };
 
-const RAW_INTERNAL_QID_RE = /^(?:g[34]-[a-z]+-(?:wb|sb)|ret48h_|loc_)/i;
+const RAW_INTERNAL_QID_RE = /^(?:g[34]-[a-z]+-(?:wb|sb)|ret48h_|loc_|dr_)/i;
 
 function parseAdaptiveSectionLabel(entry: any): {
   key: string;

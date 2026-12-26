@@ -1,0 +1,86 @@
+[
+ {
+  "id": "dr_cave_1",
+  "series": "Το φως στη σπηλιά",
+  "part": 1,
+  "titleEl": "Το φως στη σπηλιά"
+ },
+ {
+  "id": "dr_theseus_1",
+  "series": "Μύθοι",
+  "part": 1,
+  "titleEl": "Ο Θησέας στον λαβύρινθο"
+ },
+ {
+  "id": "dr_cave_2",
+  "series": "Το φως στη σπηλιά",
+  "part": 2,
+  "titleEl": "Η φωνή πίσω από την πόρτα"
+ },
+ {
+  "id": "dr_theseus_2",
+  "series": "Μύθοι",
+  "part": 2,
+  "titleEl": "Η μάχη με τον Μινώταυρο"
+ },
+ {
+  "id": "dr_cave_3",
+  "series": "Το φως στη σπηλιά",
+  "part": 3,
+  "titleEl": "Ο μισός χάρτης"
+ },
+ {
+  "id": "dr_theseus_3",
+  "series": "Μύθοι",
+  "part": 3,
+  "titleEl": "Το μαύρο πανί"
+ },
+ {
+  "id": "dr_cave_4",
+  "series": "Το φως στη σπηλιά",
+  "part": 4,
+  "titleEl": "Το μυστικό της γιαγιάς"
+ },
+ {
+  "id": "dr_icarus_1",
+  "series": "Μύθοι",
+  "part": 4,
+  "titleEl": "Τα φτερά του Δαίδαλου"
+ },
+ {
+  "id": "dr_cave_5",
+  "series": "Το φως στη σπηλιά",
+  "part": 5,
+  "titleEl": "Στο μικρό νησί"
+ },
+ {
+  "id": "dr_icarus_2",
+  "series": "Μύθοι",
+  "part": 5,
+  "titleEl": "Πολύ κοντά στον ήλιο"
+ },
+ {
+  "id": "dr_cave_6",
+  "series": "Το φως στη σπηλιά",
+  "part": 6,
+  "titleEl": "Το κουδούνι"
+ },
+ {
+  "id": "dr_heracles_1",
+  "series": "Μύθοι",
+  "part": 6,
+  "titleEl": "Ο Ηρακλής και το λιοντάρι"
+ },
+ {
+  "id": "dr_cave_7",
+  "series": "Το φως στη σπηλιά",
+  "part": 7,
+  "titleEl": "Το γράμμα του παππού"
+ },
+ {
+  "id": "dr_heracles_2",
+  "series": "Μύθοι",
+  "part": 7,
+  "titleEl": "Χωρίς όπλα"
+ }
+]
