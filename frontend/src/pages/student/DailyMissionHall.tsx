@@ -100,6 +100,8 @@ import {
   HolidayReadingHistoryPanel,
 } from '../../components/HolidayBlock3Panels';
 import { AdaptiveMasteryArena } from '../../components/AdaptiveMasteryArena';
+import { EnglishSyncPanel } from '../../components/EnglishSyncPanel';
+import { englishNeed, latestEnglishPages } from '../../lib/englishSync';
 import { countTurnarounds, evaluateTurnaroundXp } from '../../lib/remedy';
 import {
   ensureAdaptiveMasteryState,
@@ -494,7 +496,7 @@ function buildBlocksForMode(
               shortLabel: '选科目页码展开电子课本：点词标黄入库 + Gemini 重点小测',
               whyShort: '纸质书对照下方电子课本：不懂的词直接点选即听发音、看变形并入库，写作业再也不卡壳！（若今天学校没开新课可直接点下一步）',
               checklist: [
-                '点选今天上过的学校科目、分册与页码，点开下方【电子课本页码条】（希腊语、数学、历史、英语均已内置电子书，环境学翻纸质书）',
+                '点选今天上过的学校科目、分册与页码（选了英语，下面会出现「学校英语 6 题」），点开下方【电子课本页码条】（希腊语、数学、历史、英语均已内置电子书，环境学翻纸质书）',
                 '对照纸质书逐段过一遍：遇到不熟的词【直接点网页课文里的词】，听发音、在右侧悬浮小窗点【圈为重点并入库】，同时用铅笔把中文标在纸质书上并写今天日期',
                 '点上方【✦ Gemini 提炼本页重点 + 3道随堂小测】（或用【🙈 遮住中文考自己】），检验今天重点是否真听懂',
                 '把今天新接触的重点句子和刚圈出的生词【出声朗读 3 遍】',
@@ -803,6 +805,7 @@ const DailyMissionHall: React.FC = () => {
     }
   });
   const [earlyFinishMsg, setEarlyFinishMsg] = useState<string | null>(null);
+  const [englishUnavailable, setEnglishUnavailable] = useState(false);
   const [g3GateWarn, setG3GateWarn] = useState<string | null>(null);
   // 仅记录当前正在「浏览」的步骤索引，与云端已达进度 currentStep 解耦：回看上一步绝不倒退进度或重置已完成状态
   const [viewingStepByBlock, setViewingStepByBlock] = useState<Record<string, number>>({});
@@ -1708,6 +1711,20 @@ const DailyMissionHall: React.FC = () => {
     setActiveWizardBlock(null);
   };
 
+  /** 今天该做的学校英语还没做完时的提示；题库取不到就不拦 */
+  const englishGateMsg = (): string | null => {
+    if (!activeBlock || englishUnavailable) return null;
+    const where =
+      detailedMode === 'weekday' && activeBlock.id === 'block_school'
+        ? 'b1'
+        : detailedMode !== 'weekday' && activeBlock.id === 'block_preview'
+          ? 'b3'
+          : null;
+    if (!where) return null;
+    const need = englishNeed(sharedStateRef.current, todayStr, where);
+    return need.need && !need.done ? '「学校英语 6 题」还没做完，在第 1 步里。做完再往下走。' : null;
+  };
+
   const handleAdvanceStep = () => {
     if (!activeBlock) return;
     const now = Date.now();
@@ -1737,6 +1754,14 @@ const DailyMissionHall: React.FC = () => {
         setG3GateWarn(
           '⚠️ 请先完成下方「四年级《希腊语》前沿课文认词 & 热身探路」（预习不考正确率，核验并看懂讲解即可解锁），才能进入下一步哦！'
         );
+        return;
+      }
+    }
+    const isLastStep = currentViewStep + 1 >= activeBlock.steps.length;
+    if (curState.status !== 'done' && (curStepDef?.kind === 'school_plan' || curStepDef?.kind === 'five_min_scan' || isLastStep)) {
+      const msg = englishGateMsg();
+      if (msg) {
+        setG3GateWarn(msg);
         return;
       }
     }
@@ -2567,7 +2592,7 @@ const DailyMissionHall: React.FC = () => {
                           onClick={() => {
                             const next = active
                               ? schoolItems.filter((it) => it.subject !== subj)
-                              : [...schoolItems, { subject: subj, fromPage: 1, toPage: 2, hwActions: [], questionMarks: 0, note: '' }];
+                              : [...schoolItems, { subject: subj, ...(subj === '英语/其他' ? latestEnglishPages(sharedState, todayStr) : { fromPage: 1, toPage: 2 }), hwActions: [], questionMarks: 0, note: '' }];
                             syncSchoolItems(next);
                           }}
                           style={{
@@ -2675,6 +2700,17 @@ const DailyMissionHall: React.FC = () => {
                   ) : (
                     <div style={{ fontSize: 13, color: '#64748b' }}>点一下上面的科目，就会出现对应的页码选择器！</div>
                   )}
+                  <EnglishSyncPanel
+                    where="b1"
+                    todayStr={todayStr}
+                    sharedState={sharedState}
+                    onPersist={(next, logs) => {
+                      setG3GateWarn(null);
+                      handlePersistMasteryAndLogs(next, logs);
+                    }}
+                    onReport={handleReportHolidayQuestion}
+                    onUnavailable={setEnglishUnavailable}
+                  />
                 </div>
               )}
 
@@ -3375,6 +3411,20 @@ const DailyMissionHall: React.FC = () => {
                     }}
                   />
 
+                  {detailedMode !== 'weekday' && (
+                    <EnglishSyncPanel
+                    where="b3"
+                    todayStr={todayStr}
+                    sharedState={sharedState}
+                    onPersist={(next, logs) => {
+                      setG3GateWarn(null);
+                      handlePersistMasteryAndLogs(next, logs);
+                    }}
+                    onReport={handleReportHolidayQuestion}
+                    onUnavailable={setEnglishUnavailable}
+                  />
+                  )}
+
                   {g3GateWarn && (
                     <div
                       style={{
@@ -3985,6 +4035,11 @@ const DailyMissionHall: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
+                            const msg = englishGateMsg();
+                            if (msg) {
+                              setG3GateWarn(msg);
+                              return;
+                            }
                             stopLockScreenTimerBar(true);
                             void mutateMissionTimersAtomic(todayStr, createDefaultMissionRecord, (prev, serverNow) => {
                               const latestBlock = prev.blocks?.[activeBlock.id] || blockState;

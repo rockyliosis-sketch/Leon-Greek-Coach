@@ -181,6 +181,8 @@ export const REPORT_MODULE_LABELS: Record<string, string> = {
   adaptive_cycle: '单休/周末 · 周期清账池',
   adaptive_frontier: '区块三/长假 · 四年级以题代学超前专场',
   adaptive_mock: '示范中学 · 结营迷你模考',
+  english_b1: '区块一 · 学校英语同步',
+  english_b3: '区块三 · 学校英语同步（假日）',
 };
 
 const WEEKDAY_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -233,7 +235,7 @@ export function computeWeeklyDiagnosticReport(params: {
   const campConfig = sharedState.adaptive_mastery_state?.longHolidayCamp;
   const inWeekLogs = (answerLog || []).filter((e) => e?.d && daySet.has(e.d) && !e.hg);
 
-  const isAdaptiveMod = (m: string) => String(m || '').startsWith('adaptive_');
+  const isAdaptiveMod = (m: string) => /^(?:adaptive|english)_/.test(String(m || ''));
   const practiceLogs = inWeekLogs.filter((e) => !isAdaptiveMod(e.m));
   const adaptiveLogs = inWeekLogs.filter((e) => isAdaptiveMod(e.m));
 
@@ -595,6 +597,8 @@ export function computeWeeklyDiagnosticReport(params: {
           if (q.includes('glossa')) g3SubjectCounts.glossa++;
           else if (q.includes('istoria')) g3SubjectCounts.istoria++;
           else if (q.includes('math')) g3SubjectCounts.math++;
+        } else if (e.m === 'english_b1' || e.m === 'english_b3') {
+          g4SubjectCounts.agglika++;
         } else if (e.m === 'adaptive_frontier') {
           if (q.includes('glossa')) g4SubjectCounts.glossa++;
           else if (q.includes('istoria')) g4SubjectCounts.istoria++;

@@ -1510,6 +1510,38 @@ export async function gradeGreekAnswerOnline(params: {
   }
 }
 
+/** 批改他自己写的一句英语。没回应就返回 null */
+export async function gradeEnglishSentenceOnline(params: {
+  questionEn: string;
+  questionZh: string;
+  mustZh: string;
+  sample: string;
+  studentAnswer: string;
+}): Promise<{ isAcceptable: boolean; feedbackZh: string; polishedEn: string } | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const resp = await familyFetch('/api/textbook-assist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'grade_english_sentence', ...params }),
+      signal: ctrl.signal,
+    });
+    const json = await resp.json().catch(() => ({}));
+    if (json?.usage) recordGeminiTokenUsage(json.usage);
+    if (!resp.ok || typeof json?.data?.isAcceptable !== 'boolean') return null;
+    return {
+      isAcceptable: json.data.isAcceptable,
+      feedbackZh: String(json.data.feedbackZh || '').trim(),
+      polishedEn: String(json.data.polishedEn || '').trim(),
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** 新题又做错时，请 Gemini 针对他的错答案换个讲法。没回应就返回 null，界面只用题库讲解 */
 export async function explainMistakeOnline(params: {
   questionEl: string;

@@ -23,6 +23,8 @@ export interface RemedyQuestion {
   keyTerms?: Array<{ el: string; zh: string }>;
   explanation: { coreRuleZh: string; stepByStepZh: string; trapTipZh: string };
   svgDiagram?: string;
+  /** 听力题要读出来的英语；屏幕上不显示原文 */
+  listen?: string;
 }
 
 export type RemedyCard =

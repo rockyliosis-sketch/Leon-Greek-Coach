@@ -32,8 +32,8 @@ export const PRACTICE_MODULE_LABELS: Record<string, string> = {
   mg_greek: '示范中学语文',
 };
 
-export const ADAPTIVE_BLOCK1_MODULES = new Set(['adaptive_g3', 'adaptive_b1', 'adaptive_cycle']);
-export const ADAPTIVE_BLOCK3_MODULES = new Set(['adaptive_frontier', 'adaptive_mock']);
+export const ADAPTIVE_BLOCK1_MODULES = new Set(['adaptive_g3', 'adaptive_b1', 'adaptive_cycle', 'english_b1']);
+export const ADAPTIVE_BLOCK3_MODULES = new Set(['adaptive_frontier', 'adaptive_mock', 'english_b3']);
 
 const BOOK_ID_ZH_LABELS: Record<string, string> = {
   'g3-glossa-wb-a': '三年级希腊语 Α',
@@ -50,6 +50,7 @@ const BOOK_ID_ZH_LABELS: Record<string, string> = {
   'g4-math-wb-g': '四年级数学 Γ',
   'g4-math-wb-d': '四年级数学 Δ',
   'g4-istoria-wb': '四年级历史',
+  'g4-agglika': '四年级英语课本',
   'g4-agglika-sb': '四年级英语课本',
   'g4-agglika-wb': '四年级英语活动手册',
   'g3-glossa-a': '三年级希腊语课本 Α',

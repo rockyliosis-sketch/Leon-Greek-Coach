@@ -789,7 +789,7 @@ export function pickActiveG4Section(
   void todayStr;
   const allowedSubjects: Array<'glossa' | 'math' | 'istoria' | 'agglika'> = preferredSubject
     ? [preferredSubject]
-    : ['glossa', 'math', 'istoria', 'agglika'];
+    : ['glossa', 'math', 'istoria']; // 英语只在「学校英语 6 题」里出，免得两处重复
 
   const g4Pool = getAllIndexedSections({ grade: 4 }).filter((s) =>
     allowedSubjects.includes(s.subject)
