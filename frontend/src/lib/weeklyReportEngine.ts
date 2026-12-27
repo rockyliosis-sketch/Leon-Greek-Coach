@@ -12,6 +12,7 @@ import {
 import { getBookById } from './textbookService';
 import { ensureAdaptiveMasteryState } from './adaptiveMasteryService';
 import { computeG3GraduationSummary } from './tieredGraduationEngine';
+import { isMakeupApproved } from './makeupCheckIn';
 
 export interface WeeklyModuleStat {
   moduleKey: string;
@@ -295,12 +296,18 @@ export function computeWeeklyDiagnosticReport(params: {
   const dailyRows: WeeklyDailyRow[] = days.map((d) => {
     const m = missions[d];
     const detailedMode = resolveDetailedDayMode(d, m, campConfig);
-    const modeLabel =
+    const baseModeLabel =
       detailedMode === 'long_holiday'
         ? '长假远征'
         : detailedMode === 'single_holiday'
           ? '单休/周末'
           : '平日';
+    const makeupEntry = isMakeupApproved(sharedState.makeup_requests, d)
+      ? sharedState.makeup_requests?.[d]
+      : undefined;
+    const modeLabel = makeupEntry
+      ? `补卡保连胜${makeupEntry.reason ? `（${makeupEntry.reason.slice(0, 12)}）` : ''}`
+      : baseModeLabel;
     const pLogs = practiceLogs.filter((e) => e.d === d);
     const aLogs = adaptiveLogs.filter((e) => e.d === d);
     const { blocksDone, blocksSec, vocabSec } = getMissionBlockSeconds(m);

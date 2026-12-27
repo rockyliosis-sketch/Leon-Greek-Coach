@@ -1,4 +1,5 @@
 import { isCoreModuleDone } from './dailyReading';
+import { isMakeupApproved, type MakeupCheckInMap } from './makeupCheckIn';
 import type { DailyMissionRecord, LongHolidayCampConfig, TimerSessionSegment, VocabSrsEntry } from '../dbService';
 import { todayStr as greeceTodayStr } from './pageProgress';
 import vocabV2Data from '../data/vocabulary_v2.json';
@@ -618,10 +619,11 @@ export function isFullScoreDay(
   );
 }
 
-/** 计算截至昨天（不含今天）的连续 20 分满分天数，以及今日若满分的连击天数与倍率 */
+/** 计算截至昨天（不含今天）的连续 20 分满分天数，以及今日若满分的连击天数与倍率（已获家长同意的补卡日顺延衔接不断连、不虚增天数） */
 export function getFullScoreComboInfo(
   dailyRewardsAwarded: Record<string, boolean> | undefined,
-  todayStr: string
+  todayStr: string,
+  makeupRequests?: MakeupCheckInMap
 ): {
   priorFullScoreStreak: number;
   comboDay: number;
@@ -631,9 +633,12 @@ export function getFullScoreComboInfo(
 } {
   let prior = 0;
   let cursor = addDaysStr(todayStr, -1);
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 120; i++) {
     if (isFullScoreDay(dailyRewardsAwarded, cursor)) {
       prior++;
+      cursor = addDaysStr(cursor, -1);
+    } else if (isMakeupApproved(makeupRequests, cursor)) {
+      // 家长已同意补卡的日期顺延保 Combo 不断，但不额外虚增满分天数
       cursor = addDaysStr(cursor, -1);
     } else {
       break;
@@ -671,6 +676,7 @@ export function evaluateDailyXpRewards(params: {
   blockIds: string[];
   targetBlockTotalSec: number;
   nowMs?: number;
+  makeupRequests?: MakeupCheckInMap;
 }): {
   breakdown: DailyXpBreakdown;
   newlyEarnedXp: number;
@@ -684,6 +690,7 @@ export function evaluateDailyXpRewards(params: {
     blockIds,
     targetBlockTotalSec,
     nowMs = Date.now(),
+    makeupRequests,
   } = params;
 
   const existing = { ...(dailyRewardsAwarded || {}) };
@@ -771,7 +778,7 @@ export function evaluateDailyXpRewards(params: {
     });
   }
 
-  const comboInfo = getFullScoreComboInfo(nextDailyRewardsAwarded, todayStr);
+  const comboInfo = getFullScoreComboInfo(nextDailyRewardsAwarded, todayStr, makeupRequests);
 
   // 当基础 5 项全部达成（满 20 分）且已完成今日高清 PNG 日报导出，才记录 full_20 并发放当日 Combo 倍率加奖（限 1 次）
   const reachedFull20 = earnedBaseToday >= 20 && (!reportExportRequired || reportExported);
@@ -811,12 +818,13 @@ export function evaluateDailyXpRewards(params: {
 
 export function calculateMissionStreak(
   missions: Record<string, DailyMissionRecord> | undefined,
-  todayStr: string
+  todayStr: string,
+  makeupRequests?: MakeupCheckInMap
 ): number {
   if (!missions) return 0;
   let streak = 0;
   let cursor = todayStr;
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 120; i++) {
     const rec = missions[cursor];
     const doneBlocks = rec
       ? Object.values(rec.blocks || {}).filter((b) => b.status === 'done').length
@@ -824,6 +832,9 @@ export function calculateMissionStreak(
     const isDayDone = Boolean(rec?.parentApproval?.approved || doneBlocks >= 2);
     if (isDayDone) {
       streak++;
+      cursor = addDaysStr(cursor, -1);
+    } else if (isMakeupApproved(makeupRequests, cursor)) {
+      // 家长已同意补卡的日期顺延衔接，保连胜不断但不多算真实通关天数
       cursor = addDaysStr(cursor, -1);
     } else if (i === 0) {
       // Today not finished yet — check yesterday

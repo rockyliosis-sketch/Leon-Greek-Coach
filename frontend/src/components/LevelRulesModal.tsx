@@ -271,7 +271,7 @@ export const LevelRulesModal: React.FC<LevelRulesModalProps> = ({
               )}
             </div>
             <div>
-              每日须完成全部 5 项基础任务（<strong>20 分</strong>）<strong>并导出当日高清 PNG 日报</strong>方算当日满分：<strong>第 1 天 1.0×（20 分）</strong> → <strong>第 2 天 1.1×（22 分）</strong> → <strong>第 3 天 1.2×（24 分）</strong> → 每天递增 0.1× → <strong>第 11 天起锁定 2.0×（40 分）</strong>。若中断 1 天未满分，则下次满分从第 1 天 1.0× 重新累计。
+              每日须完成全部 5 项基础任务（<strong>20 分</strong>）<strong>并导出当日高清 PNG 日报</strong>方算当日满分：<strong>第 1 天 1.0×（20 分）</strong> → <strong>第 2 天 1.1×（22 分）</strong> → <strong>第 3 天 1.2×（24 分）</strong> → 每天递增 0.1× → <strong>第 11 天起锁定 2.0×（40 分）</strong>。若中断 1 天未满分，则下次满分从第 1 天 1.0× 重新累计；因童军活动、外出等特殊情况无法练习时，可在首页<strong>「申请补卡」</strong>，家长在后台同意后自动<strong>保住连胜与 Combo 倍率不断连</strong>（不补发当天积分）。
             </div>
             {dailyXpBreakdown && dailyXpBreakdown.comboBonusXp > 0 && (
               <div style={{ marginTop: 4, fontWeight: 700, color: dailyXpBreakdown.comboBonusAwarded ? '#047857' : '#b45309' }}>

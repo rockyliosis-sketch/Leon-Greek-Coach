@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   BookOpen,
+  CalendarCheck2,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -90,6 +91,12 @@ import { DailyFlashcardModal, type VocabSlot } from '../../components/DailyFlash
 import { DailyStudyReport } from '../../components/DailyStudyReport';
 import { primeLockScreenTimerBar, stopLockScreenTimerBar } from '../../lib/lockScreenTimerBar';
 import { LevelRulesModal } from '../../components/LevelRulesModal';
+import { MakeupCheckInModal } from '../../components/MakeupCheckInModal';
+import {
+  getPendingMakeupRequests,
+  isMakeupApproved,
+  type MakeupCheckInMap,
+} from '../../lib/makeupCheckIn';
 import { GoldSaintSplashOverlay, type SaintSplashMode } from '../../components/GoldSaintSplashOverlay';
 import { InteractiveTextbookViewer } from '../../components/InteractiveTextbookViewer';
 import { G4GlossaWarmupPanel } from '../../components/G4GlossaWarmupPanel';
@@ -825,6 +832,33 @@ const DailyMissionHall: React.FC = () => {
   // Modals & collapsible panels
   const [showQuickRecorder, setShowQuickRecorder] = useState(false);
   const [showRulesModal, setShowRulesModal] = useState(false);
+  const [showMakeupModal, setShowMakeupModal] = useState(false);
+
+  const pendingMakeupRequests = useMemo(
+    () => getPendingMakeupRequests(sharedState.makeup_requests),
+    [sharedState.makeup_requests]
+  );
+
+  const todayMakeupApproved = useMemo(
+    () => isMakeupApproved(sharedState.makeup_requests, todayStr),
+    [sharedState.makeup_requests, todayStr]
+  );
+
+  const handleSaveMakeupPatch = useCallback(async (patch: MakeupCheckInMap) => {
+    if (!patch || Object.keys(patch).length === 0) return;
+    setSharedState((prev) => {
+      const next: SharedState = {
+        ...prev,
+        makeup_requests: {
+          ...(prev.makeup_requests || {}),
+          ...patch,
+        },
+      };
+      sharedStateRef.current = next;
+      return next;
+    });
+    await saveSharedState({ makeup_requests: patch });
+  }, []);
   const [activeFlashcardSlot, setActiveFlashcardSlot] = useState<VocabSlot | null>(null);
   const [selectedGlossaryBook, setSelectedGlossaryBook] = useState<'glossary-a2' | 'glossary-b1'>('glossary-a2');
   const [showGlossaryPicker, setShowGlossaryPicker] = useState(false);
@@ -1014,8 +1048,8 @@ const DailyMissionHall: React.FC = () => {
   }, [sharedState.custom_vocab, todayStr]);
 
   const streak = useMemo(
-    () => calculateMissionStreak(sharedState.daily_missions, todayStr),
-    [sharedState.daily_missions, todayStr]
+    () => calculateMissionStreak(sharedState.daily_missions, todayStr, sharedState.makeup_requests),
+    [sharedState.daily_missions, todayStr, sharedState.makeup_requests]
   );
 
   const currentLevel = useMemo(
@@ -1133,8 +1167,9 @@ const DailyMissionHall: React.FC = () => {
       blockIds: blocks.map((b) => b.id),
       targetBlockTotalSec,
       nowMs,
+      makeupRequests: sharedState.makeup_requests,
     }).breakdown;
-  }, [todayStr, todayMission, todayWebCompleted, sharedState.daily_rewards_awarded, blocks, targetBlockTotalSec, nowMs]);
+  }, [todayStr, todayMission, todayWebCompleted, sharedState.daily_rewards_awarded, sharedState.makeup_requests, blocks, targetBlockTotalSec, nowMs]);
 
   const dailyRewardClaimed = dailyXpBreakdown.fullScoreReached;
 
@@ -1212,6 +1247,7 @@ const DailyMissionHall: React.FC = () => {
           blockIds: blocksForDate.map((b) => b.id),
           targetBlockTotalSec: targetSecForDate,
           nowMs: evalNowMs,
+          makeupRequests: state.makeup_requests,
         });
 
         totalNewlyEarnedXp += res.newlyEarnedXp;
@@ -1288,6 +1324,7 @@ const DailyMissionHall: React.FC = () => {
     sharedState.daily_missions,
     sharedState.completed_date_modules,
     sharedState.daily_rewards_awarded,
+    sharedState.makeup_requests,
     sharedState.answer_log,
     sharedState.gold_saint_sanctuary,
     evaluatePendingDailyRewards,
@@ -4365,6 +4402,46 @@ const DailyMissionHall: React.FC = () => {
                     <span style={{ fontSize: 12, fontWeight: 700, background: 'rgba(255,255,255,0.2)', padding: '3px 10px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                       <Flame size={12} /> 连续通关 {streak} 天
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowMakeupModal(true)}
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 800,
+                        background:
+                          pendingMakeupRequests.length > 0
+                            ? 'rgba(254, 243, 199, 0.96)'
+                            : todayMakeupApproved
+                              ? 'rgba(209, 250, 229, 0.95)'
+                              : 'rgba(255, 255, 255, 0.24)',
+                        color:
+                          pendingMakeupRequests.length > 0
+                            ? '#92400e'
+                            : todayMakeupApproved
+                              ? '#065f46'
+                              : '#ffffff',
+                        border:
+                          pendingMakeupRequests.length > 0
+                            ? '1px solid rgba(245, 158, 11, 0.65)'
+                            : todayMakeupApproved
+                              ? '1px solid rgba(16, 185, 129, 0.6)'
+                              : '1px solid rgba(255, 255, 255, 0.42)',
+                        padding: '3px 11px',
+                        borderRadius: 999,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        cursor: 'pointer',
+                      }}
+                      title="童军活动、外出或生病无法练习时，点此申请补卡（家长后台同意后保连胜与 Combo）"
+                    >
+                      <CalendarCheck2 size={12} />
+                      {pendingMakeupRequests.length > 0
+                        ? `补卡待家长同意 (${pendingMakeupRequests.length})`
+                        : todayMakeupApproved
+                          ? '今日已批准补卡 · 查看'
+                          : '申请补卡'}
+                    </button>
                   </div>
                   <h1 style={{ margin: '2px 0 4px', fontSize: 28, fontWeight: 800 }}>
                     Leon 的希腊语学习通关中心
@@ -5960,6 +6037,17 @@ const DailyMissionHall: React.FC = () => {
           onReportExported={handleReportPngExported}
         />
       </div>
+
+      {/* Makeup Check-In Request Modal (native <dialog>) */}
+      <MakeupCheckInModal
+        open={showMakeupModal}
+        onClose={() => setShowMakeupModal(false)}
+        todayStr={todayStr}
+        dailyMissions={sharedState.daily_missions}
+        dailyRewardsAwarded={sharedState.daily_rewards_awarded}
+        makeupRequests={sharedState.makeup_requests}
+        onSaveMakeupPatch={handleSaveMakeupPatch}
+      />
 
       {/* Level & 12 Gold Saints Rules Modal */}
       {showRulesModal && (

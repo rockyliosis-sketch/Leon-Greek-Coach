@@ -19,7 +19,8 @@ import {
   AlertTriangle,
   AlertCircle,
   Trash2,
-  BookMarked
+  BookMarked,
+  CalendarCheck2
 } from 'lucide-react';
 import staticVocabData from '../../data/vocabulary.json';
 import vocabV2Data from '../../data/vocabulary_v2.json';
@@ -53,6 +54,12 @@ import { LearnedPanel } from '../../components/LearnedPanel';
 import { WeeklyDiagnosticReportPanel } from '../../components/WeeklyDiagnosticReportPanel';
 import { calculateMissionStreak, createDefaultMissionRecord, getTodayStr } from '../../lib/dailyMissionHelpers';
 import { DailyStudyReport } from '../../components/DailyStudyReport';
+import { MakeupApprovalPanel } from '../../components/MakeupApprovalPanel';
+import {
+  buildParentReviewPatch,
+  getPendingMakeupRequests,
+  type MakeupCheckInMap,
+} from '../../lib/makeupCheckIn';
 import { computeG3ChallengeSummary, getBookById } from '../../lib/textbookService';
 
 interface AdminDashboardProps {
@@ -592,7 +599,7 @@ const isWordActive = (
 };
 
 export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
-  const [activeTab, setActiveTab] = useState<'activation' | 'upload' | 'feedback' | 'settings'>('activation');
+  const [activeTab, setActiveTab] = useState<'activation' | 'upload' | 'feedback' | 'makeup' | 'settings'>('activation');
   
   // Vocabulary & Activation states
   const [allVocab, setAllVocab] = useState<Word[]>([]);
@@ -657,6 +664,19 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [completedDateModules, setCompletedDateModules] = useState<Record<string, string[]>>({});
   const [g3GlossaProgress, setG3GlossaProgress] = useState<G3GlossaProgressState | undefined>(undefined);
   const [latestSharedState, setLatestSharedState] = useState<SharedState | null>(null);
+  const [makeupRequests, setMakeupRequests] = useState<MakeupCheckInMap>({});
+  const [dailyRewardsAwarded, setDailyRewardsAwarded] = useState<Record<string, boolean>>({});
+
+  const pendingMakeupRequests = React.useMemo(
+    () => getPendingMakeupRequests(makeupRequests),
+    [makeupRequests]
+  );
+
+  const handleSaveMakeupPatch = React.useCallback(async (patch: MakeupCheckInMap) => {
+    if (!patch || Object.keys(patch).length === 0) return;
+    setMakeupRequests((prev) => ({ ...prev, ...patch }));
+    await saveSharedState({ makeup_requests: patch });
+  }, []);
 
   // Load vocabulary & activation dates from Firestore
   useEffect(() => {
@@ -711,6 +731,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         setCloudScore(typeof state.score === 'number' ? state.score : 0);
         setCompletedDateModules(state.completed_date_modules || {});
         setG3GlossaProgress(state.g3_glossa_progress);
+        setMakeupRequests(state.makeup_requests || {});
+        setDailyRewardsAwarded(state.daily_rewards_awarded || {});
         setLatestSharedState(state);
       },
       (status, error) => {
@@ -2465,6 +2487,26 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               </span>
             )}
           </button>
+          <button
+            onClick={() => setActiveTab('makeup')}
+            className={`admin-nav-item ${activeTab === 'makeup' ? 'active' : ''}`}
+          >
+            <CalendarCheck2 size={18} />
+            <span>补卡与请假审批</span>
+            {pendingMakeupRequests.length > 0 && (
+              <span style={{
+                background: '#F59E0B',
+                color: '#fff',
+                fontSize: '11px',
+                padding: '2px 6px',
+                borderRadius: '10px',
+                fontWeight: 'bold',
+                marginLeft: 'auto'
+              }}>
+                {pendingMakeupRequests.length}
+              </span>
+            )}
+          </button>
         </nav>
 
         <Link
@@ -2497,6 +2539,78 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
         {/* Sync Status Banner */}
         {renderSyncStatusBanner()}
+
+        {/* Pending Makeup Check-In Notification Banner (always visible at top when Leon submits a request) */}
+        {pendingMakeupRequests.length > 0 && (
+          <div
+            style={{
+              marginBottom: 20,
+              padding: '16px 20px',
+              borderRadius: 18,
+              background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
+              border: '2px solid #f59e0b',
+              boxShadow: '0 8px 22px rgba(245, 158, 11, 0.14)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 14,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <CalendarCheck2 size={24} style={{ color: '#d97706', flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: 15.5, fontWeight: 900, color: '#92400e' }}>
+                  Leon 提交了 {pendingMakeupRequests.length} 条补卡申请，等待家长同意
+                </div>
+                <div style={{ fontSize: 13, color: '#78350f', marginTop: 3 }}>
+                  日期：{pendingMakeupRequests.map((r) => r.date).join('、')} · 原因：
+                  {Array.from(new Set(pendingMakeupRequests.map((r) => r.reason))).join(' / ')}
+                </div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  const patch = buildParentReviewPatch({
+                    entries: pendingMakeupRequests,
+                    decision: 'approved',
+                  });
+                  void handleSaveMakeupPatch(patch);
+                }}
+                style={{
+                  padding: '9px 16px',
+                  borderRadius: 11,
+                  border: 'none',
+                  background: '#059669',
+                  color: '#ffffff',
+                  fontSize: 13.5,
+                  fontWeight: 900,
+                  cursor: 'pointer',
+                }}
+              >
+                ✅ 一键全部同意
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('makeup')}
+                style={{
+                  padding: '9px 14px',
+                  borderRadius: 11,
+                  border: '1.5px solid #d97706',
+                  background: '#ffffff',
+                  color: '#92400e',
+                  fontSize: 13,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                逐条处理 / 补卡中心
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Stats Grid */}
         <div className="admin-grid-3">
@@ -2625,7 +2739,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 vocabSrs={vocabSrs}
                 customVocab={cloudCustomVocab}
                 score={cloudScore}
-                streak={calculateMissionStreak(dailyMissions, todayKey)}
+                streak={calculateMissionStreak(dailyMissions, todayKey, makeupRequests)}
                 onDeleteWord={handleDeleteStudentWord}
                 title="Leon 今日学习报告（实时同步）"
               />
@@ -2637,6 +2751,15 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         {activeTab === 'activation' && renderActivationTab()}
         {activeTab === 'upload' && renderUploadTab()}
         {activeTab === 'feedback' && renderFeedbackTab()}
+        {activeTab === 'makeup' && (
+          <MakeupApprovalPanel
+            todayStr={getTodayStr()}
+            dailyMissions={dailyMissions}
+            dailyRewardsAwarded={dailyRewardsAwarded}
+            makeupRequests={makeupRequests}
+            onSaveMakeupPatch={handleSaveMakeupPatch}
+          />
+        )}
 
         {/* v2.0 Multi-Dimensional Unit Knowledge Modal */}
         {selectedUnitKnowledge && (

@@ -22,6 +22,7 @@
 import type { AnswerLogEntry, GoldSaintSanctuaryState, SharedState } from '../dbService';
 import { addDaysStr } from './dailyMissionHelpers';
 import { getScoutLevelInfo } from './levelSystem';
+import { isMakeupApproved } from './makeupCheckIn';
 
 export const GOLD_SAINT_UNLOCK_XP = 3401;
 
@@ -320,17 +321,31 @@ export function evaluateGoldSaintDailySummary(
 
   let precisionStreakDays = 0;
   let cursor = dateStr;
+  const makeupMap = sharedState.makeup_requests;
   if (isPrecisionDay(dateStr)) {
-    while (precisionStreakDays < 365 && isPrecisionDay(cursor)) {
-      precisionStreakDays += 1;
-      cursor = addDaysStr(cursor, -1);
+    for (let scanned = 0; scanned < 365; scanned++) {
+      if (isPrecisionDay(cursor)) {
+        precisionStreakDays += 1;
+        cursor = addDaysStr(cursor, -1);
+      } else if (isMakeupApproved(makeupMap, cursor)) {
+        // 家长已同意补卡的日期顺延保 80% 精准连胜不断，不虚增连胜天数
+        cursor = addDaysStr(cursor, -1);
+      } else {
+        break;
+      }
     }
   } else {
     // 今日尚未满 80% 时，展示截至昨日已保持的连续天数，激励今天守住！
     cursor = addDaysStr(dateStr, -1);
-    while (precisionStreakDays < 365 && isPrecisionDay(cursor)) {
-      precisionStreakDays += 1;
-      cursor = addDaysStr(cursor, -1);
+    for (let scanned = 0; scanned < 365; scanned++) {
+      if (isPrecisionDay(cursor)) {
+        precisionStreakDays += 1;
+        cursor = addDaysStr(cursor, -1);
+      } else if (isMakeupApproved(makeupMap, cursor)) {
+        cursor = addDaysStr(cursor, -1);
+      } else {
+        break;
+      }
     }
   }
 

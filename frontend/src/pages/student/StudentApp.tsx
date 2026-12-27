@@ -62,7 +62,7 @@ import {
   selectDueBackflow,
   selectGrammarRetryKeys,
 } from '../../lib/practiceScheduling';
-import { computeNextSrs, normalizeGreekKey } from '../../lib/dailyMissionHelpers';
+import { computeNextSrs, getFullScoreComboInfo, normalizeGreekKey } from '../../lib/dailyMissionHelpers';
 import bGrammarDrills from '../../data/b_grammar_drills.json';
 import schoolGlossaGrammarDrills from '../../data/school_glossa_grammar_drills.json';
 import a1UnitMap from '../../data/a1_unit_map.json';
@@ -6978,29 +6978,9 @@ export default function StudentApp() {
           if (allFiveDone) {
             baseRewards[`${dateStr}:full_20`] = true;
             if (!baseRewards[`${dateStr}:combo_bonus`]) {
-              let prior = 0;
-              const [yy, mm, dd] = dateStr.split('-').map(Number);
-              const dt = new Date(yy, (mm || 1) - 1, dd || 1);
-              for (let i = 0; i < 60; i++) {
-                dt.setDate(dt.getDate() - 1);
-                const dStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-                const wasFull = Boolean(
-                  baseRewards[`${dStr}:full_20`] ||
-                    (dStr < '2026-12-03' &&
-                      baseRewards[`${dStr}:drills`] &&
-                      baseRewards[`${dStr}:history`] &&
-                      baseRewards[`${dStr}:vocab_3x`] &&
-                      baseRewards[`${dStr}:vocab_30m`] &&
-                      baseRewards[`${dStr}:blocks_120m`])
-                );
-                if (wasFull) prior++;
-                else break;
-              }
-              const comboDay = prior + 1;
-              const mult = Math.min(2.0, Number((1.0 + 0.1 * (comboDay - 1)).toFixed(1)));
-              const bonus = Math.max(0, Math.round(20 * mult) - 20);
+              const comboInfo = getFullScoreComboInfo(baseRewards, dateStr, serverState.makeup_requests);
               baseRewards[`${dateStr}:combo_bonus`] = true;
-              if (bonus > 0) addedXp += bonus;
+              if (comboInfo.comboBonusXp > 0) addedXp += comboInfo.comboBonusXp;
             }
           }
           return {

@@ -9,7 +9,9 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import type { DailyReadingState } from './lib/dailyReading';
+import type { MakeupCheckInEntry, MakeupCheckInMap } from './lib/makeupCheckIn';
 import { db } from "./firebase";
+export type { MakeupCheckInEntry, MakeupCheckInMap };
 import { compactEnglish, type EnglishSyncState } from './lib/englishSync';
 import { todayStr as greeceTodayStr } from "./lib/pageProgress";
 import { WORD_MODULE_RANK } from "./lib/practiceScheduling";
@@ -661,6 +663,8 @@ export interface SharedState {
   gold_saint_sanctuary?: GoldSaintSanctuaryState;
   /** 每日一篇阅读：一篇一条，只写有变化的那一篇（点路径更新） */
   daily_reading?: DailyReadingState;
+  /** 补卡与请假申请记录（按 YYYY-MM-DD 索引，点路径更新；家长同意后保连胜与 Combo 不中断，不白发积分） */
+  makeup_requests?: MakeupCheckInMap;
   /** 仅运行期内存标志（不落库）：全量云端分片是否已完成首次水合，防止刷新自动恢复模块抢跑 */
   _shardsHydrated?: boolean;
 }
@@ -796,8 +800,14 @@ export const getInitialLocalState = (): SharedState => {
     daily_reading = JSON.parse(localStorage.getItem("leon_daily_reading_state") || "{}") || {};
   } catch (e) {}
 
+  let makeup_requests: MakeupCheckInMap = {};
+  try {
+    makeup_requests = JSON.parse(localStorage.getItem("leon_makeup_requests") || "{}") || {};
+  } catch (e) {}
+
   return {
     daily_reading,
+    makeup_requests,
     ...(shard_manifest ? { shard_manifest } : {}),
     unit_study_dates,
     page_progress,
@@ -1434,6 +1444,10 @@ const persistUpdatesToLocalStorage = (updates: Partial<SharedState>) => {
       const prev = JSON.parse(localStorage.getItem("leon_daily_reading_state") || "{}") || {};
       localStorage.setItem("leon_daily_reading_state", JSON.stringify({ ...prev, ...updates.daily_reading }));
     }
+    if (updates.makeup_requests) {
+      const prev = JSON.parse(localStorage.getItem("leon_makeup_requests") || "{}") || {};
+      localStorage.setItem("leon_makeup_requests", JSON.stringify({ ...prev, ...updates.makeup_requests }));
+    }
     if (updates.gold_saint_sanctuary) {
       localStorage.setItem("leon_gold_saint_sanctuary", JSON.stringify(updates.gold_saint_sanctuary));
     }
@@ -1668,6 +1682,9 @@ class ShardedStoreHub {
       }
       if (updates.daily_reading !== undefined) {
         nextMain.daily_reading = { ...(nextMain.daily_reading || {}), ...updates.daily_reading };
+      }
+      if (updates.makeup_requests !== undefined) {
+        nextMain.makeup_requests = { ...(nextMain.makeup_requests || {}), ...updates.makeup_requests };
       }
       if (updates.weekly_report_config !== undefined) {
         nextMain.weekly_report_config = updates.weekly_report_config;
@@ -2155,6 +2172,7 @@ class ShardedStoreHub {
         },
       textbook_preferences: textbookPreferences,
       daily_reading: m.daily_reading || localFallback.daily_reading || {},
+      makeup_requests: m.makeup_requests || localFallback.makeup_requests || {},
       ...(m.weekly_report_config ? { weekly_report_config: m.weekly_report_config } : {}),
       ...(m.gold_saint_sanctuary || localFallback.gold_saint_sanctuary
         ? {
@@ -2656,6 +2674,9 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
       } else if (key === 'daily_reading' && val && typeof val === 'object') {
         // 一篇一篇写，另一台设备写的记录不会被整份覆盖
         for (const [id, rec] of Object.entries(val)) mainPatch[`daily_reading.${id}`] = cleanJson(rec);
+      } else if (key === 'makeup_requests' && val && typeof val === 'object') {
+        // 按日期逐条点路径更新，避免多设备并发修改不同日期互相覆盖
+        for (const [dateKey, rec] of Object.entries(val)) mainPatch[`makeup_requests.${dateKey}`] = cleanJson(rec);
       } else {
         mainPatch[key] = cleanJson(val);
       }

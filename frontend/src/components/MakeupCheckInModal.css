@@ -1,0 +1,96 @@
+/* Native modal dialog styles following Modern Web Guidance */
+dialog.makeup-modal-dialog {
+  padding: 0;
+  border: none;
+  border-radius: 22px;
+  background: transparent;
+  max-width: min(720px, calc(100vw - 24px));
+  width: 100%;
+  max-height: min(88dvh, 820px);
+  overflow: visible;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.34);
+}
+
+dialog.makeup-modal-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.makeup-modal-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.makeup-modal-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.makeup-modal-sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: min(88dvh, 820px);
+  background: #ffffff;
+  border-radius: 22px;
+  overflow: hidden;
+  color: #0f172a;
+}
+
+.makeup-modal-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.makeup-date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .makeup-modal-body {
+    padding: 14px 14px 18px;
+  }
+  .makeup-date-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.makeup-date-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 70px;
+  padding: 8px 4px;
+  border-radius: 13px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  font-family: inherit;
+}
+
+.makeup-date-card:hover:not(:disabled) {
+  border-color: #6366f1;
+  background: #eef2ff;
+  transform: translateY(-1px);
+}
+
+.makeup-date-card.selected {
+  border-color: #4f46e5;
+  background: linear-gradient(180deg, #eef2ff 0%, #e0e7ff 100%);
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.22);
+}
+
+.makeup-date-card:disabled {
+  cursor: default;
+  opacity: 0.92;
+}
