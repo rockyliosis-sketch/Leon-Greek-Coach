@@ -4,6 +4,15 @@
 
 ---
 
+## [2.53.0] - 2026-12-27
+
+> 完整专题档案见：`docs/v2.53.0_版本更新说明_2026-12-27.md`
+
+- **补卡申请与家长后台审批**（新增 `lib/makeupCheckIn.ts`、`MakeupCheckInModal.tsx`、`MakeupApprovalPanel.tsx`）：孩子可在首页一次多选漏打日期（如 12/26–12/27 童军活动）并写明原因申请补卡；家长在后台顶部提醒条可一键全部同意，也可进入「补卡与请假审批」标签页逐条审批、撤销或直接代补。
+- **只保连胜不白加分**：家长同意后的补卡日无缝衔接「连续通关天数」「连续满分 Combo 倍率」「黄金十二宫 80% 精准连胜」，不虚增天数、不补发当天 20~40 XP；统一 `StudentApp.tsx` Combo 计算入口；周报每日出勤明细自动标注 `补卡保连胜`。
+- **做题数据记录补全与分析脚本**（新增 `scripts/collect_practice_data.mjs`）：分离数学答题用时 `ms` 与看图解耗时 `wk`/`wk2`，补齐 `a`/`w`/`rt`/`v` 字段供复核与后续调优。
+- **新增回归测试**：`scripts/tests/test_makeup_checkin.mjs`、`scripts/tests/test_practice_data.mjs`。
+
 ## [2.52.0] - 2026-12-26
 
 > 完整专题档案见：`docs/v2.52.0_版本更新说明_2026-12-26.md` · PR：[#44](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/44)、[#45](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/45)
