@@ -137,8 +137,12 @@ export const MakeupCheckInModal: React.FC<MakeupCheckInModalProps> = ({
       setSelectedDates([]);
       setReason('');
       setSuccessMsg(`已提交 ${count} 天的补卡申请！请告诉爸爸妈妈在家长后台点「同意」即可生效。`);
-    } catch {
-      setErrorMsg('提交时网络开小差了，请稍后再试一次。');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error && err.message
+          ? err.message
+          : '提交时网络开小差了，请检查网络或刷新页面后再试一次。'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -149,7 +153,11 @@ export const MakeupCheckInModal: React.FC<MakeupCheckInModalProps> = ({
     if (Object.keys(patch).length === 0) return;
     setErrorMsg(null);
     setSuccessMsg(null);
-    await onSaveMakeupPatch(patch);
+    try {
+      await onSaveMakeupPatch(patch);
+    } catch (err) {
+      setErrorMsg(err instanceof Error && err.message ? err.message : '撤回失败，请检查网络后重试。');
+    }
   };
 
   const handleDialogClose = () => {

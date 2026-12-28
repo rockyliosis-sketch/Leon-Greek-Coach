@@ -20,7 +20,9 @@ import {
   AlertCircle,
   Trash2,
   BookMarked,
-  CalendarCheck2
+  CalendarCheck2,
+  LayoutDashboard,
+  BarChart3
 } from 'lucide-react';
 import staticVocabData from '../../data/vocabulary.json';
 import vocabV2Data from '../../data/vocabulary_v2.json';
@@ -39,6 +41,7 @@ import unitKnowledgeData from '../../data/unit_knowledge_drills.json';
 import {
   subscribeToSharedState,
   saveSharedState,
+  saveMakeupRequestsPatch,
   getCurrentSharedState,
   appendCustomVocabSafe,
   loadHistoricalAnswerLogMonth,
@@ -598,8 +601,20 @@ const isWordActive = (
   return val <= targetDateStr;
 };
 
+type AdminTabId = 'overview' | 'makeup' | 'feedback' | 'weekly' | 'activation' | 'upload';
+
 export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
-  const [activeTab, setActiveTab] = useState<'activation' | 'upload' | 'feedback' | 'makeup' | 'settings'>('activation');
+  const [activeTab, setActiveTab] = useState<AdminTabId>('overview');
+  const [showSyncPanel, setShowSyncPanel] = useState(false);
+  const [bannerBusy, setBannerBusy] = useState(false);
+  const [bannerError, setBannerError] = useState<string | null>(null);
+
+  const handleSwitchTab = React.useCallback((tab: AdminTabId) => {
+    setActiveTab(tab);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
   
   // Vocabulary & Activation states
   const [allVocab, setAllVocab] = useState<Word[]>([]);
@@ -674,8 +689,17 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const handleSaveMakeupPatch = React.useCallback(async (patch: MakeupCheckInMap) => {
     if (!patch || Object.keys(patch).length === 0) return;
-    setMakeupRequests((prev) => ({ ...prev, ...patch }));
-    await saveSharedState({ makeup_requests: patch });
+    let snapshotPrev: MakeupCheckInMap = {};
+    setMakeupRequests((prev) => {
+      snapshotPrev = prev;
+      return { ...prev, ...patch };
+    });
+    try {
+      await saveMakeupRequestsPatch(patch);
+    } catch (err) {
+      setMakeupRequests(snapshotPrev);
+      throw err;
+    }
   }, []);
 
   // Load vocabulary & activation dates from Firestore
@@ -2034,8 +2058,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     
     return (
       <div className="animate-fade-in">
-        {renderWeeklyReport()}
-        {renderDisabledWordsPanel()}
         <div className="admin-panel mb-8">
           <h3 className="admin-panel-title">Leon 答题纠偏与系统成长中心</h3>
           <p style={{ fontSize: '14px', color: '#86868B', marginBottom: '24px', lineHeight: '1.6' }}>
@@ -2217,6 +2239,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
             </div>
           )}
         </div>
+
+        <div style={{ marginTop: 24 }}>{renderDisabledWordsPanel()}</div>
       </div>
     );
   };
@@ -2443,177 +2467,68 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     );
   };
 
-  return (
-    <div className="admin-container">
-      {/* Sidebar */}
-      <aside className="admin-sidebar">
-        <div className="admin-logo-area">
-          <div className="admin-logo-badge">P</div>
-          <span className="admin-logo-text">家长控制中心</span>
-        </div>
+  const pendingFeedbackCount = userFeedbackList.filter((item) => item.status === 'pending').length;
 
-        <nav className="admin-nav">
-          <button 
-            onClick={() => setActiveTab('activation')} 
-            className={`admin-nav-item ${activeTab === 'activation' ? 'active' : ''}`}
-          >
-            <Layers size={18} />
-            <span>单元课程与特训授权</span>
-          </button>
-          <button 
-            onClick={() => setActiveTab('upload')} 
-            className={`admin-nav-item ${activeTab === 'upload' ? 'active' : ''}`}
-          >
-            <FolderPlus size={18} />
-            <span>课外与零散内容导入</span>
-          </button>
-          <button 
-            onClick={() => setActiveTab('feedback')} 
-            className={`admin-nav-item ${activeTab === 'feedback' ? 'active' : ''}`}
-          >
-            <Sparkles size={18} />
-            <span>错题纠偏与系统成长</span>
-            {userFeedbackList.filter(item => item.status === 'pending').length > 0 && (
-              <span style={{ 
-                background: '#FF3B30', 
-                color: '#fff', 
-                fontSize: '11px', 
-                padding: '2px 6px', 
-                borderRadius: '10px', 
-                fontWeight: 'bold', 
-                marginLeft: 'auto' 
-              }}>
-                {userFeedbackList.filter(item => item.status === 'pending').length}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setActiveTab('makeup')}
-            className={`admin-nav-item ${activeTab === 'makeup' ? 'active' : ''}`}
-          >
-            <CalendarCheck2 size={18} />
-            <span>补卡与请假审批</span>
-            {pendingMakeupRequests.length > 0 && (
-              <span style={{
-                background: '#F59E0B',
-                color: '#fff',
-                fontSize: '11px',
-                padding: '2px 6px',
-                borderRadius: '10px',
-                fontWeight: 'bold',
-                marginLeft: 'auto'
-              }}>
-                {pendingMakeupRequests.length}
-              </span>
-            )}
-          </button>
-        </nav>
+  const TAB_META: Record<AdminTabId, { title: string; subtitle: string }> = {
+    overview: {
+      title: '今日学习概览与日报',
+      subtitle: '实时查看 Leon 今日任务完成情况、三年级补强进度与每日学习报告导出。',
+    },
+    makeup: {
+      title: '补卡与请假审批中心',
+      subtitle: '一键同意或驳回 Leon 的补卡申请，或直接代孩子批准补卡，保住连胜与 Combo 不断连。',
+    },
+    feedback: {
+      title: '错题纠偏与停用词管理',
+      subtitle: '第一时间处理 Leon 点「一键报错」提交的反馈、采纳备选答案或停用有问题的词条。',
+    },
+    weekly: {
+      title: '每周学情诊断报告',
+      subtitle: '按自然周回看旧知留存、超前推进节奏、每日出勤明细（含补卡标注）及周报邮件设置。',
+    },
+    activation: {
+      title: '单元课程与特训授权',
+      subtitle: '登记每次私教课页码进度、解锁或锁定各章节教材词汇，控制 Leon 的自适应复习范围。',
+    },
+    upload: {
+      title: '课外与零散内容导入',
+      subtitle: '粘贴课堂笔记或课外 Markdown 词表，自动按录入周次归档并接入艾宾浩斯复习曲线。',
+    },
+  };
 
-        <Link
-          to="/"
-          className="btn-premium btn-back"
-          style={{ marginTop: 'auto', marginBottom: '10px', width: '100%', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.08)', textDecoration: 'none' }}
-        >
-          <span>打开学习页面</span>
-        </Link>
-        <button 
-          onClick={onLogout}
-          className="btn-premium btn-back"
-          style={{ width: '100%', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.08)' }}
-        >
-          <LogOut size={16} />
-          <span>退出管理后台</span>
-        </button>
-      </aside>
+  const activeMeta = TAB_META[activeTab];
+  const syncPillColor =
+    dbStatus === 'connected-server'
+      ? { bg: '#ecfdf5', border: '#a7f3d0', text: '#047857', dot: '#10b981', label: '云端已实时同步' }
+      : dbStatus === 'connected-cache'
+        ? { bg: '#fffbeb', border: '#fde68a', text: '#b45309', dot: '#f59e0b', label: '本地缓存模式' }
+        : dbStatus === 'connecting'
+          ? { bg: '#eff6ff', border: '#bfdbfe', text: '#1d4ed8', dot: '#3b82f6', label: '正在连接云端…' }
+          : { bg: '#fef2f2', border: '#fecaca', text: '#b91c1c', dot: '#ef4444', label: '云端未连接' };
 
-      {/* Main Content */}
-      <main className="admin-content">
-        <div className="admin-header">
-          <div>
-            <h2 className="admin-title">Leon 希腊语课程内容与特训授权中心</h2>
-            <p style={{ color: '#86868B', fontSize: '15px', fontWeight: 500, marginTop: '4px' }}>
-              家长可在此解锁或锁定各章节的教学单元、语法要点及配套特训，控制 Leon 的每日自适应复习流的课程与练习范围。
-            </p>
-          </div>
-        </div>
+  const renderOverviewTab = () => {
+    const todayKey = getTodayStr();
+    const rec = dailyMissions[todayKey] || createDefaultMissionRecord(todayKey);
+    const todayStudentWords = cloudCustomVocab.filter(
+      (w: any) =>
+        w?.note_date === todayKey &&
+        w?.source !== 'history_story' &&
+        w?.book_id !== '历史故事词汇'
+    );
+    const handleDeleteStudentWord = (wordId: any) => {
+      const nextCustom = cloudCustomVocab.filter((w: any) => w?.id !== wordId);
+      setCloudCustomVocab(nextCustom);
+      saveSharedState({ custom_vocab: nextCustom });
+    };
+    const g3Summary = computeG3ChallengeSummary(g3GlossaProgress, todayKey);
+    const g3TbBook = getBookById(g3Summary.currentUnit.tbId);
+    const g3PassedToday = Boolean(g3GlossaProgress?.dailyCompletedLesson?.[todayKey]);
+    const g3Pct = Math.round((g3Summary.completedLessonsCount / Math.max(1, g3Summary.totalLessons)) * 100);
 
-        {/* Sync Status Banner */}
-        {renderSyncStatusBanner()}
-
-        {/* Pending Makeup Check-In Notification Banner (always visible at top when Leon submits a request) */}
-        {pendingMakeupRequests.length > 0 && (
-          <div
-            style={{
-              marginBottom: 20,
-              padding: '16px 20px',
-              borderRadius: 18,
-              background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
-              border: '2px solid #f59e0b',
-              boxShadow: '0 8px 22px rgba(245, 158, 11, 0.14)',
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 14,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <CalendarCheck2 size={24} style={{ color: '#d97706', flexShrink: 0 }} />
-              <div>
-                <div style={{ fontSize: 15.5, fontWeight: 900, color: '#92400e' }}>
-                  Leon 提交了 {pendingMakeupRequests.length} 条补卡申请，等待家长同意
-                </div>
-                <div style={{ fontSize: 13, color: '#78350f', marginTop: 3 }}>
-                  日期：{pendingMakeupRequests.map((r) => r.date).join('、')} · 原因：
-                  {Array.from(new Set(pendingMakeupRequests.map((r) => r.reason))).join(' / ')}
-                </div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              <button
-                type="button"
-                onClick={() => {
-                  const patch = buildParentReviewPatch({
-                    entries: pendingMakeupRequests,
-                    decision: 'approved',
-                  });
-                  void handleSaveMakeupPatch(patch);
-                }}
-                style={{
-                  padding: '9px 16px',
-                  borderRadius: 11,
-                  border: 'none',
-                  background: '#059669',
-                  color: '#ffffff',
-                  fontSize: 13.5,
-                  fontWeight: 900,
-                  cursor: 'pointer',
-                }}
-              >
-                ✅ 一键全部同意
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('makeup')}
-                style={{
-                  padding: '9px 14px',
-                  borderRadius: 11,
-                  border: '1.5px solid #d97706',
-                  background: '#ffffff',
-                  color: '#92400e',
-                  fontSize: 13,
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                }}
-              >
-                逐条处理 / 补卡中心
-              </button>
-            </div>
-          </div>
-        )}
-
+    return (
+      <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         {/* Stats Grid */}
-        <div className="admin-grid-3">
+        <div className="admin-grid-3" style={{ marginBottom: 4 }}>
           <div className="admin-stat-card">
             <span className="admin-stat-label">系统总收录词汇量</span>
             <div className="admin-stat-val text-blue">{totalWords}</div>
@@ -2628,138 +2543,368 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </div>
         </div>
 
-        {/* Leon 今日学习报告（与孩子首页实时同步，支持一键复制与删除误录词） */}
-        {(() => {
-          const todayKey = getTodayStr();
-          const rec = dailyMissions[todayKey] || createDefaultMissionRecord(todayKey);
-          const todayStudentWords = cloudCustomVocab.filter(
-            (w: any) =>
-              w?.note_date === todayKey &&
-              w?.source !== 'history_story' &&
-              w?.book_id !== '历史故事词汇'
-          );
-          const handleDeleteStudentWord = (wordId: any) => {
-            const nextCustom = cloudCustomVocab.filter((w: any) => w?.id !== wordId);
-            setCloudCustomVocab(nextCustom);
-            saveSharedState({ custom_vocab: nextCustom });
-          };
-          const g3Summary = computeG3ChallengeSummary(g3GlossaProgress, todayKey);
-          const g3TbBook = getBookById(g3Summary.currentUnit.tbId);
-          const g3PassedToday = Boolean(g3GlossaProgress?.dailyCompletedLesson?.[todayKey]);
-          const g3Pct = Math.round((g3Summary.completedLessonsCount / Math.max(1, g3Summary.totalLessons)) * 100);
-
-          return (
-            <div style={{ marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {/* 家长只读视图：三年级《语言 + 练习册》跳单元强制闯关进度看板 */}
-              <div
-                style={{
-                  background: '#ffffff',
-                  borderRadius: 18,
-                  padding: '16px 20px',
-                  border: '1.5px solid #ddd6fe',
-                  boxShadow: '0 4px 14px rgba(109, 40, 217, 0.06)',
-                }}
-              >
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    {g3TbBook?.coverUrl && (
-                      <img
-                        src={g3TbBook.coverUrl}
-                        alt=""
-                        style={{ width: 40, height: 54, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1' }}
-                      />
-                    )}
-                    <div>
-                      <div style={{ fontSize: 16, fontWeight: 900, color: '#0f172a' }}>
-                        🏛️ 三年级《语言 + 练习册》跳单元补强进度（家长只读看板）
-                        <span
-                          style={{
-                            marginLeft: 8,
-                            padding: '2px 9px',
-                            borderRadius: 999,
-                            fontSize: 12,
-                            fontWeight: 800,
-                            background: g3PassedToday ? '#dcfce7' : '#fef3c7',
-                            color: g3PassedToday ? '#047857' : '#b45309',
-                          }}
-                        >
-                          {g3PassedToday ? '✓ 今日已通关' : '今日待闯关'}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: 13, color: '#475569', marginTop: 3 }}>
-                        当前攻克：<strong>{g3TbBook?.shortTitle} · Ενότητα {g3Summary.currentUnit.unitNo}《{g3Summary.currentUnit.titleZh}》</strong> — {g3Summary.currentLesson.title}
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 18, fontWeight: 900, color: '#6d28d9' }}>
-                      {g3Summary.completedUnitsCount} / {g3Summary.totalUnits} 单元（{g3Summary.completedLessonsCount} / {g3Summary.totalLessons} 课 · {g3Pct}%）
-                    </div>
-                  </div>
+        {/* 家长只读视图：三年级《语言 + 练习册》跳单元强制闯关进度看板 */}
+        <div
+          style={{
+            background: '#ffffff',
+            borderRadius: 18,
+            padding: '16px 20px',
+            border: '1.5px solid #ddd6fe',
+            boxShadow: '0 4px 14px rgba(109, 40, 217, 0.06)',
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              {g3TbBook?.coverUrl && (
+                <img
+                  src={g3TbBook.coverUrl}
+                  alt=""
+                  style={{ width: 40, height: 54, objectFit: 'cover', borderRadius: 6, border: '1px solid #cbd5e1' }}
+                />
+              )}
+              <div>
+                <div style={{ fontSize: 16, fontWeight: 900, color: '#0f172a' }}>
+                  🏛️ 三年级《语言 + 练习册》跳单元补强进度（家长只读看板）
+                  <span
+                    style={{
+                      marginLeft: 8,
+                      padding: '2px 9px',
+                      borderRadius: 999,
+                      fontSize: 12,
+                      fontWeight: 800,
+                      background: g3PassedToday ? '#dcfce7' : '#fef3c7',
+                      color: g3PassedToday ? '#047857' : '#b45309',
+                    }}
+                  >
+                    {g3PassedToday ? '✓ 今日已通关' : '今日待闯关'}
+                  </span>
                 </div>
-
-                <div style={{ height: 8, borderRadius: 999, background: '#f1f5f9', overflow: 'hidden', marginBottom: 10 }}>
-                  <div style={{ width: `${g3Pct}%`, height: '100%', background: 'linear-gradient(90deg, #7c3aed, #10b981)', transition: 'width 0.3s' }} />
-                </div>
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {g3Summary.orderedUnits.map((u, idx) => {
-                    const isDone = u.lessons.every((l) => (g3GlossaProgress?.completedLessonIds || []).includes(l.id));
-                    const isCurrent = u.unitId === g3Summary.currentUnit.unitId;
-                    return (
-                      <span
-                        key={u.unitId}
-                        style={{
-                          padding: '3px 9px',
-                          borderRadius: 999,
-                          fontSize: 11.5,
-                          fontWeight: 700,
-                          background: isDone ? '#dcfce7' : isCurrent ? '#ede9fe' : '#f8fafc',
-                          color: isDone ? '#047857' : isCurrent ? '#5b21b6' : '#64748b',
-                          border: isCurrent ? '1.5px solid #7c3aed' : '1px solid #e2e8f0',
-                        }}
-                      >
-                        {isDone ? '✓ ' : isCurrent ? '🔥 ' : `${idx + 1}. `}
-                        Εν.{u.unitNo} {u.titleZh.split('（')[0]}
-                      </span>
-                    );
-                  })}
+                <div style={{ fontSize: 13, color: '#475569', marginTop: 3 }}>
+                  当前攻克：<strong>{g3TbBook?.shortTitle} · Ενότητα {g3Summary.currentUnit.unitNo}《{g3Summary.currentUnit.titleZh}》</strong> — {g3Summary.currentLesson.title}
                 </div>
               </div>
-
-              <DailyStudyReport
-                todayStr={todayKey}
-                mission={rec}
-                dailyMissions={dailyMissions}
-                todayWebCompleted={completedDateModules[todayKey] || []}
-                todayWords={todayStudentWords}
-                pageProgress={pageMarks}
-                answerLog={answerLog}
-                dailyReading={getCurrentSharedState().daily_reading}
-                vocabSrs={vocabSrs}
-                customVocab={cloudCustomVocab}
-                score={cloudScore}
-                streak={calculateMissionStreak(dailyMissions, todayKey, makeupRequests)}
-                onDeleteWord={handleDeleteStudentWord}
-                title="Leon 今日学习报告（实时同步）"
-              />
             </div>
-          );
-        })()}
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontSize: 18, fontWeight: 900, color: '#6d28d9' }}>
+                {g3Summary.completedUnitsCount} / {g3Summary.totalUnits} 单元（{g3Summary.completedLessonsCount} / {g3Summary.totalLessons} 课 · {g3Pct}%）
+              </div>
+            </div>
+          </div>
 
-        {/* Main Content Body */}
+          <div style={{ height: 8, borderRadius: 999, background: '#f1f5f9', overflow: 'hidden', marginBottom: 10 }}>
+            <div style={{ width: `${g3Pct}%`, height: '100%', background: 'linear-gradient(90deg, #7c3aed, #10b981)', transition: 'width 0.3s' }} />
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {g3Summary.orderedUnits.map((u, idx) => {
+              const isDone = u.lessons.every((l) => (g3GlossaProgress?.completedLessonIds || []).includes(l.id));
+              const isCurrent = u.unitId === g3Summary.currentUnit.unitId;
+              return (
+                <span
+                  key={u.unitId}
+                  style={{
+                    padding: '3px 9px',
+                    borderRadius: 999,
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    background: isDone ? '#dcfce7' : isCurrent ? '#ede9fe' : '#f8fafc',
+                    color: isDone ? '#047857' : isCurrent ? '#5b21b6' : '#64748b',
+                    border: isCurrent ? '1.5px solid #7c3aed' : '1px solid #e2e8f0',
+                  }}
+                >
+                  {isDone ? '✓ ' : isCurrent ? '🔥 ' : `${idx + 1}. `}
+                  Εν.{u.unitNo} {u.titleZh.split('（')[0]}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+
+        <DailyStudyReport
+          todayStr={todayKey}
+          mission={rec}
+          dailyMissions={dailyMissions}
+          todayWebCompleted={completedDateModules[todayKey] || []}
+          todayWords={todayStudentWords}
+          pageProgress={pageMarks}
+          answerLog={answerLog}
+          dailyReading={getCurrentSharedState().daily_reading}
+          vocabSrs={vocabSrs}
+          customVocab={cloudCustomVocab}
+          score={cloudScore}
+          streak={calculateMissionStreak(dailyMissions, todayKey, makeupRequests)}
+          onDeleteWord={handleDeleteStudentWord}
+          title="Leon 今日学习报告（实时同步）"
+        />
+      </div>
+    );
+  };
+
+  return (
+    <div className="admin-container">
+      {/* Sidebar */}
+      <aside className="admin-sidebar">
+        <div className="admin-logo-area">
+          <div className="admin-logo-badge">P</div>
+          <span className="admin-logo-text">家长控制中心</span>
+        </div>
+
+        <nav className="admin-nav" aria-label="家长后台分类导航">
+          <button
+            type="button"
+            onClick={() => handleSwitchTab('overview')}
+            className={`admin-nav-item ${activeTab === 'overview' ? 'active' : ''}`}
+            aria-current={activeTab === 'overview' ? 'page' : undefined}
+          >
+            <LayoutDashboard size={18} />
+            <span>今日概览与日报</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchTab('makeup')}
+            className={`admin-nav-item ${activeTab === 'makeup' ? 'active' : ''}`}
+            aria-current={activeTab === 'makeup' ? 'page' : undefined}
+          >
+            <CalendarCheck2 size={18} />
+            <span>补卡与请假审批</span>
+            {pendingMakeupRequests.length > 0 && (
+              <span style={{
+                background: '#F59E0B',
+                color: '#fff',
+                fontSize: '11px',
+                padding: '2px 7px',
+                borderRadius: '10px',
+                fontWeight: 'bold',
+                marginLeft: 'auto'
+              }}>
+                {pendingMakeupRequests.length}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchTab('feedback')}
+            className={`admin-nav-item ${activeTab === 'feedback' ? 'active' : ''}`}
+            aria-current={activeTab === 'feedback' ? 'page' : undefined}
+          >
+            <Sparkles size={18} />
+            <span>错题纠偏与停用词</span>
+            {pendingFeedbackCount > 0 && (
+              <span style={{
+                background: '#FF3B30',
+                color: '#fff',
+                fontSize: '11px',
+                padding: '2px 7px',
+                borderRadius: '10px',
+                fontWeight: 'bold',
+                marginLeft: 'auto'
+              }}>
+                {pendingFeedbackCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchTab('weekly')}
+            className={`admin-nav-item ${activeTab === 'weekly' ? 'active' : ''}`}
+            aria-current={activeTab === 'weekly' ? 'page' : undefined}
+          >
+            <BarChart3 size={18} />
+            <span>每周学情诊断报告</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchTab('activation')}
+            className={`admin-nav-item ${activeTab === 'activation' ? 'active' : ''}`}
+            aria-current={activeTab === 'activation' ? 'page' : undefined}
+          >
+            <Layers size={18} />
+            <span>单元课程与特训授权</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSwitchTab('upload')}
+            className={`admin-nav-item ${activeTab === 'upload' ? 'active' : ''}`}
+            aria-current={activeTab === 'upload' ? 'page' : undefined}
+          >
+            <FolderPlus size={18} />
+            <span>课外与零散内容导入</span>
+          </button>
+        </nav>
+
+        <div className="admin-sidebar-footer">
+          <Link
+            to="/"
+            className="btn-premium btn-back"
+            style={{ width: '100%', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.08)', textDecoration: 'none' }}
+          >
+            <span>打开学习页面</span>
+          </Link>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="btn-premium btn-back"
+            style={{ width: '100%', justifyContent: 'center', border: '1px solid rgba(0,0,0,0.08)' }}
+          >
+            <LogOut size={16} />
+            <span>退出管理后台</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="admin-content">
+        <div className="admin-header">
+          <div>
+            <h2 className="admin-title">{activeMeta.title}</h2>
+            <p style={{ color: '#64748B', fontSize: '14.5px', fontWeight: 500, margin: '6px 0 0' }}>
+              {activeMeta.subtitle}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowSyncPanel((v) => !v)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '8px 14px',
+              borderRadius: 999,
+              background: syncPillColor.bg,
+              border: `1px solid ${syncPillColor.border}`,
+              color: syncPillColor.text,
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+            title="点击展开或收起云端同步与主设备管理面板"
+          >
+            <span
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                background: syncPillColor.dot,
+                display: 'inline-block',
+              }}
+            />
+            <span>{syncPillColor.label}</span>
+            <span style={{ opacity: 0.72, fontSize: 12 }}>
+              {showSyncPanel || dbStatus !== 'connected-server' ? '▲ 收起' : '▼ 同步设置'}
+            </span>
+          </button>
+        </div>
+
+        {/* Sync Status Banner: auto-shown when offline/connecting/error, collapsible when healthy */}
+        {(showSyncPanel || dbStatus !== 'connected-server') && renderSyncStatusBanner()}
+
+        {/* Pending Makeup Check-In Notification Banner (shown on non-makeup tabs when Leon submits a request) */}
+        {pendingMakeupRequests.length > 0 && activeTab !== 'makeup' && (
+          <div
+            style={{
+              marginBottom: 20,
+              padding: '16px 20px',
+              borderRadius: 18,
+              background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
+              border: '2px solid #f59e0b',
+              boxShadow: '0 8px 22px rgba(245, 158, 11, 0.14)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <CalendarCheck2 size={24} style={{ color: '#d97706', flexShrink: 0 }} />
+                <div>
+                  <div style={{ fontSize: 15.5, fontWeight: 900, color: '#92400e' }}>
+                    Leon 提交了 {pendingMakeupRequests.length} 条补卡申请，等待家长同意
+                  </div>
+                  <div style={{ fontSize: 13, color: '#78350f', marginTop: 3 }}>
+                    日期：{pendingMakeupRequests.map((r) => r.date).join('、')} · 原因：
+                    {Array.from(new Set(pendingMakeupRequests.map((r) => r.reason))).join(' / ')}
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <button
+                  type="button"
+                  disabled={bannerBusy}
+                  onClick={async () => {
+                    setBannerBusy(true);
+                    setBannerError(null);
+                    try {
+                      const patch = buildParentReviewPatch({
+                        entries: pendingMakeupRequests,
+                        decision: 'approved',
+                      });
+                      await handleSaveMakeupPatch(patch);
+                    } catch (err) {
+                      setBannerError(err instanceof Error ? err.message : '同步失败，请稍后重试。');
+                    } finally {
+                      setBannerBusy(false);
+                    }
+                  }}
+                  style={{
+                    padding: '9px 16px',
+                    borderRadius: 11,
+                    border: 'none',
+                    background: '#059669',
+                    color: '#ffffff',
+                    fontSize: 13.5,
+                    fontWeight: 900,
+                    cursor: bannerBusy ? 'wait' : 'pointer',
+                  }}
+                >
+                  {bannerBusy ? '正在同意...' : '✅ 一键全部同意'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSwitchTab('makeup')}
+                  style={{
+                    padding: '9px 14px',
+                    borderRadius: 11,
+                    border: '1.5px solid #d97706',
+                    background: '#ffffff',
+                    color: '#92400e',
+                    fontSize: 13,
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  前往补卡审批页
+                </button>
+              </div>
+            </div>
+            {bannerError && (
+              <div role="alert" style={{ fontSize: 13, fontWeight: 700, color: '#b91c1c' }}>
+                {bannerError}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Strictly Categorized Tab Content — renders immediately at the top of the right pane */}
+        {activeTab === 'overview' && renderOverviewTab()}
+        {activeTab === 'makeup' && (
+          <div className="animate-fade-in">
+            <MakeupApprovalPanel
+              todayStr={getTodayStr()}
+              dailyMissions={dailyMissions}
+              dailyRewardsAwarded={dailyRewardsAwarded}
+              makeupRequests={makeupRequests}
+              onSaveMakeupPatch={handleSaveMakeupPatch}
+            />
+          </div>
+        )}
+        {activeTab === 'feedback' && renderFeedbackTab()}
+        {activeTab === 'weekly' && (
+          <div className="animate-fade-in">{renderWeeklyReport()}</div>
+        )}
         {activeTab === 'activation' && renderActivationTab()}
         {activeTab === 'upload' && renderUploadTab()}
-        {activeTab === 'feedback' && renderFeedbackTab()}
-        {activeTab === 'makeup' && (
-          <MakeupApprovalPanel
-            todayStr={getTodayStr()}
-            dailyMissions={dailyMissions}
-            dailyRewardsAwarded={dailyRewardsAwarded}
-            makeupRequests={makeupRequests}
-            onSaveMakeupPatch={handleSaveMakeupPatch}
-          />
-        )}
 
         {/* v2.0 Multi-Dimensional Unit Knowledge Modal */}
         {selectedUnitKnowledge && (

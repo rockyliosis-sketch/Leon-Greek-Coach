@@ -266,3 +266,48 @@ export function buildParentDirectGrantPatch(params: {
   }
   return { patch };
 }
+
+/**
+ * 构造 Firestore REST API v1 的 dot-path PATCH 参数（用于 WebChannel 卡死时的直连兜底），
+ * 带连字符的日期键名按 Firestore 规范用反引号包裹：`makeup_requests.\`2026-12-28\``。
+ */
+export function buildMakeupRestPatchPayload(patch: MakeupCheckInMap): {
+  fieldPaths: string[];
+  body: {
+    fields: {
+      makeup_requests: {
+        mapValue: {
+          fields: Record<string, { mapValue: { fields: Record<string, { stringValue: string }> } }>;
+        };
+      };
+    };
+  };
+} {
+  const fieldPaths: string[] = [];
+  const mapFields: Record<string, { mapValue: { fields: Record<string, { stringValue: string }> } }> = {};
+
+  for (const [dateKey, entry] of Object.entries(patch || {})) {
+    if (!entry || !isValidDateStr(dateKey)) continue;
+    fieldPaths.push(`makeup_requests.\`${dateKey}\``);
+    const entryFields: Record<string, { stringValue: string }> = {};
+    for (const [k, v] of Object.entries(entry)) {
+      if (v !== undefined && v !== null) {
+        entryFields[k] = { stringValue: String(v) };
+      }
+    }
+    mapFields[dateKey] = { mapValue: { fields: entryFields } };
+  }
+
+  return {
+    fieldPaths,
+    body: {
+      fields: {
+        makeup_requests: {
+          mapValue: {
+            fields: mapFields,
+          },
+        },
+      },
+    },
+  };
+}

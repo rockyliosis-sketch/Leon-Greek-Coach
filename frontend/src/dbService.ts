@@ -3,14 +3,20 @@ import {
   onSnapshot,
   setDoc,
   getDoc,
+  getDocFromServer,
   updateDoc,
   runTransaction,
   deleteField,
+  enableNetwork,
   type Unsubscribe,
 } from "firebase/firestore";
 import type { DailyReadingState } from './lib/dailyReading';
-import type { MakeupCheckInEntry, MakeupCheckInMap } from './lib/makeupCheckIn';
-import { db } from "./firebase";
+import {
+  buildMakeupRestPatchPayload,
+  type MakeupCheckInEntry,
+  type MakeupCheckInMap,
+} from './lib/makeupCheckIn';
+import { auth, db, FIREBASE_PROJECT_ID } from "./firebase";
 export type { MakeupCheckInEntry, MakeupCheckInMap };
 import { compactEnglish, type EnglishSyncState } from './lib/englishSync';
 import { todayStr as greeceTodayStr } from "./lib/pageProgress";
@@ -2694,9 +2700,20 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
     return;
   }
 
-  // 兼容未迁移旧库（单文档回退路径）
+  // 兼容未迁移旧库（单文档回退路径；同样对 daily_reading / makeup_requests 使用点路径，绝不整表覆盖已有日期）
+  const fallbackPatch: Record<string, any> = {};
+  for (const [key, val] of Object.entries(normalizedUpdates)) {
+    if (val === undefined) continue;
+    if (key === 'daily_reading' && val && typeof val === 'object') {
+      for (const [id, rec] of Object.entries(val)) fallbackPatch[`daily_reading.${id}`] = cleanJson(rec);
+    } else if (key === 'makeup_requests' && val && typeof val === 'object') {
+      for (const [dateKey, rec] of Object.entries(val)) fallbackPatch[`makeup_requests.${dateKey}`] = cleanJson(rec);
+    } else {
+      fallbackPatch[key] = cleanJson(val);
+    }
+  }
   try {
-    await updateDoc(mainRef, normalizedUpdates as any);
+    await updateDoc(mainRef, fallbackPatch);
   } catch (err: any) {
     if (err?.code === "not-found") {
       try {
@@ -2715,12 +2732,107 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
 };
 
 /**
+ * 补卡申请 / 家长审批专用云端写入：
+ * 1. 始终使用点路径更新 `makeup_requests.<YYYY-MM-DD>`，绝不覆盖其它日期；
+ * 2. SDK `updateDoc` 设 8 秒超时，若浏览器 WebChannel 卡死（页面显示「同步中…」），自动切到带登录凭证的 Firestore REST PATCH 直连兜底；
+ * 3. 若未登录、无权限或真断网，明确抛出可读错误，不再静默吞错或无限转圈。
+ */
+export const saveMakeupRequestsPatch = async (
+  patch: MakeupCheckInMap
+): Promise<{ syncedVia: 'sdk' | 'rest' }> => {
+  const entries = Object.entries(patch || {}).filter(([, v]) => Boolean(v));
+  if (entries.length === 0) return { syncedVia: 'sdk' };
+
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('当前设备登录状态已失效，请刷新页面重新登录后再提交。');
+  }
+
+  // 立即更新本地缓存，保证 0ms 响应
+  storeHub.setLocalShardOverride({ makeup_requests: patch });
+  persistUpdatesToLocalStorage({ makeup_requests: patch });
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
+  }
+
+  const mainRef = doc(db, COLLECTION, "shared_state");
+  const dotPatch: Record<string, any> = {};
+  for (const [dateKey, rec] of entries) {
+    dotPatch[`makeup_requests.${dateKey}`] = cleanJson(rec);
+  }
+
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      updateDoc(mainRef, dotPatch),
+      new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('FIRESTORE_SDK_TIMEOUT')), 8000);
+      }),
+    ]);
+    return { syncedVia: 'sdk' };
+  } catch (sdkErr: any) {
+    const code = String(sdkErr?.code || '');
+    if (code.includes('permission-denied') || code.includes('unauthenticated')) {
+      throw new Error('当前账号没有云端写入权限，请退出后重新登录再试。');
+    }
+    console.warn('saveMakeupRequestsPatch SDK timed out or failed, trying REST fallback:', sdkErr);
+
+    // WebChannel 卡死时直接用当前家庭账号 ID Token 走标准 HTTPS REST PATCH（同样受 firestore.rules 保护）
+    const { fieldPaths, body } = buildMakeupRestPatchPayload(patch);
+    if (fieldPaths.length === 0) {
+      throw new Error('所选补卡日期无效，请重新选择后再提交。');
+    }
+
+    const token = await user.getIdToken();
+    const qs = fieldPaths.map((fp) => `updateMask.fieldPaths=${encodeURIComponent(fp)}`).join('&');
+    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/${COLLECTION}/shared_state?${qs}`;
+
+    const ctrl = new AbortController();
+    const restTimer = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const resp = await fetch(url, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+        signal: ctrl.signal,
+      });
+      if (!resp.ok) {
+        if (resp.status === 401 || resp.status === 403) {
+          throw new Error('云端权限验证未通过，请刷新页面重新登录后再试。');
+        }
+        throw new Error(`云端同步失败（HTTP ${resp.status}），请检查网络后重试。`);
+      }
+      // 顺带唤醒 Firestore 实时连接并拉取最新状态
+      void enableNetwork(db).catch(() => {});
+      void refreshSharedStateFromServer();
+      return { syncedVia: 'rest' };
+    } catch (restErr: any) {
+      if (restErr?.name === 'AbortError') {
+        throw new Error('网络连接超时，请检查这台设备的网络或换浏览器重试。');
+      }
+      if (restErr instanceof Error && /云端|权限|网络/.test(restErr.message)) {
+        throw restErr;
+      }
+      throw new Error('无法连接到云端服务器，请检查网络连接或刷新页面后重试。');
+    } finally {
+      clearTimeout(restTimer);
+    }
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
+  }
+};
+
+/**
  * 主动向 Firestore 服务端拉取一次最新共享状态（用于 iPad 锁屏唤醒 / 切回前台时立即对齐跨设备计时状态）。
  */
 export const refreshSharedStateFromServer = async (): Promise<SharedState | null> => {
   const docRef = doc(db, COLLECTION, "shared_state");
   try {
-    const snapshot = await getDoc(docRef);
+    void enableNetwork(db).catch(() => {});
+    const snapshot = await getDocFromServer(docRef).catch(() => getDoc(docRef));
     if (!snapshot.exists()) return null;
     const data = snapshot.data() as SharedState;
     storeHub.updateMainFromServerFetch(data);

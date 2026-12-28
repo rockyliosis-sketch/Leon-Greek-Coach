@@ -94,14 +94,18 @@ export const MakeupApprovalPanel: React.FC<MakeupApprovalPanelProps> = ({
     };
   }, [pendingList, makeupRequests, dailyMissions, dailyRewardsAwarded, todayStr]);
 
-  const runPatch = async (patch: MakeupCheckInMap, successText: string) => {
-    if (Object.keys(patch).length === 0) return;
+  const runPatch = async (patch: MakeupCheckInMap, successText: string): Promise<boolean> => {
+    if (Object.keys(patch).length === 0) return false;
     setBusy(true);
     setToastMsg(null);
     setDirectError(null);
     try {
       await onSaveMakeupPatch(patch);
       setToastMsg(successText);
+      return true;
+    } catch (err) {
+      setDirectError(err instanceof Error && err.message ? err.message : '云端同步失败，请检查网络后重试。');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -118,11 +122,11 @@ export const MakeupApprovalPanel: React.FC<MakeupApprovalPanelProps> = ({
       parentNote: noteOverride !== undefined ? noteOverride : reviewNote,
     });
     const label = decision === 'approved' ? '已同意' : '已驳回';
-    await runPatch(
+    const ok = await runPatch(
       patch,
       `${label} ${entries.map((e) => e.date).join('、')} 的补卡申请，连胜与 Combo 状态已实时同步！`
     );
-    if (noteOverride === undefined) setReviewNote('');
+    if (ok && noteOverride === undefined) setReviewNote('');
   };
 
   const toggleDirectDate = (date: string) => {
@@ -154,12 +158,14 @@ export const MakeupApprovalPanel: React.FC<MakeupApprovalPanelProps> = ({
       setDirectError(error);
       return;
     }
-    await runPatch(
+    const ok = await runPatch(
       patch,
       `已直接批准 ${Object.keys(patch).join('、')} 补卡，Leon 的连胜与 Combo 已保住！`
     );
-    setDirectDates([]);
-    setDirectReason('');
+    if (ok) {
+      setDirectDates([]);
+      setDirectReason('');
+    }
   };
 
   return (
@@ -274,6 +280,23 @@ export const MakeupApprovalPanel: React.FC<MakeupApprovalPanelProps> = ({
             }}
           >
             ✅ {toastMsg}
+          </div>
+        )}
+
+        {directError && (
+          <div
+            role="alert"
+            style={{
+              padding: '10px 14px',
+              borderRadius: 12,
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              color: '#b91c1c',
+              fontSize: 13,
+              fontWeight: 800,
+            }}
+          >
+            ⚠️ {directError}
           </div>
         )}
       </div>

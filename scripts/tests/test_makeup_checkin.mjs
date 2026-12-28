@@ -279,5 +279,32 @@ assert.ok(
   'StudentApp 必须统一调用 getFullScoreComboInfo 并传入 serverState.makeup_requests'
 );
 
+// 8) Firestore REST PATCH 兜底编码：带连字符的日期必须用反引号包裹，防止覆写其它日期
+const restPayload = M.buildMakeupRestPatchPayload({
+  '2026-12-28': {
+    date: '2026-12-28',
+    reason: '童军活动',
+    status: 'pending',
+    requestedAt: '2026-12-28T10:00:00.000Z',
+    requestedBy: 'child',
+  },
+});
+assert.deepEqual(restPayload.fieldPaths, ['makeup_requests.`2026-12-28`']);
+assert.equal(
+  restPayload.body.fields.makeup_requests.mapValue.fields['2026-12-28'].mapValue.fields.reason.stringValue,
+  '童军活动'
+);
+assert.equal(
+  restPayload.body.fields.makeup_requests.mapValue.fields['2026-12-28'].mapValue.fields.status.stringValue,
+  'pending'
+);
+
+// 9) 家长后台 6 个分类标签页严格隔离，不再把超长日报堆在所有标签页上方
+const adminSrc = fs.readFileSync(path.join(fe, 'src/pages/admin/AdminDashboard.tsx'), 'utf8');
+assert.ok(adminSrc.includes("activeTab === 'overview' && renderOverviewTab()"), '今日概览与日报应仅在 overview 标签显示');
+assert.ok(adminSrc.includes("activeTab === 'makeup' &&"), '补卡与请假审批应独占 makeup 标签');
+assert.ok(adminSrc.includes("activeTab === 'weekly' &&"), '每周学情诊断报告应独占 weekly 标签');
+assert.ok(adminSrc.includes('saveMakeupRequestsPatch'), '家长后台补卡审批应走带超时与兜底的 saveMakeupRequestsPatch');
+
 fs.rmSync(outDir, { recursive: true, force: true });
-console.log('补卡与请假审批全部断言通过（连胜/Combo/黄金精准连胜/防作弊/周报/一致性）');
+console.log('补卡与请假审批全部断言通过（连胜/Combo/黄金精准连胜/防作弊/周报/REST兜底/后台分类隔离）');

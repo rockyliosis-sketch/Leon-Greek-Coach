@@ -25,6 +25,8 @@ import {
 import {
   subscribeToSharedState,
   saveSharedState,
+  saveMakeupRequestsPatch,
+  refreshSharedStateFromServer,
   getInitialLocalState,
   mutateMissionTimersAtomic,
   settleDailyXpRewardsAtomic,
@@ -846,6 +848,7 @@ const DailyMissionHall: React.FC = () => {
 
   const handleSaveMakeupPatch = useCallback(async (patch: MakeupCheckInMap) => {
     if (!patch || Object.keys(patch).length === 0) return;
+    const prevMakeup = sharedStateRef.current.makeup_requests;
     setSharedState((prev) => {
       const next: SharedState = {
         ...prev,
@@ -857,7 +860,19 @@ const DailyMissionHall: React.FC = () => {
       sharedStateRef.current = next;
       return next;
     });
-    await saveSharedState({ makeup_requests: patch });
+    try {
+      await saveMakeupRequestsPatch(patch);
+    } catch (err) {
+      setSharedState((prev) => {
+        const reverted: SharedState = {
+          ...prev,
+          makeup_requests: prevMakeup || {},
+        };
+        sharedStateRef.current = reverted;
+        return reverted;
+      });
+      throw err;
+    }
   }, []);
   const [activeFlashcardSlot, setActiveFlashcardSlot] = useState<VocabSlot | null>(null);
   const [selectedGlossaryBook, setSelectedGlossaryBook] = useState<'glossary-a2' | 'glossary-b1'>('glossary-a2');
@@ -4285,7 +4300,9 @@ const DailyMissionHall: React.FC = () => {
         <div className="navbar-container mission-navbar-container">
           <div className="navbar-left" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span className="navbar-brand">Leon Greek Coach</span>
-            <div
+            <button
+              type="button"
+              onClick={() => void refreshSharedStateFromServer()}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -4294,15 +4311,17 @@ const DailyMissionHall: React.FC = () => {
                 fontWeight: 600,
                 color: '#64748b',
                 background: 'rgba(0,0,0,0.04)',
+                border: 'none',
                 padding: '4px 9px',
                 borderRadius: 999,
                 whiteSpace: 'nowrap',
+                cursor: 'pointer',
               }}
-              title="学习进度实时云端同步状态"
+              title="学习进度实时云端同步状态（若显示同步中，点此立即重连刷新）"
             >
               <span style={{ width: 6, height: 6, borderRadius: '50%', background: dotColor, display: 'inline-block' }} />
               <span>{statusText}</span>
-            </div>
+            </button>
           </div>
 
           <div className="navbar-right mission-navbar-right">

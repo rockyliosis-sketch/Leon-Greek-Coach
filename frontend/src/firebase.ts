@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { browserLocalPersistence, indexedDBLocalPersistence, initializeAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { getFirestore, initializeFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBi-33g2KtgcmjtieZGs9cAl0TadT4nL_I",
@@ -12,6 +12,8 @@ const firebaseConfig = {
   measurementId: "G-WMTQTL32LQ"
 };
 
+export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
+
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
@@ -20,5 +22,13 @@ export const auth = initializeAuth(app, {
   persistence: [indexedDBLocalPersistence, browserLocalPersistence],
 });
 
-// Initialize Cloud Firestore and get a reference to the service
-export const db = getFirestore(app);
+// Initialize Cloud Firestore — 自动检测并切换长轮询，防止 iPad/Mac Safari 息屏唤醒或代理环境下 WebChannel 卡死在「同步中…」
+export const db = (() => {
+  try {
+    return initializeFirestore(app, {
+      experimentalAutoDetectLongPolling: true,
+    });
+  } catch {
+    return getFirestore(app);
+  }
+})();
