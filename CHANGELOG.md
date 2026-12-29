@@ -11,7 +11,8 @@
 - **断网、连接卡死、刷新都不再丢进度**（新增 `lib/saveOutbox.ts`，改造 `dbService.ts`、`lib/missionRecovery.ts`）：15 类进度先记本机待存清单，云端确认才划掉，刷新后自动补传，且不盖掉其他设备的改动；所有云端写入都有时限和直连兜底；`hasPendingWrites` 的本机回声不再当成云端已确认。
 - **没存上时如实提示**（新增 `SaveStatusBanner.tsx`、`lib/useUnsavedLabels.ts`）：超过 20 秒没存上，顶部显示并可手动重试，主页不再同时显示「已同步」；断网时的报错先存本机，联网后自动送出。
 - **积分结算与换新版不再卡住**：结算加时限并核对版本，不会重复加分；换新版最多等 5 秒。
-- **新增断网模拟测试** `scripts/tests/test_sync_sim.mjs`：10 种情况，发版前必跑。
+- **新增断网模拟测试** `scripts/tests/test_sync_sim.mjs`：12 种情况，发版前必跑。
+- **同日补充：浏览器空间不够时自动腾地方**（[#50](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/50)，新增 `lib/localStore.ts`）：先清云端已有的本机副本，保住没传上去的进度；提示写明是浏览器存不下；完全存不进时任务计时也会在联网后补传。
 
 ## [2.54.0] - 2026-12-29
 
