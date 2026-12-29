@@ -4,6 +4,16 @@
 
 ---
 
+## [2.54.0] - 2026-12-29
+
+> 完整专题档案见：`docs/v2.54.0_版本更新说明_2026-12-29.md`
+
+- **拼字大作战「方案 A」全面升级**（新增 `lib/spellingEngine.ts`，改造 `StudentApp.tsx`、`api/translate.mjs`）：题面前置词性/单复数徽章与词长（绝不剧透答案）；改整词自由拼写后点击「核对拼写」统一判题（提交前退格零惩罚，关闭遗留事项 #5），拼错时展示绿/黄/红逐字母定位反馈；接入家长白名单、自录词库同义词与规则单复数配对（`πινακίδα` ↔ `πινακίδες`）；同音字母与差 1 字母拼错本地硬拦截；完整合法同义词（如 `συνεργάζομαι`、`σήμα`）走 `/api/translate` `strictSpelling: true` 严格拼写语义校验兜底。
+- **一键报错防卡死直连兜底与弹窗升级**（新增 `lib/feedbackSync.ts`，改造 `dbService.ts`、`StudentApp.tsx`、`index.css`）：新增 `saveUserFeedbackReliable`（先拉云端队列按 `id` 合并防旧页覆盖已处理记录 + SDK 超时自动切带家庭登录凭证的 Firestore REST GET/PATCH 直连）；弹窗升级为原生 `<dialog>`，新增可编辑「你认为对的答案」输入框、防连点、失败红字提示并保留留言重试、非阻塞页内绿条轻提示，修复拼字全局 `keydown` 穿透弹窗。
+- **每日任务/闯关进度防刷新洗白 + 全链路超时 REST 兜底 + 非阻塞通关**（新增 `lib/missionRecovery.ts`，加固 `dbService.ts`、`StudentApp.tsx`）：持久化脏数据标记（`leon_dirty_mission_dates` / `leon_dirty_mastery_at`）+ 单调合并护栏，刷新页面或旧快照到达时绝不把已做完的区块与计时洗白并自动重传；`mutateMissionTimersAtomic` 事务增设 8 秒超时并降级 REST PATCH，同步加固 `saveSharedState`、`practice_progress`、`model_gym_mastery` 与 `missions_YYYY_MM` 镜像；移除模块通关全部阻塞式 `window.alert()`，先立刻切回主页再弹非阻塞多行庆祝/欠题横幅。
+- **家长后台 6 分类标签页彻底隔离 + 补卡同步防卡死兜底**（改造 `AdminDashboard.tsx`、`index.css`、`firebase.ts`、`lib/makeupCheckIn.ts`、`DailyMissionHall.tsx`、`MakeupCheckInModal.tsx`、`MakeupApprovalPanel.tsx`）：左侧栏 6 大功能页严格分屏隔离并切页平滑滚顶、适配 iPad 竖屏、修复 Safari 原生灰框；开启 `experimentalAutoDetectLongPolling: true`，新增 `saveMakeupRequestsPatch` 超时 + REST PATCH 兜底，首页「同步中…」胶囊支持点击手动刷新重连。
+- **新增回归测试**：`scripts/tests/test_spelling_and_feedback_sync.mjs`、`scripts/tests/test_mission_sync_recovery.mjs`，并扩充 `scripts/tests/test_makeup_checkin.mjs`。
+
 ## [2.53.0] - 2026-12-27
 
 > 完整专题档案见：`docs/v2.53.0_版本更新说明_2026-12-27.md`
