@@ -1323,3 +1323,36 @@ dialog.feedback-modal-dialog button:focus-visible {
   border: 0;
   white-space: nowrap;
 }
+
+/* 有进度没存上云端时的提示条（SaveStatusBanner） */
+.save-status {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 10px 16px;
+  background: #fffbeb;
+  border-bottom: 1px solid #fcd34d;
+  color: #78350f;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.save-status button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #b45309;
+  border-radius: 8px;
+  background: #fff;
+  color: #78350f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.save-status button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

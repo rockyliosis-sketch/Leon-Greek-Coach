@@ -6,6 +6,7 @@ import { lazy, Suspense, useEffect } from 'react';
 
 import ErrorBoundary from './components/ErrorBoundary';
 import { GlobalTimerWidget } from './components/GlobalTimerWidget';
+import { SaveStatusBanner } from './components/SaveStatusBanner';
 import { signOutDevice, useFamilyRole, wasSignedIn } from './lib/familyAuth';
 
 const StudentApp = lazy(() => import('./pages/student/StudentApp'));
@@ -30,6 +31,7 @@ function App() {
           role === 'loading' ? checking : <LoginPage currentRole={role} />
         ) : (
           <>
+            <SaveStatusBanner />
             <Routes>
               {/* Frontend Learning App: Daily Mission Dashboard is now Home */}
               <Route path="/" element={<DailyMissionHall />} />

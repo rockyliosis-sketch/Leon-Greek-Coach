@@ -190,40 +190,33 @@ export function mergeDailyMissionMonotonic(
  * 构造 Firestore REST API v1 对 `shared_state` 的单字段或点路径 PATCH 负载。
  * 自动为含连字符的字段段（如 `2026-12-29`）添加反引号，绝不整文档覆盖 `shared_state` 其他字段！
  */
-export function buildSharedStateRestPatchPayload(
-  patch: Record<string, any>
-): {
+export function buildSharedStateRestPatchPayload(patch: Record<string, any>) {
+  return buildRestPatchPayload(Object.entries(patch || {}).map(([k, v]) => [k.split('.').filter(Boolean), v]));
+}
+
+/** 值传这个表示删除该字段 */
+export const FIELD_DELETE = Symbol('FIELD_DELETE');
+
+/** 同上，但路径逐段给出：键名里可以有点号、斜杠、空格 */
+export function buildRestPatchPayload(patch: Array<[path: string[], value: any]>): {
   fieldPaths: string[];
   body: { fields: Record<string, any> };
 } {
   const fieldPaths: string[] = [];
-  const rootFields: Record<string, any> = {};
-
+  const fields: Record<string, any> = {};
   const quoteSeg = (seg: string): string =>
-    /^[A-Za-z_][A-Za-z0-9_]*$/.test(seg) ? seg : `\`${seg.replace(/`/g, '\\`')}\``;
-
-  const setNested = (target: Record<string, any>, segments: string[], val: any) => {
-    const [head, ...rest] = segments;
-    if (rest.length === 0) {
-      target[head] = toFirestoreRestValue(val);
-      return;
-    }
-    if (!target[head] || !target[head].mapValue) {
-      target[head] = { mapValue: { fields: {} } };
-    }
-    setNested(target[head].mapValue.fields, rest, val);
-  };
-
-  for (const [rawPath, val] of Object.entries(patch || {})) {
-    if (val === undefined) continue;
-    const segments = rawPath.split('.').filter(Boolean);
-    if (segments.length === 0) continue;
+    /^[A-Za-z_][A-Za-z0-9_]*$/.test(seg) ? seg : `\`${seg.replace(/\\/g, '\\\\').replace(/`/g, '\\`')}\``;
+  for (const [segments, val] of patch) {
+    if (val === undefined || segments.length === 0) continue;
     fieldPaths.push(segments.map(quoteSeg).join('.'));
-    setNested(rootFields, segments, val);
+    // 只列路径、不给值，Firestore 就会删掉该字段
+    if (val === FIELD_DELETE) continue;
+    let target = fields;
+    for (const seg of segments.slice(0, -1)) {
+      target[seg] ??= { mapValue: { fields: {} } };
+      target = target[seg].mapValue.fields;
+    }
+    target[segments[segments.length - 1]] = toFirestoreRestValue(val);
   }
-
-  return {
-    fieldPaths,
-    body: { fields: rootFields },
-  };
+  return { fieldPaths, body: { fields } };
 }
