@@ -21,6 +21,10 @@ import {
   mergeUserFeedbackLists,
   parseUserFeedbackRestDoc,
 } from './lib/feedbackSync';
+import {
+  buildSharedStateRestPatchPayload,
+  mergeDailyMissionMonotonic,
+} from './lib/missionRecovery';
 import { auth, db, FIREBASE_PROJECT_ID } from "./firebase";
 export type { MakeupCheckInEntry, MakeupCheckInMap };
 import { compactEnglish, type EnglishSyncState } from './lib/englishSync';
@@ -1590,6 +1594,168 @@ const pruneConfirmedPendingCompleted = (serverMap: Record<string, string[]> | un
 };
 
 // ============================================================================
+// 每日任务（daily_missions）与闯关状态（model_gym_mastery）持久化未落云护栏 + REST 直连兜底
+// ============================================================================
+const DIRTY_MISSIONS_STORAGE_KEY = "leon_dirty_mission_dates";
+const DIRTY_MASTERY_STORAGE_KEY = "leon_dirty_mastery_at";
+const DIRTY_STATE_TTL_MS = 24 * 60 * 60 * 1000;
+
+const readDirtyMissionDates = (): Record<string, number> => {
+  try {
+    const raw = localStorage.getItem(DIRTY_MISSIONS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const now = Date.now();
+    const out: Record<string, number> = {};
+    for (const [d, ts] of Object.entries(parsed)) {
+      const t = Number(ts) || 0;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d) && t > 0 && now - t <= DIRTY_STATE_TTL_MS) {
+        out[d] = t;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+};
+
+const writeDirtyMissionDates = (map: Record<string, number>) => {
+  try {
+    if (Object.keys(map).length === 0) {
+      localStorage.removeItem(DIRTY_MISSIONS_STORAGE_KEY);
+    } else {
+      localStorage.setItem(DIRTY_MISSIONS_STORAGE_KEY, JSON.stringify(map));
+    }
+  } catch {}
+};
+
+const markMissionDateDirty = (dateStr: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
+  const map = readDirtyMissionDates();
+  map[dateStr] = Date.now();
+  writeDirtyMissionDates(map);
+};
+
+const clearMissionDateDirty = (dateStr: string) => {
+  if (!dateStr) return;
+  const map = readDirtyMissionDates();
+  if (map[dateStr]) {
+    delete map[dateStr];
+    writeDirtyMissionDates(map);
+  }
+};
+
+const isMasteryDirty = (): boolean => {
+  try {
+    const ts = Number(localStorage.getItem(DIRTY_MASTERY_STORAGE_KEY) || 0);
+    return ts > 0 && Date.now() - ts <= DIRTY_STATE_TTL_MS;
+  } catch {
+    return false;
+  }
+};
+
+const markMasteryDirty = () => {
+  try {
+    localStorage.setItem(DIRTY_MASTERY_STORAGE_KEY, String(Date.now()));
+  } catch {}
+};
+
+const clearMasteryDirty = () => {
+  try {
+    localStorage.removeItem(DIRTY_MASTERY_STORAGE_KEY);
+  } catch {}
+};
+
+const racePromiseTimeout = <T,>(promise: Promise<T>, ms: number, tag: string): Promise<T> => {
+  let tid: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      tid = setTimeout(() => reject(new Error(tag)), ms);
+    }),
+  ]).finally(() => {
+    if (tid !== undefined) clearTimeout(tid);
+  });
+};
+
+/** 带当前家庭登录态的 Firestore REST PATCH 直连兜底（仅更新指定字段路径，绝不整文档覆盖） */
+const restPatchFirestoreDoc = async (
+  docId: string,
+  patchObj: Record<string, any>
+): Promise<boolean> => {
+  const user = auth.currentUser;
+  if (!user) return false;
+  const { fieldPaths, body } = buildSharedStateRestPatchPayload(patchObj);
+  if (fieldPaths.length === 0) return false;
+
+  const token = await user.getIdToken();
+  const qs = fieldPaths.map((fp) => `updateMask.fieldPaths=${encodeURIComponent(fp)}`).join('&');
+  const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/${COLLECTION}/${encodeURIComponent(docId)}?${qs}`;
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const resp = await fetch(url, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    if (!resp.ok) return false;
+    void enableNetwork(db).catch(() => {});
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/** SDK updateDoc 带超时保护，WebChannel 卡死时自动切带登录态的 Firestore REST PATCH */
+const updateDocWithRestFallback = async (
+  docId: string,
+  patchObj: Record<string, any>,
+  timeoutMs = 8000
+): Promise<boolean> => {
+  try {
+    await racePromiseTimeout(updateDoc(doc(db, COLLECTION, docId), patchObj), timeoutMs, 'SDK_UPDATE_TIMEOUT');
+    return true;
+  } catch (err: any) {
+    const code = String(err?.code || '');
+    if (code.includes('permission-denied') || code.includes('unauthenticated')) {
+      console.error(`updateDocWithRestFallback(${docId}) auth denied:`, err);
+      return false;
+    }
+    console.warn(`updateDocWithRestFallback(${docId}) SDK timed out/failed, switching to REST:`, err);
+    return restPatchFirestoreDoc(docId, patchObj);
+  }
+};
+
+/** SDK setDoc 带超时保护，WebChannel 卡死时自动切带登录态的 Firestore REST PATCH */
+const setDocWithRestFallback = async (
+  docId: string,
+  dataObj: Record<string, any>,
+  timeoutMs = 8000
+): Promise<boolean> => {
+  try {
+    await racePromiseTimeout(setDoc(doc(db, COLLECTION, docId), dataObj), timeoutMs, 'SDK_SET_TIMEOUT');
+    return true;
+  } catch (err: any) {
+    const code = String(err?.code || '');
+    if (code.includes('permission-denied') || code.includes('unauthenticated')) {
+      console.error(`setDocWithRestFallback(${docId}) auth denied:`, err);
+      return false;
+    }
+    console.warn(`setDocWithRestFallback(${docId}) SDK timed out/failed, switching to REST:`, err);
+    return restPatchFirestoreDoc(docId, dataObj);
+  }
+};
+
+// ============================================================================
 // 单例多文档实时聚合中心（Singleton Sharded Hub + 齐套门禁）
 // ----------------------------------------------------------------------------
 // 1) 同标签页内 DailyMissionHall + GlobalTimerWidget 共享唯一一组 Firestore 监听，读写量减半；
@@ -1630,6 +1796,8 @@ class ShardedStoreHub {
   private fetchedHistoricalAnswerMonths = new Set<string>();
   private fetchedHistoricalMissionMonths = new Set<string>();
   private resyncingPendingCompleted = false;
+  private resyncingDirtyMissions = new Set<string>();
+  private resyncingDirtyMastery = false;
   private lastStatus: DbConnectionStatus = 'connecting';
   private lastError: Error | undefined = undefined;
 
@@ -1891,6 +2059,52 @@ class ShardedStoreHub {
                 this.resyncingPendingCompleted = false;
               });
             }
+            // 补救未落云的本地每日任务（区块通关 + 计时），绝不让旧云端快照在刷新后洗白孩子的努力
+            const dirtyMissionMap = readDirtyMissionDates();
+            const dirtyDates = Object.keys(dirtyMissionMap);
+            if (dirtyDates.length > 0) {
+              const localMissions = getInitialLocalState().daily_missions || {};
+              for (const d of dirtyDates) {
+                if (
+                  this.resyncingDirtyMissions.has(d) ||
+                  drainingMissionDates.has(d) ||
+                  (pendingMissionMutationsByDate.get(d)?.length || 0) > 0
+                ) {
+                  continue;
+                }
+                const localRec = localMissions[d];
+                const serverRec = data.daily_missions?.[d];
+                if (!localRec) {
+                  clearMissionDateDirty(d);
+                  continue;
+                }
+                const mergedRec = mergeDailyMissionMonotonic(serverRec, localRec);
+                if (!mergedRec) {
+                  clearMissionDateDirty(d);
+                  continue;
+                }
+                if (JSON.stringify(mergedRec) === JSON.stringify(serverRec || null)) {
+                  clearMissionDateDirty(d);
+                  continue;
+                }
+                this.resyncingDirtyMissions.add(d);
+                void updateDocWithRestFallback('shared_state', {
+                  [`daily_missions.${d}`]: cleanJson(mergedRec),
+                })
+                  .then((ok) => {
+                    if (ok) {
+                      if ((pendingMissionMutationsByDate.get(d)?.length || 0) === 0) {
+                        clearMissionDateDirty(d);
+                      }
+                      this.applyCommittedMission(d, mergedRec);
+                      scheduleMissionArchiveMirror(d, mergedRec);
+                    }
+                  })
+                  .finally(() => {
+                    this.resyncingDirtyMissions.delete(d);
+                  });
+              }
+            }
           }
           if (data.shard_manifest && data.shard_manifest.version >= 2) {
             this.manifest = data.shard_manifest;
@@ -1997,8 +2211,35 @@ class ShardedStoreHub {
               lastSyncedMgOutcomesSig = computeMgOutcomesSig(outcomes);
             }
           } else if (docId === 'model_gym_mastery') {
-            this.adaptiveMasteryData =
+            const remoteMastery =
               d?.state && typeof d.state === 'object' ? (d.state as AdaptiveMasteryState) : null;
+            const localMastery = getInitialLocalState().adaptive_mastery_state;
+            const remoteTs = String(remoteMastery?.updatedAt || '');
+            const localTs = String(localMastery?.updatedAt || '');
+            if (isMasteryDirty() && localMastery && (!remoteMastery || (localTs && localTs > remoteTs))) {
+              this.adaptiveMasteryData = localMastery;
+              if (!snap.metadata.fromCache && !this.resyncingDirtyMastery) {
+                const compacted = compactAdaptiveMasteryState(localMastery);
+                if (compacted) {
+                  this.resyncingDirtyMastery = true;
+                  void setDocWithRestFallback('model_gym_mastery', {
+                    updatedAt: new Date().toISOString(),
+                    state: cleanJson(compacted),
+                  })
+                    .then((ok) => {
+                      if (ok) clearMasteryDirty();
+                    })
+                    .finally(() => {
+                      this.resyncingDirtyMastery = false;
+                    });
+                }
+              }
+            } else {
+              this.adaptiveMasteryData = remoteMastery;
+              if (!snap.metadata.fromCache && remoteMastery) {
+                clearMasteryDirty();
+              }
+            }
           } else if (docId === 'user_feedback_0') {
             this.feedbackData = Array.isArray(d?.user_feedback) ? d!.user_feedback : [];
           }
@@ -2133,6 +2374,14 @@ class ShardedStoreHub {
       ...archivedCombined,
       ...(m.daily_missions || {}),
     };
+    const dirtyMissionDates = readDirtyMissionDates();
+    for (const d of Object.keys(dirtyMissionDates)) {
+      const localRec = localFallback.daily_missions?.[d];
+      if (localRec) {
+        const mergedRec = mergeDailyMissionMonotonic(baseMissions[d], localRec);
+        if (mergedRec) baseMissions[d] = mergedRec;
+      }
+    }
     const effectiveDailyMissions = projectPendingMissionMutations(
       preferLocalForPending ? { ...baseMissions, ...(localFallback.daily_missions || {}) } : baseMissions
     );
@@ -2748,16 +2997,19 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
       } else if (key === 'adaptive_mastery_state' && val) {
         const compacted = compactAdaptiveMasteryState(val as AdaptiveMasteryState);
         if (compacted) {
+          markMasteryDirty();
           writes.push(
-            setDoc(doc(db, COLLECTION, 'model_gym_mastery'), {
+            setDocWithRestFallback('model_gym_mastery', {
               updatedAt: new Date().toISOString(),
               state: cleanJson(compacted),
+            }).then((ok) => {
+              if (ok) clearMasteryDirty();
             })
           );
         }
       } else if (key === 'user_feedback') {
         writes.push(
-          setDoc(doc(db, COLLECTION, 'user_feedback_0'), {
+          setDocWithRestFallback('user_feedback_0', {
             updatedAt: new Date().toISOString(),
             user_feedback: cleanJson(compactUserFeedbackList(val as any[])),
           })
@@ -2827,7 +3079,7 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
     }
 
     if (Object.keys(mainPatch).length > 0) {
-      writes.push(updateDoc(mainRef, mainPatch));
+      writes.push(updateDocWithRestFallback('shared_state', mainPatch));
     }
 
     try {
@@ -2991,8 +3243,10 @@ const scheduleMissionArchiveMirror = (dateStr: string, rec: DailyMissionRecord) 
   const timer = setTimeout(() => {
     missionArchiveTimers.delete(dateStr);
     const retentionCutoff = shiftDateKey(dateStr, -(PROCESS_RETENTION_DAYS - 1));
-    const docRef = doc(db, COLLECTION, `missions_${mk}`);
-    void getDoc(docRef)
+    const docId = `missions_${mk}`;
+    const docRef = doc(db, COLLECTION, docId);
+    const cleanRec = cleanJson(rec);
+    void racePromiseTimeout(getDoc(docRef), 6000, 'MIRROR_GET_TIMEOUT')
       .then((snap) => {
         const existing =
           snap.exists() && snap.data()?.missions && typeof snap.data()?.missions === 'object'
@@ -3003,16 +3257,25 @@ const scheduleMissionArchiveMirror = (dateStr: string, rec: DailyMissionRecord) 
           if (!oldRec) continue;
           nextMissions[d] = d < retentionCutoff ? slimExpiredMissionRecord(oldRec) : oldRec;
         }
-        nextMissions[dateStr] = cleanJson(rec);
-        return setDoc(docRef, {
-          month: mk,
-          updatedAt: new Date().toISOString(),
-          missions: nextMissions,
-        });
+        nextMissions[dateStr] = cleanRec;
+        return racePromiseTimeout(
+          setDoc(docRef, {
+            month: mk,
+            updatedAt: new Date().toISOString(),
+            missions: nextMissions,
+          }),
+          6000,
+          'MIRROR_SET_TIMEOUT'
+        );
       })
       .then(() => ensureManifestRegistered({ addMissionMonth: mk }))
-      .catch((err) => {
-        console.warn(`Mirror missions_${mk} failed:`, err);
+      .catch(async (err) => {
+        console.warn(`Mirror ${docId} SDK failed/timed out, trying REST PATCH fallback:`, err);
+        await restPatchFirestoreDoc(docId, {
+          month: mk,
+          updatedAt: new Date().toISOString(),
+          [`missions.${dateStr}`]: cleanRec,
+        });
       });
   }, 1200);
   missionArchiveTimers.set(dateStr, timer);
@@ -3035,86 +3298,106 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
       let prevServerJson = '';
       let writeConfirmedOrQueued = false;
       try {
-        committedRec = await runTransaction(db, async (tx) => {
-          const snap = await tx.get(docRef);
-          const execNow = Date.now();
-          if (!snap.exists()) {
-            prevServerJson = '';
-            let cur = confirmedMissionBaseByDate.get(dateStr) || batch[0].createFallback(dateStr);
+        committedRec = await racePromiseTimeout(
+          runTransaction(db, async (tx) => {
+            const snap = await tx.get(docRef);
+            const execNow = Date.now();
+            if (!snap.exists()) {
+              prevServerJson = '';
+              let cur = confirmedMissionBaseByDate.get(dateStr) || batch[0].createFallback(dateStr);
+              for (const item of batch) {
+                cur = sanitizeMissionRecord(item.mutator(cur, execNow));
+              }
+              const nextMissions = {
+                ...(getInitialLocalState().daily_missions || {}),
+                [dateStr]: cur,
+              };
+              inFlightCandidateByDate.set(dateStr, {
+                upToId: batchLastId,
+                recJson: JSON.stringify(cur),
+              });
+              tx.set(docRef, { ...getInitialLocalState(), daily_missions: nextMissions });
+              return cur;
+            }
+
+            const data = snap.data() as SharedState;
+            const serverMissions = (data.daily_missions || {}) as Record<string, DailyMissionRecord>;
+            prevServerJson = serverMissions[dateStr]
+              ? JSON.stringify(sanitizeMissionRecord(serverMissions[dateStr]))
+              : '';
+            let cur: DailyMissionRecord = serverMissions[dateStr]
+              ? sanitizeMissionRecord(serverMissions[dateStr])
+              : batch[0].createFallback(dateStr);
             for (const item of batch) {
               cur = sanitizeMissionRecord(item.mutator(cur, execNow));
             }
-            const nextMissions = {
-              ...(getInitialLocalState().daily_missions || {}),
-              [dateStr]: cur,
-            };
             inFlightCandidateByDate.set(dateStr, {
               upToId: batchLastId,
               recJson: JSON.stringify(cur),
             });
-            tx.set(docRef, { ...getInitialLocalState(), daily_missions: nextMissions });
-            return cur;
-          }
 
-          const data = snap.data() as SharedState;
-          const serverMissions = (data.daily_missions || {}) as Record<string, DailyMissionRecord>;
-          prevServerJson = serverMissions[dateStr]
-            ? JSON.stringify(sanitizeMissionRecord(serverMissions[dateStr]))
-            : '';
-          let cur: DailyMissionRecord = serverMissions[dateStr]
-            ? sanitizeMissionRecord(serverMissions[dateStr])
-            : batch[0].createFallback(dateStr);
-          for (const item of batch) {
-            cur = sanitizeMissionRecord(item.mutator(cur, execNow));
-          }
-          inFlightCandidateByDate.set(dateStr, {
-            upToId: batchLastId,
-            recJson: JSON.stringify(cur),
-          });
+            const txPatch: Record<string, any> = {
+              [`daily_missions.${dateStr}`]: cur,
+            };
 
-          const txPatch: Record<string, any> = {
-            [`daily_missions.${dateStr}`]: cur,
-          };
-
-          // 分仓模式下，自动将 shared_state 中超过 14 天的已归档任务清理出主文档（全量永久保留在 missions_YYYY_MM）
-          if (data.shard_manifest?.version && data.shard_manifest.version >= 2) {
-            const hotCutoff = shiftDateKey(dateStr, -(ACTIVE_HOT_MISSIONS_DAYS - 1));
-            const archivedMonths = new Set(data.shard_manifest.activeMissionMonths || []);
-            for (const oldDate of Object.keys(serverMissions)) {
-              if (oldDate === dateStr || oldDate >= hotCutoff) continue;
-              const mk = monthKeyFromDate(oldDate);
-              if (mk && archivedMonths.has(mk)) {
-                txPatch[`daily_missions.${oldDate}`] = deleteField();
+            // 分仓模式下，自动将 shared_state 中超过 14 天的已归档任务清理出主文档（全量永久保留在 missions_YYYY_MM）
+            if (data.shard_manifest?.version && data.shard_manifest.version >= 2) {
+              const hotCutoff = shiftDateKey(dateStr, -(ACTIVE_HOT_MISSIONS_DAYS - 1));
+              const archivedMonths = new Set(data.shard_manifest.activeMissionMonths || []);
+              for (const oldDate of Object.keys(serverMissions)) {
+                if (oldDate === dateStr || oldDate >= hotCutoff) continue;
+                const mk = monthKeyFromDate(oldDate);
+                if (mk && archivedMonths.has(mk)) {
+                  txPatch[`daily_missions.${oldDate}`] = deleteField();
+                }
               }
             }
-          }
 
-          tx.update(docRef, txPatch);
-          return cur;
-        });
+            tx.update(docRef, txPatch);
+            return cur;
+          }),
+          8000,
+          'FIRESTORE_MISSION_TX_TIMEOUT'
+        );
         writeConfirmedOrQueued = true;
       } catch (err) {
-        console.warn("mutateMissionTimersAtomic transaction fallback:", err);
+        console.warn("mutateMissionTimersAtomic transaction timed out or failed, trying updateDoc/REST fallback:", err);
         let fallbackCur =
-          confirmedMissionBaseByDate.get(dateStr) || batch[0].createFallback(dateStr);
+          confirmedMissionBaseByDate.get(dateStr) ||
+          getInitialLocalState().daily_missions?.[dateStr] ||
+          batch[0].createFallback(dateStr);
         const execNow = Date.now();
         for (const item of batch) {
           fallbackCur = sanitizeMissionRecord(item.mutator(fallbackCur, execNow));
         }
         committedRec = fallbackCur;
-        try {
-          await updateDoc(docRef, {
-            [`daily_missions.${dateStr}`]: committedRec,
-          });
+        const ok = await updateDocWithRestFallback(
+          'shared_state',
+          { [`daily_missions.${dateStr}`]: committedRec },
+          6000
+        );
+        if (ok) {
           writeConfirmedOrQueued = true;
-        } catch (fallbackErr) {
-          console.error("mutateMissionTimersAtomic fallback updateDoc failed:", fallbackErr);
+        } else {
+          console.error("mutateMissionTimersAtomic fallback updateDoc & REST both failed");
         }
       } finally {
         inFlightCandidateByDate.delete(dateStr);
       }
 
+      confirmedMissionBaseByDate.set(dateStr, committedRec);
+      const latestQueue = pendingMissionMutationsByDate.get(dateStr) || [];
+      const remaining = latestQueue.filter((m) => m.id > batchLastId);
+      if (remaining.length > 0) {
+        pendingMissionMutationsByDate.set(dateStr, remaining);
+      } else {
+        pendingMissionMutationsByDate.delete(dateStr);
+      }
+
       if (writeConfirmedOrQueued) {
+        if (remaining.length === 0) {
+          clearMissionDateDirty(dateStr);
+        }
         unconfirmedRejectedMissionByDate.delete(dateStr);
         const recJson = JSON.stringify(committedRec);
         if (recJson !== prevServerJson) {
@@ -3129,15 +3412,6 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
         scheduleMissionArchiveMirror(dateStr, committedRec);
       } else {
         unconfirmedRejectedMissionByDate.set(dateStr, committedRec);
-      }
-
-      confirmedMissionBaseByDate.set(dateStr, committedRec);
-      const latestQueue = pendingMissionMutationsByDate.get(dateStr) || [];
-      const remaining = latestQueue.filter((m) => m.id > batchLastId);
-      if (remaining.length > 0) {
-        pendingMissionMutationsByDate.set(dateStr, remaining);
-      } else {
-        pendingMissionMutationsByDate.delete(dateStr);
       }
 
       const latestLocalMissions = getInitialLocalState().daily_missions || {};
@@ -3161,9 +3435,9 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
 };
 
 /**
- * 跨设备串行原子每日任务更新（Firestore Transaction + 本地排队合并投影 + 按月永久归档镜像）：
+ * 跨设备串行原子每日任务更新（Firestore Transaction + 本地排队合并投影 + 刷新防丢护栏 + REST 兜底）：
  * 所有对 `daily_missions.<dateStr>` 的写入（清单勾选、区块日志、科目动作标签、计时器启停/完成/重置、步骤推进）
- * 统一经由此队列串行提交，本地 0ms 乐观生效且绝不被中途快照或前序请求回声冲回旧状态。
+ * 统一经由此队列串行提交，本地 0ms 乐观生效且绝不被中途快照、卡死连接或刷新页面冲回旧状态。
  */
 export const mutateMissionTimersAtomic = async (
   dateStr: string,
@@ -3201,6 +3475,7 @@ export const mutateMissionTimersAtomic = async (
     ...(localBefore.daily_missions || {}),
     [dateStr]: baseRec,
   });
+  markMissionDateDirty(dateStr);
   persistUpdatesToLocalStorage({ daily_missions: optimisticAll });
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
@@ -3380,10 +3655,7 @@ export const flushPendingPracticeProgress = () => {
     patch[`practice_progress.${item.dateStr}.${item.moduleId}`] = item.clean;
   }
   if (Object.keys(patch).length > 0) {
-    const docRef = doc(db, COLLECTION, "shared_state");
-    updateDoc(docRef, patch).catch((err) => {
-      console.warn("flushPendingPracticeProgress updateDoc failed:", err);
-    });
+    void updateDocWithRestFallback('shared_state', patch, 6000);
   }
 };
 
@@ -3536,12 +3808,11 @@ export const savePracticeModuleProgress = (
       const item = pendingPracticeCloudPayloads.get(key);
       if (!item) return;
       pendingPracticeCloudPayloads.delete(key);
-      const docRef = doc(db, COLLECTION, "shared_state");
-      updateDoc(docRef, {
-        [`practice_progress.${item.dateStr}.${item.moduleId}`]: item.clean,
-      }).catch((err) => {
-        console.warn("savePracticeModuleProgress updateDoc failed:", err);
-      });
+      void updateDocWithRestFallback(
+        'shared_state',
+        { [`practice_progress.${item.dateStr}.${item.moduleId}`]: item.clean },
+        6000
+      );
     }, 1500)
   );
 };

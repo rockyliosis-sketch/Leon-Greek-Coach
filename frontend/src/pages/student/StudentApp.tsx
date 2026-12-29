@@ -2576,17 +2576,23 @@ export default function StudentApp() {
   const [feedbackNote, setFeedbackNote] = useState('');
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
   const [feedbackSubmitError, setFeedbackSubmitError] = useState<string | null>(null);
-  const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
+  const [feedbackToast, setFeedbackToast] = useState<{ msg: string; tone?: 'success' | 'warn' } | null>(null);
   const feedbackDialogRef = React.useRef<HTMLDialogElement | null>(null);
   const feedbackBackdropPressedRef = React.useRef(false);
   const feedbackToastTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [submittedFeedbackIds, setSubmittedFeedbackIds] = useState<Record<string, boolean>>({});
 
-  const showFeedbackToast = React.useCallback((msg: string) => {
-    setFeedbackToast(msg);
-    if (feedbackToastTimerRef.current) clearTimeout(feedbackToastTimerRef.current);
-    feedbackToastTimerRef.current = setTimeout(() => setFeedbackToast(null), 5000);
-  }, []);
+  const showFeedbackToast = React.useCallback(
+    (msg: string, opts?: { tone?: 'success' | 'warn'; durationMs?: number }) => {
+      setFeedbackToast({ msg, tone: opts?.tone || 'success' });
+      if (feedbackToastTimerRef.current) clearTimeout(feedbackToastTimerRef.current);
+      feedbackToastTimerRef.current = setTimeout(
+        () => setFeedbackToast(null),
+        opts?.durationMs ?? 5000
+      );
+    },
+    []
+  );
 
   const closeFeedbackModal = React.useCallback(() => {
     if (feedbackSubmitting) return;
@@ -7044,9 +7050,12 @@ export default function StudentApp() {
     );
     const need = poolSize === undefined ? 1 : Math.min(poolSize, 5);
     if (poolSize === 0 || walked < need) {
-      alert('这个模块今天没有题可做（或者还没真正做起来），先不给你算打卡，等有题了再来。');
       moduleStepsRef.current = { mod: '', steps: 0 };
       setActiveModule('dashboard');
+      showFeedbackToast(
+        '这个模块今天没有题可做（或者还没真正做起来），先不给你算打卡，等有题了再来。',
+        { tone: 'warn', durationMs: 6500 }
+      );
       return;
     }
     moduleStepsRef.current = { mod: '', steps: 0 };
@@ -7059,12 +7068,11 @@ export default function StudentApp() {
     const owed = (skippedRef.current[activeModule] || []).length;
     if (owed > 0) {
       setMakeupSnapshot(null);
-      alert(
-        `这一轮走完了，但你跳过了 ${owed} 道没做。\n\n` +
-        `跳过的题不算做完，所以这个模块今天还不能打绿勾 —— 首页上它会挂一个红圈，里面写着还欠几道。\n\n` +
-        `再点进这个模块，会直接把这 ${owed} 道端到你面前；做完，红圈就变成绿对勾。`
-      );
       setActiveModule('dashboard');
+      showFeedbackToast(
+        `这一轮走完了，但还跳过了 ${owed} 道没做。首页卡片已挂红圈标明欠题数，点进去把这 ${owed} 道补完就会亮绿对勾！`,
+        { tone: 'warn', durationMs: 8500 }
+      );
       return;
     }
 
@@ -7144,9 +7152,9 @@ export default function StudentApp() {
       const drillsRewardKey = `${dateStr}:drills`;
       const alreadyAwardedLocally = Boolean(liveRewards[drillsRewardKey]);
       if (!alreadyAwardedLocally) {
-        pointsEarnedText = `\n🌟 太棒了！今天你已完成了全部九大核心刷题模块（含示范中学双主科专项），正在原子入账 +4 XP！\n当前总积分: ${score + 4} XP`;
+        pointsEarnedText = `\n🌟 太棒了！今天你已完成了全部九大核心刷题模块（含示范中学双主科专项），正在原子入账 +4 XP！当前总积分: ${score + 4} XP`;
       } else {
-        pointsEarnedText = `\n🌟 太棒了！今天九大核心刷题模块全部通关（今日刷题 +4 XP 已到账）！\n当前总积分: ${score} XP`;
+        pointsEarnedText = `\n🌟 太棒了！今天九大核心刷题模块全部通关（今日刷题 +4 XP 已到账）！当前总积分: ${score} XP`;
       }
       // 统一走 Firestore 原子事务结算 +4 XP 与满分 Combo，绝不拿旧 localStorage 覆写云端 daily_rewards_awarded 与 score
       syncPromise = savePromise.then(async () => {
@@ -7190,15 +7198,22 @@ export default function StudentApp() {
         }
       });
     } else {
-      pointsEarnedText = `\n今日已完成核心刷题模块: ${CORE_NINE_MODULES.filter((m) => isCoreModuleDone(m, updated)).length} / 9\n全部九项完成后自动得 +4 XP（今日满分 20 XP）！\n当前总积分: ${score} XP`;
+      pointsEarnedText = `\n今日已完成核心刷题模块: ${CORE_NINE_MODULES.filter((m) => isCoreModuleDone(m, updated)).length} / 9 · 当前总积分: ${score} XP`;
     }
 
     setMakeupSnapshot(null);
+    // 先立即切回主页再弹非阻塞庆祝提示，绝不用 window.alert 卡死或被 Safari 拦截导致「点完成没反应」
     if (!opts?.stayInModule) {
-      alert(`🎉 恭喜完成本模块练习！${pointsEarnedText}`);
       setActiveModule('dashboard');
+      showFeedbackToast(`🎉 恭喜完成本模块练习！已保存打卡。${pointsEarnedText}`, {
+        tone: 'success',
+        durationMs: 8500,
+      });
     } else if (allCoreDone) {
-      alert(`🎉 恭喜完成${modName === 'daily_reading' ? '今天的阅读' : '示范中学双主科专项'}！${pointsEarnedText}`);
+      showFeedbackToast(
+        `🎉 恭喜完成${modName === 'daily_reading' ? '今天的阅读' : '示范中学双主科专项'}！${pointsEarnedText}`,
+        { tone: 'success', durationMs: 8500 }
+      );
     }
     return syncPromise;
   };
@@ -12241,28 +12256,33 @@ export default function StudentApp() {
         )}
       </dialog>
 
-      {/* 非阻塞页内反馈轻提示（替代 window.alert，避免 iPad Safari 异步后弹窗被拦截） */}
+      {/* 非阻塞页内反馈与通关轻提示（替代 window.alert，避免 iPad/Mac Safari 弹窗卡顿或拦截） */}
       {feedbackToast && (
         <div
           role="status"
           aria-live="polite"
           style={{
             position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)',
-            zIndex: 10000, maxWidth: 'min(520px, calc(100vw - 24px))', width: 'max-content',
-            padding: '12px 18px', borderRadius: '14px',
-            background: '#166534', color: '#FFFFFF', fontSize: '13.5px', fontWeight: 700,
+            zIndex: 10000, maxWidth: 'min(540px, calc(100vw - 24px))', width: 'max-content',
+            padding: '13px 18px', borderRadius: '14px',
+            background: feedbackToast.tone === 'warn' ? '#92400E' : '#166534',
+            color: '#FFFFFF', fontSize: '13.5px', fontWeight: 700,
             boxShadow: '0 12px 32px rgba(0, 0, 0, 0.24)',
-            display: 'flex', alignItems: 'center', gap: '10px', lineHeight: 1.5,
+            display: 'flex', alignItems: 'center', gap: '12px', lineHeight: 1.55,
           }}
         >
-          <span>✅ {feedbackToast}</span>
+          <span style={{ whiteSpace: 'pre-line' }}>
+            {feedbackToast.tone === 'warn' ? '⚠️ ' : '✅ '}
+            {feedbackToast.msg}
+          </span>
           <button
             type="button"
             onClick={() => setFeedbackToast(null)}
             aria-label="关闭提示"
             style={{
               background: 'rgba(255,255,255,0.2)', border: 'none', color: '#FFFFFF',
-              borderRadius: '8px', padding: '4px 8px', cursor: 'pointer', fontSize: '12px', fontWeight: 700,
+              borderRadius: '8px', padding: '5px 10px', cursor: 'pointer', fontSize: '12px', fontWeight: 700,
+              flexShrink: 0,
             }}
           >
             知道了
