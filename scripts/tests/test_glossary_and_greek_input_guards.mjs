@@ -149,7 +149,7 @@ for (const goodShort of ['σας', 'ας', 'φας', 'φαξ']) {
 // 2.1 Verify structural invariants in dbService.ts & StudentApp.tsx
 assert.ok(
   dbServiceSrc.includes('localStorage.getItem("leon_mistake_ledger")') &&
-    dbServiceSrc.includes('localStorage.setItem("leon_mistake_ledger"'),
+    dbServiceSrc.includes('setLocal("leon_mistake_ledger"'),
   'dbService.ts must read and persist leon_mistake_ledger in localStorage'
 );
 assert.ok(

@@ -246,6 +246,8 @@ const CASES = [
   { name: '断网后恢复，不刷新', net: OFF, wait: 18000, recover: true, xp: false },
   { name: '断网时打开页面就开始做，恢复后刷新', net: OFF, openOffline: true, wait: 12000, to: '/' },
   { name: '通道很慢，迟到的写入不能重复加分', net: { sdk: 'slow', rest: 'on' }, wait: 26000, to: '/', xp: true },
+  { name: '浏览器空间塞满时断网，做完刷新', net: OFF, wait: 3000, to: '/', fill: true },
+  { name: '浏览器完全存不进、又断网，恢复后不刷新', net: OFF, wait: 18000, recover: true, xp: false, blocked: true },
   { name: '断网期间另一台设备也在写', net: OFF, wait: 3000, to: '/', other: true },
 ];
 
@@ -264,6 +266,18 @@ const runCase = async (c) => {
     await sleep(1000);
     await page.setNet(c.net);
   }
+  // 用错题本副本把浏览器给的空间塞满，一个字也放不下
+  if (c.fill) {
+    const left = await page.run(`
+      const k = 'leon_mistake_ledger';
+      let text = localStorage.getItem(k) || '';
+      for (let step = 1 << 22; step >= 1; step >>= 1) {
+        try { localStorage.setItem(k, text + 'x'.repeat(step)); text += 'x'.repeat(step); } catch { /* 放不下就减半再试 */ }
+      }
+      try { localStorage.setItem('zz', '1'); return '还能放'; } catch { return ''; }`);
+    if (left) bad.push('没能塞满，这项没测到');
+  }
+  if (c.blocked) await page.run("Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }");
   await page.run(DO_WORK);
   await sleep(Math.min(c.wait, 1000));
   const seenNow = missing(await page.run('return window.__db.getCurrentSharedState()'));
@@ -284,6 +298,7 @@ const runCase = async (c) => {
     await sleep(6000);
     const banner = await page.run("return document.querySelector('.save-status')?.textContent || ''");
     if (!banner.includes('没存到云端')) bad.push('断网很久却没有提示');
+    if (banner.includes('不要刷新') !== Boolean(c.blocked)) bad.push(`提示说得不对：${banner}`);
   }
   if (c.recover) {
     await page.setNet({ sdk: 'ok', rest: 'on' });

@@ -133,7 +133,7 @@ assert.ok(dbSrc.includes('enqueueAnswerLogCloudSync'), 'dbService must coalesce 
 assert.ok(dbSrc.includes('lastSyncedMgOutcomesSig'), 'dbService must skip redundant model_gym_state writes when mg outcomes are unchanged');
 assert.ok(dbSrc.includes('recordLocalCompletedModule'), 'dbService must durably record local completed modules against reload wipeout');
 assert.ok(dbSrc.includes('CLEARED_PRACTICE_STORAGE_KEY'), 'dbService must persist recently cleared practice keys across page reloads');
-assert.ok(dbSrc.includes('localStorage.setItem("leon_gold_saint_sanctuary"'), 'dbService must persist gold_saint_sanctuary to localStorage');
+assert.ok(dbSrc.includes('setLocal("leon_gold_saint_sanctuary"'), 'dbService must persist gold_saint_sanctuary to localStorage');
 
 const missionHallSrc = fs.readFileSync(path.join(root, 'frontend/src/pages/student/DailyMissionHall.tsx'), 'utf8');
 assert.ok(

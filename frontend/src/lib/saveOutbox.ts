@@ -8,6 +8,8 @@
  * 加新的进度字段时，在 SPECS 里登记一行，否则它没有这层保护（test_save_outbox.mjs 会查）。
  */
 
+import { setLocal } from './localStore';
+
 type Kind =
   | 'map' // { 键: 值 }，逐键记
   | 'map2' // { 键: { 键: 值 } }，逐个小键记
@@ -178,12 +180,12 @@ const store = (next: Outbox) => {
     if (Object.keys(next).length === 0) {
       localStorage.removeItem(STORAGE_KEY);
       cacheRaw = null;
+      storageOk = true;
     } else {
       const raw = JSON.stringify(next);
-      localStorage.setItem(STORAGE_KEY, raw);
-      cacheRaw = raw;
+      storageOk = setLocal(STORAGE_KEY, raw);
+      if (storageOk) cacheRaw = raw;
     }
-    storageOk = true;
   } catch {
     storageOk = false;
   }
