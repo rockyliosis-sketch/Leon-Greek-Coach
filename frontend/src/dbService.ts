@@ -16,6 +16,11 @@ import {
   type MakeupCheckInEntry,
   type MakeupCheckInMap,
 } from './lib/makeupCheckIn';
+import {
+  buildUserFeedbackRestPayload,
+  mergeUserFeedbackLists,
+  parseUserFeedbackRestDoc,
+} from './lib/feedbackSync';
 import { auth, db, FIREBASE_PROJECT_ID } from "./firebase";
 export type { MakeupCheckInEntry, MakeupCheckInMap };
 import { compactEnglish, type EnglishSyncState } from './lib/englishSync';
@@ -2339,33 +2344,166 @@ export const appendCustomVocabSafe = async (
 };
 
 /**
+ * 孩子端「一键报错」可靠写入云端 `user_feedback_0`：
+ * 1. 先拉取服务端最新队列并按 id 合并（以云端已处理状态为准，防隔夜未刷新页面把已处理项盖回 pending）；
+ * 2. SDK 读写带超时保护（读 4 秒 / 写 7 秒），若 Safari/iPad 息屏唤醒后 WebChannel 挂起，
+ *    自动切换带当前家庭账号 ID Token 的 Firestore REST GET + PATCH 直连兜底；
+ * 3. 若未登录、无权限或真断网，明确抛出可读中文错误，绝不静默吞错或无限卡死弹窗。
+ */
+export const saveUserFeedbackReliable = async (
+  newItem: any,
+  localHintList?: any[]
+): Promise<{ syncedVia: 'sdk' | 'rest'; mergedList: any[] }> => {
+  if (!newItem || typeof newItem !== 'object') {
+    throw new Error('报错内容为空，请重试。');
+  }
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('当前设备登录状态已失效，请刷新页面重新登录后再提交。');
+  }
+
+  const curState = storeHub.getCurrentState();
+  const baseLocal = Array.isArray(localHintList) && localHintList.length > 0
+    ? localHintList
+    : Array.isArray(curState.user_feedback)
+      ? curState.user_feedback
+      : [];
+  const fbRef = doc(db, COLLECTION, 'user_feedback_0');
+  const nowIso = new Date().toISOString();
+
+  const commitLocal = (mergedList: any[]) => {
+    storeHub.setLocalShardOverride({ user_feedback: mergedList });
+    persistUpdatesToLocalStorage({ user_feedback: mergedList });
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
+    }
+  };
+
+  const raceTimeout = <T,>(promise: Promise<T>, ms: number, tag: string): Promise<T> => {
+    let tid: ReturnType<typeof setTimeout> | undefined;
+    return Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        tid = setTimeout(() => reject(new Error(tag)), ms);
+      }),
+    ]).finally(() => {
+      if (tid !== undefined) clearTimeout(tid);
+    });
+  };
+
+  try {
+    let remoteList: any[] = [];
+    try {
+      const snap = await raceTimeout(getDocFromServer(fbRef), 4000, 'FIRESTORE_SDK_READ_TIMEOUT');
+      if (snap.exists() && Array.isArray(snap.data()?.user_feedback)) {
+        remoteList = snap.data()!.user_feedback;
+      }
+    } catch (readErr: any) {
+      if (readErr?.message === 'FIRESTORE_SDK_READ_TIMEOUT') {
+        throw readErr;
+      }
+      // 非超时读错（如文档尚未创建），仍尝试用本地列表合并后走 SDK 写
+      remoteList = baseLocal;
+    }
+
+    const merged = mergeUserFeedbackLists(remoteList, baseLocal, newItem);
+    await raceTimeout(
+      setDoc(fbRef, {
+        updatedAt: nowIso,
+        user_feedback: cleanJson(merged),
+      }),
+      7000,
+      'FIRESTORE_SDK_WRITE_TIMEOUT'
+    );
+    commitLocal(merged);
+    return { syncedVia: 'sdk', mergedList: merged };
+  } catch (sdkErr: any) {
+    const code = String(sdkErr?.code || '');
+    if (code.includes('permission-denied') || code.includes('unauthenticated')) {
+      throw new Error('当前账号没有云端写入权限，请退出后重新登录再试。');
+    }
+    console.warn('saveUserFeedbackReliable SDK timed out or failed, switching to REST fallback:', sdkErr);
+
+    const token = await user.getIdToken();
+    const docUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/${COLLECTION}/user_feedback_0`;
+
+    // 1. 先通过 REST GET 拉取云端最新列表，避免覆盖家长/定时任务已处理的记录
+    let remoteList: any[] = baseLocal;
+    const getCtrl = new AbortController();
+    const getTimer = setTimeout(() => getCtrl.abort(), 6000);
+    try {
+      const getResp = await fetch(docUrl, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}` },
+        signal: getCtrl.signal,
+      });
+      if (getResp.ok) {
+        const rawDoc = await getResp.json();
+        remoteList = parseUserFeedbackRestDoc(rawDoc);
+      } else if (getResp.status === 404) {
+        remoteList = [];
+      }
+    } catch {
+      // GET 失败时仍用本地列表继续尝试 PATCH，不提前放弃
+    } finally {
+      clearTimeout(getTimer);
+    }
+
+    const merged = mergeUserFeedbackLists(remoteList, baseLocal, newItem);
+    const { fieldPaths, body } = buildUserFeedbackRestPayload(merged, nowIso);
+    const qs = fieldPaths.map((fp) => `updateMask.fieldPaths=${encodeURIComponent(fp)}`).join('&');
+
+    const patchCtrl = new AbortController();
+    const patchTimer = setTimeout(() => patchCtrl.abort(), 10000);
+    try {
+      const patchResp = await fetch(`${docUrl}?${qs}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+        signal: patchCtrl.signal,
+      });
+      if (!patchResp.ok) {
+        if (patchResp.status === 401 || patchResp.status === 403) {
+          throw new Error('云端权限验证未通过，请刷新页面重新登录后再试。');
+        }
+        throw new Error(`云端同步失败（HTTP ${patchResp.status}），你的留言已保留，请稍后重试。`);
+      }
+      commitLocal(merged);
+      void enableNetwork(db).catch(() => {});
+      return { syncedVia: 'rest', mergedList: merged };
+    } catch (restErr: any) {
+      if (restErr?.name === 'AbortError') {
+        throw new Error('网络连接超时，你的留言还留在弹窗里，请检查网络后点重试。');
+      }
+      if (restErr instanceof Error && /云端|权限|网络/.test(restErr.message)) {
+        throw restErr;
+      }
+      throw new Error('无法连接到云端服务器，你的留言还留在弹窗里，请检查网络或刷新页面后重试。');
+    } finally {
+      clearTimeout(patchTimer);
+    }
+  }
+};
+
+/**
  * 安全增量追加题目报错至云端 user_feedback_0（防未水合旧缓存覆盖历史报错队列）。
  */
 export const appendUserFeedbackSafe = async (item: any): Promise<void> => {
   if (!item) return;
-  let existing: any[] = [];
-  if (storeHub.isHydratedFromCloud()) {
+  try {
+    await saveUserFeedbackReliable(item);
+  } catch (err) {
+    console.error('appendUserFeedbackSafe failed:', err);
+    // 兜底保留到本地缓存，避免调用方未捕错导致崩溃
     const cur = storeHub.getCurrentState();
-    existing = Array.isArray(cur.user_feedback) ? [...cur.user_feedback] : [];
-  } else {
-    try {
-      const fbSnap = await getDoc(doc(db, COLLECTION, 'user_feedback_0'));
-      if (fbSnap.exists() && Array.isArray(fbSnap.data()?.user_feedback)) {
-        existing = [...fbSnap.data()!.user_feedback];
-      } else {
-        const cur = storeHub.getCurrentState();
-        existing = Array.isArray(cur.user_feedback) ? [...cur.user_feedback] : [];
-      }
-    } catch {
-      const cur = storeHub.getCurrentState();
-      existing = Array.isArray(cur.user_feedback) ? [...cur.user_feedback] : [];
-    }
+    const existing = Array.isArray(cur.user_feedback) ? cur.user_feedback : [];
+    const merged = mergeUserFeedbackLists(existing, existing, item);
+    storeHub.setLocalShardOverride({ user_feedback: merged });
+    persistUpdatesToLocalStorage({ user_feedback: merged });
   }
-  const itemId = item.id ? String(item.id) : '';
-  if (itemId && existing.some((e: any) => String(e?.id || '') === itemId)) {
-    return;
-  }
-  await saveSharedState({ user_feedback: [...existing, item] });
 };
 
 /** 按需加载历史月份刷题日志（供家长后台翻阅上月/往期每周报告与总复习使用） */

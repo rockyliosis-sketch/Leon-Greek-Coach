@@ -1224,3 +1224,102 @@ body {
 .login-card .login-back:hover { background: #eef5fc; }
 .login-note { margin-bottom: 20px; font-size: 15px; line-height: 1.6; }
 .login-error { margin-bottom: 16px; font-size: 15px; color: #b3261e; }
+
+/* 一键报错原生模态框（支持 iPad 键盘弹出滚动、防底层页面穿透滚动） */
+dialog.feedback-modal-dialog {
+  width: min(460px, calc(100vw - 24px));
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  overflow-y: auto;
+}
+dialog.feedback-modal-dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog.feedback-modal-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.46);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+dialog.feedback-modal-dialog input:focus-visible,
+dialog.feedback-modal-dialog textarea:focus-visible,
+dialog.feedback-modal-dialog button:focus-visible {
+  outline: 3px solid #0071e3;
+  outline-offset: 1px;
+}
+
+/* 拼字大作战（方案 A）自由整词输入与逐字母反馈样式 */
+.spelling-word-input {
+  width: 100%;
+  max-width: 420px;
+  min-height: 54px;
+  padding: 10px 16px;
+  border: 2px solid #d2d2d7;
+  border-radius: 14px;
+  background: #fbfbfd;
+  font: inherit;
+  font-size: max(1.5rem, 24px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: #1d1d1f;
+  box-sizing: border-box;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+.spelling-word-input:focus-visible {
+  outline: none;
+  border-color: #0071e3;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.14);
+}
+.spelling-word-input.is-correct {
+  border-color: #34c759;
+  background: #f2fbf5;
+  color: #1d7a36;
+}
+.spelling-word-input.is-wrong {
+  border-color: #ff3b30;
+  background: #fff5f5;
+}
+.spelling-letter-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 38px;
+  padding: 0 6px;
+  border-radius: 9px;
+  font-size: 19px;
+  font-weight: 800;
+  border: 1.5px solid transparent;
+}
+.spelling-letter-cell.correct {
+  background: #e9f9ee;
+  border-color: #34c759;
+  color: #1d7a36;
+}
+.spelling-letter-cell.misplaced {
+  background: #fff8e6;
+  border-color: #ff9500;
+  color: #b25e00;
+}
+.spelling-letter-cell.wrong {
+  background: #ffeceb;
+  border-color: #ff3b30;
+  color: #c92a2a;
+}
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}

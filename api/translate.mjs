@@ -61,12 +61,18 @@ const SEMANTIC_JUDGE_SCHEMA = {
 
 async function callSemanticJudgeModel(apiKey, model, payload) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const prompt = [
+  const promptLines = [
     `方向: ${payload.direction === 'zh_to_gr' ? '中译希 (zh_to_gr)' : '希译中 (gr_to_zh)'}`,
     `原题 (sourceText): ${payload.sourceText}`,
     `参考标准答案 (expectedTarget): ${payload.expectedTarget}`,
     `学生实际输入 (studentAnswer): ${payload.studentAnswer}`,
-  ].join('\n');
+  ];
+  if (payload.strictSpelling) {
+    promptLines.push(
+      '额外要求（拼字大作战模式）：允许忽略重音符号和可选冠词，且允许词性相近/单复数或常用同义希腊词，但学生所写词本身的希腊字母拼写必须完全正确（不允许错字、漏字或 η/ι/υ/ει/οι、ο/ω、αι/ε 同音字母拼错）；若同义词本身拼错了，必须判 equivalent: false 并在 reasonZh 中温和指出哪个词义是对的、但拼写有误（不要直接给出完整答案）。'
+    );
+  }
+  const prompt = promptLines.join('\n');
 
   const res = await fetch(endpoint, {
     method: 'POST',
@@ -260,6 +266,7 @@ export default async function handler(req, res) {
           sourceText,
           expectedTarget,
           studentAnswer,
+          strictSpelling: Boolean(body?.strictSpelling),
         });
         return sendJson(res, 200, { ...out, model });
       } catch (err) {

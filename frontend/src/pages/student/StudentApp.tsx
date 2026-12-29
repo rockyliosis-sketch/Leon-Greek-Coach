@@ -69,6 +69,7 @@ import a1UnitMap from '../../data/a1_unit_map.json';
 import {
   subscribeToSharedState,
   saveSharedState,
+  saveUserFeedbackReliable,
   appendCustomVocabSafe,
   getInitialLocalState,
   getCurrentSharedState,
@@ -84,6 +85,13 @@ import {
   type DailyPracticeProgressMap,
   type ModelGymSessionProgress,
 } from '../../dbService';
+import { isRealTypedAnswer } from '../../lib/feedbackSync';
+import {
+  containsGreekLetter,
+  evaluateSpellingAttempt,
+  inferGreekGrammarBadge,
+  type LetterCheckCell,
+} from '../../lib/spellingEngine';
 import { APP_VERSION, LONG_AWAY_MS, reloadToBuild, watchForNewVersion } from '../../lib/autoUpdate';
 import { getScoutLevelInfo } from '../../lib/levelSystem';
 import {
@@ -1985,7 +1993,7 @@ const getCleanSpellingWord = (word: string): string => {
  * 2026-11-10: 拼字大作战支持「一词多形 / 斜杠双写 / 同义词」（解决 #84 κοτόπουλο/κότα、#85/#86 κομπιούτερ/υπολογιστής、#87/#88 ίντερνετ/διαδίκτυο）。
  * 返回所有可接受的无重音拼写目标（第 0 项为主目标，其余为斜杠并列词、-άω/-ώ 双形式及中文完全同义的单个希腊语词）。
  */
-const getSpellingAcceptedTargets = (wordObj: any): string[] => {
+const getSpellingAcceptedTargets = (wordObj: any, approvedAlts?: string[]): string[] => {
   if (!wordObj) return [];
   const rawGr = String(wordObj.word_greek || wordObj.greek || '');
   const rawZh = String(wordObj.word_chinese || wordObj.chinese || '');
@@ -1997,6 +2005,10 @@ const getSpellingAcceptedTargets = (wordObj: any): string[] => {
   };
   if (primary) out.push(primary);
   expandGreekSlashVariants(rawGr).forEach(add);
+  // 接入家长在后台批准的希腊语备选答案（跳过纯中文译文）
+  (approvedAlts || []).forEach(alt => {
+    if (containsGreekLetter(alt)) add(alt);
+  });
   // 缩合动词 -άω ↔ -ώ 及 -έλνω ↔ -έλλω 双形式互通（仅当原词以 -άω 结尾，或词典中确实存在对应的 -άω 缩合形式时才扩展，避免为普通 -ω 动词虚构 -άω）
   [...out].forEach(w => {
     if (w.endsWith('αω') && w.length >= 4) {
@@ -2556,11 +2568,55 @@ export default function StudentApp() {
   const mistakeLedgerSigRef = React.useRef<string>('');
   const questionStartRef = React.useRef<number>(Date.now());
   const saveTimerRef = React.useRef<any>(null);
-  // 报错弹窗：先问原因，再决定怎么处理
+  // 报错弹窗：先问原因，再决定怎么处理（使用原生 <dialog> 模态框 + 超时 REST 直连兜底）
   const [feedbackCtx, setFeedbackCtx] = useState<null | {
     questionId: any; greek: string; expected: string; userTyped: string;
   }>(null);
+  const [feedbackTypedAnswer, setFeedbackTypedAnswer] = useState('');
+  const [feedbackNote, setFeedbackNote] = useState('');
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
+  const [feedbackSubmitError, setFeedbackSubmitError] = useState<string | null>(null);
+  const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
+  const feedbackDialogRef = React.useRef<HTMLDialogElement | null>(null);
+  const feedbackBackdropPressedRef = React.useRef(false);
+  const feedbackToastTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [submittedFeedbackIds, setSubmittedFeedbackIds] = useState<Record<string, boolean>>({});
+
+  const showFeedbackToast = React.useCallback((msg: string) => {
+    setFeedbackToast(msg);
+    if (feedbackToastTimerRef.current) clearTimeout(feedbackToastTimerRef.current);
+    feedbackToastTimerRef.current = setTimeout(() => setFeedbackToast(null), 5000);
+  }, []);
+
+  const closeFeedbackModal = React.useCallback(() => {
+    if (feedbackSubmitting) return;
+    setFeedbackCtx(null);
+    setFeedbackNote('');
+    setFeedbackTypedAnswer('');
+    setFeedbackSubmitError(null);
+  }, [feedbackSubmitting]);
+
+  useEffect(() => {
+    const dlg = feedbackDialogRef.current;
+    if (!dlg) return;
+    if (feedbackCtx) {
+      if (!dlg.open) {
+        try {
+          dlg.showModal();
+        } catch {
+          dlg.setAttribute('open', '');
+        }
+      }
+    } else if (dlg.open) {
+      dlg.close();
+    }
+  }, [feedbackCtx]);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackToastTimerRef.current) clearTimeout(feedbackToastTimerRef.current);
+    };
+  }, []);
 
   const isFeedbackSubmitted = (key: string | number | undefined | null): boolean => {
     if (key === undefined || key === null || key === '') return false;
@@ -3915,13 +3971,11 @@ export default function StudentApp() {
     }
 
     // 词形线索: 只说「这是什么词」, 不说是哪个词。整句题不给这条(词尾判断会误导)
-    const cleanGr = gr.toLowerCase().trim();
-    // 语法题的「答案」是冠词/动词形式, 拿词尾猜词性会猜出鬼话(把 έχει 说成中性名词), 一律不给
-    if (cleanGr && !/\s/.test(cleanGr) && !wordObj.isGrammar) {
-      if (cleanGr.endsWith('ω')) lines.push('- 词形线索：-ω 结尾，是第一类主动语态动词的现在时。');
-      else if (cleanGr.endsWith('ος') || cleanGr.endsWith('ης')) lines.push('- 词形线索：阳性名词，冠词一般配 ο。');
-      else if (cleanGr.endsWith('α') || cleanGr.endsWith('η')) lines.push('- 词形线索：阴性名词，冠词一般配 η。');
-      else if (cleanGr.endsWith('ο') || cleanGr.endsWith('ι') || cleanGr.endsWith('μα')) lines.push('- 词形线索：中性名词，冠词一般配 το。');
+    if (!wordObj.isGrammar) {
+      const badge = inferGreekGrammarBadge(wordObj);
+      if (badge) {
+        lines.push(`- 词形线索：${badge.label}。`);
+      }
     }
 
     // 课本例句: 先把答案挖掉再给
@@ -4299,12 +4353,22 @@ export default function StudentApp() {
     }
   };
 
-  // 2. Spelling Game (40 words limit)
+  // 2. Spelling Game (40 words limit — 方案 A：前置词性线索 + 整词自由拼写后核对 + 同义词/语义兜底)
   const [spellingIndex, setSpellingIndex] = useState(0);
-  const [spellInput, setSpellInput] = useState<string[]>([]);
+  const [spellText, setSpellText] = useState('');
   const [scrambledLetters, setScrambledLetters] = useState<string[]>([]);
   const [spellingCompleted, setSpellingCompleted] = useState(false);
   const [spellingCompletedKey, setSpellingCompletedKey] = useState<string | null>(null);
+  const [spellingChecking, setSpellingChecking] = useState(false);
+  const [spellingWrongList, setSpellingWrongList] = useState<string[]>([]);
+  const [spellingFeedback, setSpellingFeedback] = useState<null | {
+    kind: 'exact_pass' | 'synonym_pass' | 'wrong_spelling' | 'info' | 'ai_offline';
+    text: string;
+    letterFeedback?: LetterCheckCell[];
+    usedAi?: boolean;
+    matchedInput?: string;
+  }>(null);
+  const spellingInputRef = React.useRef<HTMLInputElement | null>(null);
 
   // Helper to shuffle and rotate word pools deterministically by date and module seed
   // This guarantees that every day, different words and question types are selected for each practice module!
@@ -4602,11 +4666,38 @@ export default function StudentApp() {
   const isCurrentSpellingCompleted = Boolean(
     spellingCompleted && spellingWordKey && spellingCompletedKey === spellingWordKey
   );
+  const getSpellingTargetsForWord = (wordObj: any) => {
+    if (!wordObj) return { primaryTargets: [] as string[], synonymTargets: [] as string[] };
+    const rawGr = String(wordObj.word_greek || wordObj.greek || '');
+    const rawZh = String(wordObj.word_chinese || wordObj.chinese || '');
+    const approvedAlts = [
+      ...(alternativeTranslations[cleanGreekForComparison(rawGr)] || []),
+      ...(alternativeTranslations[cleanGreekForComparison(rawZh)] || []),
+    ].filter(containsGreekLetter);
+
+    const primaryTargets = getSpellingAcceptedTargets(wordObj, approvedAlts);
+    const synonymTargets = getAcceptableGreekTranslations(rawGr, rawZh).filter(containsGreekLetter);
+    return { primaryTargets, synonymTargets };
+  };
+
   useEffect(() => {
     if (!spellingWordKey || !currentSpellingWord) return;
-    const cleanWord = getCleanSpellingWord(currentSpellingWord.word_greek || '');
+    const rawGr = String(currentSpellingWord.word_greek || '');
+    const cleanWord = getCleanSpellingWord(rawGr);
     const chars = cleanWord.split('');
-    getSpellingAcceptedTargets(currentSpellingWord).forEach(t => {
+    // 字母块只放入主目标及其斜杠/-άω/-ώ 变体字母，避免把无关同义词塞进字母盘导致太杂乱
+    const trayWords: string[] = [cleanWord];
+    expandGreekSlashVariants(rawGr).forEach(v => {
+      const c = removeGreekAccents(getSpellingTargetWord(v)).replace(/\s+/g, '');
+      if (c && c.length >= 2 && !trayWords.includes(c)) trayWords.push(c);
+    });
+    if (cleanWord.endsWith('αω') && cleanWord.length >= 4) {
+      trayWords.push(cleanWord.slice(0, -2) + 'ω');
+    } else if (cleanWord.endsWith('ω') && !cleanWord.endsWith('αω') && cleanWord.length >= 3) {
+      const aoCand = cleanWord.slice(0, -1) + 'αω';
+      if (getDicts().gr.has(aoCand)) trayWords.push(aoCand);
+    }
+    trayWords.forEach(t => {
       for (const ch of t) {
         if (!chars.includes(ch)) chars.push(ch);
       }
@@ -4623,86 +4714,151 @@ export default function StudentApp() {
       if (k > 200) break;
     }
     setScrambledLetters(seededShuffle(chars, seed));
-    setSpellInput([]);
+    setSpellText('');
     setSpellingCompleted(false);
     setSpellingCompletedKey(null);
     setSpellingMistakes(0);
     setSpellingWrongFlash(false);
+    setSpellingChecking(false);
+    setSpellingFeedback(null);
+    setSpellingWrongList([]);
     setShowTip(false);
     setShowAnswer(false);
   }, [spellingWordKey]);
 
-  const normSpellChar = (c: string) => {
-    const ch = cleanChar(c);
-    return ch === 'ς' ? 'σ' : ch;
-  };
-
-  const processSpellingChar = (rawChar: string) => {
-    if (!currentSpellingWord || isCurrentSpellingCompleted) return;
-    const targets = getSpellingAcceptedTargets(currentSpellingWord);
-    if (targets.length === 0) return;
-    const prefixNorm = spellInput.map(normSpellChar).join('');
-    const activeTargets = targets.filter(t =>
-      t.length > spellInput.length &&
-      t.slice(0, spellInput.length).split('').map(normSpellChar).join('') === prefixNorm
-    );
-    const pool = activeTargets.length > 0 ? activeTargets : [targets[0]];
-    const matchingTargets = pool.filter(t => {
-      const exp = t[spellInput.length];
-      return exp && normSpellChar(rawChar) === normSpellChar(exp);
+  const handleCheckSpelling = async () => {
+    if (!currentSpellingWord || isCurrentSpellingCompleted || spellingChecking) return;
+    const rawTrim = spellText.trim();
+    const { primaryTargets, synonymTargets } = getSpellingTargetsForWord(currentSpellingWord);
+    const evalRes = evaluateSpellingAttempt({
+      rawInput: rawTrim,
+      primaryTargets,
+      synonymTargets,
+      chineseMeaning: currentSpellingWord.word_chinese || '',
     });
-    if (matchingTargets.length > 0) {
-      const chosenTarget = matchingTargets[0];
-      const expectedChar = chosenTarget[spellInput.length];
-      const newInput = [...spellInput, expectedChar];
-      setSpellInput(newInput);
-      const newNorm = newInput.map(normSpellChar).join('');
-      if (matchingTargets.some(t => t.length === newInput.length && t.split('').map(normSpellChar).join('') === newNorm)) {
-        setSpellingCompleted(true);
-        setSpellingCompletedKey(spellingWordKey);
-        noteQuestionDone('spelling', currentSpellingWord?.id, false);
-        recordPracticeProgress('spelling', {
-          doneId: currentSpellingWord?.id,
-          index: spellingIndex + 1,
-        });
-        const lockedFailed = isQuestionLockedFailed('spelling', currentSpellingWord?.id);
-        logAnswer(
-          'spelling',
-          currentSpellingWord?.word_greek || '',
-          !lockedFailed && spellingMistakes <= 1 && !showAnswer,
-          showTip || showAnswer,
-          {
-            a: newInput.join(''),
-            slips: spellingMistakes,
-          }
-        );
-      }
-    } else {
-      setSpellingWrongFlash(true);
-      const nextMistakes = spellingMistakes + 1;
-      setSpellingMistakes(nextMistakes);
-      if (nextMistakes > 1) {
-        markQuestionFirstTryFailed('spelling', currentSpellingWord?.id);
-      }
-      setTimeout(() => setSpellingWrongFlash(false), 500);
+
+    if (evalRes.status === 'empty' || evalRes.status === 'non_greek') {
+      setSpellingFeedback({ kind: 'info', text: evalRes.feedbackZh });
+      return;
     }
+
+    let passKind: 'exact_pass' | 'synonym_pass' | null =
+      evalRes.status === 'exact_pass' || evalRes.status === 'synonym_pass'
+        ? evalRes.status
+        : null;
+    let passNote = evalRes.feedbackZh;
+    let usedSemanticAi = false;
+    let wrongReason = evalRes.feedbackZh;
+
+    if (evalRes.status === 'needs_semantic_check') {
+      // 仅在孩子完整输入了另一个不同的希腊词（已排除同音拼错与差 1 字母手误）时，调用严格拼写语义校验兜底
+      setSpellingChecking(true);
+      const aiRes = await judgeTranslationSemanticApi(
+        'zh_to_gr',
+        String(currentSpellingWord.word_chinese || ''),
+        String(currentSpellingWord.word_greek || ''),
+        rawTrim,
+        { strictSpelling: true }
+      );
+      setSpellingChecking(false);
+      if (!aiRes) {
+        setSpellingFeedback({ kind: 'ai_offline', text: AI_NO_RESPONSE_MSG });
+        return;
+      }
+      if (aiRes.equivalent) {
+        passKind = 'synonym_pass';
+        usedSemanticAi = true;
+        passNote = aiRes.reasonZh
+          ? `拼得对！${aiRes.reasonZh}`
+          : `拼得对！「${rawTrim}」也是「${currentSpellingWord.word_chinese}」的正确希腊语表达！`;
+      } else if (aiRes.reasonZh) {
+        wrongReason = `${aiRes.reasonZh}（对照上方词性标签和下方字母块再试试吧）`;
+      }
+    }
+
+    if (passKind) {
+      setSpellingCompleted(true);
+      setSpellingCompletedKey(spellingWordKey);
+      setSpellingWrongFlash(false);
+      setSpellingFeedback({
+        kind: passKind,
+        text: passNote,
+        usedAi: usedSemanticAi,
+        matchedInput: rawTrim,
+      });
+      noteQuestionDone('spelling', currentSpellingWord?.id, false);
+      recordPracticeProgress('spelling', {
+        doneId: currentSpellingWord?.id,
+        index: spellingIndex + 1,
+      });
+      const lockedFailed = isQuestionLockedFailed('spelling', currentSpellingWord?.id);
+      logAnswer(
+        'spelling',
+        currentSpellingWord?.word_greek || '',
+        !lockedFailed && spellingMistakes === 0 && !showAnswer,
+        showTip || showAnswer,
+        {
+          a: rawTrim,
+          ...(spellingWrongList.length > 0 ? { w: spellingWrongList } : {}),
+          ...(spellingMistakes > 0 ? { slips: spellingMistakes } : {}),
+          ...(usedSemanticAi ? { ai: true } : {}),
+        }
+      );
+      return;
+    }
+
+    const nextMistakes = spellingMistakes + 1;
+    setSpellingMistakes(nextMistakes);
+    setSpellingWrongList(prev => (prev.includes(rawTrim) ? prev : [...prev, rawTrim].slice(-8)));
+    markQuestionFirstTryFailed('spelling', currentSpellingWord?.id);
+    setSpellingWrongFlash(true);
+    setSpellingFeedback({
+      kind: 'wrong_spelling',
+      text: wrongReason,
+      letterFeedback: evalRes.letterFeedback,
+    });
+    setTimeout(() => setSpellingWrongFlash(false), 500);
   };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (activeModule !== 'spelling' || !currentSpellingWord || isCurrentSpellingCompleted) return;
-      const key = e.key.toLowerCase();
-      if (key === 'backspace') {
-        setSpellInput(prev => prev.slice(0, -1));
+      // 报错弹窗打开、中文/希腊语输入法组字中、或焦点已在输入框内时，绝不拦截键盘！
+      if (activeModule !== 'spelling' || !currentSpellingWord || feedbackCtx) return;
+      if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
         return;
       }
-      if (key.length > 1) return;
-      processSpellingChar(key);
+      if (isCurrentSpellingCompleted) return;
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        setSpellText(prev => prev.slice(0, -1));
+        setSpellingFeedback(prev => (prev?.kind === 'wrong_spelling' || prev?.kind === 'info' ? null : prev));
+        spellingInputRef.current?.focus();
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        void handleCheckSpelling();
+        return;
+      }
+      if (e.key.length === 1 && (containsGreekLetter(e.key) || e.key === ' ')) {
+        e.preventDefault();
+        setSpellText(prev => prev + e.key);
+        setSpellingFeedback(prev => (prev?.kind === 'wrong_spelling' || prev?.kind === 'info' ? null : prev));
+        spellingInputRef.current?.focus();
+      }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeModule, currentSpellingWord, spellInput, isCurrentSpellingCompleted, spellingMistakes, showTip, showAnswer]);
+  }, [activeModule, currentSpellingWord, feedbackCtx, isCurrentSpellingCompleted, spellText, spellingMistakes, spellingChecking, showTip, showAnswer]);
 
   const isSentenceItem = (item: any) => {
     if (!item) return false;
@@ -5211,34 +5367,31 @@ export default function StudentApp() {
     if (pendingBuild && activeModule === 'dashboard' && !feedbackCtx) reloadForUpdate(pendingBuild);
   }, [pendingBuild, activeModule, feedbackCtx, reloadForUpdate]);
 
-  /** 孩子在报错弹窗里自己写的那句话 */
-  const [feedbackNote, setFeedbackNote] = useState('');
-
-  /** 点「一键报错」不再直接提交，而是先问清楚是哪种情况 */
+  /** 点「一键报错」不再直接提交，而是先问清楚是哪种情况（并允许在弹窗里补充/修改自己想写的答案） */
   const handleReportFeedback = (questionId: any, greek: string, expected: string, userTyped: string) => {
     if (!greek || !expected) return;
+    const rawTyped = (userTyped || '').trim();
     setFeedbackNote('');
+    setFeedbackSubmitError(null);
+    setFeedbackTypedAnswer(isRealTypedAnswer(rawTyped) ? rawTyped : '');
     setFeedbackCtx({
       questionId: String(questionId || Date.now()),
       // 语法题的题面现在带一行中文, 报到后台只留希腊语那一行, 免得清单里全是长段落
       greek: String(greek).split('\n')[0].trim(),
       expected,
-      userTyped: (userTyped || '').trim(),
+      userTyped: rawTyped,
     });
   };
 
-  /** 学生输入是否是真答案（排除占位符，避免把「(学生一键报错)」批准成正确答案） */
-  const isRealTypedAnswer = (t: string) =>
-    !!t && !/^\(.*\)$/.test(t.trim()) && t.trim().length > 0;
-
   /** 阅读题报错：直接送家长后台，不弹窗，也不放答案 */
   const reportReadingQuestion = (questionId: string, greek: string, expected: string) => {
-    const updated = [...userFeedbackList, {
+    const item = {
       id: Date.now().toString(), questionId, greek, expected, userTyped: '', wordKey: questionId,
       reason: 'other' as const, note: '每日一篇阅读题', date: getGreeceDateString(), status: 'pending' as const, v: APP_VERSION,
-    }];
-    setUserFeedbackList(updated);
-    void saveSharedState({ user_feedback: updated });
+    };
+    void saveUserFeedbackReliable(item, userFeedbackList)
+      .then(({ mergedList }) => setUserFeedbackList(mergedList))
+      .catch(err => console.error('reportReadingQuestion failed:', err));
   };
 
   /** 短文里存的词进自录词库，按遗忘曲线复习；词库里已有的词不重复加 */
@@ -5253,14 +5406,23 @@ export default function StudentApp() {
   };
 
   const submitFeedback = async (reason: 'alt_answer' | 'bad_word' | 'other') => {
-    if (!feedbackCtx) return;
-    const { questionId, greek, expected, userTyped } = feedbackCtx;
+    if (!feedbackCtx || feedbackSubmitting) return;
+    const { questionId, greek, expected } = feedbackCtx;
+    const editedAnswer = feedbackTypedAnswer.trim();
+    if (reason === 'alt_answer' && !isRealTypedAnswer(editedAnswer)) {
+      setFeedbackSubmitError('请先在上方「你认为对的答案」框里写上你的答案，再点「我的答案也是对的」。');
+      return;
+    }
+    if (reason === 'other' && !feedbackNote.trim()) {
+      setFeedbackSubmitError('请先写一句话说明哪儿不对，再点提交。');
+      return;
+    }
     const item = {
       id: Date.now().toString(),
       questionId,
       greek,
       expected,
-      userTyped: reason === 'alt_answer' ? userTyped : '',
+      userTyped: reason === 'alt_answer' ? editedAnswer : (reason === 'other' && isRealTypedAnswer(editedAnswer) ? editedAnswer : ''),
       wordKey: greek,
       reason,
       // 孩子自己描述的问题。家长后台光看「这题有问题」根本判断不了到底哪儿有问题,
@@ -5270,25 +5432,50 @@ export default function StudentApp() {
       status: 'pending' as const,
       v: APP_VERSION,
     };
-    const updated = [...userFeedbackList, item];
-    setUserFeedbackList(updated);
-    await saveSharedState({ user_feedback: updated });
-    setSubmittedFeedbackIds(prev => ({ ...prev, [questionId]: true }));
-    setFeedbackCtx(null);
-    setFeedbackNote('');
-    alert(reason === 'alt_answer'
-      ? '已提交：爸爸妈妈会看一下你的答案是不是也对。这道题可以接着想，也可以点「跳过此题」。'
-      : '已提交：这道题会交给爸爸妈妈检查。这道题可以接着想，也可以点「跳过此题」。');
+    setFeedbackSubmitting(true);
+    setFeedbackSubmitError(null);
+    try {
+      const { mergedList } = await saveUserFeedbackReliable(item, userFeedbackList);
+      setUserFeedbackList(mergedList);
+      setSubmittedFeedbackIds(prev => ({ ...prev, [questionId]: true }));
+      setFeedbackCtx(null);
+      setFeedbackNote('');
+      setFeedbackTypedAnswer('');
+      setFeedbackSubmitError(null);
+      showFeedbackToast(
+        reason === 'alt_answer'
+          ? '已同步给爸爸妈妈：他们会核对你的答案是不是也对。这道题可以接着想，也可以点「跳过此题」。'
+          : '已同步给爸爸妈妈：这道题会交给他们检查。这道题可以接着想，也可以点「跳过此题」。'
+      );
+    } catch (err: any) {
+      setFeedbackSubmitError(
+        err instanceof Error && err.message
+          ? err.message
+          : '云端提交失败，你的留言已保留在窗口里，请检查网络后再点一次提交。'
+      );
+    } finally {
+      setFeedbackSubmitting(false);
+    }
   };
 
   const handleLetterClick = (letter: string, _idx: number) => {
-    processSpellingChar(letter);
+    if (!currentSpellingWord || isCurrentSpellingCompleted || spellingChecking) return;
+    setSpellText(prev => prev + letter);
+    setSpellingFeedback(prev => (prev?.kind === 'wrong_spelling' || prev?.kind === 'info' ? null : prev));
+  };
+
+  const handleSpellingBackspace = () => {
+    if (!currentSpellingWord || isCurrentSpellingCompleted || spellingChecking) return;
+    setSpellText(prev => prev.slice(0, -1));
+    setSpellingFeedback(prev => (prev?.kind === 'wrong_spelling' || prev?.kind === 'info' ? null : prev));
   };
 
   const resetSpell = () => {
-    setSpellInput([]);
-    setSpellingCompleted(false);
-    setSpellingCompletedKey(null);
+    if (isCurrentSpellingCompleted) return;
+    setSpellText('');
+    setSpellingFeedback(null);
+    setSpellingWrongFlash(false);
+    spellingInputRef.current?.focus();
   };
 
   const nextSpelling = (opt?: { skipped?: boolean }) => {
@@ -5300,11 +5487,14 @@ export default function StudentApp() {
         index: spellingIndex + 1,
       });
       setSpellingIndex(prev => prev + 1);
-      setSpellInput([]);
+      setSpellText('');
       setSpellingCompleted(false);
       setSpellingCompletedKey(null);
       setSpellingMistakes(0);
       setSpellingWrongFlash(false);
+      setSpellingChecking(false);
+      setSpellingFeedback(null);
+      setSpellingWrongList([]);
       setShowTip(false);
       setShowAnswer(false);
     } else {
@@ -5746,9 +5936,11 @@ export default function StudentApp() {
     direction: 'gr_to_zh' | 'zh_to_gr',
     sourceText: string,
     expectedTarget: string,
-    studentAnswer: string
+    studentAnswer: string,
+    opts?: { strictSpelling?: boolean }
   ): Promise<{ equivalent: boolean; reasonZh: string } | null> => {
-    const cacheKey = `${direction}|${sourceText}|${expectedTarget}|${studentAnswer.trim()}`;
+    const strict = Boolean(opts?.strictSpelling);
+    const cacheKey = `${direction}|${strict ? 'sp' : 'tr'}|${sourceText}|${expectedTarget}|${studentAnswer.trim()}`;
     const cached = semanticJudgeCacheRef.current.get(cacheKey);
     if (cached) return cached;
     const ctrl = new AbortController();
@@ -5763,6 +5955,7 @@ export default function StudentApp() {
           sourceText,
           expectedTarget,
           studentAnswer: studentAnswer.trim(),
+          ...(strict ? { strictSpelling: true } : {}),
         }),
         signal: ctrl.signal,
       });
@@ -6661,11 +6854,14 @@ export default function StudentApp() {
       }
       const resumeIdx = hasSavedProgress ? findResumeIndex(spellingPool, (x: any) => String(x.id), saved) : 0;
       setSpellingIndex(resumeIdx);
-      setSpellInput([]);
+      setSpellText('');
       setSpellingCompleted(false);
       setSpellingCompletedKey(null);
       setSpellingMistakes(0);
       setSpellingWrongFlash(false);
+      setSpellingChecking(false);
+      setSpellingFeedback(null);
+      setSpellingWrongList([]);
       setShowTip(false);
       setShowAnswer(false);
     }
@@ -8681,78 +8877,200 @@ export default function StudentApp() {
           </div>
         )}
 
-        {/* 2. Spelling Bee Module */}
-        {activeModule === 'spelling' && currentSpellingWord && (
-          <div className="game-module animate-fade-in" style={{ maxWidth: '600px' }}>
+        {/* 2. Spelling Bee Module — 方案 A：词性/单复数前置 + 整词自由输入核对 + 同义词/语义兜底 */}
+        {activeModule === 'spelling' && currentSpellingWord && (() => {
+          const grammarBadge = inferGreekGrammarBadge(currentSpellingWord);
+          const primaryLen = getCleanSpellingWord(currentSpellingWord.word_greek || '').length;
+          const targetWords = getSpellingTargetsForWord(currentSpellingWord);
+          const multiTargetCount = new Set([...targetWords.primaryTargets, ...targetWords.synonymTargets]).size;
+          return (
+          <div className="game-module animate-fade-in" style={{ maxWidth: '640px' }}>
             <h2 className="module-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <span>拼字大作战</span>
               <span style={{ fontSize: '15px', color: '#86868B', fontWeight: 600 }}>当前进度: {spellingIndex + 1} / {spellingPool.length}</span>
             </h2>
-            <div style={{ textAlign: 'right', fontSize: '11px', color: '#86868B', fontWeight: 700, textTransform: 'uppercase', marginBottom: '24px', marginRight: '4px' }}>
+            <div style={{ textAlign: 'right', fontSize: '11px', color: '#86868B', fontWeight: 700, textTransform: 'uppercase', marginBottom: '20px', marginRight: '4px' }}>
               Πρόοδος: {spellingIndex + 1} / {spellingPool.length}
             </div>
-            <div className="game-container-card" style={{ padding: '32px', textAlign: 'center' }}>
-              <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#FF9500', marginBottom: '8px' }}>
+            <div className="game-container-card" style={{ padding: '28px 24px', textAlign: 'center' }}>
+              <div style={{ fontSize: '26px', fontWeight: 'bold', color: '#FF9500', marginBottom: '10px' }}>
                 {currentSpellingWord.word_chinese}
               </div>
-              <div style={{ color: '#86868B', fontSize: '13px', marginBottom: '4px', fontWeight: 600 }}>
-                拼写对应的希腊语单词 (支持键盘直接打字输入，同义词或双形式均可识别)
+
+              {/* 前置词性/单复数与词长标签：消除「一中对多希 / 单复数」歧义，且绝不泄露拼写 */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', marginBottom: '10px' }}>
+                {grammarBadge && (
+                  <span style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '4px',
+                    padding: '4px 12px', borderRadius: '999px',
+                    background: '#F3EEFF', color: '#5B21B6', border: '1px solid #DDD6FE',
+                    fontSize: '13px', fontWeight: 700
+                  }}>
+                    🏷️ {grammarBadge.label}
+                  </span>
+                )}
+                {primaryLen > 0 && (
+                  <span style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '4px',
+                    padding: '4px 12px', borderRadius: '999px',
+                    background: '#EDF5FF', color: '#005BB5', border: '1px solid #BFDBFE',
+                    fontSize: '13px', fontWeight: 700
+                  }}>
+                    🔤 本题原词：{primaryLen} 个字母
+                  </span>
+                )}
+                <span style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '4px',
+                  padding: '4px 12px', borderRadius: '999px',
+                  background: '#ECFEFF', color: '#0E7490', border: '1px solid #A5F3FC',
+                  fontSize: '12.5px', fontWeight: 700
+                }}>
+                  ✨ {multiTargetCount > 1 ? `已内置 ${multiTargetCount} 种写法 · 也识别其他正确同义词` : '自由拼写 · 拼对的同义词/单复数也能识别'}
+                </span>
               </div>
-              <div style={{ color: '#0071E3', fontSize: '12px', fontWeight: 700, marginBottom: '6px' }}>
-                🔤 目标词长：{getCleanSpellingWord(currentSpellingWord.word_greek).length} 个字母
-                {getSpellingAcceptedTargets(currentSpellingWord).length > 1
-                  ? `（下方字母块已包含全部 ${getSpellingAcceptedTargets(currentSpellingWord).length} 种同义/双形式拼法所需字母，任选其一拼写即可）`
-                  : ''}
+
+              <div style={{ color: '#6E6E73', fontSize: '13px', marginBottom: '6px', fontWeight: 600 }}>
+                可点下方字母块，也可直接用键盘打完整单词后再点「核对拼写」
               </div>
-              <div style={{ color: '#86868B', fontSize: '11.5px', marginBottom: '28px', textTransform: 'uppercase' }}>
+              <div style={{ color: '#86868B', fontSize: '11.5px', marginBottom: '20px', textTransform: 'uppercase' }}>
                 Γράψτε την αντίστοιχη ελληνική λέξη
               </div>
 
-              {/* Input Display */}
-              <div style={{ 
-                minHeight: '60px', 
-                borderBottom: '2px solid #E5E5EA', 
-                marginBottom: '40px', 
-                display: 'flex', 
-                justifyContent: 'center', 
-                gap: '8px', 
-                fontSize: '28px', 
-                fontWeight: 'bold', 
-                color: '#1D1D1F' 
-              }}>
-                {spellInput.map((char, i) => (
-                  <span key={i} style={{ borderBottom: '2px solid #0071E3', padding: '0 4px' }}>{char}</span>
-                ))}
+              {/* Whole-word Free Input Form */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (isCurrentSpellingCompleted) {
+                    nextSpelling();
+                  } else {
+                    void handleCheckSpelling();
+                  }
+                }}
+                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', marginBottom: '22px' }}
+              >
+                <label htmlFor="spelling-word-input" className="visually-hidden">
+                  拼写对应的希腊语单词
+                </label>
+                <input
+                  id="spelling-word-input"
+                  ref={spellingInputRef}
+                  type="text"
+                  name="spelling_greek_word"
+                  lang="el"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                  disabled={isCurrentSpellingCompleted || spellingChecking}
+                  value={spellText}
+                  onChange={(e) => {
+                    setSpellText(e.target.value);
+                    setSpellingFeedback(prev => (prev?.kind === 'wrong_spelling' || prev?.kind === 'info' ? null : prev));
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                    }
+                  }}
+                  placeholder="点字母块，或直接用键盘打完整单词…"
+                  className={`spelling-word-input${isCurrentSpellingCompleted ? ' is-correct' : spellingWrongFlash || spellingFeedback?.kind === 'wrong_spelling' ? ' is-wrong' : ''}`}
+                />
+
+                {!isCurrentSpellingCompleted && (
+                  <button
+                    type="submit"
+                    disabled={spellingChecking}
+                    className="btn-premium btn-blue-filled"
+                    style={{ width: 'auto', minWidth: '190px', minHeight: '48px', padding: '10px 26px', fontSize: '15px', fontWeight: 700 }}
+                  >
+                    {spellingChecking ? '⏳ 正在语义核对…' : '✅ 核对拼写 / Έλεγχος'}
+                  </button>
+                )}
+              </form>
+
+              {/* Status & Letter Diagnostic Feedback */}
+              <div role="status" aria-live="polite">
+                {isCurrentSpellingCompleted && (
+                  <div style={{
+                    margin: '0 auto 22px', padding: '14px 16px', maxWidth: '480px',
+                    borderRadius: '14px', background: '#E9F9EE', border: '1px solid #A7E5B9',
+                    color: '#166534', textAlign: 'center'
+                  }}>
+                    <div style={{ fontSize: '14.5px', fontWeight: 700, marginBottom: '6px' }}>
+                      ✅ {spellingFeedback?.text || '拼写完全正确！'}
+                    </div>
+                    <div style={{ fontSize: '21px', fontWeight: 800, color: '#15803D', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      {spellingFeedback?.kind === 'synonym_pass' && (
+                        <span style={{ fontSize: '13px', fontWeight: 600, color: '#166534' }}>本题词卡原词：</span>
+                      )}
+                      <span>{currentSpellingWord.word_greek}</span>
+                      <button
+                        type="button"
+                        onClick={() => speakGreek(currentSpellingWord.word_greek)}
+                        style={{ background: '#FFFFFF', border: '1px solid #BBF7D0', borderRadius: '999px', cursor: 'pointer', color: '#0071E3', display: 'inline-flex', alignItems: 'center', padding: '6px 10px', gap: '4px', fontSize: '13px', fontWeight: 700 }}
+                        title="播放读音"
+                      >
+                        <Volume2 size={18} /> 听读音
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!isCurrentSpellingCompleted && spellingFeedback?.kind === 'wrong_spelling' && (
+                  <div style={{
+                    margin: '0 auto 20px', padding: '14px 16px', maxWidth: '480px',
+                    borderRadius: '14px', background: '#FFF5F5', border: '1px solid #FECACA',
+                    color: '#991B1B', textAlign: 'center'
+                  }}>
+                    {spellingFeedback.letterFeedback && spellingFeedback.letterFeedback.length > 0 && (
+                      <>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '6px', marginBottom: '8px' }}>
+                          {spellingFeedback.letterFeedback.map((cell, idx) => (
+                            <span key={idx} className={`spelling-letter-cell ${cell.status}`}>
+                              {cell.char}
+                            </span>
+                          ))}
+                        </div>
+                        <div style={{ fontSize: '11.5px', color: '#6E6E73', marginBottom: '6px' }}>
+                          绿色 = 字母和位置都对 · 黄色 = 词里有但位置不对 · 红色 = 这里写错了
+                        </div>
+                      </>
+                    )}
+                    <div style={{ fontSize: '13.5px', fontWeight: 700, lineHeight: 1.5 }}>
+                      {spellingFeedback.text}
+                    </div>
+                  </div>
+                )}
+
+                {!isCurrentSpellingCompleted && (spellingFeedback?.kind === 'info' || spellingFeedback?.kind === 'ai_offline') && (
+                  <div style={{
+                    margin: '0 auto 18px', padding: '10px 14px', maxWidth: '460px',
+                    borderRadius: '12px', background: '#FFFBEB', border: '1px solid #FDE68A',
+                    color: '#92400E', fontSize: '13px', fontWeight: 600
+                  }}>
+                    {spellingFeedback.text}
+                  </div>
+                )}
               </div>
 
-              {isCurrentSpellingCompleted && (
-                <div style={{ margin: '-20px 0 30px 0', fontSize: '22px', fontWeight: 'bold', color: '#34C759', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                  <span>{currentSpellingWord.word_greek}</span>
-                  <button 
-                    onClick={() => speakGreek(currentSpellingWord.word_greek)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#0071E3', display: 'inline-flex', alignItems: 'center', padding: '4px' }}
-                    title="播放读音"
-                  >
-                    <Volume2 size={20} />
-                  </button>
-                </div>
-              )}
-
-              {/* Letter Buttons */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', marginBottom: '40px' }}>
+              {/* Letter Buttons (点击字母块拼接，也可用键盘自由打其他同义词) */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px', marginBottom: '26px' }}>
                 {scrambledLetters.map((letter, idx) => (
                   <button
                     key={idx}
+                    type="button"
+                    disabled={isCurrentSpellingCompleted || spellingChecking}
                     onClick={() => handleLetterClick(letter, idx)}
                     style={{
                       width: '48px',
                       height: '48px',
                       borderRadius: '12px',
-                      border: '1px solid rgba(0,0,0,0.1)',
-                      background: '#FFFFFF',
-                      fontSize: '18px',
+                      border: '1px solid rgba(0,0,0,0.12)',
+                      background: isCurrentSpellingCompleted ? '#F5F5F7' : '#FFFFFF',
+                      fontSize: '19px',
                       fontWeight: 'bold',
-                      cursor: 'pointer',
+                      cursor: isCurrentSpellingCompleted ? 'default' : 'pointer',
+                      opacity: isCurrentSpellingCompleted ? 0.55 : 1,
                       boxShadow: '0 2px 4px rgba(0,0,0,0.03)'
                     }}
                   >
@@ -8761,26 +9079,45 @@ export default function StudentApp() {
                 ))}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <button onClick={resetSpell} className="btn-premium" style={{ width: 'auto', padding: '10px 18px', border: '1px solid rgba(0,0,0,0.15)', background: '#FFFFFF', color: '#86868B', fontWeight: 650 }}>
-                  重置 / Επαναφορά
-                </button>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                {!isCurrentSpellingCompleted && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleSpellingBackspace}
+                      disabled={!spellText || spellingChecking}
+                      className="btn-premium"
+                      style={{ width: 'auto', minHeight: '44px', padding: '10px 14px', border: '1px solid rgba(0,0,0,0.15)', background: '#FFFFFF', color: '#1D1D1F', fontWeight: 650, opacity: !spellText ? 0.5 : 1 }}
+                    >
+                      ⌫ 退格
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetSpell}
+                      disabled={!spellText || spellingChecking}
+                      className="btn-premium"
+                      style={{ width: 'auto', minHeight: '44px', padding: '10px 16px', border: '1px solid rgba(0,0,0,0.15)', background: '#FFFFFF', color: '#86868B', fontWeight: 650, opacity: !spellText ? 0.5 : 1 }}
+                    >
+                      重置 / Επαναφορά
+                    </button>
+                  </>
+                )}
                   {(() => {
-                    // 拼写是自己敲字母的开放题 -> 要错满 3 次, 还要在这道题上待够 3 秒
+                    // 拼写是自己敲单词的开放题 -> 要错满 3 次, 还要在这道题上待够 3 秒
                     const gate = hintGate(spellingMistakes, OPEN_TRY_NEED);
                     const tried = gate.unlocked || isCurrentSpellingCompleted;
                     const lockLabel = gateLabel(gate, '提示');
                     return (
                       <button
+                        type="button"
                         onClick={() => {
                           if (!tried) return;
-                          // 点开提示的这一刻要记下来: 「看答案」的 3 秒从这里才开始数
                           if (showTip) setShowTip(false); else openHint(spellingMistakes, setShowTip);
                         }}
                         disabled={!tried}
                         className="btn-premium"
                         title={tried ? '' : lockLabel}
-                        style={{ width: 'auto', padding: '10px 18px', border: `1px solid ${tried ? '#FF9500' : '#D2D2D7'}`,
+                        style={{ width: 'auto', minHeight: '44px', padding: '10px 16px', border: `1px solid ${tried ? '#FF9500' : '#D2D2D7'}`,
                                  background: !tried ? '#F5F5F7' : (showTip ? 'rgba(255,149,0,0.12)' : 'rgba(255,149,0,0.05)'),
                                  color: tried ? '#FF9500' : '#AEAEB2', fontWeight: 700,
                                  cursor: tried ? 'pointer' : 'not-allowed' }}
@@ -8795,13 +9132,14 @@ export default function StudentApp() {
                     currentSpellingWord.id,
                     currentSpellingWord.word_greek,
                     currentSpellingWord.word_chinese,
-                    spellInput.join('') || '(学生一键报错)'
+                    spellText.trim() || '(学生一键报错)'
                   )}
                   disabled={isFeedbackSubmitted(currentSpellingWord?.id)}
                   className="btn-premium"
                   style={{
                     width: 'auto',
-                    padding: '10px 18px',
+                    minHeight: '44px',
+                    padding: '10px 16px',
                     border: '1px solid #FF9500',
                     background: isFeedbackSubmitted(currentSpellingWord?.id) ? 'rgba(0,0,0,0.05)' : 'rgba(255,149,0,0.08)',
                     color: isFeedbackSubmitted(currentSpellingWord?.id) ? '#86868B' : '#FF9500',
@@ -8813,16 +9151,17 @@ export default function StudentApp() {
                 >
                   🚩 {isFeedbackSubmitted(currentSpellingWord?.id) ? '已上报' : '一键报错'}
                 </button>
-                <button 
-                  onClick={handleSkipSpelling} 
-                  className="btn-premium" 
-                  style={{ width: 'auto', padding: '10px 18px', background: '#F5F5F7', border: '1px solid rgba(0,0,0,0.12)', color: '#515154', fontWeight: 700 }}
+                <button
+                  type="button"
+                  onClick={handleSkipSpelling}
+                  className="btn-premium"
+                  style={{ width: 'auto', minHeight: '44px', padding: '10px 16px', background: '#F5F5F7', border: '1px solid rgba(0,0,0,0.12)', color: '#515154', fontWeight: 700 }}
                   title="跳过就不算做完：这个模块今天拿不到绿对勾，首页会挂一个红圈，得回来把它补上"
                 >
                   ⏭️ 跳过此题
                 </button>
                 {isCurrentSpellingCompleted && (
-                  <button data-primary-action onClick={() => nextSpelling()} className="btn-premium btn-blue-filled" style={{ width: 'auto', padding: '10px 24px', fontWeight: 700 }}>
+                  <button type="button" data-primary-action onClick={() => nextSpelling()} className="btn-premium btn-blue-filled" style={{ width: 'auto', minHeight: '46px', padding: '10px 24px', fontWeight: 700 }}>
                     {spellingIndex === spellingPool.length - 1 ? '完成拼写 / Ολοκλήρωση' : '下一个 / Επόμενο →'}
                   </button>
                 )}
@@ -8843,11 +9182,12 @@ export default function StudentApp() {
                     answerGate(spellingMistakes, OPEN_TRY_NEED)
                   )}
                   <button
+                    type="button"
                     onClick={() => handleReportFeedback(
                       currentSpellingWord.id,
                       currentSpellingWord.word_greek,
                       currentSpellingWord.word_chinese,
-                      spellInput.join('')
+                      spellText.trim()
                     )}
                     disabled={isFeedbackSubmitted(currentSpellingWord?.id)}
                     className="btn-premium"
@@ -8870,7 +9210,8 @@ export default function StudentApp() {
               )}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {/* 3. MCQ Quiz Module */}
         {activeModule === 'quiz' && currentQuizWord && (
@@ -11291,7 +11632,7 @@ export default function StudentApp() {
             } else if (
               activeModule === 'spelling' &&
               currentSpellingWord &&
-              (spellingMistakes > 1 || isQuestionLockedFailed('spelling', currentSpellingWord.id)) &&
+              (spellingMistakes > 0 || isQuestionLockedFailed('spelling', currentSpellingWord.id)) &&
               !isQuestionHourglassUsed('spelling', currentSpellingWord.id)
             ) {
               canUseHourglass = true;
@@ -11306,10 +11647,14 @@ export default function StudentApp() {
                   hourglassId: currentSpellingWord.id,
                   index: spellingIndex,
                 });
-                setSpellInput([]);
+                setSpellText('');
                 setSpellingCompleted(false);
                 setSpellingCompletedKey(null);
                 setSpellingMistakes(0);
+                setSpellingWrongFlash(false);
+                setSpellingChecking(false);
+                setSpellingFeedback(null);
+                setSpellingWrongList([]);
                 setShowTip(false);
                 setShowAnswer(false);
               };
@@ -11702,83 +12047,173 @@ export default function StudentApp() {
         );
       })()}
 
-      {/* ===== 报错弹窗：先分清是哪种情况，再决定怎么处理 ===== */}
-      {feedbackCtx && (
-        <div
-          onClick={() => setFeedbackCtx(null)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 9999,
-                   display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}
-        >
-          <div onClick={e => e.stopPropagation()}
-            style={{ background: '#FFF', borderRadius: '18px', padding: '22px', maxWidth: '420px', width: '100%',
-                     boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
-            <div style={{ fontSize: '18px', fontWeight: 800, color: '#1D1D1F', marginBottom: '6px' }}>
+      {/* ===== 报错弹窗（原生 <dialog>）：允许自填/修改「我想写的答案」，带超时 REST 兜底与清晰状态提示 ===== */}
+      <dialog
+        ref={feedbackDialogRef}
+        className="feedback-modal-dialog"
+        aria-labelledby="feedback-dialog-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          closeFeedbackModal();
+        }}
+        onPointerDown={(e) => {
+          const dlg = feedbackDialogRef.current;
+          if (!dlg) return;
+          const r = dlg.getBoundingClientRect();
+          feedbackBackdropPressedRef.current =
+            e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        }}
+        onPointerUp={(e) => {
+          const dlg = feedbackDialogRef.current;
+          if (!dlg || !feedbackBackdropPressedRef.current) return;
+          feedbackBackdropPressedRef.current = false;
+          const r = dlg.getBoundingClientRect();
+          const isOutside =
+            e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+          if (isOutside) closeFeedbackModal();
+        }}
+      >
+        {feedbackCtx && (
+          <div style={{ padding: '22px' }}>
+            <h1 id="feedback-dialog-title" style={{ margin: '0 0 6px', fontSize: '18px', fontWeight: 800, color: '#1D1D1F' }}>
               🚩 这道题怎么了？
-            </div>
-            <div style={{ fontSize: '13px', color: '#86868B', marginBottom: '16px', lineHeight: 1.6 }}>
-              {/* 2026-09-27: 这里从前印着「题目 + 标准答案」—— 汉译希/单词表复习里「题目」那一栏
-                  其实就是希腊语答案, 一点报错答案就出来了。孩子这边只看自己写的, 题目和答案家长后台看。 */}
-              {isRealTypedAnswer(feedbackCtx.userTyped)
-                ? <>你填的：<b style={{ color: '#FF9500' }}>{feedbackCtx.userTyped}</b></>
-                : <>选一下是哪种情况，爸爸妈妈会在后台看到这道题。</>}
-              <br /><span style={{ fontSize: '12px' }}>报错不会显示答案。真的不会做，可以点「跳过此题」。</span>
+            </h1>
+            <div style={{ fontSize: '12.5px', color: '#86868B', marginBottom: '14px', lineHeight: 1.55 }}>
+              {/* 2026-09-27: 孩子这边绝不印题目和标准答案，只展示和收集孩子自己的想法。 */}
+              报错不会显示答案。真的不会做，可以点「跳过此题」。
             </div>
 
-            <button
-              onClick={() => submitFeedback('alt_answer')}
-              disabled={!isRealTypedAnswer(feedbackCtx.userTyped)}
-              style={{ width: '100%', textAlign: 'left', padding: '14px', marginBottom: '10px',
-                       borderRadius: '12px', border: '1px solid #D2D2D7',
-                       background: isRealTypedAnswer(feedbackCtx.userTyped) ? '#FFF' : '#F5F5F7',
-                       cursor: isRealTypedAnswer(feedbackCtx.userTyped) ? 'pointer' : 'not-allowed',
-                       opacity: isRealTypedAnswer(feedbackCtx.userTyped) ? 1 : 0.55 }}>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#1D1D1F' }}>✅ 我的答案也是对的</div>
-              <div style={{ fontSize: '12px', color: '#86868B', marginTop: '3px' }}>
-                {isRealTypedAnswer(feedbackCtx.userTyped)
-                  ? '交给爸爸妈妈确认，通过后这个说法也算对'
-                  : '你还没填答案，先写上再选这一项'}
-              </div>
-            </button>
-
-            <button
-              onClick={() => submitFeedback('bad_word')}
-              style={{ width: '100%', textAlign: 'left', padding: '14px', marginBottom: '10px',
-                       borderRadius: '12px', border: '1px solid #D2D2D7', background: '#FFF', cursor: 'pointer' }}>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#1D1D1F' }}>⚠️ 这道题本身有问题</div>
-              <div style={{ fontSize: '12px', color: '#86868B', marginTop: '3px' }}>
-                单词是乱码、中文翻译不对、或者题目看不懂 —— 爸爸妈妈可以直接停用这道题
-              </div>
-            </button>
-
-            {/* 只按两个按钮, 家长后台只看到「这题有问题」四个字, 根本判断不了哪儿有问题。
-                让孩子自己写一句, 后台清单里直接显示出来。 */}
-            <div style={{ marginBottom: '10px' }}>
-              <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#1D1D1F', marginBottom: '5px' }}>
-                ✏️ 哪儿不对？写一句话告诉爸爸妈妈（可以不写）
-              </div>
-              <textarea
-                value={feedbackNote}
-                onChange={e => setFeedbackNote(e.target.value.slice(0, 200))}
-                rows={2}
-                placeholder="例如：这个词是乱码 / 中文意思不对 / 题目我看不懂 / 空格前后都能填"
-                style={{ width: '100%', boxSizing: 'border-box', padding: '10px 12px', fontSize: '13px',
-                         borderRadius: '10px', border: '1px solid #D2D2D7', resize: 'vertical',
-                         fontFamily: 'inherit', lineHeight: 1.5 }}
+            {/* 允许孩子直接填写或修改自己认为对的答案（彻底解决拼字题「我想写的写不上去」痛点） */}
+            <div style={{ marginBottom: '12px' }}>
+              <label
+                htmlFor="feedback-typed-answer"
+                style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#1D1D1F', marginBottom: '5px' }}
+              >
+                ✍️ 你填的 / 你认为对的答案（可直接补写或修改）
+              </label>
+              <input
+                id="feedback-typed-answer"
+                type="text"
+                name="feedback_typed_answer"
+                value={feedbackTypedAnswer}
+                onChange={(e) => {
+                  setFeedbackTypedAnswer(e.target.value.slice(0, 120));
+                  if (feedbackSubmitError) setFeedbackSubmitError(null);
+                }}
+                disabled={feedbackSubmitting}
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="例如：συνεργάζομαι / πινακίδα / 你的中文或希腊语答案"
+                style={{
+                  width: '100%', boxSizing: 'border-box', minHeight: '46px',
+                  padding: '10px 12px', fontSize: '16px', fontWeight: 600,
+                  borderRadius: '10px', border: '1.5px solid #D2D2D7',
+                  color: '#1D1D1F', background: '#FBFBFD', fontFamily: 'inherit',
+                }}
               />
-              <div style={{ fontSize: '10.5px', color: '#AEAEB2', textAlign: 'right', marginTop: '2px' }}>
+            </div>
+
+            {feedbackSubmitError && (
+              <div
+                role="alert"
+                style={{
+                  marginBottom: '12px', padding: '10px 12px', borderRadius: '10px',
+                  background: '#FFF1F0', border: '1px solid #FFCCC7',
+                  color: '#B91C1C', fontSize: '13px', fontWeight: 600, lineHeight: 1.5,
+                }}
+              >
+                ⚠️ {feedbackSubmitError}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => void submitFeedback('alt_answer')}
+              disabled={feedbackSubmitting || !isRealTypedAnswer(feedbackTypedAnswer)}
+              style={{
+                width: '100%', textAlign: 'left', padding: '13px 14px', marginBottom: '10px',
+                borderRadius: '12px', border: '1px solid #D2D2D7',
+                background: !feedbackSubmitting && isRealTypedAnswer(feedbackTypedAnswer) ? '#FFF' : '#F5F5F7',
+                cursor: !feedbackSubmitting && isRealTypedAnswer(feedbackTypedAnswer) ? 'pointer' : 'not-allowed',
+                opacity: !feedbackSubmitting && isRealTypedAnswer(feedbackTypedAnswer) ? 1 : 0.6,
+              }}
+            >
+              <div style={{ fontSize: '15px', fontWeight: 700, color: '#1D1D1F' }}>
+                {feedbackSubmitting ? '⏳ 正在同步到云端…' : '✅ 我的答案也是对的'}
+              </div>
+              <div style={{ fontSize: '12px', color: '#86868B', marginTop: '3px' }}>
+                {isRealTypedAnswer(feedbackTypedAnswer)
+                  ? `把「${feedbackTypedAnswer.trim()}」交给爸爸妈妈确认，通过后以后也算对`
+                  : '先在上面框里写上你的答案，就可以点这一项'}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void submitFeedback('bad_word')}
+              disabled={feedbackSubmitting}
+              style={{
+                width: '100%', textAlign: 'left', padding: '13px 14px', marginBottom: '10px',
+                borderRadius: '12px', border: '1px solid #D2D2D7',
+                background: feedbackSubmitting ? '#F5F5F7' : '#FFF',
+                cursor: feedbackSubmitting ? 'wait' : 'pointer',
+                opacity: feedbackSubmitting ? 0.65 : 1,
+              }}
+            >
+              <div style={{ fontSize: '15px', fontWeight: 700, color: '#1D1D1F' }}>
+                {feedbackSubmitting ? '⏳ 正在同步到云端…' : '⚠️ 这道题本身有问题'}
+              </div>
+              <div style={{ fontSize: '12px', color: '#86868B', marginTop: '3px' }}>
+                单词是乱码、中文翻译不对、或者题目看不懂 —— 爸爸妈妈可以直接修正或停用这道题
+              </div>
+            </button>
+
+            {/* 让孩子自己写一句, 后台清单里直接显示出来。 */}
+            <div style={{ marginBottom: '10px' }}>
+              <label
+                htmlFor="feedback-note-textarea"
+                style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, color: '#1D1D1F', marginBottom: '5px' }}
+              >
+                ✏️ 哪儿不对？写一句话告诉爸爸妈妈（可以不写）
+              </label>
+              <textarea
+                id="feedback-note-textarea"
+                name="feedback_note"
+                value={feedbackNote}
+                onChange={(e) => {
+                  setFeedbackNote(e.target.value.slice(0, 200));
+                  if (feedbackSubmitError) setFeedbackSubmitError(null);
+                }}
+                disabled={feedbackSubmitting}
+                rows={2}
+                placeholder="例如：这个词是乱码 / 中文意思不对 / 题目我看不懂 / 还有别的写法"
+                style={{
+                  width: '100%', boxSizing: 'border-box', padding: '10px 12px', fontSize: '16px',
+                  borderRadius: '10px', border: '1px solid #D2D2D7', resize: 'vertical',
+                  fontFamily: 'inherit', lineHeight: 1.5,
+                }}
+              />
+              <div style={{ fontSize: '11px', color: '#86868B', textAlign: 'right', marginTop: '2px' }}>
                 {feedbackNote.length} / 200
               </div>
             </div>
 
             <button
-              onClick={() => submitFeedback('other')}
-              disabled={!feedbackNote.trim()}
-              style={{ width: '100%', textAlign: 'left', padding: '14px', marginBottom: '10px',
-                       borderRadius: '12px', border: '1px solid #D2D2D7',
-                       background: feedbackNote.trim() ? '#FFF' : '#F5F5F7',
-                       cursor: feedbackNote.trim() ? 'pointer' : 'not-allowed',
-                       opacity: feedbackNote.trim() ? 1 : 0.55 }}>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#1D1D1F' }}>💬 就照我写的这个报上去</div>
+              type="button"
+              onClick={() => void submitFeedback('other')}
+              disabled={feedbackSubmitting || !feedbackNote.trim()}
+              style={{
+                width: '100%', textAlign: 'left', padding: '13px 14px', marginBottom: '10px',
+                borderRadius: '12px', border: '1px solid #D2D2D7',
+                background: !feedbackSubmitting && feedbackNote.trim() ? '#FFF' : '#F5F5F7',
+                cursor: !feedbackSubmitting && feedbackNote.trim() ? 'pointer' : 'not-allowed',
+                opacity: !feedbackSubmitting && feedbackNote.trim() ? 1 : 0.6,
+              }}
+            >
+              <div style={{ fontSize: '15px', fontWeight: 700, color: '#1D1D1F' }}>
+                {feedbackSubmitting ? '⏳ 正在同步到云端…' : '💬 就照我写的这个报上去'}
+              </div>
               <div style={{ fontSize: '12px', color: '#86868B', marginTop: '3px' }}>
                 {feedbackNote.trim()
                   ? '上面两种都不算 —— 把你写的这句话直接交给爸爸妈妈看'
@@ -11787,15 +12222,51 @@ export default function StudentApp() {
             </button>
 
             <button
-              onClick={() => { setFeedbackCtx(null); setFeedbackNote(''); }}
-              style={{ width: '100%', padding: '12px', borderRadius: '12px', border: 'none',
-                       background: '#F5F5F7', color: '#86868B', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}>
+              type="button"
+              disabled={feedbackSubmitting}
+              onClick={closeFeedbackModal}
+              style={{
+                width: '100%', minHeight: '46px', padding: '12px', borderRadius: '12px', border: 'none',
+                background: '#F5F5F7', color: '#6E6E73', fontSize: '14px', fontWeight: 700,
+                cursor: feedbackSubmitting ? 'not-allowed' : 'pointer',
+                opacity: feedbackSubmitting ? 0.6 : 1,
+              }}
+            >
               先不报，我再想想
             </button>
-            <div style={{ fontSize: '11px', color: '#AEAEB2', textAlign: 'center', marginTop: '10px' }}>
+            <div style={{ fontSize: '11.5px', color: '#86868B', textAlign: 'center', marginTop: '10px' }}>
               不会做也没关系，直接点题目下面的「跳过 / 下一题」就行
             </div>
           </div>
+        )}
+      </dialog>
+
+      {/* 非阻塞页内反馈轻提示（替代 window.alert，避免 iPad Safari 异步后弹窗被拦截） */}
+      {feedbackToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)',
+            zIndex: 10000, maxWidth: 'min(520px, calc(100vw - 24px))', width: 'max-content',
+            padding: '12px 18px', borderRadius: '14px',
+            background: '#166534', color: '#FFFFFF', fontSize: '13.5px', fontWeight: 700,
+            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.24)',
+            display: 'flex', alignItems: 'center', gap: '10px', lineHeight: 1.5,
+          }}
+        >
+          <span>✅ {feedbackToast}</span>
+          <button
+            type="button"
+            onClick={() => setFeedbackToast(null)}
+            aria-label="关闭提示"
+            style={{
+              background: 'rgba(255,255,255,0.2)', border: 'none', color: '#FFFFFF',
+              borderRadius: '8px', padding: '4px 8px', cursor: 'pointer', fontSize: '12px', fontWeight: 700,
+            }}
+          >
+            知道了
+          </button>
         </div>
       )}
     </div>
