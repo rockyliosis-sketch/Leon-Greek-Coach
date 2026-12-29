@@ -4,6 +4,15 @@
 
 ---
 
+## [2.54.1] - 2026-12-29
+
+> 完整专题档案见：`docs/v2.54.1_版本更新说明_2026-12-29.md` · PR：[#47](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/47)
+
+- **断网、连接卡死、刷新都不再丢进度**（新增 `lib/saveOutbox.ts`，改造 `dbService.ts`、`lib/missionRecovery.ts`）：15 类进度先记本机待存清单，云端确认才划掉，刷新后自动补传，且不盖掉其他设备的改动；所有云端写入都有时限和直连兜底；`hasPendingWrites` 的本机回声不再当成云端已确认。
+- **没存上时如实提示**（新增 `SaveStatusBanner.tsx`、`lib/useUnsavedLabels.ts`）：超过 20 秒没存上，顶部显示并可手动重试，主页不再同时显示「已同步」；断网时的报错先存本机，联网后自动送出。
+- **积分结算与换新版不再卡住**：结算加时限并核对版本，不会重复加分；换新版最多等 5 秒。
+- **新增断网模拟测试** `scripts/tests/test_sync_sim.mjs`：10 种情况，发版前必跑。
+
 ## [2.54.0] - 2026-12-29
 
 > 完整专题档案见：`docs/v2.54.0_版本更新说明_2026-12-29.md`
