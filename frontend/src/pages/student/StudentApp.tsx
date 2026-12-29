@@ -70,6 +70,7 @@ import {
   subscribeToSharedState,
   saveSharedState,
   saveUserFeedbackReliable,
+  stageAnswerLogEntry,
   appendCustomVocabSafe,
   getInitialLocalState,
   getCurrentSharedState,
@@ -5220,6 +5221,7 @@ export default function StudentApp() {
     }
     const next = [...answerLogRef.current, entry].slice(-12000);
     answerLogRef.current = next;
+    stageAnswerLogEntry(entry);
     // v2.44.2：同步立即落盘 localStorage，彻底杜绝答错后 4 秒内刷新页面导致错题记录蒸发！
     try {
       localStorage.setItem('leon_answer_log', JSON.stringify(next));
@@ -5361,7 +5363,11 @@ export default function StudentApp() {
     if (saveTimerRef.current) {
       clearTimeout(saveTimerRef.current);
       saveTimerRef.current = null;
-      try { await saveSharedState({ answer_log: answerLogRef.current }); } catch { /* 存不上也照刷, 不卡孩子 */ }
+      // 最多等 5 秒：没存完的已在待存清单里，刷新后自动补传。以前这里会一直等，连不上时永远换不了新版
+      await Promise.race([
+        saveSharedState({ answer_log: answerLogRef.current }),
+        new Promise((r) => setTimeout(r, 5000)),
+      ]).catch(() => {});
     }
     reloadToBuild(build);
   }, []);
@@ -5441,7 +5447,7 @@ export default function StudentApp() {
     setFeedbackSubmitting(true);
     setFeedbackSubmitError(null);
     try {
-      const { mergedList } = await saveUserFeedbackReliable(item, userFeedbackList);
+      const { mergedList, syncedVia } = await saveUserFeedbackReliable(item, userFeedbackList);
       setUserFeedbackList(mergedList);
       setSubmittedFeedbackIds(prev => ({ ...prev, [questionId]: true }));
       setFeedbackCtx(null);
@@ -5449,7 +5455,9 @@ export default function StudentApp() {
       setFeedbackTypedAnswer('');
       setFeedbackSubmitError(null);
       showFeedbackToast(
-        reason === 'alt_answer'
+        syncedVia === 'queued'
+          ? '现在连不上网，你写的话已经存在这台设备上，连上后会自动送给爸爸妈妈。可以接着做题。'
+          : reason === 'alt_answer'
           ? '已同步给爸爸妈妈：他们会核对你的答案是不是也对。这道题可以接着想，也可以点「跳过此题」。'
           : '已同步给爸爸妈妈：这道题会交给他们检查。这道题可以接着想，也可以点「跳过此题」。'
       );

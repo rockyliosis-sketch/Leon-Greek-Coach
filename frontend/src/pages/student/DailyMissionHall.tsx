@@ -30,6 +30,7 @@ import {
   getInitialLocalState,
   mutateMissionTimersAtomic,
   settleDailyXpRewardsAtomic,
+  saveUserFeedbackReliable,
   type AdaptiveMasteryState,
   type AnswerLogEntry,
   type DailyBlockLogs,
@@ -110,6 +111,7 @@ import {
 } from '../../components/HolidayBlock3Panels';
 import { AdaptiveMasteryArena } from '../../components/AdaptiveMasteryArena';
 import { EnglishSyncPanel } from '../../components/EnglishSyncPanel';
+import { useUnsavedLabels } from '../../lib/useUnsavedLabels';
 import { englishNeed, latestEnglishPages } from '../../lib/englishSync';
 import { countTurnarounds, evaluateTurnaroundXp } from '../../lib/remedy';
 import {
@@ -1296,7 +1298,9 @@ const DailyMissionHall: React.FC = () => {
     []
   );
 
+  const unsavedNow = useUnsavedLabels();
   const settlingRewardsRef = useRef(false);
+  const settleRetryRef = useRef<{ timer?: number; tries: number }>({ tries: 0 });
 
   const triggerDailyXpSettlement = useCallback(async () => {
     if (settlingRewardsRef.current) return;
@@ -1318,11 +1322,27 @@ const DailyMissionHall: React.FC = () => {
           sharedStateRef.current = next;
           return next;
         });
+        settleRetryRef.current.tries = 0;
+      } else if (settleRetryRef.current.tries < 6) {
+        // 没结算成（多半是网络）：半分钟后再来。奖励有发放标记，不会重复加分
+        const retry = settleRetryRef.current;
+        retry.tries += 1;
+        window.clearTimeout(retry.timer);
+        retry.timer = window.setTimeout(() => void triggerSettlementRef.current(), 30_000);
       }
     } finally {
       settlingRewardsRef.current = false;
     }
   }, [evaluatePendingDailyRewards, todayStr]);
+
+  const triggerSettlementRef = useRef(triggerDailyXpSettlement);
+  useEffect(() => {
+    triggerSettlementRef.current = triggerDailyXpSettlement;
+  }, [triggerDailyXpSettlement]);
+  useEffect(() => {
+    const retry = settleRetryRef.current;
+    return () => window.clearTimeout(retry.timer);
+  }, []);
 
   // 自动兜底结算：云端同步且全量分片水合就绪后，无论通过背单词打卡、计时暂停、/practice 刷题、使用护盾还是 /history 听故事达标，
   // 甚至跨夜未返回首页导致昨日漏结，均自动原子写入云端 score 与 daily_rewards_awarded，彻底杜绝 Combo 断连与黄金十二宫加分漏结。
@@ -1999,7 +2019,7 @@ const DailyMissionHall: React.FC = () => {
     const nextState: SharedState = { ...latest, user_feedback: nextFeedback };
     sharedStateRef.current = nextState;
     setSharedState(nextState);
-    saveSharedState({ user_feedback: nextFeedback });
+    void saveUserFeedbackReliable(feedbackEntry, nextFeedback).catch((err) => console.error('报错提交失败:', err));
   };
 
   const handlePersistMasteryAndLogs = (
@@ -4186,8 +4206,11 @@ const DailyMissionHall: React.FC = () => {
   // ==========================
   // MAIN HOMEPAGE DASHBOARD
   // ==========================
+  const allSaved = unsavedNow.length === 0;
   const dotColor =
-    dbStatus === 'connected-server'
+    dbStatus === 'connected-server' && !allSaved
+      ? '#FF9500'
+      : dbStatus === 'connected-server'
       ? '#34C759'
       : dbStatus === 'connected-cache'
         ? '#FF9500'
@@ -4195,7 +4218,9 @@ const DailyMissionHall: React.FC = () => {
           ? '#007AFF'
           : '#FF3B30';
   const statusText =
-    dbStatus === 'connected-server'
+    dbStatus === 'connected-server' && !allSaved
+      ? '有进度待补存'
+      : dbStatus === 'connected-server'
       ? '已同步'
       : dbStatus === 'connected-cache'
         ? '同步中…'

@@ -200,7 +200,8 @@ const M = require(outFile);
 {
   const dbSrc = fs.readFileSync(path.join(fe, 'src/dbService.ts'), 'utf8');
   assert.ok(dbSrc.includes('leon_dirty_mission_dates'), 'dbService 必须持久化未落云任务日期清单');
-  assert.ok(dbSrc.includes('leon_dirty_mastery_at'), 'dbService 必须持久化未落云闯关进度标记');
+  assert.ok(dbSrc.includes("track('adaptive_mastery_state'"), '闯关进度必须经过待存清单，写入成功才划掉');
+  assert.ok(dbSrc.includes('hasPendingWrites'), '本机回声不能当成云端已确认');
   assert.ok(dbSrc.includes('FIRESTORE_MISSION_TX_TIMEOUT'), 'mutateMissionTimersAtomic 事务必须带超时保护，绝不允许无限挂起死锁队列');
   assert.ok(dbSrc.includes('updateDocWithRestFallback'), 'shared_state 写入必须走超时+REST 直连兜底');
   assert.ok(dbSrc.includes('setDocWithRestFallback'), 'model_gym_mastery / user_feedback 写入必须走超时+REST 直连兜底');

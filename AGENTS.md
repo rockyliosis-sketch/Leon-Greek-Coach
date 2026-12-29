@@ -98,6 +98,14 @@ Every single question across all 9 modules MUST provide:
 - 示范中学真卷（2021～2026）一道都不给孩子做，只参考考法；启蒙题不超出三、四年级课本，选项只用希腊语。
 - 加题：改 `scripts/model_gym_new_math.py`（或 `model_gym_new_greek.py`）和 `model_gym_visuals.py`，跑 `add_model_gymnasium_questions.py`，再跑 `test_model_gym_bank.mjs`、`test_math_visuals.mjs`。图解含嵌套数组，不能写进 Firestore。
 
+### Rule H: 进度不许丢（2026-12-29 家长确认）
+- 孩子做的每一项都先记进这台设备的待存清单（`frontend/src/lib/saveOutbox.ts`），云端确认收到才划掉。加新的进度字段，必须在 `SPECS` 里登记。
+- 写云端只能走 `updateDocWithRestFallback`、`setDocWithRestFallback`，不许直接 `await setDoc` / `updateDoc` / `runTransaction` 干等。
+- `hasPendingWrites` 为 false 且 `fromCache` 为 false，才算云端已确认。本机回声不算。
+- 云端数据没到齐时只记清单、不发送，免得用旧的本机数据盖掉云端。
+- 没存上要如实提示，不许显示「已同步」。积分结算不成就等下次自动补，不先显示假分数。
+- 改了保存相关代码、每次发版前，都要跑 `node scripts/tests/test_sync_sim.mjs`，约 1 分钟，全过才能上线。
+
 ---
 
 ## 4. Build, Validation & Deployment Routine

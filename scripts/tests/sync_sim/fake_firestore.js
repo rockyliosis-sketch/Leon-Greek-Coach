@@ -1,0 +1,118 @@
+/**
+ * 内存版 Firestore，只给 test_sync_sim.mjs 用。照官方组件的行为来：
+ * - 写入先在本机回声一次（hasPendingWrites=true、fromCache=false），云端确认后再来一次；事务没有回声
+ * - 断网时打开页面，会先报一次「本机没有这份数据」（fromCache=true）
+ * window.__net.sdk：ok 正常 / hang 永远没回应 / slow 每次晚 11 秒；window.__net.rest：on / off
+ */
+window.__net ??= { sdk: 'ok', rest: 'on', lat: 0 };
+const net = window.__net;
+const cache = new Map();
+const subs = new Map();
+const rawFetch = window.fetch.bind(window);
+const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+const DEL = { __del: 1 };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const gate = async () => {
+  if (net.sdk === 'slow') await sleep(11000);
+  else while (net.sdk === 'hang') await sleep(200); // 连接恢复后，排着队的写入会接着发，和官方组件一样
+};
+const read = async (id) => (await rawFetch(`/__fs/get?id=${id}`)).json();
+const send = (id, op) => rawFetch(`/__fs/op?id=${id}`, { method: 'POST', body: JSON.stringify(op) }).then((r) => r.json());
+const snap = (v, meta = {}) => ({
+  exists: () => v != null,
+  data: () => (v == null ? undefined : clone(v)),
+  metadata: { fromCache: false, hasPendingWrites: false, ...meta },
+});
+const fire = (id, meta) => (subs.get(id) || new Set()).forEach((f) => queueMicrotask(() => f(snap(cache.get(id), meta))));
+const patchLocal = (base, patch) => {
+  const out = clone(base) || {};
+  for (const [segs, v, del] of patch) {
+    let t = out;
+    for (const s of segs.slice(0, -1)) t = t[s] && typeof t[s] === 'object' ? t[s] : (t[s] = {});
+    if (del) delete t[segs.at(-1)];
+    else t[segs.at(-1)] = clone(v);
+  }
+  return out;
+};
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+const deep = (a, b) => Object.entries(b).reduce((o, [k, v]) => ({ ...o, [k]: isObj(v) ? deep(o[k] || {}, v) : v }), { ...a });
+const toPatch = (p) => Object.entries(p).map(([k, v]) => [k.split('.'), v?.__del ? null : clone(v), v?.__del ? 1 : 0]);
+const write = async (id, next, op) => {
+  cache.set(id, next);
+  fire(id, { hasPendingWrites: true });
+  await gate();
+  await send(id, op);
+  cache.set(id, await read(id));
+  fire(id);
+};
+
+export const deleteField = () => DEL;
+export const initializeFirestore = () => ({});
+export const getFirestore = () => ({});
+export const enableNetwork = async () => {};
+export const doc = (_db, _col, id) => ({ id });
+export const getDocFromServer = async (r) => (await gate(), snap(await read(r.id)));
+export const getDoc = getDocFromServer;
+export const setDoc = (r, d, o) =>
+  o?.merge ? write(r.id, deep(cache.get(r.id) || {}, clone(d)), { merge: d }) : write(r.id, clone(d), { set: d });
+export const updateDoc = (r, p) => write(r.id, patchLocal(cache.get(r.id), toPatch(p)), { patch: toPatch(p) });
+export const runTransaction = async (_db, fn) => {
+  const ops = [];
+  const res = await fn({
+    get: async (r) => (await gate(), snap(await read(r.id))),
+    update: (r, p) => ops.push([r.id, { patch: toPatch(p) }]),
+    set: (r, d) => ops.push([r.id, { set: d }]),
+  });
+  for (const [id, op] of ops) {
+    await send(id, op);
+    cache.set(id, await read(id));
+    fire(id);
+  }
+  return res;
+};
+export const onSnapshot = (r, _opts, f) => {
+  if (!subs.has(r.id)) subs.set(r.id, new Set());
+  subs.get(r.id).add(f);
+  void (async () => {
+    await sleep(net.lat || 0);
+    if (net.sdk === 'hang') f(snap(null, { fromCache: true }));
+    await gate();
+    if (!cache.has(r.id)) cache.set(r.id, await read(r.id));
+    if (subs.get(r.id).has(f)) f(snap(cache.get(r.id)));
+  })();
+  return () => subs.get(r.id).delete(f);
+};
+
+// ── 直连通道（REST）；其他外网一律拦下 ──
+const enc = (v) =>
+  v == null ? { nullValue: null }
+  : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } }
+  : typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } }
+  : typeof v === 'string' ? { stringValue: v }
+  : typeof v === 'boolean' ? { booleanValue: v }
+  : Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+const dec = (v) => {
+  const [k, x] = Object.entries(v)[0];
+  if (k === 'mapValue') return Object.fromEntries(Object.entries(x.fields || {}).map(([a, b]) => [a, dec(b)]));
+  if (k === 'arrayValue') return (x.values || []).map(dec);
+  return k === 'integerValue' || k === 'doubleValue' ? Number(x) : x;
+};
+window.fetch = async (url, init = {}) => {
+  const s = String(url?.url || url);
+  if (!/^https?:/.test(s) || s.startsWith(location.origin)) return rawFetch(url, init);
+  if (!s.includes('firestore.googleapis.com') || net.rest === 'off') throw new TypeError(`模拟断网：${s.slice(0, 60)}`);
+  const u = new URL(s);
+  const id = decodeURIComponent(u.pathname.split('/').pop());
+  if (init.method !== 'PATCH') {
+    const { v, rev } = await (await rawFetch(`/__fs/rev?id=${id}`)).json();
+    return new Response(JSON.stringify({ fields: enc(v).mapValue.fields, updateTime: String(rev) }));
+  }
+  const body = dec({ mapValue: JSON.parse(init.body) });
+  const patch = u.searchParams.getAll('updateMask.fieldPaths').map((fp) => {
+    const segs = fp.match(/`(?:\\.|[^`\\])+`|[^.]+/g).map((x) => (x[0] === '`' ? x.slice(1, -1).replace(/\\(.)/g, '$1') : x));
+    const v = segs.reduce((t, k) => t?.[k], body);
+    return [segs, v, v === undefined ? 1 : 0];
+  });
+  const r = await send(id, { patch, ifRev: u.searchParams.get('currentDocument.updateTime') });
+  return new Response('{}', { status: r.ok ? 200 : 400 });
+};

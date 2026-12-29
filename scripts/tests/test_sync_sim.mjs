@@ -1,0 +1,323 @@
+#!/usr/bin/env node
+/**
+ * 断网模拟：真页面 + 真保存代码，接一个内存里的假云端，外网全部拦下，绝不碰 Leon 的数据。
+ *   node scripts/tests/test_sync_sim.mjs            # 约 1 分钟，改了保存相关代码、发版前都要跑
+ *   node scripts/tests/test_sync_sim.mjs 断网回主页   # 只跑名字里含这几个字的情况
+ * 验的是：连接卡死、断网、刷新之后，孩子做的每一项都还在，积分不多不少。
+ */
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const fe = path.resolve(here, '../../frontend');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'leon-sync-sim-'));
+const T = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Athens' }).format(Date.now());
+const MK = T.slice(0, 7).replace('-', '_');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const findChrome = () => {
+  const root = path.join(os.homedir(), 'Library/Caches/ms-playwright');
+  const dirs = fs.existsSync(root) ? fs.readdirSync(root).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse() : [];
+  const app = 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+  return [
+    ...dirs.flatMap((d) => ['chrome-mac-arm64', 'chrome-mac'].map((a) => path.join(root, d, a, app))),
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ].find((p) => fs.existsSync(p));
+};
+const chromePath = findChrome();
+if (!chromePath) {
+  console.error('❌ 这台电脑没有可用的 Chrome，断网模拟没有跑，不能当成通过');
+  process.exit(2);
+}
+
+// ── 打包：把 Firebase 换成假的，并把保存函数挂到 window 上 ──
+const req = createRequire(path.join(fe, 'package.json'));
+const load = (name) => import(pathToFileURL(req.resolve(name)));
+const { build } = await load('vite');
+const react = (await load('@vitejs/plugin-react')).default;
+await build({
+  configFile: false, root: fe, publicDir: false, logLevel: 'error',
+  plugins: [
+    {
+      name: 'expose', enforce: 'pre',
+      transform: (code, id) =>
+        id.endsWith('/src/main.tsx') ? `${code}\nimport * as __db from './dbService';(window as any).__db=__db;` : undefined,
+    },
+    react(),
+  ],
+  define: { __APP_VERSION__: '"SIM"', __BUILD_ID__: '"SIM"' },
+  resolve: {
+    alias: {
+      'firebase/firestore': path.join(here, 'sync_sim/fake_firestore.js'),
+      'firebase/auth': path.join(here, 'sync_sim/fake_auth.js'),
+      'firebase/app': path.join(here, 'sync_sim/fake_auth.js'),
+    },
+  },
+  build: { outDir: path.join(tmp, 'dist'), emptyOutDir: true, minify: false, reportCompressedSize: false },
+});
+
+// ── 假云端：每种情况一份独立数据 ──
+const seed = () => ({
+  shared_state: {
+    shard_manifest: { version: 2, vocabShards: ['vocab_bank_0'], circledShards: ['textbook_notes_0'], activeAnswerMonths: [MK], activeMissionMonths: [] },
+    score: 100, daily_rewards_awarded: {}, daily_missions: {}, completed_date_modules: { [T]: ['spelling'] }, skipped_date_modules: {},
+    page_progress: [{ id: 'p0', bookId: 'b1', upToPage: 1, date: T }], unit_study_dates: {}, daily_reading: {}, practice_progress: {},
+    gold_saint_sanctuary: { old: 1 }, g3_glossa_progress: { completedLessonIds: [], completedUnitIds: [], dailyCompletedLesson: {} },
+  },
+  vocab_bank_0: { shardIndex: 0, words: [{ id: 1, word_greek: 'σπίτι', word_chinese: '家', note_date: T, book_id: '今日生词笔记', unit: 200 }] },
+  textbook_notes_0: { shardIndex: 0, circledWordsByBookPage: {} },
+  textbook_notes_srs: { vocab_srs: { old: { level: 1 } } },
+  ai_cache_current: { aiAssistCache: {} },
+  [`answer_log_${MK}`]: { month: MK, entries: [{ d: T, m: 'quiz', q: 'old', ok: true, h: false, ms: 1, t: 1 }] },
+  answer_log_mistakes: { mistakes: {} },
+  model_gym_state: { outcomes: {} },
+  model_gym_mastery: { state: { tieredSections: { oldSec: { sectionId: 'oldSec', stage: 'base', okIds: ['a'], wrongIds: [] } }, tutorList: [] } },
+  user_feedback_0: { user_feedback: [{ id: 'fb0', status: 'pending', greek: 'x' }] },
+});
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+const deep = (a, b) => Object.entries(b).reduce((o, [k, v]) => ({ ...o, [k]: isObj(v) ? deep(o[k] || {}, v) : v }), { ...a });
+const applyOp = (cloud, id, op) => {
+  if (op.ifRev && Number(op.ifRev) !== (cloud.rev[id] || 0)) return false;
+  if (op.set) cloud.docs[id] = op.set;
+  else if (op.merge) cloud.docs[id] = deep(cloud.docs[id] || {}, op.merge);
+  else
+    for (const [segs, v, del] of op.patch) {
+      let t = (cloud.docs[id] ??= {});
+      for (const s of segs.slice(0, -1)) t = isObj(t[s]) ? t[s] : (t[s] = {});
+      if (del) delete t[segs.at(-1)];
+      else t[segs.at(-1)] = v;
+    }
+  cloud.rev[id] = (cloud.rev[id] || 0) + 1;
+  return true;
+};
+const mime = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg' };
+const serve = async () => {
+  const cloud = { docs: seed(), rev: {} };
+  const server = http.createServer(async (rq, rs) => {
+    const u = new URL(rq.url, 'http://x');
+    const id = u.searchParams.get('id');
+    const json = (o) => rs.setHeader('content-type', 'application/json').end(JSON.stringify(o ?? null));
+    if (u.pathname === '/__fs/get') return json(cloud.docs[id]);
+    if (u.pathname === '/__fs/rev') return json({ v: cloud.docs[id], rev: cloud.rev[id] || 0 });
+    if (u.pathname === '/__fs/op') {
+      rq.setEncoding('utf8'); // 不设的话，汉字会在分段处被切成乱码
+      let body = '';
+      for await (const c of rq) body += c;
+      return json({ ok: applyOp(cloud, id, JSON.parse(body)) });
+    }
+    for (const root of [path.join(tmp, 'dist'), path.join(fe, 'public')]) {
+      const f = path.join(root, decodeURIComponent(u.pathname));
+      if (f.startsWith(root) && fs.existsSync(f) && fs.statSync(f).isFile()) {
+        return rs.setHeader('content-type', mime[path.extname(f)] || 'application/octet-stream').end(fs.readFileSync(f));
+      }
+    }
+    if (path.extname(u.pathname)) return rs.writeHead(404).end();
+    rs.setHeader('content-type', 'text/html').end(fs.readFileSync(path.join(tmp, 'dist/index.html')));
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  return { cloud, url: `http://127.0.0.1:${server.address().port}` };
+};
+
+// ── 浏览器 ──
+const chrome = spawn(chromePath, [
+  '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${path.join(tmp, 'profile')}`, '--no-first-run',
+  '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
+  '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', 'about:blank',
+], { stdio: ['ignore', 'ignore', 'pipe'] });
+const finish = (code) => {
+  chrome.once('exit', () => {
+    try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 }); } catch { /* 临时目录，系统会清 */ }
+    process.exit(code);
+  });
+  chrome.kill();
+  setTimeout(() => process.exit(code), 4000);
+};
+const guard = setTimeout(() => { console.error('❌ 超过 100 秒没跑完'); finish(1); }, 100000);
+const devtools = await new Promise((r) => {
+  let buf = '';
+  chrome.stderr.on('data', (d) => { buf += d; const m = buf.match(/ws:\/\/(127\.0\.0\.1:\d+)/); if (m) r(`http://${m[1]}`); });
+});
+const openPage = async () => {
+  const t = await (await fetch(`${devtools}/json/new?about:blank`, { method: 'PUT' })).json();
+  const ws = new WebSocket(t.webSocketDebuggerUrl);
+  await new Promise((r) => { ws.onopen = r; });
+  let n = 0;
+  const waiting = new Map();
+  const errors = [];
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.id) waiting.get(d.id)?.(d);
+    if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description?.slice(0, 200));
+  };
+  const cmd = (method, params = {}) => new Promise((r) => {
+    const id = ++n;
+    waiting.set(id, r);
+    setTimeout(() => r({}), 8000);
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+  await cmd('Page.enable');
+  await cmd('Runtime.enable');
+  const run = async (code) => {
+    const r = await cmd('Runtime.evaluate', { expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true });
+    if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description);
+    return r.result?.result?.value;
+  };
+  let script;
+  const go = async (url, net, needReady = true) => {
+    if (script) await cmd('Page.removeScriptToEvaluateOnNewDocument', { identifier: script });
+    script = (await cmd('Page.addScriptToEvaluateOnNewDocument', {
+      source: `window.alert=()=>{};window.confirm=()=>true;window.__net=${JSON.stringify({ sdk: 'ok', rest: 'on', lat: 0, ...net })};`,
+    })).result.identifier;
+    await cmd('Page.navigate', { url });
+    for (let i = 0; i < 40; i++) {
+      await sleep(300);
+      const ok = await run(`return !!window.__db && (${!needReady} || !!window.__db.getCurrentSharedState()._shardsHydrated)`).catch(() => false);
+      if (ok) return;
+    }
+    throw new Error('页面没有准备好');
+  };
+  return { run, go, errors, setNet: (net) => run(`Object.assign(window.__net, ${JSON.stringify(net)})`) };
+};
+
+// ── 孩子做的每一种进度各写一条 ──
+const DO_WORK = `
+const d = window.__db, s = d.getCurrentSharedState(), T = ${JSON.stringify(T)};
+window.__done = {};
+const w = (k, p) => { Promise.resolve(p).then((v) => { window.__done[k] = v === undefined ? 'ok' : v; }, (e) => { window.__done[k] = '出错 ' + e.message; }); };
+const base = () => ({ date: T, blocks: {}, vocabChecks: { morning: false, afternoon: false, night: false } });
+w('任务计时', d.mutateMissionTimersAtomic(T, base, (p) => ({ ...p, blocks: { ...p.blocks, block_web: { status: 'done', elapsedSec: 3383, currentStep: 1, runningSinceMs: null } } })).then(() => {}));
+d.recordLocalCompletedModule(T, 'quiz');
+w('模块打卡', d.saveSharedState({ completed_date_modules: { ...s.completed_date_modules, [T]: [...(s.completed_date_modules?.[T] || []), 'quiz'] } }));
+const entry = { d: T, m: 'spelling', q: 'νέο', ok: false, h: false, ms: 1234, t: Date.now(), v: 'SIM' };
+w('做题记录', d.saveSharedState({ answer_log: [...(s.answer_log || []), entry] }));
+w('每日阅读', d.saveSharedState({ daily_reading: { dr_new: { d: T, score: 5, total: 5 } } }));
+w('单词复习', d.saveSharedState({ vocab_srs: { ...s.vocab_srs, neo: { level: 3 } } }));
+w('新录生词', d.appendCustomVocabSafe([{ id: 99, word_greek: 'δοκιμή', word_chinese: '测试', note_date: T, book_id: '今日生词笔记', unit: 200 }]).then(() => {}));
+w('课本页码', d.saveSharedState({ page_progress: [...(s.page_progress || []), { id: 'p_new', bookId: 'b1', upToPage: 9, date: T }] }));
+d.savePracticeModuleProgress(T, 'matching', { doneIds: ['x'], index: 7, score: 1, walked: 7, updatedAt: Date.now() });
+w('闯关进度', d.saveSharedState({ adaptive_mastery_state: { ...s.adaptive_mastery_state, tieredSections: { ...s.adaptive_mastery_state?.tieredSections, newSec: { sectionId: 'newSec', stage: 'base', okIds: ['q1'], wrongIds: [] } }, tutorList: [{ id: 'q9', date: T, topicZh: 'x', promptEl: 'x', promptZh: 'x', bookCode: 'x' }] } }));
+w('黄金十二宫', d.saveSharedState({ gold_saint_sanctuary: { ...s.gold_saint_sanctuary, neo: 1 } }));
+w('跳过的题', d.saveSharedState({ skipped_date_modules: { ...s.skipped_date_modules, [T]: { spelling: ['7'] } } }));
+w('课本圈词', d.saveSharedState({ textbook_preferences: { circledWordsByBookPage: { ...s.textbook_preferences?.circledWordsByBookPage, 'b:1': [{ greek: 'νέο', zh: '新' }] } } }));
+w('题目报错', d.saveUserFeedbackReliable({ id: 'fb_new', questionId: '1', greek: 'x', expected: 'y', status: 'pending', date: T, note: '我觉得也对' }, s.user_feedback).then((r) => r.syncedVia));
+w('积分', d.settleDailyXpRewardsAtomic((x) => ({ newlyEarnedXp: x.daily_rewards_awarded?.sim ? 0 : 4, nextDailyRewardsAwarded: { ...x.daily_rewards_awarded, sim: true }, hasMissingFlag: false })).then((r) => (r ? r.nextScore : null)));
+`;
+const CHECKS = {
+  任务计时: (s) => s.daily_missions?.[T]?.blocks?.block_web?.status === 'done' && s.daily_missions[T].blocks.block_web.elapsedSec === 3383,
+  模块打卡: (s) => ['quiz', 'spelling'].every((m) => s.completed_date_modules?.[T]?.includes(m)),
+  做题记录: (s) => ['old', 'νέο'].every((q) => s.answer_log?.filter((e) => e.q === q).length === 1),
+  每日阅读: (s) => s.daily_reading?.dr_new?.score === 5,
+  单词复习: (s) => s.vocab_srs?.neo?.level === 3 && Boolean(s.vocab_srs.old),
+  新录生词: (s) => s.custom_vocab?.some((x) => x.id === 99) && s.custom_vocab.some((x) => x.id === 1),
+  课本页码: (s) => ['p0', 'p_new'].every((id) => s.page_progress?.some((p) => p.id === id)),
+  做到第几题: (s) => s.practice_progress?.[T]?.matching?.index === 7,
+  闯关进度: (s) => Boolean(s.adaptive_mastery_state?.tieredSections?.newSec && s.adaptive_mastery_state.tieredSections.oldSec && s.adaptive_mastery_state.tutorList?.length === 1),
+  黄金十二宫: (s) => s.gold_saint_sanctuary?.neo === 1 && s.gold_saint_sanctuary.old === 1,
+  跳过的题: (s) => s.skipped_date_modules?.[T]?.spelling?.[0] === '7',
+  课本圈词: (s) => s.textbook_preferences?.circledWordsByBookPage?.['b:1']?.length === 1,
+  题目报错: (s) => ['fb0', 'fb_new'].every((id) => s.user_feedback?.some((f) => f.id === id)),
+};
+const cloudState = (c) => ({
+  ...c.shared_state,
+  answer_log: c[`answer_log_${MK}`]?.entries,
+  custom_vocab: c.vocab_bank_0?.words,
+  vocab_srs: c.textbook_notes_srs?.vocab_srs,
+  adaptive_mastery_state: c.model_gym_mastery?.state,
+  user_feedback: c.user_feedback_0?.user_feedback,
+  textbook_preferences: { circledWordsByBookPage: c.textbook_notes_0?.circledWordsByBookPage },
+});
+const missing = (s) => Object.entries(CHECKS).filter(([, f]) => !f(s)).map(([k]) => k);
+
+const HANG = { sdk: 'hang', rest: 'on' };
+const OFF = { sdk: 'hang', rest: 'off' };
+/** xp：这种情况下当场能不能结算积分（结算不成的由主页下次自动补，不能先在本机显示假分数） */
+const CASES = [
+  { name: '网络正常', net: {}, wait: 5000, to: '/', xp: true },
+  { name: '通道卡死、直连可用，等 18 秒刷新', net: HANG, wait: 18000, to: '/', xp: true },
+  { name: '通道卡死，3 秒就刷新', net: HANG, wait: 3000, to: '/' },
+  { name: '断网，18 秒后刷新，断网回主页', net: OFF, wait: 18000, to: '/', xp: false },
+  { name: '断网，18 秒后刷新，断网回刷题页，网速慢', net: OFF, wait: 18000, to: '/practice', lat: 1500, xp: false },
+  { name: '断网，做完马上刷新', net: OFF, wait: 300, to: '/' },
+  { name: '断网后恢复，不刷新', net: OFF, wait: 18000, recover: true, xp: false },
+  { name: '断网时打开页面就开始做，恢复后刷新', net: OFF, openOffline: true, wait: 12000, to: '/' },
+  { name: '通道很慢，迟到的写入不能重复加分', net: { sdk: 'slow', rest: 'on' }, wait: 26000, to: '/', xp: true },
+  { name: '断网期间另一台设备也在写', net: OFF, wait: 3000, to: '/', other: true },
+];
+
+const runCase = async (c) => {
+  const bad = [];
+  const { cloud, url } = await serve();
+  const page = await openPage();
+  if (c.openOffline) {
+    // 先在有网时开过一次（登录过、有本机缓存），再断网打开
+    await page.go(`${url}/`, {});
+    await sleep(500);
+    await page.go(`${url}/`, c.net, false);
+    await sleep(1500);
+  } else {
+    await page.go(`${url}/`, {});
+    await sleep(1000);
+    await page.setNet(c.net);
+  }
+  await page.run(DO_WORK);
+  await sleep(Math.min(c.wait, 1000));
+  const seenNow = missing(await page.run('return window.__db.getCurrentSharedState()'));
+  if (seenNow.length) bad.push(`刚做完页面上就看不到：${seenNow.join('、')}`);
+  await sleep(Math.max(0, c.wait - 1000));
+  if (c.other) {
+    applyOp(cloud, 'shared_state', { patch: [[['completed_date_modules', T], ['spelling', 'history']], [['score'], 150]] });
+    applyOp(cloud, 'textbook_notes_srs', { patch: [[['vocab_srs', 'elsewhere'], { level: 2 }]] });
+  }
+  const done = await page.run('return window.__done');
+  if (c.xp !== undefined) {
+    if (c.xp ? done.积分 !== 104 : done.积分 !== null) bad.push(`积分结算返回 ${JSON.stringify(done.积分)}`);
+    const hung = ['做题记录', '闯关进度', '单词复习', '新录生词', '课本圈词', '题目报错', '任务计时'].filter((k) => !(k in done));
+    if (c.wait >= 5000 && c.net.sdk !== 'slow' && hung.length) bad.push(`一直没有结果的保存：${hung.join('、')}`);
+  }
+  if (c.net === OFF && c.wait >= 18000) {
+    if (done.题目报错 !== 'queued') bad.push(`断网时报错应告诉孩子「先存着」，实际 ${done.题目报错}`);
+    await sleep(6000);
+    const banner = await page.run("return document.querySelector('.save-status')?.textContent || ''");
+    if (!banner.includes('没存到云端')) bad.push('断网很久却没有提示');
+  }
+  if (c.recover) {
+    await page.setNet({ sdk: 'ok', rest: 'on' });
+    await page.run("window.dispatchEvent(new Event('online'))");
+    await sleep(8000);
+    const left = await page.run("return document.querySelector('.save-status')?.textContent || ''");
+    if (left) bad.push(`恢复后提示没有消失：${left}`);
+  } else {
+    await page.go(`${url}${c.to}`, { lat: c.lat || 0 });
+    await sleep(6000);
+  }
+  const inCloud = missing(cloudState(cloud.docs));
+  if (inCloud.length) bad.push(`云端没有：${inCloud.join('、')}`);
+  const onPage = missing(await page.run('return window.__db.getCurrentSharedState()'));
+  if (onPage.length) bad.push(`刷新后页面上没有：${onPage.join('、')}`);
+  const left = await page.run("return [localStorage.leon_save_outbox_v1, localStorage.leon_dirty_mission_dates].filter(Boolean).join(' ').slice(0, 300)");
+  if (left) bad.push(`都存上了，待存清单却没清空：${left}`);
+  if (!cloud.docs.answer_log_mistakes.mistakes['spelling:νέο']) bad.push('错题本没有记上');
+  else if (cloud.docs.answer_log_mistakes.mistakes['spelling:νέο'].wrongCount !== 1) bad.push('错题次数记重了');
+  if (c.other) {
+    const s = cloudState(cloud.docs);
+    if (!s.completed_date_modules[T].includes('history') || !s.vocab_srs.elsewhere) bad.push('盖掉了另一台设备写的内容');
+    if (s.score < 150) bad.push('把另一台设备的积分改回去了');
+  }
+  if (c.xp && cloud.docs.shared_state.score !== 104) bad.push(`积分应为 104，实际 ${cloud.docs.shared_state.score}`);
+  if (page.errors.length) bad.push(`页面报错：${page.errors[0]}`);
+  return bad;
+};
+
+const picked = CASES.filter((c) => !process.argv[2] || c.name.includes(process.argv[2]));
+const results = await Promise.all(picked.map((c) => runCase(c).catch((e) => [`没跑完：${e.message}`])));
+picked.forEach((c, i) => {
+  console.log(`${results[i].length ? '❌' : '✅'} ${c.name}`);
+  results[i].forEach((b) => console.log(`     ${b}`));
+});
+clearTimeout(guard);
+finish(picked.length > 0 && results.every((r) => r.length === 0) ? 0 : 1);

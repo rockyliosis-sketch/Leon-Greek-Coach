@@ -18,13 +18,29 @@ import {
 } from './lib/makeupCheckIn';
 import {
   buildUserFeedbackRestPayload,
+  fromFirestoreRestValue,
   mergeUserFeedbackLists,
   parseUserFeedbackRestDoc,
 } from './lib/feedbackSync';
 import {
-  buildSharedStateRestPatchPayload,
+  buildRestPatchPayload,
+  FIELD_DELETE,
   mergeDailyMissionMonotonic,
 } from './lib/missionRecovery';
+import {
+  applyEntries,
+  applyPending,
+  confirmSent,
+  pendingEntries,
+  pendingFields,
+  pendingSummary,
+  pruneConfirmed,
+  splitKey,
+  SPECS,
+  stable,
+  stageChange,
+  stageDelete,
+} from './lib/saveOutbox';
 import { auth, db, FIREBASE_PROJECT_ID } from "./firebase";
 export type { MakeupCheckInEntry, MakeupCheckInMap };
 import { compactEnglish, type EnglishSyncState } from './lib/englishSync';
@@ -1473,7 +1489,7 @@ const persistUpdatesToLocalStorage = (updates: Partial<SharedState>) => {
 };
 
 const PENDING_COMPLETED_STORAGE_KEY = "leon_pending_completed_modules";
-const PENDING_COMPLETED_TTL_MS = 24 * 60 * 60 * 1000;
+const PENDING_COMPLETED_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
 /** 计算 model_gym_state outcomes 稳定签名，仅在示范中学题目结果真正变化时才写回云端 */
 const computeMgOutcomesSig = (outcomes: Record<string, any> | null | undefined): string => {
@@ -1594,11 +1610,10 @@ const pruneConfirmedPendingCompleted = (serverMap: Record<string, string[]> | un
 };
 
 // ============================================================================
-// 每日任务（daily_missions）与闯关状态（model_gym_mastery）持久化未落云护栏 + REST 直连兜底
+// 每日任务（daily_missions）持久化未落云护栏 + REST 直连兜底（其他进度字段见 lib/saveOutbox.ts）
 // ============================================================================
 const DIRTY_MISSIONS_STORAGE_KEY = "leon_dirty_mission_dates";
-const DIRTY_MASTERY_STORAGE_KEY = "leon_dirty_mastery_at";
-const DIRTY_STATE_TTL_MS = 24 * 60 * 60 * 1000;
+const DIRTY_STATE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
 const readDirtyMissionDates = (): Record<string, number> => {
   try {
@@ -1646,27 +1661,6 @@ const clearMissionDateDirty = (dateStr: string) => {
   }
 };
 
-const isMasteryDirty = (): boolean => {
-  try {
-    const ts = Number(localStorage.getItem(DIRTY_MASTERY_STORAGE_KEY) || 0);
-    return ts > 0 && Date.now() - ts <= DIRTY_STATE_TTL_MS;
-  } catch {
-    return false;
-  }
-};
-
-const markMasteryDirty = () => {
-  try {
-    localStorage.setItem(DIRTY_MASTERY_STORAGE_KEY, String(Date.now()));
-  } catch {}
-};
-
-const clearMasteryDirty = () => {
-  try {
-    localStorage.removeItem(DIRTY_MASTERY_STORAGE_KEY);
-  } catch {}
-};
-
 const racePromiseTimeout = <T,>(promise: Promise<T>, ms: number, tag: string): Promise<T> => {
   let tid: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
@@ -1679,80 +1673,118 @@ const racePromiseTimeout = <T,>(promise: Promise<T>, ms: number, tag: string): P
   });
 };
 
-/** 带当前家庭登录态的 Firestore REST PATCH 直连兜底（仅更新指定字段路径，绝不整文档覆盖） */
-const restPatchFirestoreDoc = async (
-  docId: string,
-  patchObj: Record<string, any>
-): Promise<boolean> => {
+const FIRESTORE_REST_BASE = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/${COLLECTION}`;
+
+/** 带登录凭证的直连请求；取凭证也可能卡住，一并算进时限 */
+const restFetch = async (path: string, init: { method: string; body?: string }, timeoutMs = 10000): Promise<Response> => {
   const user = auth.currentUser;
-  if (!user) return false;
-  const { fieldPaths, body } = buildSharedStateRestPatchPayload(patchObj);
-  if (fieldPaths.length === 0) return false;
-
-  const token = await user.getIdToken();
-  const qs = fieldPaths.map((fp) => `updateMask.fieldPaths=${encodeURIComponent(fp)}`).join('&');
-  const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/${COLLECTION}/${encodeURIComponent(docId)}?${qs}`;
-
+  if (!user) throw new Error('NOT_SIGNED_IN');
+  const token = await racePromiseTimeout(user.getIdToken(), 6000, 'TOKEN_TIMEOUT');
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 10000);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const resp = await fetch(url, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(body),
+    return await fetch(`${FIRESTORE_REST_BASE}/${path}`, {
+      ...init,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       signal: ctrl.signal,
     });
-    if (!resp.ok) return false;
-    void enableNetwork(db).catch(() => {});
-    return true;
-  } catch {
-    return false;
   } finally {
     clearTimeout(timer);
   }
 };
 
-/** SDK updateDoc 带超时保护，WebChannel 卡死时自动切带登录态的 Firestore REST PATCH */
-const updateDocWithRestFallback = async (
-  docId: string,
-  patchObj: Record<string, any>,
-  timeoutMs = 8000
-): Promise<boolean> => {
+type PathPatch = Array<[path: string[], value: any]>;
+const dottedToPaths = (patch: Record<string, any>): PathPatch =>
+  Object.entries(patch).map(([k, v]) => [k.split('.').filter(Boolean), v]);
+
+/** 带当前家庭登录态的 Firestore REST PATCH 直连兜底（仅更新指定字段路径，绝不整文档覆盖）；任何失败都返回 false，不抛错 */
+const restPatchFirestoreDoc = async (docId: string, patch: PathPatch): Promise<boolean> => {
   try {
-    await racePromiseTimeout(updateDoc(doc(db, COLLECTION, docId), patchObj), timeoutMs, 'SDK_UPDATE_TIMEOUT');
-    return true;
-  } catch (err: any) {
-    const code = String(err?.code || '');
-    if (code.includes('permission-denied') || code.includes('unauthenticated')) {
-      console.error(`updateDocWithRestFallback(${docId}) auth denied:`, err);
-      return false;
+    // 字段名写在网址里，一次太多会超长，分批发
+    for (let i = 0; i < patch.length; i += 20) {
+      const { fieldPaths, body } = buildRestPatchPayload(patch.slice(i, i + 20));
+      if (fieldPaths.length === 0) continue;
+      const qs = fieldPaths.map((fp) => `updateMask.fieldPaths=${encodeURIComponent(fp)}`).join('&');
+      const resp = await restFetch(`${encodeURIComponent(docId)}?${qs}`, { method: 'PATCH', body: JSON.stringify(body) });
+      if (!resp.ok) return false;
     }
-    console.warn(`updateDocWithRestFallback(${docId}) SDK timed out/failed, switching to REST:`, err);
-    return restPatchFirestoreDoc(docId, patchObj);
+    void enableNetwork(db).catch(() => {});
+    return true;
+  } catch {
+    return false;
   }
 };
 
-/** SDK setDoc 带超时保护，WebChannel 卡死时自动切带登录态的 Firestore REST PATCH */
-const setDocWithRestFallback = async (
+/**
+ * 本次打开页面后，SDK 是否出现过超时。补传时据此直接走 REST：
+ * 每次保存都已经在 SDK 里排过队，再排一次只会越积越多。
+ */
+let sdkTimedOut = false;
+
+const writeWithFallback = async (
   docId: string,
-  dataObj: Record<string, any>,
-  timeoutMs = 8000
+  sdkWrite: () => Promise<any>,
+  patch: PathPatch,
+  timeoutMs: number,
+  restOnly: boolean
 ): Promise<boolean> => {
+  if (restOnly) return restPatchFirestoreDoc(docId, patch);
   try {
-    await racePromiseTimeout(setDoc(doc(db, COLLECTION, docId), dataObj), timeoutMs, 'SDK_SET_TIMEOUT');
+    await racePromiseTimeout(sdkWrite(), timeoutMs, 'SDK_WRITE_TIMEOUT');
     return true;
   } catch (err: any) {
     const code = String(err?.code || '');
     if (code.includes('permission-denied') || code.includes('unauthenticated')) {
-      console.error(`setDocWithRestFallback(${docId}) auth denied:`, err);
+      console.error(`写入 ${docId} 没有权限:`, err);
       return false;
     }
-    console.warn(`setDocWithRestFallback(${docId}) SDK timed out/failed, switching to REST:`, err);
-    return restPatchFirestoreDoc(docId, dataObj);
+    if (err?.message === 'SDK_WRITE_TIMEOUT') sdkTimedOut = true;
+    console.warn(`写入 ${docId} 的 SDK 通道超时或失败，改走 REST:`, err);
+    return restPatchFirestoreDoc(docId, patch);
   }
+};
+
+/** SDK updateDoc 带超时保护，WebChannel 卡死时自动切带登录态的 Firestore REST PATCH。值为 FIELD_DELETE 表示删除该字段 */
+const updateDocWithRestFallback = (
+  docId: string,
+  patchObj: Record<string, any>,
+  timeoutMs = 8000,
+  restOnly = false
+): Promise<boolean> =>
+  writeWithFallback(
+    docId,
+    () =>
+      updateDoc(
+        doc(db, COLLECTION, docId),
+        Object.fromEntries(Object.entries(patchObj).map(([k, v]) => [k, v === FIELD_DELETE ? deleteField() : v]))
+      ),
+    dottedToPaths(patchObj),
+    timeoutMs,
+    restOnly
+  );
+
+/** SDK setDoc 带超时保护；mergeField 表示只并入这个字段下的各个键（键名可含点号、斜杠） */
+const setDocWithRestFallback = (
+  docId: string,
+  dataObj: Record<string, any>,
+  opts: { timeoutMs?: number; restOnly?: boolean; mergeField?: string } = {}
+): Promise<boolean> => {
+  const { mergeField } = opts;
+  const patch: PathPatch = [];
+  for (const [k, v] of Object.entries(dataObj)) {
+    if (k === mergeField) for (const [k2, v2] of Object.entries(v || {})) patch.push([[k, k2], v2]);
+    else patch.push([[k], v]);
+  }
+  return writeWithFallback(
+    docId,
+    () =>
+      mergeField
+        ? setDoc(doc(db, COLLECTION, docId), dataObj, { merge: true })
+        : setDoc(doc(db, COLLECTION, docId), dataObj),
+    patch,
+    opts.timeoutMs ?? 8000,
+    Boolean(opts.restOnly)
+  );
 };
 
 // ============================================================================
@@ -1767,6 +1799,39 @@ interface SubscriberEntry {
   onStatusChange?: (status: DbConnectionStatus, error?: Error) => void;
   lastSignature: string;
 }
+
+/** 直接放在 shared_state 里、又受待存清单保护的字段 */
+const MAIN_DOC_FIELDS = [
+  'completed_date_modules',
+  'skipped_date_modules',
+  'practice_progress',
+  'daily_reading',
+  'gold_saint_sanctuary',
+  'g3_glossa_progress',
+  'page_progress',
+  'unit_study_dates',
+  'alternative_translations',
+] as const;
+
+/** 把还没存上云端的改动叠加回来：刷新后看到的永远是他自己做到的进度 */
+const withPending = (state: SharedState): SharedState => {
+  const fields = pendingFields();
+  if (fields.length === 0) return state;
+  const out: Record<string, any> = { ...state };
+  for (const f of fields) {
+    if (f === 'circled_words') {
+      out.textbook_preferences = {
+        ...(out.textbook_preferences || {}),
+        circledWordsByBookPage: applyPending(f, out.textbook_preferences?.circledWordsByBookPage),
+      };
+    } else if (f === 'practice_progress') {
+      // 做题断点已和本机记录合并过，这里只需落实「已清除」的
+      const dels = Object.fromEntries(Object.entries(pendingEntries(f)).filter(([, e]) => e.del));
+      out[f] = applyEntries(f, out[f], dels);
+    } else out[f] = applyPending(f, out[f]);
+  }
+  return out as SharedState;
+};
 
 class ShardedStoreHub {
   private subscribers = new Set<SubscriberEntry>();
@@ -1797,7 +1862,6 @@ class ShardedStoreHub {
   private fetchedHistoricalMissionMonths = new Set<string>();
   private resyncingPendingCompleted = false;
   private resyncingDirtyMissions = new Set<string>();
-  private resyncingDirtyMastery = false;
   private lastStatus: DbConnectionStatus = 'connecting';
   private lastError: Error | undefined = undefined;
 
@@ -1997,7 +2061,7 @@ class ShardedStoreHub {
     onUpdate: (state: SharedState) => void,
     onStatusChange?: (status: DbConnectionStatus, error?: Error) => void
   ): () => void {
-    const initial = this.active && this.mainArrived ? this.buildAssembledState() : getInitialLocalState();
+    const initial = this.active && this.mainArrived ? this.buildAssembledState() : withPending(getInitialLocalState());
     let initialSig = '';
     try {
       initialSig = JSON.stringify(initial);
@@ -2031,7 +2095,7 @@ class ShardedStoreHub {
     this.lastError = undefined;
 
     this.localEventHandler = () => {
-      const next = this.mainArrived ? this.buildAssembledState(true) : getInitialLocalState();
+      const next = this.mainArrived ? this.buildAssembledState(true) : withPending(getInitialLocalState());
       this.broadcastState(next);
     };
     if (typeof window !== 'undefined') {
@@ -2043,12 +2107,17 @@ class ShardedStoreHub {
       mainRef,
       { includeMetadataChanges: true },
       (snapshot) => {
+        // 断网时打开页面，SDK 会先报一次「本机没有这份数据」；那不是云端真的空，不能当真
+        if (!snapshot.exists() && snapshot.metadata.fromCache) return;
+        // 本机刚写下、云端还没确认时也会来一次快照（hasPendingWrites），绝不能当成已保存
+        const confirmed = !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites;
         this.mainArrived = true;
         this.mainFromCache = snapshot.metadata.fromCache;
         if (snapshot.exists()) {
           const data = snapshot.data() as SharedState;
           this.mainDoc = data;
-          if (!snapshot.metadata.fromCache) {
+          if (confirmed) {
+            for (const f of MAIN_DOC_FIELDS) if (data[f] !== undefined) pruneConfirmed(f, data[f]);
             pruneConfirmedPendingCompleted(data.completed_date_modules);
             const { merged, unconfirmedDates } = mergeCompletedModulesWithPending(
               data.completed_date_modules
@@ -2059,58 +2128,14 @@ class ShardedStoreHub {
                 this.resyncingPendingCompleted = false;
               });
             }
-            // 补救未落云的本地每日任务（区块通关 + 计时），绝不让旧云端快照在刷新后洗白孩子的努力
-            const dirtyMissionMap = readDirtyMissionDates();
-            const dirtyDates = Object.keys(dirtyMissionMap);
-            if (dirtyDates.length > 0) {
-              const localMissions = getInitialLocalState().daily_missions || {};
-              for (const d of dirtyDates) {
-                if (
-                  this.resyncingDirtyMissions.has(d) ||
-                  drainingMissionDates.has(d) ||
-                  (pendingMissionMutationsByDate.get(d)?.length || 0) > 0
-                ) {
-                  continue;
-                }
-                const localRec = localMissions[d];
-                const serverRec = data.daily_missions?.[d];
-                if (!localRec) {
-                  clearMissionDateDirty(d);
-                  continue;
-                }
-                const mergedRec = mergeDailyMissionMonotonic(serverRec, localRec);
-                if (!mergedRec) {
-                  clearMissionDateDirty(d);
-                  continue;
-                }
-                if (JSON.stringify(mergedRec) === JSON.stringify(serverRec || null)) {
-                  clearMissionDateDirty(d);
-                  continue;
-                }
-                this.resyncingDirtyMissions.add(d);
-                void updateDocWithRestFallback('shared_state', {
-                  [`daily_missions.${d}`]: cleanJson(mergedRec),
-                })
-                  .then((ok) => {
-                    if (ok) {
-                      if ((pendingMissionMutationsByDate.get(d)?.length || 0) === 0) {
-                        clearMissionDateDirty(d);
-                      }
-                      this.applyCommittedMission(d, mergedRec);
-                      scheduleMissionArchiveMirror(d, mergedRec);
-                    }
-                  })
-                  .finally(() => {
-                    this.resyncingDirtyMissions.delete(d);
-                  });
-              }
-            }
+            this.resyncDirtyMissions(data.daily_missions);
           }
           if (data.shard_manifest && data.shard_manifest.version >= 2) {
             this.manifest = data.shard_manifest;
             this.syncShardListeners();
           }
           this.emitAssembled(true);
+          if (this.isCoreReady()) scheduleOutboxFlush(300);
         } else {
           this.setStatus(snapshot.metadata.fromCache ? 'connected-cache' : 'connected-server');
         }
@@ -2120,6 +2145,48 @@ class ShardedStoreHub {
         this.setStatus('error', err);
       }
     );
+  }
+
+  /** 某个分仓收到云端已确认的数据后，把待存清单里已经一致的划掉 */
+  private pruneShard(docId: string) {
+    if (docId === 'textbook_notes_srs') pruneConfirmed('vocab_srs', this.vocabSrsData);
+    else if (docId === 'model_gym_mastery') pruneConfirmed('adaptive_mastery_state', this.adaptiveMasteryData);
+    else if (docId === 'user_feedback_0') pruneConfirmed('user_feedback', this.feedbackData);
+    // 词库、圈词、做题记录分成好几份存，单份比对会误判，只认写入成功的回执
+  }
+
+  /** 补救未落云的本地每日任务（区块通关 + 计时），绝不让旧云端快照在刷新后洗白孩子的努力 */
+  public resyncDirtyMissions(serverMissions = this.mainDoc?.daily_missions, retry = false) {
+    const dirty = Object.entries(readDirtyMissionDates());
+    if (!this.mainArrived || dirty.length === 0) return;
+    const localMissions = getInitialLocalState().daily_missions || {};
+    for (const [d, stamp] of dirty) {
+      if (
+        this.resyncingDirtyMissions.has(d) ||
+        drainingMissionDates.has(d) ||
+        (pendingMissionMutationsByDate.get(d)?.length || 0) > 0
+      ) {
+        continue;
+      }
+      const serverRec = serverMissions?.[d];
+      const mergedRec = localMissions[d] && mergeDailyMissionMonotonic(serverRec, localMissions[d]);
+      if (!mergedRec || (!retry && stable(mergedRec) === stable(serverRec))) {
+        clearMissionDateDirty(d);
+        continue;
+      }
+      this.resyncingDirtyMissions.add(d);
+      void updateDocWithRestFallback('shared_state', { [`daily_missions.${d}`]: cleanJson(mergedRec) }, 8000, retry && sdkTimedOut)
+        .then((ok) => {
+          // 补传期间又改过的，编号（时间）不同，留给下一次
+          if (!ok || readDirtyMissionDates()[d] !== stamp) return;
+          clearMissionDateDirty(d);
+          this.applyCommittedMission(d, mergedRec);
+          scheduleMissionArchiveMirror(d, mergedRec);
+        })
+        .finally(() => {
+          this.resyncingDirtyMissions.delete(d);
+        });
+    }
   }
 
   private stop() {
@@ -2177,6 +2244,8 @@ class ShardedStoreHub {
         doc(db, COLLECTION, docId),
         { includeMetadataChanges: true },
         (snap) => {
+          if (!snap.exists() && snap.metadata.fromCache) return;
+          const confirmed = !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
           const d = snap.exists() ? snap.data() : null;
           if (docId.startsWith('vocab_bank_')) {
             this.vocabByShard.set(docId, Array.isArray(d?.words) ? d!.words : []);
@@ -2211,41 +2280,16 @@ class ShardedStoreHub {
               lastSyncedMgOutcomesSig = computeMgOutcomesSig(outcomes);
             }
           } else if (docId === 'model_gym_mastery') {
-            const remoteMastery =
+            this.adaptiveMasteryData =
               d?.state && typeof d.state === 'object' ? (d.state as AdaptiveMasteryState) : null;
-            const localMastery = getInitialLocalState().adaptive_mastery_state;
-            const remoteTs = String(remoteMastery?.updatedAt || '');
-            const localTs = String(localMastery?.updatedAt || '');
-            if (isMasteryDirty() && localMastery && (!remoteMastery || (localTs && localTs > remoteTs))) {
-              this.adaptiveMasteryData = localMastery;
-              if (!snap.metadata.fromCache && !this.resyncingDirtyMastery) {
-                const compacted = compactAdaptiveMasteryState(localMastery);
-                if (compacted) {
-                  this.resyncingDirtyMastery = true;
-                  void setDocWithRestFallback('model_gym_mastery', {
-                    updatedAt: new Date().toISOString(),
-                    state: cleanJson(compacted),
-                  })
-                    .then((ok) => {
-                      if (ok) clearMasteryDirty();
-                    })
-                    .finally(() => {
-                      this.resyncingDirtyMastery = false;
-                    });
-                }
-              }
-            } else {
-              this.adaptiveMasteryData = remoteMastery;
-              if (!snap.metadata.fromCache && remoteMastery) {
-                clearMasteryDirty();
-              }
-            }
           } else if (docId === 'user_feedback_0') {
             this.feedbackData = Array.isArray(d?.user_feedback) ? d!.user_feedback : [];
           }
 
           this.loadedShards.add(docId);
+          if (confirmed) this.pruneShard(docId);
           this.emitAssembled(true);
+          if (this.isCoreReady()) scheduleOutboxFlush(300);
         },
         (err) => {
           console.warn(`Shard listener error (${docId}):`, err);
@@ -2407,7 +2451,7 @@ class ShardedStoreHub {
     const rawCompletedModules = m.completed_date_modules || localFallback.completed_date_modules || {};
     const effectiveCompletedModules = mergeCompletedModulesWithPending(rawCompletedModules).merged;
 
-    return {
+    const assembled: SharedState = {
       ...(this.manifest ? { shard_manifest: this.manifest } : {}),
       _shardsHydrated: shardsHydrated,
       unit_study_dates: m.unit_study_dates || localFallback.unit_study_dates || {},
@@ -2457,6 +2501,7 @@ class ShardedStoreHub {
           }
         : {}),
     };
+    return withPending(assembled);
   }
 
   private setStatus(status: DbConnectionStatus, err?: Error) {
@@ -2483,11 +2528,12 @@ class ShardedStoreHub {
   }
 
   public getCurrentState(): SharedState {
-    return this.mainArrived ? this.buildAssembledState(false) : getInitialLocalState();
+    return this.mainArrived ? this.buildAssembledState(false) : withPending(getInitialLocalState());
   }
 
+  /** 云端数据到齐了没有。没到齐时只记清单、不发送：此时手里是本机旧数据，发出去会盖掉云端 */
   public isHydratedFromCloud(): boolean {
-    return this.mainArrived && this.isCoreReady();
+    return this.mainDoc !== null && this.mainArrived && this.isCoreReady();
   }
 
   private emitAssembled(syncToLocalStorage: boolean) {
@@ -2540,34 +2586,10 @@ export const appendCustomVocabSafe = async (
   let baseVocab: any[] = [];
   let baseUnitDates: Record<string, string> = {};
 
-  if (storeHub.isHydratedFromCloud()) {
-    const cur = storeHub.getCurrentState();
-    baseVocab = Array.isArray(cur.custom_vocab) ? [...cur.custom_vocab] : [];
-    baseUnitDates = { ...(cur.unit_study_dates || {}) };
-  } else {
-    try {
-      const mainSnap = await getDoc(doc(db, COLLECTION, "shared_state"));
-      const mainData = mainSnap.exists() ? (mainSnap.data() as SharedState) : null;
-      baseUnitDates = { ...(mainData?.unit_study_dates || getInitialLocalState().unit_study_dates || {}) };
-      if (mainData?.shard_manifest?.version && mainData.shard_manifest.version >= 2) {
-        const shardIds = mainData.shard_manifest.vocabShards || ['vocab_bank_0'];
-        const snaps = await Promise.all(shardIds.map((id) => getDoc(doc(db, COLLECTION, id))));
-        for (const s of snaps) {
-          if (s.exists() && Array.isArray(s.data()?.words)) {
-            baseVocab.push(...s.data()!.words);
-          }
-        }
-      } else if (Array.isArray(mainData?.custom_vocab)) {
-        baseVocab = [...mainData!.custom_vocab];
-      } else {
-        baseVocab = [...(getInitialLocalState().custom_vocab || [])];
-      }
-    } catch {
-      const cur = storeHub.getCurrentState();
-      baseVocab = Array.isArray(cur.custom_vocab) ? [...cur.custom_vocab] : [];
-      baseUnitDates = { ...(cur.unit_study_dates || {}) };
-    }
-  }
+  // 云端还没到齐也没关系：待存清单只记新增的这几个词，到齐后再并进去
+  const cur = storeHub.getCurrentState();
+  baseVocab = Array.isArray(cur.custom_vocab) ? [...cur.custom_vocab] : [];
+  baseUnitDates = { ...(cur.unit_study_dates || {}) };
 
   const seen = new Set(
     baseVocab.map((w: any) => normGreekVocabDedupKey(w?.word_greek || '')).filter(Boolean)
@@ -2597,15 +2619,33 @@ export const appendCustomVocabSafe = async (
  * 1. 先拉取服务端最新队列并按 id 合并（以云端已处理状态为准，防隔夜未刷新页面把已处理项盖回 pending）；
  * 2. SDK 读写带超时保护（读 4 秒 / 写 7 秒），若 Safari/iPad 息屏唤醒后 WebChannel 挂起，
  *    自动切换带当前家庭账号 ID Token 的 Firestore REST GET + PATCH 直连兜底；
- * 3. 若未登录、无权限或真断网，明确抛出可读中文错误，绝不静默吞错或无限卡死弹窗。
+ * 3. 还是送不到，就留在待存清单里自动补传，返回 queued，由页面如实告诉孩子「先存在这台设备上」。
  */
 export const saveUserFeedbackReliable = async (
   newItem: any,
   localHintList?: any[]
-): Promise<{ syncedVia: 'sdk' | 'rest'; mergedList: any[] }> => {
+): Promise<{ syncedVia: 'sdk' | 'rest' | 'queued'; mergedList: any[] }> => {
   if (!newItem || typeof newItem !== 'object') {
     throw new Error('报错内容为空，请重试。');
   }
+  // 先存在这台设备上：就算马上断网、刷新，孩子写的话也不会丢，之后自动补传
+  stageChange('user_feedback', [], [newItem]);
+  try {
+    return await deliverFeedback([newItem], localHintList);
+  } catch (err) {
+    console.warn('报错暂时没送到，已留在待存清单:', err);
+    const mergedList = mergeUserFeedbackLists(storeHub.getCurrentState().user_feedback, localHintList, newItem);
+    persistUpdatesToLocalStorage({ user_feedback: mergedList });
+    scheduleOutboxFlush();
+    return { syncedVia: 'queued', mergedList };
+  }
+};
+
+const deliverFeedback = async (
+  newItems: any[],
+  localHintList?: any[]
+): Promise<{ syncedVia: 'sdk' | 'rest'; mergedList: any[] }> => {
+  const sent = pendingEntries('user_feedback');
   const user = auth.currentUser;
   if (!user) {
     throw new Error('当前设备登录状态已失效，请刷新页面重新登录后再提交。');
@@ -2621,6 +2661,8 @@ export const saveUserFeedbackReliable = async (
   const nowIso = new Date().toISOString();
 
   const commitLocal = (mergedList: any[]) => {
+    const ids = new Set(newItems.map((it) => String(it?.id)));
+    confirmSent('user_feedback', Object.fromEntries(Object.entries(sent).filter(([k]) => ids.has(k))));
     storeHub.setLocalShardOverride({ user_feedback: mergedList });
     persistUpdatesToLocalStorage({ user_feedback: mergedList });
     if (typeof window !== 'undefined') {
@@ -2655,7 +2697,7 @@ export const saveUserFeedbackReliable = async (
       remoteList = baseLocal;
     }
 
-    const merged = mergeUserFeedbackLists(remoteList, baseLocal, newItem);
+    const merged = mergeUserFeedbackLists(remoteList, [...newItems, ...baseLocal]);
     await raceTimeout(
       setDoc(fbRef, {
         updatedAt: nowIso,
@@ -2698,7 +2740,7 @@ export const saveUserFeedbackReliable = async (
       clearTimeout(getTimer);
     }
 
-    const merged = mergeUserFeedbackLists(remoteList, baseLocal, newItem);
+    const merged = mergeUserFeedbackLists(remoteList, [...newItems, ...baseLocal]);
     const { fieldPaths, body } = buildUserFeedbackRestPayload(merged, nowIso);
     const qs = fieldPaths.map((fp) => `updateMask.fieldPaths=${encodeURIComponent(fp)}`).join('&');
 
@@ -2741,18 +2783,7 @@ export const saveUserFeedbackReliable = async (
  * 安全增量追加题目报错至云端 user_feedback_0（防未水合旧缓存覆盖历史报错队列）。
  */
 export const appendUserFeedbackSafe = async (item: any): Promise<void> => {
-  if (!item) return;
-  try {
-    await saveUserFeedbackReliable(item);
-  } catch (err) {
-    console.error('appendUserFeedbackSafe failed:', err);
-    // 兜底保留到本地缓存，避免调用方未捕错导致崩溃
-    const cur = storeHub.getCurrentState();
-    const existing = Array.isArray(cur.user_feedback) ? cur.user_feedback : [];
-    const merged = mergeUserFeedbackLists(existing, existing, item);
-    storeHub.setLocalShardOverride({ user_feedback: merged });
-    persistUpdatesToLocalStorage({ user_feedback: merged });
-  }
+  if (item) await saveUserFeedbackReliable(item);
 };
 
 /** 按需加载历史月份刷题日志（供家长后台翻阅上月/往期每周报告与总复习使用） */
@@ -2790,7 +2821,7 @@ const ensureManifestRegistered = async (patch: {
 
   const mainRef = doc(db, COLLECTION, "shared_state");
   try {
-    await runTransaction(db, async (tx) => {
+    await racePromiseTimeout(runTransaction(db, async (tx) => {
       const snap = await tx.get(mainRef);
       if (!snap.exists()) return;
       const existing: ShardManifest = (snap.data() as SharedState).shard_manifest || {
@@ -2816,7 +2847,7 @@ const ensureManifestRegistered = async (patch: {
           : existing.activeMissionMonths || [],
       };
       tx.update(mainRef, { shard_manifest: nextManifest });
-    });
+    }), 8000, 'MANIFEST_TIMEOUT');
   } catch (err) {
     console.warn("ensureManifestRegistered failed:", err);
   }
@@ -2830,22 +2861,27 @@ const ensureManifestRegistered = async (patch: {
  * - 在途期间的新作答自动合并为最新一份，前一批完成后立即补发；
  * - 仅当 model_gym_state 的 mg_* 结果签名真实变化时才写入 model_gym_state，杜绝普通模块刷题误写示范中学文档。
  */
-let answerLogSyncInFlight: Promise<void> | null = null;
+let answerLogSyncInFlight: Promise<boolean> | null = null;
+/** 上一批没存上的错题账改动，下一批一起补 */
+let unsentMistakes: Record<string, MistakeLedgerEntry> = {};
 let latestQueuedAnswerLog: {
   entries: any[];
   today: string;
   baseMistakeLedger: Record<string, MistakeLedgerEntry> | null;
+  restOnly: boolean;
 } | null = null;
 
 const enqueueAnswerLogCloudSync = (
   entries: any[],
   today: string,
-  baseMistakeLedger: Record<string, MistakeLedgerEntry> | null
-): Promise<void> => {
-  latestQueuedAnswerLog = { entries, today, baseMistakeLedger };
+  baseMistakeLedger: Record<string, MistakeLedgerEntry> | null,
+  restOnly = false
+): Promise<boolean> => {
+  latestQueuedAnswerLog = { entries, today, baseMistakeLedger, restOnly };
   if (answerLogSyncInFlight) return answerLogSyncInFlight;
 
-  const drain = async () => {
+  const drain = async (): Promise<boolean> => {
+    let ok = true;
     try {
       while (latestQueuedAnswerLog) {
         const batch = latestQueuedAnswerLog;
@@ -2858,76 +2894,74 @@ const enqueueAnswerLogCloudSync = (
         const curMonth = monthKeyFromDate(batch.today);
         const prevMonth = prevMonthKey(curMonth);
         const nowIso = new Date().toISOString();
-        const batchWrites: Array<Promise<any>> = [];
+        const batchWrites: Array<Promise<boolean>> = [];
+        const { restOnly } = batch;
 
         for (const [mk, monthEntries] of Object.entries(byMonth)) {
           const newSig = `${monthEntries.length}:${monthEntries[monthEntries.length - 1]?.d || ''}:${monthEntries[monthEntries.length - 1]?.q || ''}`;
           const prevSig = storeHub.getServerAnswerLogSig(mk);
           if (mk === curMonth || (mk === prevMonth && newSig !== prevSig)) {
             batchWrites.push(
-              setDoc(doc(db, COLLECTION, `answer_log_${mk}`), {
-                month: mk,
-                updatedAt: nowIso,
-                entries: cleanJson(monthEntries),
-              })
+              setDocWithRestFallback(
+                `answer_log_${mk}`,
+                { month: mk, updatedAt: nowIso, entries: cleanJson(monthEntries) },
+                { restOnly }
+              )
             );
-            batchWrites.push(ensureManifestRegistered({ addAnswerMonth: mk }));
+            void ensureManifestRegistered({ addAnswerMonth: mk });
           }
         }
-        if (Object.keys(mistakesPatch).length > 0) {
+        const mistakes = { ...unsentMistakes, ...mistakesPatch };
+        if (Object.keys(mistakes).length > 0) {
+          unsentMistakes = mistakes;
           batchWrites.push(
-            setDoc(
-              doc(db, COLLECTION, 'answer_log_mistakes'),
-              {
-                updatedAt: nowIso,
-                mistakes: cleanJson(mistakesPatch),
-              },
-              { merge: true }
-            )
+            setDocWithRestFallback(
+              'answer_log_mistakes',
+              { updatedAt: nowIso, mistakes: cleanJson(mistakes) },
+              { restOnly, mergeField: 'mistakes' }
+            ).then((sent) => {
+              if (sent) {
+                unsentMistakes = Object.fromEntries(
+                  Object.entries(unsentMistakes).filter(([mk, v]) => mistakes[mk] !== v)
+                );
+              }
+              return sent;
+            })
           );
         }
         if (Object.keys(mgOutcomes).length > 0) {
           const nextMgSig = computeMgOutcomesSig(mgOutcomes);
           if (nextMgSig && nextMgSig !== lastSyncedMgOutcomesSig) {
             batchWrites.push(
-              setDoc(
-                doc(db, COLLECTION, 'model_gym_state'),
-                {
-                  updatedAt: nowIso,
-                  outcomes: cleanJson(mgOutcomes),
-                },
-                { merge: true }
-              ).then(() => {
-                lastSyncedMgOutcomesSig = nextMgSig;
+              setDocWithRestFallback(
+                'model_gym_state',
+                { updatedAt: nowIso, outcomes: cleanJson(mgOutcomes) },
+                { restOnly, mergeField: 'outcomes' }
+              ).then((sent) => {
+                if (sent) lastSyncedMgOutcomesSig = nextMgSig;
+                return sent;
               })
             );
           }
         }
         if (batchWrites.length > 0) {
-          await Promise.all(batchWrites);
+          ok = (await Promise.all(batchWrites)).every(Boolean);
         }
       }
     } catch (err) {
+      ok = false;
       console.error("enqueueAnswerLogCloudSync failed:", err);
     } finally {
       answerLogSyncInFlight = null;
-      if (latestQueuedAnswerLog) {
-        const nextBatch = latestQueuedAnswerLog;
-        latestQueuedAnswerLog = null;
-        void enqueueAnswerLogCloudSync(
-          nextBatch.entries,
-          nextBatch.today,
-          nextBatch.baseMistakeLedger
-        );
-      }
     }
+    return ok;
   };
 
   answerLogSyncInFlight = drain();
   return answerLogSyncInFlight;
 };
 
-export const saveSharedState = async (updates: Partial<SharedState>) => {
+export const saveSharedState = async (updates: Partial<SharedState>): Promise<void> => {
   const today = greeceTodayStr();
   const normalizedUpdates: Partial<SharedState> = { ...updates };
   if (normalizedUpdates.textbook_preferences?.aiAssistCache) {
@@ -2943,6 +2977,9 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
   // 在本地覆盖更新 mistakeLedgerData 之前先拍一份快照，供 answer_log_mistakes 精准识别新错题增量
   const preOverrideMistakeLedger = storeHub.getMistakeLedger();
 
+  // 0. 先把改动记进待存清单（云端确认后才划掉），再把清单里其他没存上的一起带上
+  stageUpdates(normalizedUpdates);
+
   // 1. 同步立即更新内存分片与 localStorage，确保 0ms 响应且刷新/切后台不丢
   storeHub.setLocalShardOverride(normalizedUpdates);
   persistUpdatesToLocalStorage(normalizedUpdates);
@@ -2950,107 +2987,270 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
     window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
   }
 
+  // 云端数据还没到齐：进度已记进清单，到齐后自动补传；其余设置类内容等它到齐再发
+  if (!storeHub.isHydratedFromCloud()) {
+    scheduleOutboxFlush(3000);
+    const { textbook_preferences: prefs, ...rest } = normalizedUpdates;
+    const others: Partial<SharedState> = Object.fromEntries(Object.entries(rest).filter(([k]) => !SPECS[k]));
+    if (prefs) {
+      const { circledWordsByBookPage: _staged, ...meta } = prefs;
+      if (Object.keys(meta).length > 0) others.textbook_preferences = meta;
+    }
+    if (Object.keys(others).length === 0) return;
+    for (let i = 0; i < 20 && !storeHub.isHydratedFromCloud(); i++) await new Promise((r) => setTimeout(r, 500));
+    if (storeHub.isHydratedFromCloud()) await writeFieldsToCloud(others, preOverrideMistakeLedger, false);
+    return;
+  }
+  await writeFieldsToCloud(normalizedUpdates, preOverrideMistakeLedger, false);
+  scheduleOutboxFlush();
+};
+
+/** 把这次改动记进待存清单，并把清单里同一字段其他没存上的内容并进要发送的数据 */
+const stageUpdates = (updates: Partial<SharedState>) => {
+  const prev = storeHub.getCurrentState() as Record<string, any>;
+  const u = updates as Record<string, any>;
+  for (const [key, val] of Object.entries(u)) {
+    if (val === undefined || !SPECS[key]) continue;
+    let next = val;
+    let before = prev[key];
+    if (key === 'answer_log') {
+      // 云端只留 7 天流水；更早的旧缓存不进清单，免得倒灌回去
+      const cutoff = shiftDateKey(greeceTodayStr(), -(PROCESS_RETENTION_DAYS - 1));
+      const recent = (list: any) => (Array.isArray(list) ? list.filter((e) => e?.d >= cutoff) : []);
+      next = recent(val);
+      before = recent(before);
+    } else if (key === 'adaptive_mastery_state') {
+      next = compactAdaptiveMasteryState(val);
+      before = before && compactAdaptiveMasteryState(before);
+    }
+    stageChange(key, before, next);
+    u[key] = applyPending(key, val);
+  }
+  const circled = updates.textbook_preferences?.circledWordsByBookPage;
+  if (circled !== undefined) {
+    stageChange('circled_words', prev.textbook_preferences?.circledWordsByBookPage, circled);
+    updates.textbook_preferences = {
+      ...updates.textbook_preferences,
+      circledWordsByBookPage: applyPending('circled_words', circled),
+    };
+  }
+};
+
+/** 做完一题立刻记进清单，不等 2.5 秒后的那次集中保存 */
+export const stageAnswerLogEntry = (entry: any) => stageChange('answer_log', [], [entry]);
+
+/** 做题断点：把清单里的逐条发出去，互不覆盖 */
+const writePracticeProgress = async (restOnly = false, timeoutMs = 6000): Promise<void> => {
+  const sent = pendingEntries('practice_progress');
+  const patch = Object.fromEntries(
+    Object.entries(sent).map(([k, e]) => [`practice_progress.${splitKey(k).join('.')}`, e.del ? FIELD_DELETE : e.v])
+  );
+  if (Object.keys(patch).length === 0 || !storeHub.isHydratedFromCloud()) return;
+  if (await updateDocWithRestFallback('shared_state', patch, timeoutMs, restOnly)) confirmSent('practice_progress', sent);
+};
+
+// ── 自动补传：没存上的隔 15、30、60、120 秒重试；恢复联网、切回页面时立刻重试 ──
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+let flushAt = 0;
+let flushing = false;
+let flushTries = 0;
+
+const hasUnsaved = (): boolean => pendingFields().length > 0 || Object.keys(readDirtyMissionDates()).length > 0;
+
+function scheduleOutboxFlush(delayMs = Math.min(15000 * 2 ** flushTries, 120000)) {
+  if (!hasUnsaved()) return;
+  const at = Date.now() + delayMs;
+  if (flushTimer) {
+    if (flushAt <= at) return;
+    clearTimeout(flushTimer);
+  }
+  flushAt = at;
+  flushTimer = setTimeout(() => {
+    flushTimer = null;
+    void flushOutbox();
+  }, delayMs);
+}
+
+/** 立即补传所有没存上的内容 */
+export const flushOutbox = async (): Promise<void> => {
+  if (flushing) return;
+  if (!storeHub.isHydratedFromCloud()) {
+    scheduleOutboxFlush(5000);
+    return;
+  }
+  flushing = true;
+  try {
+    const restOnly = sdkTimedOut;
+    storeHub.resyncDirtyMissions(undefined, true);
+    const state = storeHub.getCurrentState() as Record<string, any>;
+    const updates: Record<string, any> = {};
+    const jobs: Array<Promise<any>> = [];
+    for (const f of pendingFields()) {
+      if (f === 'practice_progress') jobs.push(writePracticeProgress(restOnly));
+      else if (f === 'circled_words') {
+        updates.textbook_preferences = { circledWordsByBookPage: state.textbook_preferences?.circledWordsByBookPage || {} };
+      } else if (f === 'user_feedback') {
+        const items = Object.values(pendingEntries(f)).map((e) => e.v);
+        // 孩子新提的报错要先和云端合并再写，免得盖掉家长刚处理完的
+        if (items.every((it) => it?.status === 'pending')) jobs.push(deliverFeedback(items));
+        else updates[f] = state[f];
+      } else if (f === 'daily_reading') {
+        updates[f] = applyPending(f, {});
+      } else updates[f] = state[f];
+    }
+    if (Object.keys(updates).length > 0) {
+      jobs.push(writeFieldsToCloud(updates as Partial<SharedState>, storeHub.getMistakeLedger(), restOnly));
+    }
+    await Promise.allSettled(jobs);
+  } finally {
+    flushing = false;
+    flushTries = hasUnsaved() ? flushTries + 1 : 0;
+    scheduleOutboxFlush();
+  }
+};
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    flushTries = 0;
+    scheduleOutboxFlush(500);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      flushTries = 0;
+      scheduleOutboxFlush(500);
+    }
+  });
+}
+
+/** 给页面提示用：超过这么久还没存上云端的有哪些 */
+export const unsavedLabels = (olderThanMs: number): string[] => {
+  const labels = pendingSummary(olderThanMs);
+  const now = Date.now();
+  if (Object.values(readDirtyMissionDates()).some((t) => now - t >= olderThanMs)) labels.unshift('任务计时');
+  return labels;
+};
+
+const writeFieldsToCloud = async (
+  updates: Partial<SharedState>,
+  baseMistakeLedger: Record<string, MistakeLedgerEntry> | null,
+  restOnly: boolean
+): Promise<void> => {
   const mainRef = doc(db, COLLECTION, "shared_state");
+  const today = greeceTodayStr();
 
   // 分仓模式（v2.36.0+）：将大体积字段精准路由到独立 1 MiB 分片仓，彻底解除单文档上限！
   if (storeHub.isShardedMode()) {
     const writes: Array<Promise<any>> = [];
+    /** 这个字段的几份写入全部成功，才从待存清单里划掉当时发出去的那几条 */
+    const track = (field: string, parts: Array<Promise<boolean>>) => {
+      const sent = pendingEntries(field);
+      writes.push(
+        Promise.all(parts).then((oks) => {
+          if (oks.every(Boolean)) confirmSent(field, sent);
+        })
+      );
+    };
     const mainPatch: Record<string, any> = {};
 
-    for (const [key, val] of Object.entries(normalizedUpdates)) {
+    for (const [key, val] of Object.entries(updates)) {
       if (val === undefined) continue;
 
       if (key === 'custom_vocab' && Array.isArray(val)) {
         const chunks = splitVocabIntoShards(val);
         const nowIso = new Date().toISOString();
         const activeIds = new Set(chunks.map((c) => c.shardId));
+        const parts: Array<Promise<boolean>> = [];
         for (const ch of chunks) {
-          writes.push(
-            setDoc(doc(db, COLLECTION, ch.shardId), {
-              shardIndex: ch.shardIndex,
-              updatedAt: nowIso,
-              words: cleanJson(ch.words),
-            })
+          parts.push(
+            setDocWithRestFallback(
+              ch.shardId,
+              { shardIndex: ch.shardIndex, updatedAt: nowIso, words: cleanJson(ch.words) },
+              { restOnly }
+            )
           );
         }
         // 若删词导致总词数退回更少分卷，清空尾部多余分卷，防止被删词幽灵复活
         for (const oldId of storeHub.getManifest()?.vocabShards || []) {
           if (!activeIds.has(oldId)) {
             const idx = Number(oldId.replace('vocab_bank_', '')) || 0;
-            writes.push(
-              setDoc(doc(db, COLLECTION, oldId), {
-                shardIndex: idx,
-                updatedAt: nowIso,
-                words: [],
-              })
+            parts.push(
+              setDocWithRestFallback(oldId, { shardIndex: idx, updatedAt: nowIso, words: [] }, { restOnly })
             );
           }
         }
+        track('custom_vocab', parts);
         writes.push(ensureManifestRegistered({ vocabShards: chunks.map((c) => c.shardId) }));
       } else if (key === 'vocab_srs') {
-        writes.push(
-          setDoc(doc(db, COLLECTION, 'textbook_notes_srs'), {
-            updatedAt: new Date().toISOString(),
-            vocab_srs: cleanJson(val),
-          })
-        );
+        track('vocab_srs', [
+          setDocWithRestFallback(
+            'textbook_notes_srs',
+            { updatedAt: new Date().toISOString(), vocab_srs: cleanJson(val) },
+            { restOnly }
+          ),
+        ]);
       } else if (key === 'adaptive_mastery_state' && val) {
         const compacted = compactAdaptiveMasteryState(val as AdaptiveMasteryState);
         if (compacted) {
-          markMasteryDirty();
-          writes.push(
-            setDocWithRestFallback('model_gym_mastery', {
-              updatedAt: new Date().toISOString(),
-              state: cleanJson(compacted),
-            }).then((ok) => {
-              if (ok) clearMasteryDirty();
-            })
-          );
+          track('adaptive_mastery_state', [
+            setDocWithRestFallback(
+              'model_gym_mastery',
+              { updatedAt: new Date().toISOString(), state: cleanJson(compacted) },
+              { restOnly }
+            ),
+          ]);
         }
       } else if (key === 'user_feedback') {
-        writes.push(
-          setDocWithRestFallback('user_feedback_0', {
-            updatedAt: new Date().toISOString(),
-            user_feedback: cleanJson(compactUserFeedbackList(val as any[])),
-          })
-        );
+        track('user_feedback', [
+          setDocWithRestFallback(
+            'user_feedback_0',
+            { updatedAt: new Date().toISOString(), user_feedback: cleanJson(compactUserFeedbackList(val as any[])) },
+            { restOnly }
+          ),
+        ]);
       } else if (key === 'answer_log' && Array.isArray(val)) {
-        writes.push(enqueueAnswerLogCloudSync(val, today, preOverrideMistakeLedger));
+        track('answer_log', [enqueueAnswerLogCloudSync(val, today, baseMistakeLedger, restOnly)]);
       } else if (key === 'textbook_preferences' && val && typeof val === 'object') {
         const prefs = val as TextbookPreferencesState;
         const nowIso = new Date().toISOString();
         if (prefs.circledWordsByBookPage !== undefined) {
           const chunks = splitCircledIntoShards(prefs.circledWordsByBookPage);
           const activeIds = new Set(chunks.map((c) => c.shardId));
+          const parts: Array<Promise<boolean>> = [];
           for (const ch of chunks) {
-            writes.push(
-              setDoc(doc(db, COLLECTION, ch.shardId), {
-                shardIndex: ch.shardIndex,
-                updatedAt: nowIso,
-                circledWordsByBookPage: cleanJson(ch.circledWordsByBookPage),
-              })
+            parts.push(
+              setDocWithRestFallback(
+                ch.shardId,
+                {
+                  shardIndex: ch.shardIndex,
+                  updatedAt: nowIso,
+                  circledWordsByBookPage: cleanJson(ch.circledWordsByBookPage),
+                },
+                { restOnly }
+              )
             );
           }
           for (const oldId of storeHub.getManifest()?.circledShards || []) {
             if (!activeIds.has(oldId)) {
               const idx = Number(oldId.replace('textbook_notes_', '')) || 0;
-              writes.push(
-                setDoc(doc(db, COLLECTION, oldId), {
-                  shardIndex: idx,
-                  updatedAt: nowIso,
-                  circledWordsByBookPage: {},
-                })
+              parts.push(
+                setDocWithRestFallback(
+                  oldId,
+                  { shardIndex: idx, updatedAt: nowIso, circledWordsByBookPage: {} },
+                  { restOnly }
+                )
               );
             }
           }
+          track('circled_words', parts);
           writes.push(ensureManifestRegistered({ circledShards: chunks.map((c) => c.shardId) }));
         }
         if (prefs.aiAssistCache !== undefined) {
           writes.push(
-            setDoc(doc(db, COLLECTION, 'ai_cache_current'), {
-              updatedAt: nowIso,
-              aiAssistCache: cleanJson(prefs.aiAssistCache),
-            })
+            setDocWithRestFallback(
+              'ai_cache_current',
+              { updatedAt: nowIso, aiAssistCache: cleanJson(prefs.aiAssistCache) },
+              { restOnly }
+            )
           );
         }
         // 仅轻量元数据留在 shared_state（点路径更新，绝不把大缓存写回主文档）
@@ -3079,7 +3279,12 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
     }
 
     if (Object.keys(mainPatch).length > 0) {
-      writes.push(updateDocWithRestFallback('shared_state', mainPatch));
+      const sent = MAIN_DOC_FIELDS.filter((f) => f in updates).map((f) => [f, pendingEntries(f)] as const);
+      writes.push(
+        updateDocWithRestFallback('shared_state', mainPatch, 8000, restOnly).then((ok) => {
+          if (ok) for (const [f, entries] of sent) confirmSent(f, entries);
+        })
+      );
     }
 
     try {
@@ -3092,7 +3297,7 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
 
   // 兼容未迁移旧库（单文档回退路径；同样对 daily_reading / makeup_requests 使用点路径，绝不整表覆盖已有日期）
   const fallbackPatch: Record<string, any> = {};
-  for (const [key, val] of Object.entries(normalizedUpdates)) {
+  for (const [key, val] of Object.entries(updates)) {
     if (val === undefined) continue;
     if (key === 'daily_reading' && val && typeof val === 'object') {
       for (const [id, rec] of Object.entries(val)) fallbackPatch[`daily_reading.${id}`] = cleanJson(rec);
@@ -3109,7 +3314,7 @@ export const saveSharedState = async (updates: Partial<SharedState>) => {
       try {
         const snapshot = await getDoc(mainRef);
         if (!snapshot.exists()) {
-          const fullState = { ...getInitialLocalState(), ...normalizedUpdates };
+          const fullState = { ...getInitialLocalState(), ...updates };
           await setDoc(mainRef, fullState);
           return;
         }
@@ -3222,7 +3427,11 @@ export const refreshSharedStateFromServer = async (): Promise<SharedState | null
   const docRef = doc(db, COLLECTION, "shared_state");
   try {
     void enableNetwork(db).catch(() => {});
-    const snapshot = await getDocFromServer(docRef).catch(() => getDoc(docRef));
+    const snapshot = await racePromiseTimeout(
+      getDocFromServer(docRef).catch(() => getDoc(docRef)),
+      8000,
+      'REFRESH_TIMEOUT'
+    );
     if (!snapshot.exists()) return null;
     const data = snapshot.data() as SharedState;
     storeHub.updateMainFromServerFetch(data);
@@ -3271,11 +3480,11 @@ const scheduleMissionArchiveMirror = (dateStr: string, rec: DailyMissionRecord) 
       .then(() => ensureManifestRegistered({ addMissionMonth: mk }))
       .catch(async (err) => {
         console.warn(`Mirror ${docId} SDK failed/timed out, trying REST PATCH fallback:`, err);
-        await restPatchFirestoreDoc(docId, {
-          month: mk,
-          updatedAt: new Date().toISOString(),
-          [`missions.${dateStr}`]: cleanRec,
-        });
+        await restPatchFirestoreDoc(docId, [
+          [['month'], mk],
+          [['updatedAt'], new Date().toISOString()],
+          [['missions', dateStr], cleanRec],
+        ]);
       });
   }, 1200);
   missionArchiveTimers.set(dateStr, timer);
@@ -3297,10 +3506,13 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
       let committedRec: DailyMissionRecord;
       let prevServerJson = '';
       let writeConfirmedOrQueued = false;
+      let abandoned = false;
       try {
         committedRec = await racePromiseTimeout(
           runTransaction(db, async (tx) => {
             const snap = await tx.get(docRef);
+            // 已超时改走直连的旧事务不许再迟到写入，否则同一批改动会执行两遍
+            if (abandoned) throw new Error('MISSION_TX_ABANDONED');
             const execNow = Date.now();
             if (!snap.exists()) {
               prevServerJson = '';
@@ -3361,6 +3573,7 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
         );
         writeConfirmedOrQueued = true;
       } catch (err) {
+        abandoned = true;
         console.warn("mutateMissionTimersAtomic transaction timed out or failed, trying updateDoc/REST fallback:", err);
         let fallbackCur =
           confirmedMissionBaseByDate.get(dateStr) ||
@@ -3412,6 +3625,7 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
         scheduleMissionArchiveMirror(dateStr, committedRec);
       } else {
         unconfirmedRejectedMissionByDate.set(dateStr, committedRec);
+        scheduleOutboxFlush();
       }
 
       const latestLocalMissions = getInitialLocalState().daily_missions || {};
@@ -3502,85 +3716,76 @@ export const settleDailyXpRewardsAtomic = async (
   nextDailyRewardsAwarded: Record<string, boolean>;
 } | null> => {
   const docRef = doc(db, COLLECTION, "shared_state");
-  try {
-    const committed = await runTransaction(db, async (tx) => {
-      const snap = await tx.get(docRef);
-      if (!snap.exists()) return null;
-      const assembled = storeHub.getCurrentState();
-      const rawServer = snap.data() as SharedState;
-      // 分仓模式下 shared_state 主文档不含 answer_log，必须附带已水合的 answer_log 分片供黄金十二宫 A/B/C 轨精准结算
-      const serverState: SharedState = {
-        ...assembled,
-        ...rawServer,
-        answer_log:
-          Array.isArray(assembled.answer_log) && assembled.answer_log.length > 0
-            ? assembled.answer_log
-            : rawServer.answer_log || [],
-      };
-      const res = evaluator(serverState);
-      if (res.newlyEarnedXp <= 0 && !res.hasMissingFlag) {
-        return null;
-      }
-      const nextScore = (rawServer.score || 0) + res.newlyEarnedXp;
-      const cleanRewards = JSON.parse(
-        JSON.stringify(res.nextDailyRewardsAwarded)
-      ) as Record<string, boolean>;
-      tx.update(docRef, {
-        score: nextScore,
-        daily_rewards_awarded: cleanRewards,
-      });
-      return {
-        newlyEarnedXp: res.newlyEarnedXp,
-        nextScore,
-        nextDailyRewardsAwarded: cleanRewards,
-      };
+  /** 在云端最新数据上核算；已经发过的奖励有标记，重复执行不会多发 */
+  const settle = (rawServer: SharedState) => {
+    const assembled = storeHub.getCurrentState();
+    // 分仓模式下 shared_state 主文档不含 answer_log，必须附带已水合的 answer_log 分片供黄金十二宫 A/B/C 轨精准结算
+    const res = evaluator({
+      ...assembled,
+      ...rawServer,
+      answer_log:
+        Array.isArray(assembled.answer_log) && assembled.answer_log.length > 0
+          ? assembled.answer_log
+          : rawServer.answer_log || [],
     });
+    if (res.newlyEarnedXp <= 0 && !res.hasMissingFlag) return null;
+    return {
+      newlyEarnedXp: res.newlyEarnedXp,
+      nextScore: (rawServer.score || 0) + res.newlyEarnedXp,
+      nextDailyRewardsAwarded: JSON.parse(JSON.stringify(res.nextDailyRewardsAwarded)) as Record<string, boolean>,
+    };
+  };
 
-    if (committed) {
-      storeHub.setLocalShardOverride({
-        score: committed.nextScore,
-        daily_rewards_awarded: committed.nextDailyRewardsAwarded,
-      });
-      persistUpdatesToLocalStorage({
-        score: committed.nextScore,
-        daily_rewards_awarded: committed.nextDailyRewardsAwarded,
-      });
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
-      }
-    }
-    return committed;
+  let committed: ReturnType<typeof settle> = null;
+  let abandoned = false;
+  try {
+    committed = await racePromiseTimeout(
+      runTransaction(db, async (tx) => {
+        const snap = await tx.get(docRef);
+        if (abandoned) throw new Error('SETTLE_ABANDONED');
+        if (!snap.exists()) return null;
+        const next = settle(snap.data() as SharedState);
+        if (next) tx.update(docRef, { score: next.nextScore, daily_rewards_awarded: next.nextDailyRewardsAwarded });
+        return next;
+      }),
+      8000,
+      'SETTLE_TX_TIMEOUT'
+    );
   } catch (err) {
+    abandoned = true;
     console.warn("settleDailyXpRewardsAtomic transaction fallback:", err);
+    // 直连结算：带上读到的版本时间，期间有人改过就不写，绝不重复加分；不成就等主页下次自动结算
     try {
-      const localState = storeHub.getCurrentState();
-      const res = evaluator(localState);
-      if (res.newlyEarnedXp <= 0 && !res.hasMissingFlag) return null;
-      const nextScore = (localState.score || 0) + res.newlyEarnedXp;
-      const cleanRewards = JSON.parse(
-        JSON.stringify(res.nextDailyRewardsAwarded)
-      ) as Record<string, boolean>;
-      persistUpdatesToLocalStorage({
-        score: nextScore,
-        daily_rewards_awarded: cleanRewards,
-      });
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
-      }
-      await updateDoc(docRef, {
-        score: nextScore,
-        daily_rewards_awarded: cleanRewards,
-      });
-      return {
-        newlyEarnedXp: res.newlyEarnedXp,
-        nextScore,
-        nextDailyRewardsAwarded: cleanRewards,
-      };
-    } catch (fallbackErr) {
-      console.error("settleDailyXpRewardsAtomic fallback failed:", fallbackErr);
+      const got = await restFetch('shared_state', { method: 'GET' });
+      if (!got.ok) return null;
+      const raw = await got.json();
+      committed = settle(fromFirestoreRestValue({ mapValue: { fields: raw.fields || {} } }) as SharedState);
+      if (!committed) return null;
+      const { fieldPaths, body } = buildRestPatchPayload([
+        [['score'], committed.nextScore],
+        [['daily_rewards_awarded'], committed.nextDailyRewardsAwarded],
+      ]);
+      const qs = [
+        ...fieldPaths.map((fp) => `updateMask.fieldPaths=${encodeURIComponent(fp)}`),
+        `currentDocument.updateTime=${encodeURIComponent(raw.updateTime)}`,
+      ].join('&');
+      const put = await restFetch(`shared_state?${qs}`, { method: 'PATCH', body: JSON.stringify(body) });
+      if (!put.ok) return null;
+    } catch (restErr) {
+      console.warn("settleDailyXpRewardsAtomic REST failed, will retry later:", restErr);
       return null;
     }
   }
+
+  if (committed) {
+    const patch = { score: committed.nextScore, daily_rewards_awarded: committed.nextDailyRewardsAwarded };
+    storeHub.setLocalShardOverride(patch);
+    persistUpdatesToLocalStorage(patch);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
+    }
+  }
+  return committed;
 };
 
 /** 记录最近刚清空的模块进度（同时持久化到 localStorage 10 分钟 TTL），防止刷新后 Firestore 延迟回声把刚清掉的进度复活 */
@@ -3635,28 +3840,12 @@ const unmarkPracticeKeyCleared = (clearKey: string) => {
 };
 
 const pendingPracticeCloudTimers = new Map<string, ReturnType<typeof setTimeout>>();
-const pendingPracticeCloudPayloads = new Map<
-  string,
-  { dateStr: string; moduleId: string; clean: PracticeModuleProgress | ModelGymSessionProgress }
->();
-
 /** 立即冲刷尚未发出的模块断点进度云端写入（页面隐藏/刷新前调用） */
 export const flushPendingPracticeProgress = () => {
-  const entries = Array.from(pendingPracticeCloudPayloads.entries());
-  if (entries.length === 0) return;
-  const patch: Record<string, any> = {};
-  for (const [key, item] of entries) {
-    const timer = pendingPracticeCloudTimers.get(key);
-    if (timer) {
-      clearTimeout(timer);
-      pendingPracticeCloudTimers.delete(key);
-    }
-    pendingPracticeCloudPayloads.delete(key);
-    patch[`practice_progress.${item.dateStr}.${item.moduleId}`] = item.clean;
-  }
-  if (Object.keys(patch).length > 0) {
-    void updateDocWithRestFallback('shared_state', patch, 6000);
-  }
+  if (pendingPracticeCloudTimers.size === 0) return;
+  for (const timer of pendingPracticeCloudTimers.values()) clearTimeout(timer);
+  pendingPracticeCloudTimers.clear();
+  void writePracticeProgress();
 };
 
 export const getLocalPracticeProgress = (): Record<string, DailyPracticeProgressMap> => {
@@ -3798,21 +3987,14 @@ export const savePracticeModuleProgress = (
     localStorage.setItem("leon_practice_progress", JSON.stringify(nextAll));
   } catch (e) {}
 
-  pendingPracticeCloudPayloads.set(key, { dateStr, moduleId, clean });
+  stageChange('practice_progress', {}, { [dateStr]: { [moduleId]: clean } });
   const prevTimer = pendingPracticeCloudTimers.get(key);
   if (prevTimer) clearTimeout(prevTimer);
   pendingPracticeCloudTimers.set(
     key,
     setTimeout(() => {
       pendingPracticeCloudTimers.delete(key);
-      const item = pendingPracticeCloudPayloads.get(key);
-      if (!item) return;
-      pendingPracticeCloudPayloads.delete(key);
-      void updateDocWithRestFallback(
-        'shared_state',
-        { [`practice_progress.${item.dateStr}.${item.moduleId}`]: item.clean },
-        6000
-      );
+      void writePracticeProgress().then(() => scheduleOutboxFlush());
     }, 1500)
   );
 };
@@ -3827,7 +4009,6 @@ export const clearPracticeModuleProgress = (dateStr: string, moduleId: string) =
     clearTimeout(prevTimer);
     pendingPracticeCloudTimers.delete(key);
   }
-  pendingPracticeCloudPayloads.delete(key);
   markPracticeKeyCleared(key, Date.now());
   const all = getLocalPracticeProgress();
   if (all[dateStr] && all[dateStr][moduleId]) {
@@ -3841,12 +4022,8 @@ export const clearPracticeModuleProgress = (dateStr: string, moduleId: string) =
     } catch (e) {}
   }
 
-  const docRef = doc(db, COLLECTION, "shared_state");
-  updateDoc(docRef, {
-    [`practice_progress.${dateStr}.${moduleId}`]: deleteField(),
-  }).catch((err) => {
-    console.warn("clearPracticeModuleProgress updateDoc failed:", err);
-  });
+  stageDelete('practice_progress', [dateStr, moduleId]);
+  void writePracticeProgress().then(() => scheduleOutboxFlush());
 };
 
 /**
@@ -3858,7 +4035,6 @@ export const clearAllPracticeProgressForDate = (dateStr: string) => {
     if (k.startsWith(`${dateStr}:`)) {
       clearTimeout(timer);
       pendingPracticeCloudTimers.delete(k);
-      pendingPracticeCloudPayloads.delete(k);
     }
   }
   const all = getLocalPracticeProgress();
@@ -3873,10 +4049,8 @@ export const clearAllPracticeProgressForDate = (dateStr: string) => {
     } catch (e) {}
   }
 
-  const docRef = doc(db, COLLECTION, "shared_state");
-  updateDoc(docRef, {
-    [`practice_progress.${dateStr}`]: deleteField(),
-  }).catch((err) => {
-    console.warn("clearAllPracticeProgressForDate updateDoc failed:", err);
-  });
+  // 云端可能还有别的设备留下的断点，按云端现有的模块一起清
+  const cloudMods = Object.keys(storeHub.getCurrentState().practice_progress?.[dateStr] || {});
+  for (const m of new Set([...mods, ...cloudMods])) stageDelete('practice_progress', [dateStr, m]);
+  void writePracticeProgress().then(() => scheduleOutboxFlush());
 };
