@@ -103,6 +103,7 @@ Every single question across all 9 modules MUST provide:
 - 写云端只能走 `updateDocWithRestFallback`、`setDocWithRestFallback`，不许直接 `await setDoc` / `updateDoc` / `runTransaction` 干等。
 - `hasPendingWrites` 为 false 且 `fromCache` 为 false，才算云端已确认。本机回声不算。
 - 云端数据没到齐时只记清单、不发送，免得用旧的本机数据盖掉云端。
+- 往浏览器存东西用 `lib/localStore.ts` 的 `setLocal`：存不下时先清云端已有的副本，给没传上去的进度腾地方。
 - 没存上要如实提示，不许显示「已同步」。积分结算不成就等下次自动补，不先显示假分数。
 - 改了保存相关代码、每次发版前，都要跑 `node scripts/tests/test_sync_sim.mjs`，约 1 分钟，全过才能上线。
 

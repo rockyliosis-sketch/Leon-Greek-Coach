@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { flushOutbox } from '../dbService';
-import { isStorageOk } from '../lib/saveOutbox';
+import { flushOutbox, isPendingSafeOnDevice } from '../dbService';
 import { useUnsavedLabels } from '../lib/useUnsavedLabels';
 
 /** 有进度迟迟没存上云端时，如实告诉孩子；存上后自动消失 */
@@ -9,7 +8,7 @@ export function SaveStatusBanner() {
   const [busy, setBusy] = useState(false);
 
   if (labels.length === 0) return null;
-  const safe = isStorageOk();
+  const safe = isPendingSafeOnDevice();
   return (
     <div className="save-status" role="status">
       <span>
@@ -19,7 +18,7 @@ export function SaveStatusBanner() {
         </strong>
         {safe
           ? '已经存在这台设备上，不会丢，连上网会自动补存。可以继续做题。'
-          : '这台设备的存储空间也满了，请先不要刷新或关闭页面，叫爸爸妈妈来看一下。'}
+          : '浏览器现在也存不下，请先不要刷新或关闭页面，连上网后点「现在重试」，这条提示消失就存好了。'}
       </span>
       <button
         type="button"

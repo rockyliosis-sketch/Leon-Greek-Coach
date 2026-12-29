@@ -27,10 +27,12 @@ import {
   FIELD_DELETE,
   mergeDailyMissionMonotonic,
 } from './lib/missionRecovery';
+import { setLocal } from './lib/localStore';
 import {
   applyEntries,
   applyPending,
   confirmSent,
+  isStorageOk,
   pendingEntries,
   pendingFields,
   pendingSummary,
@@ -1411,79 +1413,79 @@ export const projectPendingMissionMutations = (
 const persistUpdatesToLocalStorage = (updates: Partial<SharedState>) => {
   try {
     if (updates.shard_manifest) {
-      localStorage.setItem("leon_shard_manifest", JSON.stringify(updates.shard_manifest));
+      setLocal("leon_shard_manifest", JSON.stringify(updates.shard_manifest));
     }
     if (updates.unit_study_dates) {
-      localStorage.setItem("leon_unit_study_dates", JSON.stringify(updates.unit_study_dates));
+      setLocal("leon_unit_study_dates", JSON.stringify(updates.unit_study_dates));
     }
     if (updates.page_progress) {
-      localStorage.setItem("leon_page_progress", JSON.stringify(updates.page_progress));
+      setLocal("leon_page_progress", JSON.stringify(updates.page_progress));
     }
     if (updates.disabled_words) {
-      localStorage.setItem("leon_disabled_words", JSON.stringify(updates.disabled_words));
+      setLocal("leon_disabled_words", JSON.stringify(updates.disabled_words));
     }
     if (updates.answer_log) {
-      localStorage.setItem("leon_answer_log", JSON.stringify(updates.answer_log));
+      setLocal("leon_answer_log", JSON.stringify(updates.answer_log));
     }
     if (updates.custom_vocab) {
-      localStorage.setItem("leon_custom_vocab", JSON.stringify(updates.custom_vocab));
+      setLocal("leon_custom_vocab", JSON.stringify(updates.custom_vocab));
     }
     if (updates.score !== undefined) {
-      localStorage.setItem("leon_score", updates.score.toString());
+      setLocal("leon_score", updates.score.toString());
     }
     if (updates.completed_date_modules) {
-      localStorage.setItem("leon_completed_date_modules", JSON.stringify(updates.completed_date_modules));
+      setLocal("leon_completed_date_modules", JSON.stringify(updates.completed_date_modules));
     }
     if (updates.skipped_date_modules) {
-      localStorage.setItem("leon_skipped_date_modules", JSON.stringify(updates.skipped_date_modules));
+      setLocal("leon_skipped_date_modules", JSON.stringify(updates.skipped_date_modules));
     }
     if (updates.daily_rewards_awarded) {
-      localStorage.setItem("leon_daily_rewards_awarded", JSON.stringify(updates.daily_rewards_awarded));
+      setLocal("leon_daily_rewards_awarded", JSON.stringify(updates.daily_rewards_awarded));
     }
     if (updates.alternative_translations) {
-      localStorage.setItem("leon_alternative_translations", JSON.stringify(updates.alternative_translations));
+      setLocal("leon_alternative_translations", JSON.stringify(updates.alternative_translations));
     }
     if (updates.user_feedback) {
-      localStorage.setItem("leon_user_feedback", JSON.stringify(updates.user_feedback));
+      setLocal("leon_user_feedback", JSON.stringify(updates.user_feedback));
     }
     if (updates.daily_missions) {
-      localStorage.setItem("leon_daily_missions", JSON.stringify(updates.daily_missions));
+      setLocal("leon_daily_missions", JSON.stringify(updates.daily_missions));
     }
     if (updates.vocab_srs) {
-      localStorage.setItem("leon_vocab_srs", JSON.stringify(updates.vocab_srs));
+      setLocal("leon_vocab_srs", JSON.stringify(updates.vocab_srs));
     }
     if (updates.g3_glossa_progress) {
-      localStorage.setItem("leon_g3_glossa_progress", JSON.stringify(updates.g3_glossa_progress));
+      setLocal("leon_g3_glossa_progress", JSON.stringify(updates.g3_glossa_progress));
     }
     if (updates.textbook_preferences) {
       let prevPrefs: Record<string, any> = {};
       try {
         prevPrefs = JSON.parse(localStorage.getItem("leon_textbook_preferences") || "{}") || {};
       } catch {}
-      localStorage.setItem(
+      setLocal(
         "leon_textbook_preferences",
         JSON.stringify({ ...prevPrefs, ...updates.textbook_preferences })
       );
     }
     if (updates.practice_progress) {
-      localStorage.setItem("leon_practice_progress", JSON.stringify(updates.practice_progress));
+      setLocal("leon_practice_progress", JSON.stringify(updates.practice_progress));
     }
     if (updates.adaptive_mastery_state) {
-      localStorage.setItem("leon_adaptive_mastery_state", JSON.stringify(updates.adaptive_mastery_state));
+      setLocal("leon_adaptive_mastery_state", JSON.stringify(updates.adaptive_mastery_state));
     }
     if (updates.daily_reading) {
       const prev = JSON.parse(localStorage.getItem("leon_daily_reading_state") || "{}") || {};
-      localStorage.setItem("leon_daily_reading_state", JSON.stringify({ ...prev, ...updates.daily_reading }));
+      setLocal("leon_daily_reading_state", JSON.stringify({ ...prev, ...updates.daily_reading }));
     }
     if (updates.makeup_requests) {
       const prev = JSON.parse(localStorage.getItem("leon_makeup_requests") || "{}") || {};
-      localStorage.setItem("leon_makeup_requests", JSON.stringify({ ...prev, ...updates.makeup_requests }));
+      setLocal("leon_makeup_requests", JSON.stringify({ ...prev, ...updates.makeup_requests }));
     }
     if (updates.gold_saint_sanctuary) {
-      localStorage.setItem("leon_gold_saint_sanctuary", JSON.stringify(updates.gold_saint_sanctuary));
+      setLocal("leon_gold_saint_sanctuary", JSON.stringify(updates.gold_saint_sanctuary));
     }
     if (updates.mistake_ledger) {
-      localStorage.setItem("leon_mistake_ledger", JSON.stringify(updates.mistake_ledger));
+      setLocal("leon_mistake_ledger", JSON.stringify(updates.mistake_ledger));
     }
   } catch (e) {}
 };
@@ -1536,7 +1538,7 @@ const writePendingCompletedMap = (map: Record<string, Record<string, number>>) =
     if (Object.keys(map).length === 0) {
       localStorage.removeItem(PENDING_COMPLETED_STORAGE_KEY);
     } else {
-      localStorage.setItem(PENDING_COMPLETED_STORAGE_KEY, JSON.stringify(map));
+      setLocal(PENDING_COMPLETED_STORAGE_KEY, JSON.stringify(map));
     }
   } catch {}
 };
@@ -1615,7 +1617,11 @@ const pruneConfirmedPendingCompleted = (serverMap: Record<string, string[]> | un
 const DIRTY_MISSIONS_STORAGE_KEY = "leon_dirty_mission_dates";
 const DIRTY_STATE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
+/** 浏览器存不进东西时，只能先记在当前页面里（刷新就没了，页面会提示先别刷新） */
+let dirtyMissionsInMemory: Record<string, number> | null = null;
+
 const readDirtyMissionDates = (): Record<string, number> => {
+  if (dirtyMissionsInMemory) return { ...dirtyMissionsInMemory };
   try {
     const raw = localStorage.getItem(DIRTY_MISSIONS_STORAGE_KEY);
     if (!raw) return {};
@@ -1638,9 +1644,10 @@ const readDirtyMissionDates = (): Record<string, number> => {
 const writeDirtyMissionDates = (map: Record<string, number>) => {
   try {
     if (Object.keys(map).length === 0) {
+      dirtyMissionsInMemory = null;
       localStorage.removeItem(DIRTY_MISSIONS_STORAGE_KEY);
     } else {
-      localStorage.setItem(DIRTY_MISSIONS_STORAGE_KEY, JSON.stringify(map));
+      dirtyMissionsInMemory = setLocal(DIRTY_MISSIONS_STORAGE_KEY, JSON.stringify(map)) ? null : map;
     }
   } catch {}
 };
@@ -1967,7 +1974,7 @@ class ShardedStoreHub {
       if (Object.keys(mistakesPatch).length > 0) {
         this.mistakeLedgerData = { ...(this.mistakeLedgerData || {}), ...mistakesPatch };
         try {
-          localStorage.setItem("leon_mistake_ledger", JSON.stringify(this.mistakeLedgerData));
+          setLocal("leon_mistake_ledger", JSON.stringify(this.mistakeLedgerData));
         } catch {}
       }
     }
@@ -2169,7 +2176,8 @@ class ShardedStoreHub {
         continue;
       }
       const serverRec = serverMissions?.[d];
-      const mergedRec = localMissions[d] && mergeDailyMissionMonotonic(serverRec, localMissions[d]);
+      const localRec = unconfirmedRejectedMissionByDate.get(d) || localMissions[d];
+      const mergedRec = localRec && mergeDailyMissionMonotonic(serverRec, localRec);
       if (!mergedRec || (!retry && stable(mergedRec) === stable(serverRec))) {
         clearMissionDateDirty(d);
         continue;
@@ -2180,6 +2188,7 @@ class ShardedStoreHub {
           // 补传期间又改过的，编号（时间）不同，留给下一次
           if (!ok || readDirtyMissionDates()[d] !== stamp) return;
           clearMissionDateDirty(d);
+          unconfirmedRejectedMissionByDate.delete(d);
           this.applyCommittedMission(d, mergedRec);
           scheduleMissionArchiveMirror(d, mergedRec);
         })
@@ -2263,7 +2272,7 @@ class ShardedStoreHub {
           } else if (docId === 'answer_log_mistakes') {
             this.mistakeLedgerData = normalizeMistakeLedger(d?.mistakes);
             try {
-              localStorage.setItem("leon_mistake_ledger", JSON.stringify(this.mistakeLedgerData));
+              setLocal("leon_mistake_ledger", JSON.stringify(this.mistakeLedgerData));
             } catch {}
           } else if (docId.startsWith('answer_log_')) {
             const mk = docId.replace('answer_log_', '');
@@ -3122,6 +3131,9 @@ if (typeof window !== 'undefined') {
   });
 }
 
+/** 没存上的进度是不是都已写进这台设备；否则一刷新就没了 */
+export const isPendingSafeOnDevice = (): boolean => isStorageOk() && dirtyMissionsInMemory === null;
+
 /** 给页面提示用：超过这么久还没存上云端的有哪些 */
 export const unsavedLabels = (olderThanMs: number): string[] => {
   const labels = pendingSummary(olderThanMs);
@@ -3823,7 +3835,7 @@ const markPracticeKeyCleared = (clearKey: string, ts = Date.now()) => {
   const all = loadPersistedClearedKeys();
   all[clearKey] = ts;
   try {
-    localStorage.setItem(CLEARED_PRACTICE_STORAGE_KEY, JSON.stringify(all));
+    setLocal(CLEARED_PRACTICE_STORAGE_KEY, JSON.stringify(all));
   } catch {}
 };
 
@@ -3834,7 +3846,7 @@ const unmarkPracticeKeyCleared = (clearKey: string) => {
     delete all[clearKey];
     try {
       if (Object.keys(all).length === 0) localStorage.removeItem(CLEARED_PRACTICE_STORAGE_KEY);
-      else localStorage.setItem(CLEARED_PRACTICE_STORAGE_KEY, JSON.stringify(all));
+      else setLocal(CLEARED_PRACTICE_STORAGE_KEY, JSON.stringify(all));
     } catch {}
   }
 };
@@ -3984,7 +3996,7 @@ export const savePracticeModuleProgress = (
     },
   });
   try {
-    localStorage.setItem("leon_practice_progress", JSON.stringify(nextAll));
+    setLocal("leon_practice_progress", JSON.stringify(nextAll));
   } catch (e) {}
 
   stageChange('practice_progress', {}, { [dateStr]: { [moduleId]: clean } });
@@ -4018,7 +4030,7 @@ export const clearPracticeModuleProgress = (dateStr: string, moduleId: string) =
     if (Object.keys(nextDay).length === 0) delete nextAll[dateStr];
     else nextAll[dateStr] = nextDay;
     try {
-      localStorage.setItem("leon_practice_progress", JSON.stringify(nextAll));
+      setLocal("leon_practice_progress", JSON.stringify(nextAll));
     } catch (e) {}
   }
 
@@ -4045,7 +4057,7 @@ export const clearAllPracticeProgressForDate = (dateStr: string) => {
     const nextAll = { ...all };
     delete nextAll[dateStr];
     try {
-      localStorage.setItem("leon_practice_progress", JSON.stringify(nextAll));
+      setLocal("leon_practice_progress", JSON.stringify(nextAll));
     } catch (e) {}
   }
 
