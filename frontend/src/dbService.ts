@@ -1886,8 +1886,10 @@ const saveMissionRecord = async (d: string, rec: DailyMissionRecord, timeoutMs: 
 
 /** 留着的每日任务要重新补存：放回本机存档，交给原来的 dirty 流程合并后再写 */
 const adoptReleasedMissions = (leftover = false) => {
+  const dirty = readDirtyMissionDates();
   for (const [d, e] of Object.entries(pendingEntries('daily_missions'))) {
-    if (leftover) {
+    // 本机这一天还有没存上的改动，一定比留着的那份新，不能拿旧的盖掉
+    if (leftover && !dirty[d]) {
       persistUpdatesToLocalStorage({ daily_missions: { ...(getInitialLocalState().daily_missions || {}), [d]: e.v } });
     }
     markMissionDateDirty(d);

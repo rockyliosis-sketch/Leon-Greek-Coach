@@ -292,6 +292,7 @@ const CASES = [
   { name: '补发到一半关页面：通道卡死、直连可用', net: HANG, half: 'close' },
   { name: '补发到一半：不关页面，全部补完', net: OFF, half: 'stay' },
   { name: '直连存好后换设备接着做，回来不许盖掉', net: HANG, half: 'other' },
+  { name: '留着的之后又点了一下，断着网关页面', newer: true },
   { name: '跨月：上月有没存上的题，上月那份晚到 1.5 秒', roll: 'late', net: { slowGet: { answer_log_2026_12: 1500 } } },
   { name: '跨月：没有欠账，刷题页自动补传昨天的缓存', roll: 'cache', net: { slowGet: { answer_log_2026_12: 4000 } } },
   { name: '跨月：上月那份一直读不到，后来恢复', roll: 'unread', net: { noGet: ['answer_log_2026_12'] } },
@@ -574,7 +575,40 @@ const runRolloverCase = async (c) => {
   return bad;
 };
 
+/** 留着的那份之后，又点了一下还没存上，这时关页面：最后那一下不能丢 */
+const runNewerCase = async (c) => {
+  const bad = [];
+  const { cloud, url } = await serve();
+  const page = await openPage();
+  await page.go(`${url}/`, {});
+  await sleep(1000);
+  await page.setNet(HANG);
+  const step = (sec, status) => page.run(`void window.__db.mutateMissionTimersAtomic('${T}', () => ({ date: '${T}', blocks: {}, vocabChecks: { morning: false, afternoon: false, night: false } }), (p) => ({ ...p, blocks: { ...p.blocks, block_web: { status: '${status}', elapsedSec: ${sec}, currentStep: 0, runningSinceMs: null } } }))`);
+  await step(100, 'in_progress');
+  await sleep(16500);
+  const first = await page.run('return window.__net.queued');
+  await step(200, 'in_progress');
+  await sleep(16500);
+  const held = await page.run("return localStorage.leon_save_outbox_v1 || ''");
+  if (!held.includes('daily_missions')) bad.push('没有出现「先留着」，这项没测到');
+  await page.setNet({ rest: 'off' });
+  await step(300, 'done');
+  await sleep(16500);
+  await page.setNet({ sdk: 'ok', budget: first });
+  for (let i = 0; i < 50 && (await page.run('return window.__net.sent')) < first; i++) await sleep(20);
+  await page.go('about:blank', {}, false).catch(() => {});
+  const mid = cloud.docs.shared_state.daily_missions?.[T]?.blocks?.block_web?.elapsedSec;
+  await page.go(`${url}/`, {});
+  await sleep(6000);
+  const b = cloud.docs.shared_state.daily_missions?.[T]?.blocks?.block_web;
+  if (b?.elapsedSec !== 300 || b?.status !== 'done') bad.push(`最后一下丢了：关页面时云端 ${mid}，重开后云端 ${b?.elapsedSec} ${b?.status}`);
+  const p = await page.run(`return window.__db.getCurrentSharedState().daily_missions?.['${T}']?.blocks?.block_web`);
+  if (p?.elapsedSec !== 300 || p?.status !== 'done') bad.push(`页面上最后一下丢了：${p?.elapsedSec} ${p?.status}`);
+  return bad;
+};
+
 const runCase = async (c) => {
+  if (c.newer) return runNewerCase(c);
   if (c.tap) return runTapCase(c);
   if (c.settle) return runSettleCase(c);
   if (c.half) return runHalfCase(c);

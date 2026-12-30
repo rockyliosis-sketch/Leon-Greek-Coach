@@ -4,6 +4,15 @@
 
 ---
 
+## [2.54.3] - 2026-12-30
+
+> 完整专题档案见：`docs/v2.54.3_版本更新说明_2026-12-30.md` · PR：[#55](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/55)、[#56](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/56)、[#57](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/57)
+
+- **断网刚恢复就关页面，不再丢后面几题**（`lib/saveOutbox.ts`、`dbService.ts`）：直连已存好、但还有更早的写入在排队时，待存清单先留着；下次打开发现云端被改回旧样子就补回去，不盖掉别的设备后来做的。
+- **跨月不再盖掉上个月的做题记录**：补存上个月的题时，先读云端那份再并进去；读不到就先不写。页面开着跨过月底零点，新月份的题也能照常存。
+- **积分结算撞车会重试**：只在版本冲突时重新读、重新核算、再写，最多 3 次，不会重复加分。
+- **断网模拟测试扩到 32 种情况**。
+
 ## [2.54.2] - 2026-12-30
 
 > 完整专题档案见：`docs/v2.54.2_版本更新说明_2026-12-30.md` · PR：[#53](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/53)
