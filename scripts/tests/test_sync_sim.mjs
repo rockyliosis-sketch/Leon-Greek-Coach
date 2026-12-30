@@ -231,7 +231,42 @@ const cloudState = (c) => ({
   user_feedback: c.user_feedback_0?.user_feedback,
   textbook_preferences: { circledWordsByBookPage: c.textbook_notes_0?.circledWordsByBookPage },
 });
-const missing = (s) => Object.entries(CHECKS).filter(([, f]) => !f(s)).map(([k]) => k);
+const missing = (s, checks = CHECKS) => Object.entries(checks).filter(([, f]) => !f(s)).map(([k]) => k);
+
+// ── 第二轮：同样这些进度又往前做了几题 ──
+const DO_MORE = `
+const d = window.__db, s = d.getCurrentSharedState(), T = ${JSON.stringify(T)};
+const base = () => ({ date: T, blocks: {}, vocabChecks: { morning: false, afternoon: false, night: false } });
+void d.mutateMissionTimersAtomic(T, base, (p) => ({ ...p, blocks: { ...p.blocks, block_web: { ...p.blocks.block_web, elapsedSec: 3500 } } }));
+d.recordLocalCompletedModule(T, 'matching');
+void d.saveSharedState({ completed_date_modules: { ...s.completed_date_modules, [T]: [...s.completed_date_modules[T], 'matching'] } });
+void d.saveSharedState({ answer_log: [...s.answer_log, { d: T, m: 'spelling', q: 'δεύτερο', ok: true, h: false, ms: 99, t: Date.now(), v: 'SIM' }] });
+void d.saveSharedState({ daily_reading: { dr_two: { d: T, score: 4, total: 5 } } });
+void d.saveSharedState({ vocab_srs: { ...s.vocab_srs, neo: { level: 4 } } });
+void d.appendCustomVocabSafe([{ id: 100, word_greek: 'δεύτερος', word_chinese: '第二', note_date: T, book_id: '今日生词笔记', unit: 200 }]);
+void d.saveSharedState({ page_progress: [...s.page_progress, { id: 'p_two', bookId: 'b1', upToPage: 12, date: T }] });
+d.savePracticeModuleProgress(T, 'matching', { doneIds: ['x', 'y'], index: 12, score: 2, walked: 12, updatedAt: Date.now() });
+void d.saveSharedState({ adaptive_mastery_state: { ...s.adaptive_mastery_state, tieredSections: { ...s.adaptive_mastery_state.tieredSections, newSec: { sectionId: 'newSec', stage: 'base', okIds: ['q1', 'q2'], wrongIds: [] } } } });
+void d.saveSharedState({ gold_saint_sanctuary: { ...s.gold_saint_sanctuary, neo: 2 } });
+void d.saveSharedState({ skipped_date_modules: { ...s.skipped_date_modules, [T]: { spelling: ['7', '8'] } } });
+void d.saveSharedState({ textbook_preferences: { circledWordsByBookPage: { ...s.textbook_preferences.circledWordsByBookPage, 'b:1': [{ greek: 'νέο', zh: '新' }, { greek: 'δύο', zh: '二' }] } } });
+void d.saveUserFeedbackReliable({ id: 'fb_two', questionId: '2', greek: 'x', expected: 'y', status: 'pending', date: T, note: '第二条' }, s.user_feedback);
+`;
+const MORE_CHECKS = {
+  任务计时: (s) => s.daily_missions?.[T]?.blocks?.block_web?.elapsedSec === 3500 && s.daily_missions[T].blocks.block_web.status === 'done',
+  模块打卡: (s) => ['quiz', 'spelling', 'matching'].every((m) => s.completed_date_modules?.[T]?.includes(m)),
+  做题记录: (s) => ['old', 'νέο', 'δεύτερο'].every((q) => s.answer_log?.filter((e) => e.q === q).length === 1),
+  每日阅读: (s) => s.daily_reading?.dr_new?.score === 5 && s.daily_reading.dr_two?.score === 4,
+  单词复习: (s) => s.vocab_srs?.neo?.level === 4 && Boolean(s.vocab_srs.old),
+  新录生词: (s) => [1, 99, 100].every((id) => s.custom_vocab?.some((x) => x.id === id)),
+  课本页码: (s) => ['p0', 'p_new', 'p_two'].every((id) => s.page_progress?.some((p) => p.id === id)),
+  做到第几题: (s) => s.practice_progress?.[T]?.matching?.index === 12,
+  闯关进度: (s) => s.adaptive_mastery_state?.tieredSections?.newSec?.okIds?.length === 2 && Boolean(s.adaptive_mastery_state.tieredSections.oldSec),
+  黄金十二宫: (s) => s.gold_saint_sanctuary?.neo === 2 && s.gold_saint_sanctuary.old === 1,
+  跳过的题: (s) => s.skipped_date_modules?.[T]?.spelling?.length === 2,
+  课本圈词: (s) => s.textbook_preferences?.circledWordsByBookPage?.['b:1']?.length === 2,
+  题目报错: (s) => ['fb0', 'fb_new', 'fb_two'].every((id) => s.user_feedback?.some((f) => f.id === id)),
+};
 
 const HANG = { sdk: 'hang', rest: 'on' };
 const OFF = { sdk: 'hang', rest: 'off' };
@@ -249,6 +284,14 @@ const CASES = [
   { name: '浏览器空间塞满时断网，做完刷新', net: OFF, wait: 3000, to: '/', fill: true },
   { name: '浏览器完全存不进、又断网，恢复后不刷新', net: OFF, wait: 18000, recover: true, xp: false, blocked: true },
   { name: '断网期间另一台设备也在写', net: OFF, wait: 3000, to: '/', other: true },
+  { name: '积分撞车：前两次被别的保存抢先，第三次存上', settle: { clash: 2 }, want: 104, tries: 3 },
+  { name: '积分撞车：次次被抢先，最多试 3 次', settle: { clash: 99 }, want: null, tries: 3 },
+  { name: '积分撞车：别的设备已经加过这笔，不能再加', settle: { clash: 1, clashPatch: [[['score'], 104, 0], [['daily_rewards_awarded'], { sim: true }, 0]] }, want: null, score: 104, tries: 1 },
+  { name: '积分结算遇到其他错误，只试一次', settle: { condFail: 503 }, want: null, tries: 1 },
+  { name: '补发到一半关页面：断网后恢复', net: OFF, half: 'close' },
+  { name: '补发到一半关页面：通道卡死、直连可用', net: HANG, half: 'close' },
+  { name: '补发到一半：不关页面，全部补完', net: OFF, half: 'stay' },
+  { name: '直连存好后换设备接着做，回来不许盖掉', net: HANG, half: 'other' },
   { name: '点按钮：网络正常', net: {}, wait: 5000, tap: true },
   { name: '点按钮：通道很慢', net: { sdk: 'slow', rest: 'on' }, wait: 30000, tap: true },
   { name: '点按钮：通道卡死', net: HANG, wait: 30000, tap: true },
@@ -320,8 +363,116 @@ const runTapCase = async (c) => {
   return bad;
 };
 
+/** 积分结算走直连时撞上别的保存：只有版本冲突才重来，最多 3 次，绝不多加 */
+const runSettleCase = async (c) => {
+  const bad = [];
+  const { cloud, url } = await serve();
+  const page = await openPage();
+  await page.go(`${url}/`, {});
+  await sleep(1000);
+  await page.setNet({ ...HANG, ...c.settle });
+  await page.run(`window.__db.settleDailyXpRewardsAtomic((x) => (x.daily_rewards_awarded?.sim
+    ? { newlyEarnedXp: 0, nextDailyRewardsAwarded: x.daily_rewards_awarded, hasMissingFlag: false }
+    : { newlyEarnedXp: 4, nextDailyRewardsAwarded: { ...x.daily_rewards_awarded, sim: true }, hasMissingFlag: false })).then((r) => { window.__got = { v: r && r.nextScore }; })`.replace(/^/, 'void '));
+  let got;
+  for (let i = 0; i < 40 && !got; i++) {
+    await sleep(500);
+    got = await page.run('return window.__got');
+  }
+  if (!got || got.v !== c.want) bad.push(`积分结算返回 ${JSON.stringify(got?.v)}，应为 ${c.want}`);
+  const score = c.score ?? c.want ?? 100;
+  if (cloud.docs.shared_state.score !== score) bad.push(`云端积分应为 ${score}，实际 ${cloud.docs.shared_state.score}`);
+  const tries = await page.run('return window.__net.condWrites');
+  if (tries !== c.tries) bad.push(`应该写 ${c.tries} 次，实际 ${tries} 次`);
+  if (page.errors.length) bad.push(`页面报错：${page.errors[0]}`);
+  return bad;
+};
+
+/**
+ * 官方组件里还排着旧的几份，直连已经把最新的存上了；接着旧的按顺序补发，把云端暂时改回旧样子。
+ * 这时关页面，后面几题不能丢；换设备接着做过的，也不能被这台设备盖回去。
+ */
+const runHalfCase = async (c) => {
+  const bad = [];
+  const { cloud, url } = await serve();
+  const page = await openPage();
+  await page.go(`${url}/`, {});
+  await sleep(1000);
+  await page.setNet(c.net);
+  await page.run(DO_WORK);
+  await sleep(17000);
+  const mark = await page.run('return window.__net.queued');
+  await page.run(DO_MORE);
+  await sleep(17000);
+  if (c.net === OFF) {
+    await page.setNet({ rest: 'on' });
+    await page.run("window.dispatchEvent(new Event('online'))");
+  }
+  // 连接还卡着，但直连已经存好：不许一直提示没存上
+  let left = ['?'];
+  for (let i = 0; i < 40 && left.length; i++) {
+    await sleep(500);
+    left = await page.run('return window.__db.unsavedLabels(0)');
+  }
+  if (left.length) bad.push(`直连可用，却一直算没存上：${left.join('、')}`);
+  // 断网时的「模块打卡」走它自己的待确认清单，要等官方组件恢复或重开页面才补，这里不查
+  const direct = missing(cloudState(cloud.docs), MORE_CHECKS).filter((k) => c.net === HANG || k !== '模块打卡');
+  if (direct.length) bad.push(`直连没有把最新的存上：${direct.join('、')}`);
+
+  if (c.half === 'other') {
+    await page.go('about:blank', {}, false).catch(() => {});
+    applyOp(cloud, 'textbook_notes_srs', { patch: [[['vocab_srs', 'neo'], { level: 9 }]] });
+    applyOp(cloud, 'shared_state', { patch: [
+      [['practice_progress', T, 'matching'], { doneIds: ['x', 'y', 'z'], index: 20, score: 3, walked: 20, updatedAt: Date.now() }],
+      [['gold_saint_sanctuary', 'neo'], 5],
+      [['skipped_date_modules', T, 'spelling'], []],
+      [['daily_missions', T, 'blocks', 'block_web', 'elapsedSec'], 3600],
+      [['daily_missions', T, 'hasTutorClass'], true],
+    ] });
+    applyOp(cloud, 'model_gym_mastery', { patch: [[['state', 'tieredSections', 'newSec', 'okIds'], ['q1', 'q2', 'q3']]] });
+  } else if (c.half === 'close') {
+    await page.setNet({ sdk: 'ok', budget: mark });
+    for (let i = 0; i < 50 && (await page.run('return window.__net.sent')) < mark; i++) await sleep(100);
+    await sleep(500);
+    const back = missing(cloudState(cloud.docs), MORE_CHECKS);
+    if (back.length < 8) bad.push(`没有模拟出「停在一半」，这项没测到：只退回了 ${back.join('、')}`);
+  } else await page.setNet({ sdk: 'ok' });
+
+  if (c.half === 'stay') await sleep(6000);
+  else {
+    await page.go(`${url}/`, {});
+    await sleep(6000);
+  }
+  const state = 'return window.__db.getCurrentSharedState()';
+  if (c.half === 'other') {
+    for (const [where, s] of [['云端', cloudState(cloud.docs)], ['页面上', await page.run(state)]]) {
+      const wrong = Object.entries({
+        单词复习: s.vocab_srs.neo.level === 9,
+        做到第几题: s.practice_progress[T].matching.index === 20,
+        黄金十二宫: s.gold_saint_sanctuary.neo === 5,
+        跳过的题: s.skipped_date_modules[T].spelling.length === 0,
+        闯关进度: s.adaptive_mastery_state.tieredSections.newSec.okIds.length === 3,
+        任务计时: s.daily_missions[T].blocks.block_web.elapsedSec === 3600 && s.daily_missions[T].hasTutorClass === true,
+      }).filter(([, ok]) => !ok).map(([k]) => k);
+      if (wrong.length) bad.push(`${where}盖掉了另一台设备后来做的：${wrong.join('、')}`);
+    }
+  } else {
+    const inCloud = missing(cloudState(cloud.docs), MORE_CHECKS);
+    if (inCloud.length) bad.push(`云端丢了后面几题：${inCloud.join('、')}`);
+    const onPage = missing(await page.run(state), MORE_CHECKS);
+    if (onPage.length) bad.push(`页面上丢了后面几题：${onPage.join('、')}`);
+  }
+  if (cloud.docs.shared_state.score !== 104 && c.net === HANG) bad.push(`积分应为 104，实际 ${cloud.docs.shared_state.score}`);
+  const rest = await page.run("return Object.keys(localStorage).filter((k) => /^leon_(save_outbox|dirty_mission|held_mission)/.test(k)).map((k) => localStorage[k]).join(' ').slice(0, 300)");
+  if (rest) bad.push(`都存上了，待存清单却没清空：${rest}`);
+  if (page.errors.length) bad.push(`页面报错：${page.errors[0]}`);
+  return bad;
+};
+
 const runCase = async (c) => {
   if (c.tap) return runTapCase(c);
+  if (c.settle) return runSettleCase(c);
+  if (c.half) return runHalfCase(c);
   const bad = [];
   const { cloud, url } = await serve();
   const page = await openPage();

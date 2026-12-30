@@ -2,10 +2,14 @@
  * 内存版 Firestore，只给 test_sync_sim.mjs 用。照官方组件的行为来：
  * - 写入先在本机回声一次（hasPendingWrites=true、fromCache=false），云端确认后再来一次；事务没有回声
  * - 断网时打开页面，会先报一次「本机没有这份数据」（fromCache=true）
+ * - 同一份数据还有排队的写入时，看到的是「云端 + 排队内容」，全部发完才算云端已确认
  * window.__net.sdk：ok 正常 / hang 永远没回应 / slow 每次晚 11 秒；window.__net.rest：on / off
+ * window.__net.budget：排队的写入最多发出去几份，用来模拟「补发到一半就关页面」（queued / sent 是计数）
+ * window.__net.clash：直连带版本写入时，先被别的保存抢先几次；window.__net.condFail：直连带版本写入直接报这个错误码
  */
 window.__net ??= { sdk: 'ok', rest: 'on', lat: 0 };
 const net = window.__net;
+net.queued = net.sent = net.condWrites = 0;
 const cache = new Map();
 const subs = new Map();
 const rawFetch = window.fetch.bind(window);
@@ -42,13 +46,27 @@ const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const deep = (a, b) => Object.entries(b).reduce((o, [k, v]) => ({ ...o, [k]: isObj(v) ? deep(o[k] || {}, v) : v }), { ...a });
 const toPatch = (p) => Object.entries(p).map(([k, v]) => [k.split('.'), v?.__del ? null : clone(v), v?.__del ? 1 : 0]);
 let lastWrite = Promise.resolve();
+const waiting = new Map(); // 每份数据还有几次写入在排队
+const allow = async () => {
+  while (net.budget !== undefined && net.sent >= net.budget) await sleep(100);
+  net.sent++;
+};
 const write = async (id, next, op) => {
   cache.set(id, next);
+  net.queued++;
+  waiting.set(id, (waiting.get(id) || 0) + 1);
   fire(id, { hasPendingWrites: true });
   // 官方组件保证先写的先发，恢复连接后也不乱序
   const before = lastWrite;
-  await (lastWrite = gate().then(() => before).then(() => send(id, op)));
-  cache.set(id, await read(id));
+  await (lastWrite = gate().then(() => before).then(allow).then(() => send(id, op)));
+  waiting.set(id, waiting.get(id) - 1);
+  await confirm(id);
+};
+const confirm = async (id) => {
+  if (waiting.get(id)) return;
+  const server = await read(id);
+  if (waiting.get(id)) return;
+  cache.set(id, server);
   fire(id);
 };
 
@@ -71,8 +89,7 @@ export const runTransaction = async (_db, fn) => {
   });
   for (const [id, op] of ops) {
     await send(id, op);
-    cache.set(id, await read(id));
-    fire(id);
+    await confirm(id);
   }
   return res;
 };
@@ -119,6 +136,16 @@ window.fetch = async (url, init = {}) => {
     const v = segs.reduce((t, k) => t?.[k], body);
     return [segs, v, v === undefined ? 1 : 0];
   });
-  const r = await send(id, { patch, ifRev: u.searchParams.get('currentDocument.updateTime') });
-  return new Response('{}', { status: r.ok ? 200 : 400 });
+  const ifRev = u.searchParams.get('currentDocument.updateTime');
+  if (ifRev) {
+    net.condWrites++;
+    if (net.condFail) return new Response(JSON.stringify({ error: { code: net.condFail, status: 'UNAVAILABLE' } }), { status: net.condFail });
+    if (net.clash > 0) {
+      net.clash--;
+      await send(id, { patch: net.clashPatch || [[['clash'], net.clash, 0]] });
+    }
+  }
+  const r = await send(id, { patch, ifRev });
+  // 真云端版本对不上时就是这样回的：400 + FAILED_PRECONDITION
+  return r.ok ? new Response('{}') : new Response(JSON.stringify({ error: { code: 400, status: 'FAILED_PRECONDITION' } }), { status: 400 });
 };
