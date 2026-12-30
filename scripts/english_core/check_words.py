@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 SMALL = set("""a an the and but or is are am be i you he she it we they my your his her our their me him them us
-this that these those what where who how when in on at to of for with do does don't doesn't not no yes
+this that these those what where who how when many in on at to of for with do does don't doesn't not no yes
 have has isn't aren't there here one two three four five six seven eight nine ten hello hi
 leon sam nikos maria anna peter greece athens china italy""".split())
 only = {int(x) for x in sys.argv[1:]}
