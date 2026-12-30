@@ -29,17 +29,25 @@ import {
 } from './lib/missionRecovery';
 import { setLocal } from './lib/localStore';
 import {
-  applyEntries,
   applyPending,
+  applyPendingDeletes,
   confirmSent,
+  dropEntry,
+  holdSent,
+  holdValue,
   isStorageOk,
+  leftoverHeld,
+  mark,
   pendingEntries,
   pendingFields,
   pendingSummary,
   pruneConfirmed,
+  releaseHeld,
+  settleLeftover,
   splitKey,
   SPECS,
   stable,
+  stagedFields,
   stageChange,
   stageDelete,
 } from './lib/saveOutbox';
@@ -1725,17 +1733,69 @@ const restPatchFirestoreDoc = async (docId: string, patch: PathPatch): Promise<b
  */
 let sdkTimedOut = false;
 
+/**
+ * 一次保存的结果。held：直连已经送到，但 SDK 里还排着更早的写入，
+ * 等它们发出来会把云端改回旧样子，所以待存清单先留着、不划掉（v2.54.2 之后修）。
+ */
+type SaveResult = false | 'saved' | 'held';
+const combineResults = (all: SaveResult[]): SaveResult =>
+  !all.every(Boolean) ? false : all.includes('held') ? 'held' : 'saved';
+
+/** 每份文档还有几次写入在 SDK 里排队。排队只在内存里，页面一关就没了 */
+const sdkQueue = new Map<string, number>();
+let releaseTimer: ReturnType<typeof setTimeout> | null = null;
+
+const trackSdkWrite = <T,>(docId: string, write: Promise<T>): Promise<T> => {
+  sdkQueue.set(docId, (sdkQueue.get(docId) || 0) + 1);
+  const done = () => {
+    const left = (sdkQueue.get(docId) || 1) - 1;
+    if (left > 0) sdkQueue.set(docId, left);
+    else sdkQueue.delete(docId);
+    scheduleHeldRelease();
+  };
+  write.then(done, done);
+  return write;
+};
+
+/** 排队的都发完了：云端可能停在旧的那份，把先留着的再存一次。等 1 秒，让云端回执先把已经一致的划掉 */
+function scheduleHeldRelease() {
+  if (sdkQueue.size > 0 || releaseTimer) return;
+  releaseTimer = setTimeout(() => {
+    releaseTimer = null;
+    if (sdkQueue.size > 0) return;
+    queuedMissionMarks.clear();
+    releaseHeld();
+    adoptReleasedMissions();
+    if (!hasUnsaved()) return;
+    flushTries = 0;
+    scheduleOutboxFlush(0);
+  }, 1000);
+}
+
+/** 云端收到了：没有旧写入在排队就划掉，有就先留着 */
+const settleSent = (field: string, sent: ReturnType<typeof pendingEntries>, result: SaveResult) => {
+  if (result === 'saved') confirmSent(field, sent);
+  else if (result === 'held') {
+    holdSent(field, sent);
+    scheduleHeldRelease();
+  }
+};
+
 const writeWithFallback = async (
   docId: string,
   sdkWrite: () => Promise<any>,
   patch: PathPatch,
   timeoutMs: number,
   restOnly: boolean
-): Promise<boolean> => {
-  if (restOnly) return restPatchFirestoreDoc(docId, patch);
+): Promise<SaveResult> => {
+  const direct = async (): Promise<SaveResult> => {
+    const behind = sdkQueue.has(docId); // 要在发之前看：发的途中排队的可能刚好发完
+    return (await restPatchFirestoreDoc(docId, patch)) && (behind ? 'held' : 'saved');
+  };
+  if (restOnly) return direct();
   try {
-    await racePromiseTimeout(sdkWrite(), timeoutMs, 'SDK_WRITE_TIMEOUT');
-    return true;
+    await racePromiseTimeout(trackSdkWrite(docId, sdkWrite()), timeoutMs, 'SDK_WRITE_TIMEOUT');
+    return 'saved';
   } catch (err: any) {
     const code = String(err?.code || '');
     if (code.includes('permission-denied') || code.includes('unauthenticated')) {
@@ -1744,7 +1804,7 @@ const writeWithFallback = async (
     }
     if (err?.message === 'SDK_WRITE_TIMEOUT') sdkTimedOut = true;
     console.warn(`写入 ${docId} 的 SDK 通道超时或失败，改走 REST:`, err);
-    return restPatchFirestoreDoc(docId, patch);
+    return direct();
   }
 };
 
@@ -1754,7 +1814,7 @@ const updateDocWithRestFallback = (
   patchObj: Record<string, any>,
   timeoutMs = 8000,
   restOnly = false
-): Promise<boolean> =>
+): Promise<SaveResult> =>
   writeWithFallback(
     docId,
     () =>
@@ -1772,7 +1832,7 @@ const setDocWithRestFallback = (
   docId: string,
   dataObj: Record<string, any>,
   opts: { timeoutMs?: number; restOnly?: boolean; mergeField?: string } = {}
-): Promise<boolean> => {
+): Promise<SaveResult> => {
   const { mergeField } = opts;
   const patch: PathPatch = [];
   for (const [k, v] of Object.entries(dataObj)) {
@@ -1789,6 +1849,37 @@ const setDocWithRestFallback = (
     opts.timeoutMs ?? 8000,
     Boolean(opts.restOnly)
   );
+};
+
+/** 每日任务：还在 SDK 里排队的那几份的短码（按日期） */
+const queuedMissionMarks = new Map<string, string[]>();
+
+/** 这一天的任务云端收到了：后面还有这一天更早的在排队，就先留一份，免得关页面后被改回去 */
+const settleMission = (d: string, rec: DailyMissionRecord, older: string[]) => {
+  const was = older.filter((x) => x !== mark(rec));
+  if (was.length === 0) return dropEntry('daily_missions', d);
+  holdValue('daily_missions', d, rec, was);
+  scheduleHeldRelease();
+};
+
+const saveMissionRecord = async (d: string, rec: DailyMissionRecord, timeoutMs: number, restOnly = false): Promise<boolean> => {
+  const clean = cleanJson(rec);
+  const older = queuedMissionMarks.get(d) || [];
+  if (!restOnly) queuedMissionMarks.set(d, [...older, mark(clean)]);
+  const result = await updateDocWithRestFallback('shared_state', { [`daily_missions.${d}`]: clean }, timeoutMs, restOnly);
+  if (result) settleMission(d, clean, result === 'held' ? older : []);
+  return Boolean(result);
+};
+
+/** 留着的每日任务要重新补存：放回本机存档，交给原来的 dirty 流程合并后再写 */
+const adoptReleasedMissions = (leftover = false) => {
+  for (const [d, e] of Object.entries(pendingEntries('daily_missions'))) {
+    if (leftover) {
+      persistUpdatesToLocalStorage({ daily_missions: { ...(getInitialLocalState().daily_missions || {}), [d]: e.v } });
+    }
+    markMissionDateDirty(d);
+    dropEntry('daily_missions', d);
+  }
 };
 
 // ============================================================================
@@ -1819,7 +1910,7 @@ const MAIN_DOC_FIELDS = [
 
 /** 把还没存上云端的改动叠加回来：刷新后看到的永远是他自己做到的进度 */
 const withPending = (state: SharedState): SharedState => {
-  const fields = pendingFields();
+  const fields = stagedFields();
   if (fields.length === 0) return state;
   const out: Record<string, any> = { ...state };
   for (const f of fields) {
@@ -1830,8 +1921,7 @@ const withPending = (state: SharedState): SharedState => {
       };
     } else if (f === 'practice_progress') {
       // 做题断点已和本机记录合并过，这里只需落实「已清除」的
-      const dels = Object.fromEntries(Object.entries(pendingEntries(f)).filter(([, e]) => e.del));
-      out[f] = applyEntries(f, out[f], dels);
+      out[f] = applyPendingDeletes(f, out[f]);
     } else out[f] = applyPending(f, out[f]);
   }
   return out as SharedState;
@@ -1865,6 +1955,8 @@ class ShardedStoreHub {
   private fetchedHistoricalAnswerMonths = new Set<string>();
   private fetchedHistoricalMissionMonths = new Set<string>();
   private resyncingPendingCompleted = false;
+  /** 打开页面后每份文档第一次收到的云端内容，只用来对照上次「先留着」的那几条；对完就清空 */
+  private firstServerDocs: Map<string, any> | null = new Map();
   private resyncingDirtyMissions = new Set<string>();
   private lastStatus: DbConnectionStatus = 'connecting';
   private lastError: Error | undefined = undefined;
@@ -2121,7 +2213,8 @@ class ShardedStoreHub {
           const data = snapshot.data() as SharedState;
           this.mainDoc = data;
           if (confirmed) {
-            for (const f of MAIN_DOC_FIELDS) if (data[f] !== undefined) pruneConfirmed(f, data[f]);
+            this.noteServerDoc('shared_state', data);
+            for (const f of [...MAIN_DOC_FIELDS, 'daily_missions'] as const) if (data[f] !== undefined) pruneConfirmed(f, data[f]);
             pruneConfirmedPendingCompleted(data.completed_date_modules);
             const { merged, unconfirmedDates } = mergeCompletedModulesWithPending(
               data.completed_date_modules
@@ -2149,6 +2242,47 @@ class ShardedStoreHub {
         this.setStatus('error', err);
       }
     );
+  }
+
+  /**
+   * 上次关页面时，SDK 里排队的旧写入可能只发了一半，把云端停在旧样子上。
+   * 每份文档第一次到齐时，拿云端原样（没叠加本机内容的）对照先留着的那几条：退回去的补存，其余划掉。
+   */
+  private noteServerDoc(docId: string, data: any) {
+    const docs = this.firstServerDocs;
+    if (!docs || docs.has(docId)) return;
+    docs.set(docId, data || {});
+    if (docId === 'shared_state') {
+      for (const f of MAIN_DOC_FIELDS) settleLeftover(f, data?.[f]);
+      settleLeftover('daily_missions', data?.daily_missions);
+      adoptReleasedMissions(true);
+    } else if (docId === 'textbook_notes_srs') settleLeftover('vocab_srs', data?.vocab_srs);
+    else if (docId === 'model_gym_mastery') settleLeftover('adaptive_mastery_state', data?.state);
+    else if (docId === 'user_feedback_0') settleLeftover('user_feedback', data?.user_feedback);
+    if (!this.manifest || ![...this.getRequiredCoreShardIds(), 'shared_state'].every((id) => docs.has(id))) return;
+
+    // 词库、圈词、做题记录分成好几份存，要等都到了才能对照
+    this.firstServerDocs = null;
+    const all = (prefix: RegExp) => [...docs].filter(([id]) => prefix.test(id)).map(([, v]) => v);
+    settleLeftover('custom_vocab', all(/^vocab_bank_/).flatMap((v) => v.words || []));
+    settleLeftover('circled_words', Object.assign({}, ...all(/^textbook_notes_\d/).map((v) => v.circledWordsByBookPage)));
+    void this.settleLeftoverAnswers(all(/^answer_log_\d/).flatMap((v) => v.entries || []));
+  }
+
+  /** 做题记录按月分开存。留着的若有上个月的，先把那个月读回来再对照，免得只凭几条就把整月盖掉 */
+  private async settleLeftoverAnswers(entries: any[]) {
+    const curMonth = monthKeyFromDate(greeceTodayStr());
+    const months = new Set(Object.values(leftoverHeld('answer_log')).map((e) => monthKeyFromDate(e.v?.d || '')));
+    let known = entries;
+    for (const mk of months) {
+      if (!mk || mk === curMonth) continue;
+      await this.loadHistoricalAnswerLogMonth(mk);
+      const past = this.answerLogByMonth.get(mk);
+      if (!past) return; // 没读到，继续留着，下次打开再对照
+      known = [...known, ...past];
+    }
+    settleLeftover('answer_log', known);
+    if (hasUnsaved() && this.isCoreReady()) scheduleOutboxFlush(300);
   }
 
   /** 某个分仓收到云端已确认的数据后，把待存清单里已经一致的划掉 */
@@ -2180,7 +2314,7 @@ class ShardedStoreHub {
         continue;
       }
       this.resyncingDirtyMissions.add(d);
-      void updateDocWithRestFallback('shared_state', { [`daily_missions.${d}`]: cleanJson(mergedRec) }, 8000, retry && sdkTimedOut)
+      void saveMissionRecord(d, mergedRec, 8000, retry && sdkTimedOut)
         .then((ok) => {
           // 补传期间又改过的，编号（时间）不同，留给下一次
           if (!ok || readDirtyMissionDates()[d] !== stamp) return;
@@ -2293,7 +2427,10 @@ class ShardedStoreHub {
           }
 
           this.loadedShards.add(docId);
-          if (confirmed) this.pruneShard(docId);
+          if (confirmed) {
+            this.noteServerDoc(docId, d);
+            this.pruneShard(docId);
+          }
           this.emitAssembled(true);
           if (this.isCoreReady()) scheduleOutboxFlush(300);
         },
@@ -2666,9 +2803,9 @@ const deliverFeedback = async (
   const fbRef = doc(db, COLLECTION, 'user_feedback_0');
   const nowIso = new Date().toISOString();
 
-  const commitLocal = (mergedList: any[]) => {
+  const commitLocal = (mergedList: any[], result: SaveResult = 'saved') => {
     const ids = new Set(newItems.map((it) => String(it?.id)));
-    confirmSent('user_feedback', Object.fromEntries(Object.entries(sent).filter(([k]) => ids.has(k))));
+    settleSent('user_feedback', Object.fromEntries(Object.entries(sent).filter(([k]) => ids.has(k))), result);
     storeHub.setLocalShardOverride({ user_feedback: mergedList });
     persistUpdatesToLocalStorage({ user_feedback: mergedList });
     if (typeof window !== 'undefined') {
@@ -2705,10 +2842,10 @@ const deliverFeedback = async (
 
     const merged = mergeUserFeedbackLists(remoteList, [...newItems, ...baseLocal]);
     await raceTimeout(
-      setDoc(fbRef, {
+      trackSdkWrite('user_feedback_0', setDoc(fbRef, {
         updatedAt: nowIso,
         user_feedback: cleanJson(merged),
-      }),
+      })),
       7000,
       'FIRESTORE_SDK_WRITE_TIMEOUT'
     );
@@ -2750,6 +2887,7 @@ const deliverFeedback = async (
     const { fieldPaths, body } = buildUserFeedbackRestPayload(merged, nowIso);
     const qs = fieldPaths.map((fp) => `updateMask.fieldPaths=${encodeURIComponent(fp)}`).join('&');
 
+    const behind = sdkQueue.has('user_feedback_0');
     const patchCtrl = new AbortController();
     const patchTimer = setTimeout(() => patchCtrl.abort(), 10000);
     try {
@@ -2768,7 +2906,7 @@ const deliverFeedback = async (
         }
         throw new Error(`云端同步失败（HTTP ${patchResp.status}），你的留言已保留，请稍后重试。`);
       }
-      commitLocal(merged);
+      commitLocal(merged, behind ? 'held' : 'saved');
       void enableNetwork(db).catch(() => {});
       return { syncedVia: 'rest', mergedList: merged };
     } catch (restErr: any) {
@@ -2867,7 +3005,7 @@ const ensureManifestRegistered = async (patch: {
  * - 在途期间的新作答自动合并为最新一份，前一批完成后立即补发；
  * - 仅当 model_gym_state 的 mg_* 结果签名真实变化时才写入 model_gym_state，杜绝普通模块刷题误写示范中学文档。
  */
-let answerLogSyncInFlight: Promise<boolean> | null = null;
+let answerLogSyncInFlight: Promise<SaveResult> | null = null;
 /** 上一批没存上的错题账改动，下一批一起补 */
 let unsentMistakes: Record<string, MistakeLedgerEntry> = {};
 let latestQueuedAnswerLog: {
@@ -2882,12 +3020,12 @@ const enqueueAnswerLogCloudSync = (
   today: string,
   baseMistakeLedger: Record<string, MistakeLedgerEntry> | null,
   restOnly = false
-): Promise<boolean> => {
+): Promise<SaveResult> => {
   latestQueuedAnswerLog = { entries, today, baseMistakeLedger, restOnly };
   if (answerLogSyncInFlight) return answerLogSyncInFlight;
 
-  const drain = async (): Promise<boolean> => {
-    let ok = true;
+  const drain = async (): Promise<SaveResult> => {
+    let ok: SaveResult = 'saved';
     try {
       while (latestQueuedAnswerLog) {
         const batch = latestQueuedAnswerLog;
@@ -2900,7 +3038,7 @@ const enqueueAnswerLogCloudSync = (
         const curMonth = monthKeyFromDate(batch.today);
         const prevMonth = prevMonthKey(curMonth);
         const nowIso = new Date().toISOString();
-        const batchWrites: Array<Promise<boolean>> = [];
+        const batchWrites: Array<Promise<SaveResult>> = [];
         const { restOnly } = batch;
 
         for (const [mk, monthEntries] of Object.entries(byMonth)) {
@@ -2951,7 +3089,7 @@ const enqueueAnswerLogCloudSync = (
           }
         }
         if (batchWrites.length > 0) {
-          ok = (await Promise.all(batchWrites)).every(Boolean);
+          ok = combineResults(await Promise.all(batchWrites));
         }
       }
     } catch (err) {
@@ -3052,7 +3190,7 @@ const writePracticeProgress = async (restOnly = false, timeoutMs = 6000): Promis
     Object.entries(sent).map(([k, e]) => [`practice_progress.${splitKey(k).join('.')}`, e.del ? FIELD_DELETE : e.v])
   );
   if (Object.keys(patch).length === 0 || !storeHub.isHydratedFromCloud()) return;
-  if (await updateDocWithRestFallback('shared_state', patch, timeoutMs, restOnly)) confirmSent('practice_progress', sent);
+  settleSent('practice_progress', sent, await updateDocWithRestFallback('shared_state', patch, timeoutMs, restOnly));
 };
 
 // ── 自动补传：没存上的隔 15、30、60、120 秒重试；恢复联网、切回页面时立刻重试 ──
@@ -3135,7 +3273,9 @@ export const isPendingSafeOnDevice = (): boolean => isStorageOk() && dirtyMissio
 export const unsavedLabels = (olderThanMs: number): string[] => {
   const labels = pendingSummary(olderThanMs);
   const now = Date.now();
-  if (Object.values(readDirtyMissionDates()).some((t) => now - t >= olderThanMs)) labels.unshift('任务计时');
+  if (!labels.includes(SPECS.daily_missions.label) && Object.values(readDirtyMissionDates()).some((t) => now - t >= olderThanMs)) {
+    labels.unshift(SPECS.daily_missions.label);
+  }
   return labels;
 };
 
@@ -3151,12 +3291,10 @@ const writeFieldsToCloud = async (
   if (storeHub.isShardedMode()) {
     const writes: Array<Promise<any>> = [];
     /** 这个字段的几份写入全部成功，才从待存清单里划掉当时发出去的那几条 */
-    const track = (field: string, parts: Array<Promise<boolean>>) => {
+    const track = (field: string, parts: Array<Promise<SaveResult>>) => {
       const sent = pendingEntries(field);
       writes.push(
-        Promise.all(parts).then((oks) => {
-          if (oks.every(Boolean)) confirmSent(field, sent);
-        })
+        Promise.all(parts).then((results) => settleSent(field, sent, combineResults(results)))
       );
     };
     const mainPatch: Record<string, any> = {};
@@ -3168,7 +3306,7 @@ const writeFieldsToCloud = async (
         const chunks = splitVocabIntoShards(val);
         const nowIso = new Date().toISOString();
         const activeIds = new Set(chunks.map((c) => c.shardId));
-        const parts: Array<Promise<boolean>> = [];
+        const parts: Array<Promise<SaveResult>> = [];
         for (const ch of chunks) {
           parts.push(
             setDocWithRestFallback(
@@ -3224,7 +3362,7 @@ const writeFieldsToCloud = async (
         if (prefs.circledWordsByBookPage !== undefined) {
           const chunks = splitCircledIntoShards(prefs.circledWordsByBookPage);
           const activeIds = new Set(chunks.map((c) => c.shardId));
-          const parts: Array<Promise<boolean>> = [];
+          const parts: Array<Promise<SaveResult>> = [];
           for (const ch of chunks) {
             parts.push(
               setDocWithRestFallback(
@@ -3291,7 +3429,7 @@ const writeFieldsToCloud = async (
       const sent = MAIN_DOC_FIELDS.filter((f) => f in updates).map((f) => [f, pendingEntries(f)] as const);
       writes.push(
         updateDocWithRestFallback('shared_state', mainPatch, 8000, restOnly).then((ok) => {
-          if (ok) for (const [f, entries] of sent) confirmSent(f, entries);
+          for (const [f, entries] of sent) settleSent(f, entries, ok);
         })
       );
     }
@@ -3514,7 +3652,7 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
 
       let committedRec: DailyMissionRecord;
       let prevServerJson = '';
-      let writeConfirmedOrQueued = false;
+      let saved = false;
       let abandoned = false;
       try {
         committedRec = await racePromiseTimeout(
@@ -3572,7 +3710,9 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
           8000,
           'FIRESTORE_MISSION_TX_TIMEOUT'
         );
-        writeConfirmedOrQueued = true;
+        saved = true;
+        // 事务不排队，可能抢在之前卡住的旧写入前面
+        settleMission(dateStr, committedRec, queuedMissionMarks.get(dateStr) || []);
       } catch (err) {
         abandoned = true;
         console.warn("mutateMissionTimersAtomic transaction timed out or failed, trying updateDoc/REST fallback:", err);
@@ -3584,14 +3724,8 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
           fallbackCur = sanitizeMissionRecord(item.mutator(fallbackCur, item.enqueuedAtMs));
         }
         committedRec = fallbackCur;
-        const ok = await updateDocWithRestFallback(
-          'shared_state',
-          { [`daily_missions.${dateStr}`]: committedRec },
-          6000
-        );
-        if (ok) {
-          writeConfirmedOrQueued = true;
-        } else {
+        saved = await saveMissionRecord(dateStr, committedRec, 6000);
+        if (!saved) {
           console.error("mutateMissionTimersAtomic fallback updateDoc & REST both failed");
         }
       }
@@ -3605,7 +3739,7 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
         pendingMissionMutationsByDate.delete(dateStr);
       }
 
-      if (writeConfirmedOrQueued) {
+      if (saved) {
         if (remaining.length === 0) {
           clearMissionDateDirty(dateStr);
         }
@@ -3752,23 +3886,28 @@ export const settleDailyXpRewardsAtomic = async (
   } catch (err) {
     abandoned = true;
     console.warn("settleDailyXpRewardsAtomic transaction fallback:", err);
-    // 直连结算：带上读到的版本时间，期间有人改过就不写，绝不重复加分；不成就等主页下次自动结算
+    // 直连结算：带上读到的版本时间，期间有人改过就不写。只有这种撞车才重来：重新读、重新核算、再写，
+    // 最多 3 次，已经发过的奖励有标记，绝不重复加分。其他错误不重试，等主页下次自动结算
     try {
-      const got = await restFetch('shared_state', { method: 'GET' });
-      if (!got.ok) return null;
-      const raw = await got.json();
-      committed = settle(fromFirestoreRestValue({ mapValue: { fields: raw.fields || {} } }) as SharedState);
-      if (!committed) return null;
-      const { fieldPaths, body } = buildRestPatchPayload([
-        [['score'], committed.nextScore],
-        [['daily_rewards_awarded'], committed.nextDailyRewardsAwarded],
-      ]);
-      const qs = [
-        ...fieldPaths.map((fp) => `updateMask.fieldPaths=${encodeURIComponent(fp)}`),
-        `currentDocument.updateTime=${encodeURIComponent(raw.updateTime)}`,
-      ].join('&');
-      const put = await restFetch(`shared_state?${qs}`, { method: 'PATCH', body: JSON.stringify(body) });
-      if (!put.ok) return null;
+      for (let attempt = 1; ; attempt++) {
+        const got = await restFetch('shared_state', { method: 'GET' });
+        if (!got.ok) return null;
+        const raw = await got.json();
+        committed = settle(fromFirestoreRestValue({ mapValue: { fields: raw.fields || {} } }) as SharedState);
+        if (!committed) return null;
+        const { fieldPaths, body } = buildRestPatchPayload([
+          [['score'], committed.nextScore],
+          [['daily_rewards_awarded'], committed.nextDailyRewardsAwarded],
+        ]);
+        const qs = [
+          ...fieldPaths.map((fp) => `updateMask.fieldPaths=${encodeURIComponent(fp)}`),
+          `currentDocument.updateTime=${encodeURIComponent(raw.updateTime)}`,
+        ].join('&');
+        const put = await restFetch(`shared_state?${qs}`, { method: 'PATCH', body: JSON.stringify(body) });
+        if (put.ok) break;
+        const status = (await put.json().catch(() => null))?.error?.status;
+        if (attempt >= 3 || (status !== 'FAILED_PRECONDITION' && status !== 'ABORTED')) return null;
+      }
     } catch (restErr) {
       console.warn("settleDailyXpRewardsAtomic REST failed, will retry later:", restErr);
       return null;
