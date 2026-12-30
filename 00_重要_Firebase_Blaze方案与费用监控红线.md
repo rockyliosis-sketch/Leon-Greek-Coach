@@ -42,6 +42,12 @@
 gcloud storage du -s gs://leon-greek-coach.firebasestorage.app/history
 ```
 
+上面这条有时几分钟都不返回（2026-12-30 实测）。改用列清单，几十秒内出结果，看最后一行 `TOTAL`：
+
+```bash
+gcloud storage ls -l "gs://leon-greek-coach.firebasestorage.app/**" | tail -1
+```
+
 > **提示**：上传音频时务必使用 `gcloud storage rsync`（增量同步，只传新增或变更文件，避免重复上传浪费每月 5,000 次免费上传操作额度），并附带 `--content-type="audio/mpeg"` 与 `--cache-control="public, max-age=31536000, immutable"`（让浏览器长期缓存，极大节省下载流量与操作次数）。
 
 ---
@@ -68,3 +74,4 @@ gcloud storage du -s gs://leon-greek-coach.firebasestorage.app/history
 | 2026-11-22 | `v2.14.0` 全量重录四年级原书 6 大单元（第 2–6 单元 40 课）+ 三年级第 2–10 单元（43 课）共 83 课 10 分钟级深度版与 1,100 词卡 | +460.40 MB / 1,157 个（累计 2,031 / 5,000 次上传，40.62%） | **794.44 MB / 5 GB（15.89%）** |
 | 2026-12-03 | 上传黄金十二宫第 1 宫双鱼座 Google Flow 真动画大片 `history/saint_splash/awaken_01_pisces.mp4` | +9.88 MB / 1 个（本月 1 / 5,000 次上传，0.02%） | **804.32 MB / 5 GB（16.09%）** |
 | 2026-12-15 | 上传黄金十二宫全套 12 宫定稿压缩版开屏视频 `history/saint_splash/awaken_01_pisces.mp4` ~ `awaken_12_gemini.mp4`（720p H.264 `+faststart`，替换早期测试版并实测公开直链 HTTP 200） | +56.31 MB / 12 个（本月 12 / 5,000 次上传，0.24%） | **850.76 MB / 5 GB（17.02%）** |
+| 2026-12-30 | 上传英语区块四前 8 周录音到 `history/english_core/v1/`（家长同意；只新增；上传后逐个核对大小，抽查 3 个网址均 HTTP 200） | +8.72 MB / 409 个（本月 422 / 5,000 次上传，8.44%） | **859.48 MB / 5 GB（17.19%）** |
