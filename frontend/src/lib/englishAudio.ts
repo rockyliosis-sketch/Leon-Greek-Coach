@@ -7,6 +7,14 @@ let index: Record<string, string> = {};
 let player: HTMLAudioElement | null = null;
 let playToken = 0;
 
+/** 开始跟读录音前先停掉原句，不然录进去的是喇叭的声音，他没开口也会算录好 */
+export function stopEnglish(): void {
+  playToken += 1;
+  player?.pause();
+  if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
+  setExternalMediaActive('english_audio', false);
+}
+
 export async function loadEnglishAudioIndex(): Promise<void> {
   try {
     const r = await fetch('/question_banks/english_core_audio.json', { cache: 'no-cache' });
@@ -45,6 +53,8 @@ export function playEnglish(text: string, opts?: { auto?: boolean }): void {
     const p = player.play();
     if (p && typeof p.catch === 'function') {
       p.catch((err) => {
+        // 连点两下时，前一次会被后一次打断；这不是放不出来，不能再叫设备朗读，否则两个声音叠在一起
+        if (token !== playToken) return;
         release();
         // iPad 首次自动播放受浏览器限制时静默跳过，不报错，按钮保持可点
         if (auto && err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) return;

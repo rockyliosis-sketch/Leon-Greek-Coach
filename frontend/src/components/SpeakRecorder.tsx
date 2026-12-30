@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { stopEnglish } from '../lib/englishAudio';
 import { setExternalMediaActive } from '../lib/lockScreenTimerBar';
 
 /** 跟读录音：只在这台设备上放给他自己听，不上传、不保存。真的出过声才算录好 */
@@ -24,6 +25,7 @@ export const SpeakRecorder: React.FC<{ onReady: () => void; onUnavailable: () =>
 
   const start = async () => {
     setWarn('');
+    stopEnglish();
     setExternalMediaActive('speak_recorder', true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });

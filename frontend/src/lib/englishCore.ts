@@ -35,7 +35,7 @@ export interface CoreSlot {
   /** 写句题改了几次 */
   tries?: number;
 }
-export interface CoreDay { lesson: number; type: 'lesson' | 'check' | 'review'; slots: CoreSlot[]; done?: 1 }
+export interface CoreDay { lesson: number; type: 'lesson' | 'check' | 'review'; slots: CoreSlot[]; done?: 1; /** 今天排不下、留给以后的题；开课时移到总状态里 */ left?: string[] }
 export interface EnglishCoreState {
   /** 摸底做完的日期；没有就先摸底 */
   placed?: string;
@@ -45,6 +45,8 @@ export interface EnglishCoreState {
   cards: Record<string, { b: number; d: string; x?: number; w?: string }>;
   due: Array<{ id: string; d: string; st: 1 | 7 }>;
   days: Record<string, CoreDay>;
+  /** 上短课时没排下的题，以后补上，不丢 */
+  left?: string[];
 }
 
 export const CORE_MODULE = 'english_core';
@@ -112,11 +114,26 @@ export function planCore(st: EnglishCoreState, bank: CoreBank, today: string, op
   for (const x of st.due.filter((q) => q.d <= today && items.has(q.id)).sort((a, b) => a.d.localeCompare(b.d)).slice(0, opt.short ? 1 : 3)) {
     add({ id: x.id, k: items.get(x.id)!.kind, chk: x.st });
   }
+  // 以前没排下的题加上今天的题，先出最近练得最少的题型；这次排不下的继续留着
+  let left = (st.left || []).filter((id) => items.has(id));
+  const addItems = (list: CoreItem[], max: number) => {
+    const seen: Record<string, number> = {};
+    for (const d of Object.values(st.days)) for (const s of d.slots) seen[s.k] = (seen[s.k] || 0) + 1;
+    const pool = [...left.map((id) => items.get(id)!), ...list].filter((q, n, all) => all.indexOf(q) === n && !slots.some((s) => s.id === q.id));
+    const chosen: CoreItem[] = [];
+    while (chosen.length < max && chosen.length < pool.length) {
+      const rest = pool.filter((q) => !chosen.includes(q));
+      const next = rest.reduce((a, b) => ((seen[b.kind] || 0) < (seen[a.kind] || 0) ? b : a));
+      seen[next.kind] = (seen[next.kind] || 0) + 1;
+      chosen.push(next);
+    }
+    for (const q of pool) if (chosen.includes(q)) add({ id: q.id, k: q.kind });
+    left = pool.filter((q) => !chosen.includes(q)).map((q) => q.id).slice(-40);
+  };
   if (type === 'lesson') {
     const today0 = bank.words.filter((w) => w.week === week && w.day === day);
     for (const w of today0) add({ id: w.id, k: 'new', face: 'mean' });
-    const list = bank.items.filter((q) => q.week === week && q.day === day && !slots.some((s) => s.id === q.id));
-    for (const q of opt.short ? list.slice(0, 1) : list) add({ id: q.id, k: q.kind });
+    addItems(bank.items.filter((q) => q.week === week && q.day === day), opt.short ? 1 : 5);
     // 学完隔几题再拼一次，不是刚看完就拼
     for (const w of today0) add({ id: w.id, k: 'new', face: 'spell' });
   }
@@ -126,8 +143,10 @@ export function planCore(st: EnglishCoreState, bank: CoreBank, today: string, op
       .sort((a, b) => (st.cards[b.id]?.x || 0) - (st.cards[a.id]?.x || 0) || hashStr(today + a.id) - hashStr(today + b.id))
       .slice(0, 8)
       .forEach((w, n) => add({ id: w.id, k: 'review', face: n % 2 ? 'hear' : 'spell' }));
+    addItems([], opt.short ? 2 : 4);
   }
-  return { lesson: st.lesson, type, slots };
+  if (outOfLessons) addItems([], 4);
+  return { lesson: st.lesson, type, slots, ...(left.length ? { left } : {}) };
 }
 
 export const currentCoreSlot = (day: CoreDay): CoreSlot | undefined =>
@@ -171,8 +190,8 @@ const finish = (st: EnglishCoreState, today: string, slots: CoreSlot[]): English
   const advance = done && !day.done && day.type !== 'review';
   return { ...st, lesson: advance ? day.lesson + 1 : st.lesson, days: { ...st.days, [today]: { ...day, slots, ...(done ? { done: 1 as const } : {}) } } };
 };
-export const startCoreDay = (st: EnglishCoreState, today: string, day: CoreDay): EnglishCoreState =>
-  st.days[today] ? st : { ...st, days: { ...st.days, [today]: day.slots.length ? day : { ...day, done: 1 } } };
+export const startCoreDay = (st: EnglishCoreState, today: string, { left = [], ...day }: CoreDay): EnglishCoreState =>
+  st.days[today] ? st : { ...st, left, days: { ...st.days, [today]: day.slots.length ? day : { ...day, done: 1 } } };
 
 export interface CoreAnswer { ok: boolean; ms: number; now: number; text?: string; peeked?: boolean }
 const logOf = (today: string, q: string, a: CoreAnswer): AnswerLogEntry => ({

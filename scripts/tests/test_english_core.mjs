@@ -102,5 +102,30 @@ function run(okRate, label, maxBacklog) {
   assert.ok(most <= maxBacklog, `${label} 积压 ${most} 词`);
   console.log(`${label}: ${total} 课用了 ${days} 天，一天最多 ${longest} 格，积压最多 ${most} 词，云端 ${kb.toFixed(1)} KB`);
 }
+// 6. 有学校英语的日子上短课，排不下的题以后要补，不许丢；五种题型都要练到
+function mix(isShort, label) {
+  let x = { ...A.emptyCore(), placed: T }, d = T, longest = 0;
+  const total = A.maxWeek(bank) * 6, count = {};
+  for (let n = 0; x.lesson <= total && n < total * 3; d = A.addDaysStr(d, 1), n++) {
+    x = A.startCoreDay(x, d, A.planCore(x, bank, d, { short: isShort(n) }));
+    if (isShort(n)) longest = Math.max(longest, x.days[d].slots.length);
+    for (const c of x.days[d].slots) if (!c.face && !c.chk) count[c.id] = (count[c.id] || 0) + 1;
+    for (let i = 0; !x.days[d].done; i++) {
+      const c = A.currentCoreSlot(x.days[d]);
+      x = (c.face ? A.settleWord : A.settleItem)(x, d, c, { ok: true, ms: 5000, now: i + 1 }).st;
+    }
+    x = A.compactCore(x);
+  }
+  const kinds = {};
+  for (const id of Object.keys(count)) kinds[items.get(id).kind] = (kinds[items.get(id).kind] || 0) + 1;
+  assert.ok(Object.values(count).every((n) => n === 1), `${label} 有题重复出`);
+  for (const k of ['listen', 'pattern', 'read', 'write', 'speak']) assert.ok(kinds[k] >= A.maxWeek(bank), `${label} ${k} 只练了 ${kinds[k] || 0} 道`);
+  console.log(`${label}: 出过 ${Object.keys(count).length} / ${bank.items.length} 道，还留着 ${(x.left || []).length} 道，短课一天最多 ${longest} 格`, JSON.stringify(kinds));
+  return Object.keys(count).length + (x.left || []).length;
+}
+assert.equal(mix(() => false, '每天上全课'), bank.items.length);
+assert.equal(mix((n) => [0, 2, 4].includes(n % 7), '一周 3 天短课'), bank.items.length, '有题丢了');
+mix(() => true, '天天短课');
+
 run(1, '全对', 40); run(0.8, '对八成', 120); run(0.5, '对一半', 480);
 console.log(`全部通过：${bank.words.length} 词，${bank.items.length} 道题`);

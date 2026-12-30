@@ -125,20 +125,38 @@ function slotLabel(slot: CoreSlot): string {
   return map[slot.k];
 }
 
+/** 逐字母对齐：漏一个字母只标那一个（显示 _），后面拼对的不跟着变红 */
 function spellDiffCells(typedRaw: string, expectedRaw: string): Array<{ ch: string; ok: boolean }> {
-  const typed = typedRaw.trim();
-  const exp = expectedRaw.trim();
-  const maxLen = Math.max(typed.length, exp.length);
+  const typed = [...typedRaw.trim()];
+  const exp = [...expectedRaw.trim()];
+  const same = (i: number, j: number) => typed[i].toLowerCase() === exp[j].toLowerCase();
+  // cost[i][j]：从 typed 第 i 个、exp 第 j 个往后，最少要改几处
+  const cost = Array.from({ length: typed.length + 1 }, () => new Array<number>(exp.length + 1).fill(0));
+  for (let i = typed.length; i >= 0; i--) {
+    for (let j = exp.length; j >= 0; j--) {
+      if (i === typed.length) cost[i][j] = exp.length - j;
+      else if (j === exp.length) cost[i][j] = typed.length - i;
+      else cost[i][j] = same(i, j) ? cost[i + 1][j + 1] : 1 + Math.min(cost[i + 1][j + 1], cost[i + 1][j], cost[i][j + 1]);
+    }
+  }
   const out: Array<{ ch: string; ok: boolean }> = [];
-  for (let i = 0; i < maxLen; i++) {
-    const tc = typed[i];
-    const ec = exp[i];
-    if (tc === undefined) {
+  let i = 0;
+  let j = 0;
+  while (i < typed.length || j < exp.length) {
+    if (i < typed.length && j < exp.length && same(i, j)) {
+      out.push({ ch: typed[i], ok: true });
+      i += 1;
+      j += 1;
+    } else if (i < typed.length && j < exp.length && cost[i][j] === 1 + cost[i + 1][j + 1]) {
+      out.push({ ch: typed[i], ok: false });
+      i += 1;
+      j += 1;
+    } else if (j < exp.length && cost[i][j] === 1 + cost[i][j + 1]) {
       out.push({ ch: '_', ok: false });
-    } else if (ec !== undefined && tc.toLowerCase() === ec.toLowerCase()) {
-      out.push({ ch: tc, ok: true });
+      j += 1;
     } else {
-      out.push({ ch: tc, ok: false });
+      out.push({ ch: typed[i], ok: false });
+      i += 1;
     }
   }
   return out;
@@ -175,7 +193,7 @@ const SpellDiffView: React.FC<{ typed: string; expected: string }> = ({ typed, e
   const cells = spellDiffCells(typed, expected);
   return (
     <div style={{ marginBottom: 10 }} data-spell-diff="true">
-      <div style={{ fontSize: 13, fontWeight: 700, color: '#64748b', marginBottom: 4 }}>你拼的（红色是错的位置）：</div>
+      <div style={{ fontSize: 13, fontWeight: 700, color: '#64748b', marginBottom: 4 }}>你拼的（红色是错的，_ 是漏掉的）：</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
         {cells.map((c, idx) => (
           <span
@@ -639,6 +657,16 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
         ? '今日单词复习'
         : `第 ${weekOf(core.lesson)} 周 · 第 ${dayOf(core.lesson)} 课`;
 
+    // 新课学完、今天又没有到期的词：不能让他点一下就算完成
+    if (preview.slots.length === 0) {
+      return (
+        <section style={box} data-english-core="empty">
+          {heading('每日英语课程')}
+          <div style={{ fontSize: 14.5, color: '#475569', marginTop: 8 }}>新课还在准备，今天也没有要复习的词。</div>
+        </section>
+      );
+    }
+
     return (
       <section style={box} data-english-core="start" data-core-short={shortCourse ? '1' : '0'}>
         {heading(`每日英语课程 · ${lessonTitle}`)}
@@ -871,7 +899,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
         }
         const v = validateSeriousAttempt(text, 'en', activeWord.en);
         if (!v.ok) {
-          setWarn('请用英文拼出这个单词');
+          setWarn(/[a-z]/i.test(text) ? '只写一个字母不算，再多拼几个' : '请用英文拼出这个单词');
           return;
         }
         const ok = sameSpell(text, activeWord.en);
@@ -1305,8 +1333,9 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
 
   const finishSpeakRecorded = () => {
     if (!speakReady) return;
-    const out = settleItem(latestCore(), todayStr, activeSlot, { ok: true, ...timing(), text: shown.listen || item.expectedAnswer });
-    persistCore(out.st, out.logs);
+    const out = settleItem(latestCore(), todayStr, activeSlot, { ok: true, ...timing() });
+    // 只确认他出过声，没有判对错：不记答案，也不算进正确率
+    persistCore(out.st, out.logs.map((l) => ({ ...l, extra: true })));
   };
 
   const remedyDone = (r: RemedyResult) => {
