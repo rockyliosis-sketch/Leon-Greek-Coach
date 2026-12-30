@@ -1350,7 +1350,6 @@ let nextMissionMutationId = 1;
 const pendingMissionMutationsByDate = new Map<string, PendingMissionMutation[]>();
 const drainingMissionDates = new Set<string>();
 const confirmedMissionBaseByDate = new Map<string, DailyMissionRecord>();
-const inFlightCandidateByDate = new Map<string, { upToId: number; recJson: string }>();
 /** 当服务端异常同步拒绝写入时临时钉住本地最新任务记录，防止回滚快照打断孩子计时 */
 const unconfirmedRejectedMissionByDate = new Map<string, DailyMissionRecord>();
 /** 事务刚提交但服务端 onSnapshot 尚未送达的短暂窗口内，拦截提交前的旧状态回声，根治按钮亮→灭→亮闪跳 */
@@ -1371,7 +1370,7 @@ export const projectPendingMissionMutations = (
   const now = Date.now();
   for (const [d, recent] of recentlyCommittedMissionByDate.entries()) {
     const rawRec = baseMap[d];
-    const rawJson = rawRec ? JSON.stringify(rawRec) : '';
+    const rawJson = rawRec ? stable(rawRec) : ''; // 云端发回来的字段顺序会变，不能逐字比
     if (rawJson === recent.recJson || now - recent.committedAtMs > 4000) {
       recentlyCommittedMissionByDate.delete(d);
     } else if (rawJson === recent.prevServerJson) {
@@ -1392,17 +1391,15 @@ export const projectPendingMissionMutations = (
       confirmedMissionBaseByDate.set(d, rec);
     }
   }
+  // 还在排队的点击，一律从「点之前的样子」起，每下只算一遍。
+  // 不能从传进来的记录起：那里面（本机存档、云端回声）往往已经算过这一下，再算一遍，
+  // 「有课 → 无课」又变回「有课」，「开始」又变成「暂停」，孩子就觉得点了没反应，要等云端存完才变。
+  // 别的设备同时改的内容，这批点击存上云端时会一并合进来。
   for (const [dateStr, queue] of pendingMissionMutationsByDate.entries()) {
     if (!queue || queue.length === 0) continue;
-    const rawRec = baseMap[dateStr];
-    const cand = inFlightCandidateByDate.get(dateStr);
-    const rawJson = rawRec ? JSON.stringify(rawRec) : '';
-    const minIdToApply = cand && rawJson === cand.recJson ? cand.upToId : 0;
-    let cur: DailyMissionRecord = rawRec
-      ? sanitizeMissionRecord(rawRec)
-      : queue[0].createFallback(dateStr);
+    const before = confirmedMissionBaseByDate.get(dateStr) || baseMap[dateStr];
+    let cur: DailyMissionRecord = before ? sanitizeMissionRecord(before) : queue[0].createFallback(dateStr);
     for (const item of queue) {
-      if (item.id <= minIdToApply) continue;
       cur = sanitizeMissionRecord(item.mutator(cur, item.enqueuedAtMs));
     }
     baseMap[dateStr] = cur;
@@ -3525,21 +3522,17 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
             const snap = await tx.get(docRef);
             // 已超时改走直连的旧事务不许再迟到写入，否则同一批改动会执行两遍
             if (abandoned) throw new Error('MISSION_TX_ABANDONED');
-            const execNow = Date.now();
+            // 计时一律按他点下去的那一刻算（enqueuedAtMs），云端存得慢不能算进学习时间
             if (!snap.exists()) {
               prevServerJson = '';
               let cur = confirmedMissionBaseByDate.get(dateStr) || batch[0].createFallback(dateStr);
               for (const item of batch) {
-                cur = sanitizeMissionRecord(item.mutator(cur, execNow));
+                cur = sanitizeMissionRecord(item.mutator(cur, item.enqueuedAtMs));
               }
               const nextMissions = {
                 ...(getInitialLocalState().daily_missions || {}),
                 [dateStr]: cur,
               };
-              inFlightCandidateByDate.set(dateStr, {
-                upToId: batchLastId,
-                recJson: JSON.stringify(cur),
-              });
               tx.set(docRef, { ...getInitialLocalState(), daily_missions: nextMissions });
               return cur;
             }
@@ -3547,18 +3540,14 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
             const data = snap.data() as SharedState;
             const serverMissions = (data.daily_missions || {}) as Record<string, DailyMissionRecord>;
             prevServerJson = serverMissions[dateStr]
-              ? JSON.stringify(sanitizeMissionRecord(serverMissions[dateStr]))
+              ? stable(serverMissions[dateStr])
               : '';
             let cur: DailyMissionRecord = serverMissions[dateStr]
               ? sanitizeMissionRecord(serverMissions[dateStr])
               : batch[0].createFallback(dateStr);
             for (const item of batch) {
-              cur = sanitizeMissionRecord(item.mutator(cur, execNow));
+              cur = sanitizeMissionRecord(item.mutator(cur, item.enqueuedAtMs));
             }
-            inFlightCandidateByDate.set(dateStr, {
-              upToId: batchLastId,
-              recJson: JSON.stringify(cur),
-            });
 
             const txPatch: Record<string, any> = {
               [`daily_missions.${dateStr}`]: cur,
@@ -3591,9 +3580,8 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
           confirmedMissionBaseByDate.get(dateStr) ||
           getInitialLocalState().daily_missions?.[dateStr] ||
           batch[0].createFallback(dateStr);
-        const execNow = Date.now();
         for (const item of batch) {
-          fallbackCur = sanitizeMissionRecord(item.mutator(fallbackCur, execNow));
+          fallbackCur = sanitizeMissionRecord(item.mutator(fallbackCur, item.enqueuedAtMs));
         }
         committedRec = fallbackCur;
         const ok = await updateDocWithRestFallback(
@@ -3606,8 +3594,6 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
         } else {
           console.error("mutateMissionTimersAtomic fallback updateDoc & REST both failed");
         }
-      } finally {
-        inFlightCandidateByDate.delete(dateStr);
       }
 
       confirmedMissionBaseByDate.set(dateStr, committedRec);
@@ -3624,7 +3610,7 @@ const drainMissionMutationQueue = async (dateStr: string): Promise<void> => {
           clearMissionDateDirty(dateStr);
         }
         unconfirmedRejectedMissionByDate.delete(dateStr);
-        const recJson = JSON.stringify(committedRec);
+        const recJson = stable(committedRec);
         if (recJson !== prevServerJson) {
           recentlyCommittedMissionByDate.set(dateStr, {
             rec: sanitizeMissionRecord(committedRec),
