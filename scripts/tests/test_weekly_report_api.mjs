@@ -431,10 +431,73 @@ const crossMonthDocs = {
   assert.equal(resendCalls.length, 1);
 }
 
+// 5. 批次 4：每周邮件排除带 extra 和 fu 的英语记录，与日报/周报口径一致（7 题，首答对 5 题）
+{
+  const D4 = '2027-01-12';
+  const emailDocs = {
+    shared_state: {
+      weekly_report_config: { recipientEmail: 'parent@example.com', autoSendSunday: true },
+      daily_missions: {
+        [D4]: {
+          blocks: {
+            block_school: { elapsedSec: 1800, status: 'done' },
+            block_english: { elapsedSec: 900, status: 'done' },
+          },
+        },
+      },
+    },
+    answer_log_2027_01: {
+      month: '2027_01',
+      entries: [
+        { d: D4, m: 'english_b1', q: 'en-b1-01', ok: true, h: false, ms: 5000, t: 101 },
+        { d: D4, m: 'english_b1', q: 'en-b1-02', ok: false, h: false, ms: 5000, t: 102 },
+        { d: D4, m: 'english_b1', q: 'en-b1-02_fu', ok: true, h: false, fu: true, ms: 4000, t: 103 },
+        { d: D4, m: 'english_b3', q: 'en-b3-01', ok: true, h: false, ms: 5000, t: 104 },
+        { d: D4, m: 'english_b1', q: 'en-b1-skip', ok: false, h: false, s: true, ms: 0, t: 105 },
+        { d: D4, m: 'english_core', q: 'ep-1-01', ok: true, h: false, extra: true, ms: 3000, t: 201 },
+        { d: D4, m: 'english_core', q: 'ew-01-01#mean', ok: true, h: false, ms: 4000, t: 202 },
+        { d: D4, m: 'english_core', q: 'ew-01-01#spell', ok: false, h: false, ms: 6000, t: 203 },
+        { d: D4, m: 'english_core', q: 'ew-01-01#spell', ok: true, h: false, fu: true, ms: 5000, t: 204 },
+        { d: D4, m: 'english_core', q: 'ec-listen-01-1', ok: true, h: false, ms: 5000, t: 205 },
+        { d: D4, m: 'english_core', q: 'ec-pattern-01-1', ok: true, h: false, ms: 5000, t: 206 },
+        { d: D4, m: 'english_core', q: 'ec-pattern-01-1_fu', ok: true, h: false, fu: true, ms: 4000, t: 207 },
+        { d: D4, m: 'english_core', q: 'ec-speak-01-1', ok: true, h: false, extra: true, ms: 5000, t: 208 },
+      ],
+    },
+    missions_2027_01: { month: '2027_01', missions: {} },
+    answer_log_mistakes: { mistakes: {} },
+    model_gym_mastery: { state: {} },
+    model_gym_state: { outcomes: {} },
+  };
+  const { mockFetch, resendCalls } = createMockFetch(emailDocs);
+  const res = makeRes();
+  await handleWeeklyReportRequest(
+    {
+      method: 'GET',
+      headers: { authorization: 'Bearer super-secret-123' },
+      url: '/api/send-weekly-report?date=2027-01-17',
+    },
+    res,
+    {
+      fetch: mockFetch,
+      env: { RESEND_API_KEY: 're_test', CRON_SECRET: 'super-secret-123' },
+      now: new Date('2027-01-17T18:00:00Z'),
+    }
+  );
+  assert.equal(res.statusCode, 200);
+  assert.equal(resendCalls.length, 1);
+  const html = resendCalls[0].payload.html;
+  // 排除 extra（2 条）和 fu（3 条）和 skip（1 条）后，总题数应为 7 题（正确率 71% = 5/7）
+  assert.ok(html.includes('<strong>7</strong> 题'), `邮件总题数应为 7 题，实际片段: ${html.slice(html.indexOf('本周总览'), html.indexOf('本周总览') + 160)}`);
+  assert.ok(html.includes('<strong>71%</strong>'), '邮件首答正确率应为 71% (5/7)');
+  assert.ok(html.includes('英语区块四'), '邮件模块表应显示「英语区块四」');
+  assert.ok(!html.includes('>english_core<'), '邮件模块表不应露出原始键 english_core');
+}
+
 // 2026-12-26：拼装云端状态时漏掉 weekly_report_config，后台邮箱框永远是空的，空着保存会清掉已存邮箱
 {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../../frontend/src/dbService.ts', import.meta.url), 'utf8');
   assert.match(src, /weekly_report_config: m\.weekly_report_config/);
 }
-console.log('✅ All 11 weekly report API security & cross-month tests passed!');
+console.log('✅ All 12 weekly report API security & cross-month tests passed!');

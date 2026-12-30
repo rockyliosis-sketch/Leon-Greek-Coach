@@ -13,7 +13,7 @@ import { getBookById } from './textbookService';
 import { ensureAdaptiveMasteryState } from './adaptiveMasteryService';
 import { computeG3GraduationSummary } from './tieredGraduationEngine';
 import { isMakeupApproved } from './makeupCheckIn';
-import { countRequiredBlocksDone } from './optionalBlocks';
+import { ENGLISH_BLOCK_ID, countRequiredBlocksDone } from './optionalBlocks';
 
 export interface WeeklyModuleStat {
   moduleKey: string;
@@ -183,8 +183,9 @@ export const REPORT_MODULE_LABELS: Record<string, string> = {
   adaptive_cycle: '单休/周末 · 周期清账池',
   adaptive_frontier: '区块三/长假 · 四年级以题代学超前专场',
   adaptive_mock: '示范中学 · 结营迷你模考',
-  english_b1: '区块一 · 学校英语同步',
-  english_b3: '区块三 · 学校英语同步（假日）',
+  english_b1: '区块四 · 学校英语（上学日）',
+  english_b3: '区块四 · 学校英语（假日）',
+  english_core: '英语区块四',
 };
 
 const WEEKDAY_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -206,12 +207,10 @@ function getMissionBlockSeconds(m: DailyMissionRecord | undefined): {
   vocabSec: number;
 } {
   if (!m) return { blocksDone: 0, blocksSec: 0, vocabSec: 0 };
-  const blocks = Object.values(m.blocks || {});
   const blocksDone = countRequiredBlocksDone(m.blocks);
-  const blocksSec = blocks.reduce(
-    (sum, b) => sum + getLiveElapsedSec(b?.elapsedSec, null, Date.now()),
-    0
-  );
+  const blocksSec = Object.entries(m.blocks || {})
+    .filter(([id]) => id !== ENGLISH_BLOCK_ID)
+    .reduce((sum, [, b]) => sum + getLiveElapsedSec(b?.elapsedSec, null, Date.now()), 0);
   const vt = m.vocabTimers;
   const vocabSec =
     getLiveElapsedSec(vt?.morning?.elapsedSec, null, Date.now()) +
@@ -235,7 +234,12 @@ export function computeWeeklyDiagnosticReport(params: {
 
   const missions = sharedState.daily_missions || {};
   const campConfig = sharedState.adaptive_mastery_state?.longHolidayCamp;
-  const inWeekLogs = (answerLog || []).filter((e) => e?.d && daySet.has(e.d) && !e.hg);
+  const isEnglishMod = (m: unknown) => /^english_/.test(String(m || ''));
+  const inWeekRaw = (answerLog || []).filter(
+    (e) => e?.d && daySet.has(e.d) && !e.hg && !(isEnglishMod(e.m) && e.extra)
+  );
+  // 英语（学校英语 + 区块四课程）题数与首答正确率排除 extra、fu、s，与日报、每周邮件口径一致
+  const inWeekLogs = inWeekRaw.filter((e) => !(isEnglishMod(e.m) && (e.fu || e.s)));
 
   const isAdaptiveMod = (m: string) => /^(?:adaptive|english)_/.test(String(m || ''));
   const practiceLogs = inWeekLogs.filter((e) => !isAdaptiveMod(e.m));
@@ -342,6 +346,7 @@ export function computeWeeklyDiagnosticReport(params: {
   // =========================================================================
   // 评定标准一：旧知留存 & 易错题销账/复发
   // =========================================================================
+  const nonSkipRaw = inWeekRaw.filter((e) => !e.s);
   const nonSkipLogs = inWeekLogs.filter((e) => !e.s);
   const coldStartLogs = nonSkipLogs.filter((e) => e.cs && !e.fu && !e.bc);
   const coldStartOk = coldStartLogs.filter((e) => e.ok && !e.h).length;
@@ -457,7 +462,7 @@ export function computeWeeklyDiagnosticReport(params: {
   const baselineMasteryPct = safePct(baselineCorrect, baselineProbes.length);
 
   // 当场接受能力（一点就透率）：全站 fu === true（语法平行追问 + 先测后教同类变式追问）
-  const followUpLogs = nonSkipLogs.filter((e) => e.fu);
+  const followUpLogs = nonSkipRaw.filter((e) => e.fu);
   const followUpCorrect = followUpLogs.filter((e) => e.ok).length;
   const immediateUptakePct = safePct(followUpCorrect, followUpLogs.length);
 

@@ -8,7 +8,7 @@ import {
   formatGreeceHHMM,
   resolveActiveDayMode,
 } from '../lib/dailyMissionHelpers';
-import { buildDailyReportData } from '../lib/dailyReportData';
+import { buildDailyReportData, formatEnglishBlockReportLine } from '../lib/dailyReportData';
 import {
   exportDailyReportPdf,
   exportDailyReportPng,
@@ -185,7 +185,9 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
     practice,
     adaptiveBlock1,
     adaptiveBlock3,
+    englishBlock,
   } = report;
+  const englishBlockLine = formatEnglishBlockReportLine(englishBlock, formatElapsedHuman);
 
   const isReportExported = Boolean(reportExported ?? mission.reportExportedAt);
   const exportedTimeLabel = useMemo(() => {
@@ -305,6 +307,9 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
           `  ${i + 1}. ${p.subject || '未选科目'}（页码：${p.pages || '未填'}，新词 ${p.newWordsCount || 0} 个，动作：${(p.actions || []).join('/') || '无'}）— 大意：${p.summary || '未填'}`
         );
       });
+    }
+    if (englishBlockLine) {
+      lines.push(`• ${englishBlockLine}`);
     }
     if (todayWords.length > 0) {
       lines.push(
@@ -1466,6 +1471,28 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
             </div>
           )}
         </div>
+
+        {/* Row 3: Optional Block 4 English (shown only when englishBlock.total > 0) */}
+        {englishBlockLine && (
+          <div
+            data-report-english-block="true"
+            style={{
+              padding: '13px 16px',
+              borderRadius: 14,
+              background: 'rgba(240, 249, 255, 0.96)',
+              border: '1.5px solid #bae6fd',
+              color: '#0369a1',
+              fontSize: 13.5,
+              fontWeight: 800,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <span>{englishBlockLine}</span>
+          </div>
+        )}
       </div>
 
       {/* Today's entered vocab list */}

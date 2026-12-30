@@ -53,4 +53,130 @@ assert.ok(advise({ logs: [], first: [], walk: { n: 3 } }).some((x) => x.includes
 const md = report({ logs: [e({ wk: walk }), e({ ok: false, w: ['4|5'], t: 2 })], from: '2026-12-27', to: '2026-12-27' });
 assert.ok(md.includes('4／5') && md.includes('40 秒'));
 assert.ok(report({ logs: [], from: '2026-12-27', to: '2026-12-27' }).includes('还没有记录'));
+
+// ── 3. 批次 4：英语区块四日报、周报、数据分析口径一致 ──
+const dir4 = fs.mkdtempSync(path.join(os.tmpdir(), 'leon-b4-'));
+fs.writeFileSync(
+  path.join(dir4, 'entry.ts'),
+  [
+    `export * from ${JSON.stringify(path.join(fe, 'src/lib/dailyReportData'))};`,
+    `export * from ${JSON.stringify(path.join(fe, 'src/lib/weeklyReportEngine'))};`,
+    `export * from ${JSON.stringify(path.join(fe, 'src/lib/dailyMissionHelpers'))};`,
+  ].join('\n')
+);
+const b4 = await rolldown({ input: path.join(dir4, 'entry.ts'), platform: 'node', logLevel: 'silent' });
+await b4.write({ file: path.join(dir4, 'out.cjs'), format: 'cjs' });
+await b4.close();
+const R = createRequire(import.meta.url)(path.join(dir4, 'out.cjs'));
+
+const D4 = '2027-01-12'; // Tuesday of week 2027-01-11..2027-01-17
+const nonEnglishLogs = [
+  // 区块一（2 主干，对 1 错 1）
+  { d: D4, m: 'adaptive_g3', q: 'g3-math-wb-b-u15-p12_13-b-01', ok: true, h: false, ms: 6000, t: 1799740800001 },
+  { d: D4, m: 'adaptive_g3', q: 'g3-math-wb-b-u15-p12_13-b-02', ok: false, h: false, ms: 7000, t: 1799740800002 },
+  // 区块二（2 题，对 2）
+  { d: D4, m: 'quiz', q: 'σπίτι', ok: true, h: false, ms: 3000, t: 1799740800003 },
+  { d: D4, m: 'spelling', q: 'νερό', ok: true, h: false, ms: 4000, t: 1799740800004 },
+  // 区块三（1 主干，对 1）
+  { d: D4, m: 'adaptive_frontier', q: 'g4-glossa-wb-b-u17-p10_11-b-01', ok: true, h: false, ms: 8000, t: 1799740800005 },
+];
+const englishLogs = [
+  // 学校英语（上学日 + 假日：共 3 道首答，对 2 错 1；另 1 道 fu 重学 + 1 道跳过）
+  { d: D4, m: 'english_b1', q: 'en-b1-01', ok: true, h: false, ms: 5000, t: 1799740800101 },
+  { d: D4, m: 'english_b1', q: 'en-b1-02', ok: false, h: false, ms: 5000, t: 1799740800102 },
+  { d: D4, m: 'english_b1', q: 'en-b1-02_fu', ok: true, h: false, fu: true, fuAttempts: 1, ms: 4000, t: 1799740800103 },
+  { d: D4, m: 'english_b3', q: 'en-b3-01', ok: true, h: false, ms: 5000, t: 1799740800104 },
+  { d: D4, m: 'english_b1', q: 'en-b1-skip', ok: false, h: false, s: true, ms: 0, t: 1799740800105 },
+  // 英语区块四课程（共 4 道首答，对 3 错 1；另摸底 extra、跟读 extra、单词重考 fu、重学 fu）
+  { d: D4, m: 'english_core', q: 'ep-1-01', ok: true, h: false, extra: true, ms: 3000, t: 1799740800201 },
+  { d: D4, m: 'english_core', q: 'ew-01-01#mean', ok: true, h: false, ms: 4000, t: 1799740800202 },
+  { d: D4, m: 'english_core', q: 'ew-01-01#spell', ok: false, h: false, ms: 6000, t: 1799740800203 },
+  { d: D4, m: 'english_core', q: 'ew-01-01#spell', ok: true, h: false, fu: true, fuAttempts: 1, ms: 5000, t: 1799740800204 },
+  { d: D4, m: 'english_core', q: 'ec-listen-01-1', ok: true, h: false, ms: 5000, t: 1799740800205 },
+  { d: D4, m: 'english_core', q: 'ec-pattern-01-1', ok: true, h: false, ms: 5000, t: 1799740800206 },
+  { d: D4, m: 'english_core', q: 'ec-pattern-01-1_fu', ok: true, h: false, fu: true, fuAttempts: 1, ms: 4000, t: 1799740800207 },
+  { d: D4, m: 'english_core', q: 'ec-speak-01-1', ok: true, h: false, extra: true, ms: 5000, t: 1799740800208 },
+];
+
+const missionWithEnglish = {
+  date: D4,
+  hasTutorClass: false,
+  lightPreviewMode: false,
+  vocabChecks: { morning: false, afternoon: false, night: false },
+  blocks: {
+    block_school: { status: 'done', currentStep: 3, elapsedSec: 1800, runningSinceMs: null, extraMinutes: 0 },
+    block_web: { status: 'done', currentStep: 2, elapsedSec: 1500, runningSinceMs: null, extraMinutes: 0 },
+    block_preview: { status: 'done', currentStep: 2, elapsedSec: 1200, runningSinceMs: null, extraMinutes: 0 },
+    block_english: { status: 'done', currentStep: 0, elapsedSec: 900, runningSinceMs: null, extraMinutes: 0 },
+  },
+  blockLogs: {},
+};
+
+// 3a) 同一天有学校英语、英语课程、摸底、跟读、重考、跳过：区块四应为 7 题、首答对 5 题、用时 900 秒
+const repWith = R.buildDailyReportData({
+  todayStr: D4,
+  mission: missionWithEnglish,
+  todayWords: [],
+  pageProgress: [],
+  answerLog: [...nonEnglishLogs, ...englishLogs],
+});
+assert.deepEqual(repWith.englishBlock, { total: 7, correct: 5, elapsedSec: 900 }, '日报区块四题数、首答对数或用时不对');
+assert.equal(
+  R.formatEnglishBlockReportLine(repWith.englishBlock, R.formatElapsedHuman),
+  '区块四（英语 · 用时 15 分钟 · 做了 7 题，首答对 5 题）',
+  '日报区块四展示文案格式不对'
+);
+// 区块一、二、三的题数（除了移走的英语）必须与完全没有英语日志时完全一致
+const repWithout = R.buildDailyReportData({
+  todayStr: D4,
+  mission: { ...missionWithEnglish, blocks: { ...missionWithEnglish.blocks, block_english: undefined } },
+  todayWords: [],
+  pageProgress: [],
+  answerLog: nonEnglishLogs,
+});
+assert.equal(repWith.adaptiveBlock1.mainTotal, repWithout.adaptiveBlock1.mainTotal, '区块一题数被英语影响了');
+assert.equal(repWith.practice.total, repWithout.practice.total, '区块二题数被英语影响了');
+assert.equal(repWith.adaptiveBlock3.mainTotal, repWithout.adaptiveBlock3.mainTotal, '区块三题数被英语影响了');
+assert.equal(repWith.adaptiveBlock1.mainTotal, 2);
+assert.equal(repWith.practice.total, 2);
+assert.equal(repWith.adaptiveBlock3.mainTotal, 1);
+
+// 3b) 没做英语那天：englishBlock.total === 0，不显示那一行，也不写未完成
+assert.equal(repWithout.englishBlock.total, 0);
+assert.equal(R.formatEnglishBlockReportLine(repWithout.englishBlock, R.formatElapsedHuman), null, '没做英语时不该显示区块四');
+
+// 3c) 周报口径与日报一致：REPORT_MODULE_LABELS 含 english_core，英语合计也是 7 题、首答对 5 题
+assert.equal(R.REPORT_MODULE_LABELS.english_core, '英语区块四');
+const wkRep = R.computeWeeklyDiagnosticReport({
+  sharedState: { daily_missions: { [D4]: missionWithEnglish } },
+  answerLog: [...nonEnglishLogs, ...englishLogs],
+  weekStartDate: '2027-01-11',
+});
+const wkEngMods = wkRep.retentionStandard.practiceModuleStats.filter((m) => /^english_/.test(m.moduleKey));
+const wkEngTotal = wkEngMods.reduce((s, m) => s + m.total, 0);
+const wkEngCorrect = wkEngMods.reduce((s, m) => s + m.correct, 0);
+assert.deepEqual([wkEngTotal, wkEngCorrect], [7, 5], '周报英语题数或首答对数与日报不一致');
+
+// 3d) collect_practice_data.mjs：MOD 含 english_core，且报告包含英语复习卡 4 项统计
+const mdCore = report({
+  logs: englishLogs,
+  from: D4,
+  to: D4,
+  extra: {
+    englishCore: {
+      placed: '2027-01-10',
+      lesson: 13, // 第 3 周
+      cards: {
+        'ew-01-01': { b: 0, d: '2027-01-12' }, // 到期
+        'ew-01-02': { b: 2, d: '2027-01-11' }, // 第 3 格且到期
+        'ew-01-03': { b: 3, d: '2027-01-20' }, // 第 4 格未到期
+        'ew-01-04': { b: 4, d: '2027-02-01' }, // 第 5 格未到期
+      },
+      due: [],
+      days: {},
+    },
+  },
+});
+assert.ok(mdCore.includes('英语区块四'), 'collect_practice_data MOD 缺少英语区块四');
+assert.ok(mdCore.includes('英语复习卡总数') && mdCore.includes('第 3 格以上') && mdCore.includes('到期没复习') && mdCore.includes('第 3 周'), `collect_practice_data 缺少英语复习卡统计:\n${mdCore}`);
 console.log('做题数据检查通过');

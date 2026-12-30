@@ -6,6 +6,7 @@ import {
 } from './dailyMissionHelpers';
 import {
   buildDailyReportData,
+  formatEnglishBlockReportLine,
   type AdaptiveBlockReportSummary,
   type ReportWordPair,
 } from './dailyReportData';
@@ -305,7 +306,9 @@ export async function exportDailyReportPng(
     practice,
     adaptiveBlock1,
     adaptiveBlock3,
+    englishBlock,
   } = report;
+  const englishBlockLine = formatEnglishBlockReportLine(englishBlock, formatElapsedHuman);
 
   const schoolLog = mission.blockLogs?.school;
   const schoolItems = schoolLog?.items || [];
@@ -699,6 +702,17 @@ export async function exportDailyReportPng(
     border: '#ddd6fe',
     blocks: b3Blocks,
   });
+
+  // Optional Block 4 English (shown only when englishBlock.total > 0)
+  if (englishBlockLine) {
+    sections.push({
+      title: '区块四 · 英语加练（选做）',
+      accent: '#0369a1',
+      bg: '#f0f9ff',
+      border: '#bae6fd',
+      blocks: [{ kind: 'line', text: englishBlockLine }],
+    });
+  }
 
   // History Story Listening + Workbook Quiz (Outside Block)
   if (histLog?.listened || historyMastery.completedTotal > 0) {
@@ -1430,7 +1444,9 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     practice,
     adaptiveBlock1,
     adaptiveBlock3,
+    englishBlock,
   } = report;
+  const englishBlockLine = formatEnglishBlockReportLine(englishBlock, formatElapsedHuman);
 
   const schoolItems = mission.blockLogs?.school?.items || [];
   const tutorLog = mission.blockLogs?.tutor;
@@ -1681,6 +1697,12 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
         )
         .join('')}
     </div>
+
+    ${
+      englishBlockLine
+        ? `<div class="sec" style="border-left-color:#0284c7;"><h3>区块四 · 英语加练（选做）</h3><p>${esc(englishBlockLine)}</p></div>`
+        : ''
+    }
 
     ${
       histLog?.listened || pdfHistoryMastery.completedTotal > 0

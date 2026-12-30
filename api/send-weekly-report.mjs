@@ -250,14 +250,22 @@ async function sendViaResend({ apiKey, from, to, subject, html, text }, fetchImp
 export function buildServerCronEmail({ mondayStr, sundayStr, logs, mistakes, mastery, missions }) {
   const days = Array.from({ length: 7 }, (_, i) => addDaysStr(mondayStr, i));
   const daySet = new Set(days);
-  const inWeek = (logs || []).filter((e) => e?.d && daySet.has(e.d) && !e.s);
+  const isEnglish = (e) => /^english_/.test(String(e?.m || ''));
+  const inWeekRaw = (logs || []).filter(
+    (e) => e?.d && daySet.has(e.d) && !e.s && !e.hg && !(isEnglish(e) && e.extra)
+  );
+  // 英语题数与首答正确率排除 extra 和 fu，与日报、周报口径一致
+  const inWeek = inWeekRaw.filter((e) => !(isEnglish(e) && e.fu));
   const pct = (ok, total) => (total > 0 ? `${Math.round((ok / total) * 100)}%` : '—');
 
   const totalQ = inWeek.length;
   const okQ = inWeek.filter((e) => e.ok).length;
+  const englishLogs = inWeek.filter(isEnglish);
+  const englishQ = englishLogs.length;
+  const englishOk = englishLogs.filter((e) => e.ok).length;
   const csLogs = inWeek.filter((e) => e.cs && !e.fu && !e.bc);
   const csOk = csLogs.filter((e) => e.ok && !e.h).length;
-  const fuLogs = inWeek.filter((e) => e.fu);
+  const fuLogs = inWeekRaw.filter((e) => e.fu);
   const fuOk = fuLogs.filter((e) => e.ok).length;
   const ret48Logs = inWeek.filter((e) => e.ret48h);
   const ret48Ok = ret48Logs.filter((e) => e.ok && !e.h).length;
@@ -282,7 +290,8 @@ export function buildServerCronEmail({ mondayStr, sundayStr, logs, mistakes, mas
     if (!m) continue;
     let dayMin = 0;
     if (m.blocks) {
-      for (const b of Object.values(m.blocks)) {
+      for (const [id, b] of Object.entries(m.blocks)) {
+        if (id === 'block_english') continue;
         dayMin += Math.round((Number(b?.elapsedSec) || 0) / 60);
       }
     }
@@ -329,6 +338,9 @@ export function buildServerCronEmail({ mondayStr, sundayStr, logs, mistakes, mas
     adaptive_cycle: '单休/周末 · 周期清账池',
     adaptive_frontier: '区块三/长假 · 超前先测后教',
     adaptive_mock: '示范中学 · 结营迷你模考',
+    english_b1: '区块四 · 学校英语（上学日）',
+    english_b3: '区块四 · 学校英语（假日）',
+    english_core: '英语区块四',
   };
   const byMod = new Map();
   for (const e of inWeek) {
@@ -366,8 +378,9 @@ export function buildServerCronEmail({ mondayStr, sundayStr, logs, mistakes, mas
       let bDone = 0;
       if (m?.blocks) {
         for (const [id, b] of Object.entries(m.blocks)) {
+          if (id === 'block_english') continue;
           bMin += Math.round((Number(b?.elapsedSec) || 0) / 60);
-          if (b?.status === 'done' && id !== 'block_english') bDone += 1;
+          if (b?.status === 'done') bDone += 1;
         }
       }
       return `<tr>
@@ -426,6 +439,8 @@ export function buildServerCronEmail({ mondayStr, sundayStr, logs, mistakes, mas
     stats: {
       totalQuestions: totalQ,
       okQuestions: okQ,
+      englishQuestions: englishQ,
+      englishOk,
       totalBlockMin,
       totalVocabMin,
       activeMissionDays,
