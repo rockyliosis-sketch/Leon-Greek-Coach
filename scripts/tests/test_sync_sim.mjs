@@ -168,10 +168,10 @@ const openPage = async () => {
     return r.result?.result?.value;
   };
   let script;
-  const go = async (url, net, needReady = true) => {
+  const go = async (url, net, needReady = true, init = '') => {
     if (script) await cmd('Page.removeScriptToEvaluateOnNewDocument', { identifier: script });
     script = (await cmd('Page.addScriptToEvaluateOnNewDocument', {
-      source: `window.alert=()=>{};window.confirm=()=>true;window.__net=${JSON.stringify({ sdk: 'ok', rest: 'on', lat: 0, ...net })};`,
+      source: `window.alert=()=>{};window.confirm=()=>true;window.__net=${JSON.stringify({ sdk: 'ok', rest: 'on', lat: 0, ...net })};${init}`,
     })).result.identifier;
     await cmd('Page.navigate', { url });
     for (let i = 0; i < 40; i++) {
@@ -249,6 +249,12 @@ const CASES = [
   { name: '浏览器空间塞满时断网，做完刷新', net: OFF, wait: 3000, to: '/', fill: true },
   { name: '浏览器完全存不进、又断网，恢复后不刷新', net: OFF, wait: 18000, recover: true, xp: false, blocked: true },
   { name: '断网期间另一台设备也在写', net: OFF, wait: 3000, to: '/', other: true },
+  { name: '跨月：上月有没存上的题，上月那份晚到 1.5 秒', roll: 'late', net: { slowGet: { answer_log_2026_12: 1500 } } },
+  { name: '跨月：没有欠账，刷题页自动补传昨天的缓存', roll: 'cache', net: { slowGet: { answer_log_2026_12: 4000 } } },
+  { name: '跨月：上月那份一直读不到，后来恢复', roll: 'unread', net: { noGet: ['answer_log_2026_12'] } },
+  { name: '跨月：通道卡死、直连可用', roll: 'rest', net: {} },
+  { name: '跨月：上月那份云端本来就没有', roll: 'none', net: {} },
+  { name: '跨月：开着页面跨过零点', roll: 'midnight', net: {} },
   { name: '点按钮：网络正常', net: {}, wait: 5000, tap: true },
   { name: '点按钮：通道很慢', net: { sdk: 'slow', rest: 'on' }, wait: 30000, tap: true },
   { name: '点按钮：通道卡死', net: HANG, wait: 30000, tap: true },
@@ -320,8 +326,94 @@ const runTapCase = async (c) => {
   return bad;
 };
 
+/**
+ * 跨月：页面时钟拨到希腊时间 2027-01-01，12 月那份在云端有 3 条新的、2 条没有时间的旧的。
+ * 补传上个月的题只能并进去，绝不能把整份盖成只剩这几条；读不到就先不写，1 月的照存。
+ */
+const DEC = 'answer_log_2026_12';
+const JAN = 'answer_log_2027_01';
+const log = (d, q, t) => ({ d, m: 'spelling', q, ok: true, h: false, ms: 900 + t, t });
+// 头两条是没有时间的旧记录，看着一样，也不能并成一条
+const DEC_OLD = [...[true, false].map((ok) => ({ d: '2026-12-28', m: 'matching', q: 'ίδιο', ok, h: false })), log('2026-12-28', 'παλιό1', 1), log('2026-12-30', 'παλιό2', 2), log('2026-12-31', 'παλιό3', 3)];
+const runRolloverCase = async (c) => {
+  const bad = [];
+  const { cloud, url } = await serve();
+  cloud.docs.shared_state.shard_manifest.activeAnswerMonths = ['2026_12'];
+  cloud.docs.shared_state.completed_date_modules = {};
+  cloud.docs[JAN] = { month: '2027_01', entries: [] };
+  if (c.roll === 'none') delete cloud.docs[DEC];
+  else cloud.docs[DEC] = { month: '2026_12', entries: DEC_OLD };
+  const old = c.roll === 'none' ? [] : DEC_OLD.map((e) => e.q);
+  const owed = { ...log('2026-12-31', 'χρωστάω', 4), ok: false, w: ['x'] };
+  const at = c.roll === 'midnight' ? '2026-12-31T21:59:48Z' : '2027-01-01T08:00:00Z';
+  // 只拨时钟，不停表；本机存的东西只在第一次打开时放进去
+  const init = `
+    { const Real = Date, off = Real.parse('${at}') - ${Date.now()};
+      window.Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(Real.now() + off); } static now() { return Real.now() + off; } };
+      const F = Intl.DateTimeFormat.prototype, parts = F.formatToParts, fmt = Object.getOwnPropertyDescriptor(F, 'format').get;
+      F.formatToParts = function (d) { return parts.call(this, d ?? Date.now()); };
+      Object.defineProperty(F, 'format', { configurable: true, get() { const f = fmt.call(this); return (d) => f(d ?? Date.now()); } });
+      if (location.protocol === 'http:' && !localStorage.simSeeded) {
+        localStorage.simSeeded = '1';
+        ${c.roll === 'cache' ? `localStorage.leon_answer_log = ${JSON.stringify(JSON.stringify(DEC_OLD.slice(-1)))};` : ''}
+        ${['cache', 'midnight'].includes(c.roll) ? '' : `localStorage.leon_save_outbox_v1 = JSON.stringify({ answer_log: { '2026-12-31|spelling|χρωστάω|4|0': { v: ${JSON.stringify(owed)}, n: 'sim_1', at: Date.now() - 3600000 } } });`}
+      }
+    }`;
+  const qs = (id) => (cloud.docs[id]?.entries || []).map((e) => e.q);
+  const outbox = () => page.run("return localStorage.leon_save_outbox_v1 || ''");
+  const same = (label, got, want) => {
+    if ([...got].sort().join() !== [...want].sort().join()) bad.push(`${label}应为 ${want.join('、') || '空'}，实际 ${[...got].join('、') || '空'}`);
+  };
+  const add = (e) => page.run(`const d = window.__db; void d.saveSharedState({ answer_log: [...(d.getCurrentSharedState().answer_log || []), ${JSON.stringify(e)}] });`);
+  const page = await openPage();
+
+  if (c.roll === 'midnight') {
+    await page.go(`${url}/`, c.net, true, init);
+    // 连存两题：第一题在路上，第二题排队时正好跨过零点，1 月的题不能把它挤掉
+    await page.setNet({ sdk: 'slow' });
+    await add(log('2026-12-31', 'χρωστάω', 4));
+    await sleep(300);
+    await add(log('2026-12-31', 'δεύτερο', 5));
+    while (await page.run("return Date.now() < Date.parse('2026-12-31T22:00:01Z')")) await sleep(200);
+    await add(log('2027-01-01', 'νέο', 6));
+    await page.setNet({ sdk: 'ok' });
+    await sleep(25000);
+    same('12 月', qs(DEC), [...old, 'χρωστάω', 'δεύτερο']);
+    same('1 月', qs(JAN), ['νέο']);
+    if (await outbox()) bad.push(`都存上了，待存清单却没清空：${await outbox()}`);
+    return bad;
+  }
+
+  await page.go(`${url}${c.roll === 'cache' ? '/practice' : '/'}`, c.net, true, init);
+  if (c.roll === 'rest') await page.setNet(HANG);
+  // 孩子接着做 1 月的题
+  await add(log('2027-01-01', 'νέο', 6));
+  await sleep(c.roll === 'rest' ? 32000 : 8000);
+  same('1 月', qs(JAN), ['νέο']);
+  if (c.roll === 'unread') {
+    same('读不到时，12 月', qs(DEC), old);
+    const left = await outbox();
+    if (!left.includes('χρωστάω')) bad.push('没存上的那条从清单里没了');
+    if (left.includes('νέο')) bad.push('1 月的已经存上，清单却没划掉');
+    // 这期间另一台设备也往 12 月补了一条
+    cloud.docs[DEC] = { ...cloud.docs[DEC], entries: [...cloud.docs[DEC].entries, log('2026-12-31', 'άλλο', 7)] };
+    old.push('άλλο');
+    await page.setNet({ noGet: [] });
+    await page.run("window.dispatchEvent(new Event('online'))");
+    await sleep(5000);
+  }
+  const want = c.roll === 'cache' ? old : [...old, 'χρωστάω'];
+  same('12 月', qs(DEC), want);
+  same('页面上', new Set((await page.run('return window.__db.getCurrentSharedState().answer_log')).map((e) => e.q)), [...new Set([...want, 'νέο'])]);
+  if (await outbox()) bad.push(`都存上了，待存清单却没清空：${await outbox()}`);
+  if (c.roll !== 'cache' && cloud.docs.answer_log_mistakes.mistakes['spelling:χρωστάω']?.wrongCount !== 1) bad.push('错题本没有记上，或者记重了');
+  if (page.errors.length) bad.push(`页面报错：${page.errors[0]}`);
+  return bad;
+};
+
 const runCase = async (c) => {
   if (c.tap) return runTapCase(c);
+  if (c.roll) return runRolloverCase(c);
   const bad = [];
   const { cloud, url } = await serve();
   const page = await openPage();

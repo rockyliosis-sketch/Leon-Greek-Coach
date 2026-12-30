@@ -29,6 +29,7 @@ import {
 } from './lib/missionRecovery';
 import { setLocal } from './lib/localStore';
 import {
+  answerLogKey,
   applyEntries,
   applyPending,
   confirmSent,
@@ -1300,6 +1301,18 @@ export const groupAnswerLogByMonth = (
   return { byMonth, mgOutcomes, mistakesPatch };
 };
 
+/** 把几条做题记录并进整份：原有的一条不少、顺序不变；同一题两边都有时合并字段，免得丢掉一边后加的标记 */
+const mergeAnswerEntries = (base: any[] | undefined, extra: any[]): any[] => {
+  const out = [...(base || [])];
+  const at = new Map(out.map((e, i) => [answerLogKey(e), i]));
+  for (const e of extra) {
+    const i = at.get(answerLogKey(e));
+    if (i !== undefined) out[i] = { ...out[i], ...e };
+    else at.set(answerLogKey(e), out.push(e) - 1);
+  }
+  return out;
+};
+
 /** 合并多月刷题日志 + 示范中学永久掌握表（去重且按日期正序） */
 export const assembleAnswerLog = (
   byMonth: Map<string, any[]>,
@@ -1854,7 +1867,8 @@ class ShardedStoreHub {
   private vocabSrsData: Record<string, VocabSrsEntry> | null = null;
   private aiCacheData: Record<string, any> | null = null;
   private answerLogByMonth = new Map<string, any[]>();
-  private serverAnswerLogSigByMonth = new Map<string, string>();
+  /** 本次打开后补存过的月份：内存里已是最新，迟到的旧读取不能再盖回来 */
+  private mergedAnswerMonths = new Set<string>();
   private modelGymOutcomes: Record<string, any> | null = null;
   private adaptiveMasteryData: AdaptiveMasteryState | null = null;
   private mistakeLedgerData: Record<string, MistakeLedgerEntry> | null = null;
@@ -1878,8 +1892,11 @@ class ShardedStoreHub {
     return Boolean(mf && mf.version >= 2);
   }
 
-  public getServerAnswerLogSig(monthKey: string): string | undefined {
-    return this.serverAnswerLogSigByMonth.get(monthKey);
+  /** 上个月那份补存成功，把合并后的整份放进内存 */
+  public adoptAnswerMonth(monthKey: string, entries: any[]) {
+    this.mergedAnswerMonths.add(monthKey);
+    this.answerLogByMonth.set(monthKey, entries);
+    this.emitAssembled(true);
   }
 
   public getMistakeLedger(): Record<string, MistakeLedgerEntry> | null {
@@ -1962,8 +1979,10 @@ class ShardedStoreHub {
         greeceTodayStr(),
         this.mistakeLedgerData
       );
+      const curMonth = monthKeyFromDate(greeceTodayStr());
       for (const [mk, arr] of Object.entries(byMonth)) {
-        this.answerLogByMonth.set(mk, arr);
+        // 上个月的可能还没读全，页面传来的只能补进去，不能替换
+        this.answerLogByMonth.set(mk, mk === curMonth ? arr : mergeAnswerEntries(this.answerLogByMonth.get(mk), arr));
       }
       if (Object.keys(mgOutcomes).length > 0) {
         this.modelGymOutcomes = { ...(this.modelGymOutcomes || {}), ...mgOutcomes };
@@ -2027,14 +2046,13 @@ class ShardedStoreHub {
     try {
       const snap = await getDoc(doc(db, COLLECTION, `answer_log_${monthKey}`));
       const entries = snap.exists() && Array.isArray(snap.data()?.entries) ? snap.data()!.entries : [];
+      if (this.mergedAnswerMonths.has(monthKey)) return this.answerLogByMonth.get(monthKey) || [];
       this.answerLogByMonth.set(monthKey, entries);
-      this.serverAnswerLogSigByMonth.set(
-        monthKey,
-        `${entries.length}:${entries[entries.length - 1]?.d || ''}:${entries[entries.length - 1]?.q || ''}`
-      );
       this.emitAssembled(true);
       return entries;
     } catch (err) {
+      // 没读到不等于云端是空的：不记成「已读过」，下次云端有动静时再读
+      this.fetchedHistoricalAnswerMonths.delete(monthKey);
       console.warn(`loadHistoricalAnswerLogMonth(${monthKey}) failed:`, err);
       return [];
     }
@@ -2275,10 +2293,6 @@ class ShardedStoreHub {
             const mk = docId.replace('answer_log_', '');
             const entries = Array.isArray(d?.entries) ? d!.entries : [];
             this.answerLogByMonth.set(mk, entries);
-            this.serverAnswerLogSigByMonth.set(
-              mk,
-              `${entries.length}:${entries[entries.length - 1]?.d || ''}:${entries[entries.length - 1]?.q || ''}`
-            );
           } else if (docId === 'model_gym_state') {
             const outcomes = d?.outcomes && typeof d.outcomes === 'object' ? d.outcomes : {};
             this.modelGymOutcomes = outcomes;
@@ -2535,6 +2549,13 @@ class ShardedStoreHub {
 
   public getCurrentState(): SharedState {
     return this.mainArrived ? this.buildAssembledState(false) : withPending(getInitialLocalState());
+  }
+
+  /** 页面开着跨过月底零点：要换成听新月份那份，否则一直等不到「到齐」，新月份的题传不上去 */
+  public followMonth() {
+    if (this.active && this.manifest && !this.shardUnsubs.has(`answer_log_${monthKeyFromDate(greeceTodayStr())}`)) {
+      this.syncShardListeners();
+    }
   }
 
   /** 云端数据到齐了没有。没到齐时只记清单、不发送：此时手里是本机旧数据，发出去会盖掉云端 */
@@ -2870,12 +2891,13 @@ const ensureManifestRegistered = async (patch: {
 let answerLogSyncInFlight: Promise<boolean> | null = null;
 /** 上一批没存上的错题账改动，下一批一起补 */
 let unsentMistakes: Record<string, MistakeLedgerEntry> = {};
-let latestQueuedAnswerLog: {
+/** 按月份排队：跨零点时，新月份的那批不能把上个月还没发的那批挤掉 */
+const queuedAnswerLogs = new Map<string, {
   entries: any[];
   today: string;
   baseMistakeLedger: Record<string, MistakeLedgerEntry> | null;
   restOnly: boolean;
-} | null = null;
+}>();
 
 const enqueueAnswerLogCloudSync = (
   entries: any[],
@@ -2883,39 +2905,36 @@ const enqueueAnswerLogCloudSync = (
   baseMistakeLedger: Record<string, MistakeLedgerEntry> | null,
   restOnly = false
 ): Promise<boolean> => {
-  latestQueuedAnswerLog = { entries, today, baseMistakeLedger, restOnly };
+  queuedAnswerLogs.set(monthKeyFromDate(today), { entries, today, baseMistakeLedger, restOnly });
   if (answerLogSyncInFlight) return answerLogSyncInFlight;
 
   const drain = async (): Promise<boolean> => {
-    let ok = true;
+    /** 每个月份最后一批存上了没有；有一个没存上就都先不划掉 */
+    const results = new Map<string, boolean>();
     try {
-      while (latestQueuedAnswerLog) {
-        const batch = latestQueuedAnswerLog;
-        latestQueuedAnswerLog = null;
+      while (queuedAnswerLogs.size > 0) {
+        const [curMonth, batch] = [...queuedAnswerLogs][0];
+        queuedAnswerLogs.delete(curMonth);
         const { byMonth, mgOutcomes, mistakesPatch } = groupAnswerLogByMonth(
           batch.entries,
           batch.today,
           batch.baseMistakeLedger
         );
-        const curMonth = monthKeyFromDate(batch.today);
-        const prevMonth = prevMonthKey(curMonth);
         const nowIso = new Date().toISOString();
         const batchWrites: Array<Promise<boolean>> = [];
         const { restOnly } = batch;
 
-        for (const [mk, monthEntries] of Object.entries(byMonth)) {
-          const newSig = `${monthEntries.length}:${monthEntries[monthEntries.length - 1]?.d || ''}:${monthEntries[monthEntries.length - 1]?.q || ''}`;
-          const prevSig = storeHub.getServerAnswerLogSig(mk);
-          if (mk === curMonth || (mk === prevMonth && newSig !== prevSig)) {
-            batchWrites.push(
-              setDocWithRestFallback(
-                `answer_log_${mk}`,
-                { month: mk, updatedAt: nowIso, entries: cleanJson(monthEntries) },
-                { restOnly }
-              )
-            );
-            void ensureManifestRegistered({ addAnswerMonth: mk });
-          }
+        // 这里只整份写当月。更早的月份不一定读全了，由 flushLateAnswers 先读再并进去
+        const monthEntries = byMonth[curMonth];
+        if (monthEntries) {
+          batchWrites.push(
+            setDocWithRestFallback(
+              `answer_log_${curMonth}`,
+              { month: curMonth, updatedAt: nowIso, entries: cleanJson(monthEntries) },
+              { restOnly }
+            )
+          );
+          void ensureManifestRegistered({ addAnswerMonth: curMonth });
         }
         const mistakes = { ...unsentMistakes, ...mistakesPatch };
         if (Object.keys(mistakes).length > 0) {
@@ -2950,21 +2969,96 @@ const enqueueAnswerLogCloudSync = (
             );
           }
         }
-        if (batchWrites.length > 0) {
-          ok = (await Promise.all(batchWrites)).every(Boolean);
-        }
+        results.set(curMonth, (await Promise.all(batchWrites)).every(Boolean));
       }
     } catch (err) {
-      ok = false;
+      results.set('error', false);
       console.error("enqueueAnswerLogCloudSync failed:", err);
     } finally {
       answerLogSyncInFlight = null;
     }
-    return ok;
+    return [...results.values()].every(Boolean);
   };
 
   answerLogSyncInFlight = drain();
   return answerLogSyncInFlight;
+};
+
+/**
+ * 把几条做题记录并进上个月那份：先读到云端的，再只补这几条，绝不拿本机的整份去盖。
+ * 读不到就什么也不写，返回 false，下次再补。读和写之间别的设备改过，也不会写下去。
+ */
+const mergeIntoAnswerMonth = async (mk: string, entries: any[], restOnly: boolean): Promise<boolean> => {
+  const docId = `answer_log_${mk}`;
+  /** 云端已经都有了就不用写 */
+  const plan = (data: any) => {
+    const server: any[] = Array.isArray(data?.entries) ? data.entries : [];
+    const merged = cleanJson(mergeAnswerEntries(server, entries)) as any[];
+    return { merged, changed: stable(merged) !== stable(server) };
+  };
+  const body = (merged: any[]) => ({ month: mk, updatedAt: new Date().toISOString(), entries: merged });
+
+  const viaSdk = () =>
+    racePromiseTimeout(
+      runTransaction(db, async (tx) => {
+        const ref = doc(db, COLLECTION, docId);
+        const snap = await tx.get(ref);
+        const next = plan(snap.exists() ? snap.data() : null);
+        if (next.changed) tx.set(ref, body(next.merged));
+        return next;
+      }),
+      8000,
+      'ANSWER_MONTH_TIMEOUT'
+    );
+  const viaRest = async () => {
+    const got = await restFetch(docId, { method: 'GET' });
+    if (!got.ok && got.status !== 404) return null;
+    const raw = got.ok ? await got.json() : null;
+    const next = plan(raw && fromFirestoreRestValue({ mapValue: { fields: raw.fields || {} } }));
+    if (!next.changed) return next;
+    const payload = buildRestPatchPayload(Object.entries(body(next.merged)).map(([k, v]) => [[k], v]));
+    const qs = [
+      ...payload.fieldPaths.map((fp) => `updateMask.fieldPaths=${encodeURIComponent(fp)}`),
+      raw ? `currentDocument.updateTime=${encodeURIComponent(raw.updateTime)}` : 'currentDocument.exists=false',
+    ].join('&');
+    const put = await restFetch(`${docId}?${qs}`, { method: 'PATCH', body: JSON.stringify(payload.body) });
+    return put.ok ? next : null;
+  };
+
+  let done: ReturnType<typeof plan> | null = null;
+  try {
+    done = restOnly ? await viaRest() : await viaSdk().catch(viaRest);
+  } catch (err) {
+    console.warn(`上个月的做题记录 ${docId} 这次没存上，先留在清单里:`, err);
+  }
+  if (!done) return false;
+  storeHub.adoptAnswerMonth(mk, done.merged);
+  void ensureManifestRegistered({ addAnswerMonth: mk });
+  return true;
+};
+
+/** 清单里属于上个月、又还在 7 天内的做题记录（更早的只进错题本，流水照旧不留） */
+const lateAnswers = (today: string): ReturnType<typeof pendingEntries> => {
+  const cutoff = shiftDateKey(today, -(PROCESS_RETENTION_DAYS - 1));
+  return Object.fromEntries(
+    Object.entries(pendingEntries('answer_log')).filter(
+      ([, e]) => e.v?.d >= cutoff && monthKeyFromDate(e.v.d) < monthKeyFromDate(today)
+    )
+  );
+};
+
+let lateAnswersInFlight: Promise<void> | null = null;
+/** 补存上个月的题。和当月的分开存、分开划掉：上个月那份读不到，不耽误当月的 */
+const flushLateAnswers = (late: ReturnType<typeof pendingEntries>, restOnly: boolean): Promise<void> => {
+  lateAnswersInFlight ??= (async () => {
+    for (const mk of new Set(Object.values(late).map((e) => monthKeyFromDate(e.v.d)))) {
+      const part = Object.fromEntries(Object.entries(late).filter(([, e]) => monthKeyFromDate(e.v.d) === mk));
+      if (await mergeIntoAnswerMonth(mk, Object.values(part).map((e) => e.v), restOnly)) confirmSent('answer_log', part);
+    }
+  })().finally(() => {
+    lateAnswersInFlight = null;
+  });
+  return lateAnswersInFlight;
 };
 
 export const saveSharedState = async (updates: Partial<SharedState>): Promise<void> => {
@@ -2993,6 +3087,7 @@ export const saveSharedState = async (updates: Partial<SharedState>): Promise<vo
     window.dispatchEvent(new CustomEvent('leon-shared-state-updated'));
   }
 
+  storeHub.followMonth();
   // 云端数据还没到齐：进度已记进清单，到齐后自动补传；其余设置类内容等它到齐再发
   if (!storeHub.isHydratedFromCloud()) {
     scheduleOutboxFlush(3000);
@@ -3080,6 +3175,7 @@ function scheduleOutboxFlush(delayMs = Math.min(15000 * 2 ** flushTries, 120000)
 /** 立即补传所有没存上的内容 */
 export const flushOutbox = async (): Promise<void> => {
   if (flushing) return;
+  storeHub.followMonth();
   if (!storeHub.isHydratedFromCloud()) {
     scheduleOutboxFlush(5000);
     return;
@@ -3151,8 +3247,7 @@ const writeFieldsToCloud = async (
   if (storeHub.isShardedMode()) {
     const writes: Array<Promise<any>> = [];
     /** 这个字段的几份写入全部成功，才从待存清单里划掉当时发出去的那几条 */
-    const track = (field: string, parts: Array<Promise<boolean>>) => {
-      const sent = pendingEntries(field);
+    const track = (field: string, parts: Array<Promise<boolean>>, sent = pendingEntries(field)) => {
       writes.push(
         Promise.all(parts).then((oks) => {
           if (oks.every(Boolean)) confirmSent(field, sent);
@@ -3217,7 +3312,12 @@ const writeFieldsToCloud = async (
           ),
         ]);
       } else if (key === 'answer_log' && Array.isArray(val)) {
-        track('answer_log', [enqueueAnswerLogCloudSync(val, today, baseMistakeLedger, restOnly)]);
+        const late = lateAnswers(today);
+        const current = Object.fromEntries(Object.entries(pendingEntries('answer_log')).filter(([k]) => !late[k]));
+        const saved = enqueueAnswerLogCloudSync(val, today, baseMistakeLedger, restOnly);
+        track('answer_log', [saved], current);
+        // 错题本先记上，再补上个月的流水，两样都成了才划掉
+        if (Object.keys(late).length > 0) writes.push(saved.then((ok) => (ok ? flushLateAnswers(late, restOnly) : undefined)));
       } else if (key === 'textbook_preferences' && val && typeof val === 'object') {
         const prefs = val as TextbookPreferencesState;
         const nowIso = new Date().toISOString();
