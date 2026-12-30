@@ -3,6 +3,7 @@
  * - 写入先在本机回声一次（hasPendingWrites=true、fromCache=false），云端确认后再来一次；事务没有回声
  * - 断网时打开页面，会先报一次「本机没有这份数据」（fromCache=true）
  * - 同一份数据还有排队的写入时，看到的是「云端 + 排队内容」，全部发完才算云端已确认
+ * window.__net.slowGet：{ 文档名: 毫秒 }，单独读这一份时晚多久；window.__net.noGet：[文档名]，单独读这一份一直失败
  * window.__net.sdk：ok 正常 / hang 永远没回应 / slow 每次晚 11 秒；window.__net.rest：on / off
  * window.__net.budget：排队的写入最多发出去几份，用来模拟「补发到一半就关页面」（queued / sent 是计数）
  * window.__net.clash：直连带版本写入时，先被别的保存抢先几次；window.__net.condFail：直连带版本写入直接报这个错误码
@@ -75,7 +76,13 @@ export const initializeFirestore = () => ({});
 export const getFirestore = () => ({});
 export const enableNetwork = async () => {};
 export const doc = (_db, _col, id) => ({ id });
-export const getDocFromServer = async (r) => (await gate(), snap(await read(r.id)));
+const single = async (id) => {
+  await gate();
+  await sleep(net.slowGet?.[id] || 0);
+  if (net.noGet?.includes(id)) throw Object.assign(new Error('模拟读不到'), { code: 'unavailable' });
+  return snap(await read(id));
+};
+export const getDocFromServer = (r) => single(r.id);
 export const getDoc = getDocFromServer;
 export const setDoc = (r, d, o) =>
   o?.merge ? write(r.id, deep(cache.get(r.id) || {}, clone(d)), { merge: d }) : write(r.id, clone(d), { set: d });
@@ -83,7 +90,7 @@ export const updateDoc = (r, p) => write(r.id, patchLocal(cache.get(r.id), toPat
 export const runTransaction = async (_db, fn) => {
   const ops = [];
   const res = await fn({
-    get: async (r) => (await gate(), snap(await read(r.id))),
+    get: (r) => single(r.id),
     update: (r, p) => ops.push([r.id, { patch: toPatch(p) }]),
     set: (r, d) => ops.push([r.id, { set: d }]),
   });
@@ -127,7 +134,9 @@ window.fetch = async (url, init = {}) => {
   const u = new URL(s);
   const id = decodeURIComponent(u.pathname.split('/').pop());
   if (init.method !== 'PATCH') {
+    if (net.noGet?.includes(id)) return new Response('{}', { status: 503 });
     const { v, rev } = await (await rawFetch(`/__fs/rev?id=${id}`)).json();
+    if (v == null) return new Response('{}', { status: 404 });
     return new Response(JSON.stringify({ fields: enc(v).mapValue.fields, updateTime: String(rev) }));
   }
   const body = dec({ mapValue: JSON.parse(init.body) });
