@@ -10,7 +10,7 @@
  {"tier4":2,"topicZh":"听正穿着什么","listen":"Maria is wearing a pink dress and white trainers. Her dad is wearing a grey jacket and black trousers. Their dog is standing at the door.","promptEl":"What is Maria's dad wearing?","promptZh":"听句子，选出 Maria 的爸爸正穿着什么。","options":["A grey jacket","A pink dress","White trainers","A blue coat"]},
  {"tier4":2,"topicZh":"选词义","promptEl":"rabbit","promptZh":"选出这个英语单词的意思。","options":["兔子","青蛙","绵羊","鸭子"]},
  {"tier4":2,"topicZh":"选词义","promptEl":"trousers","promptZh":"选出这个英语单词的意思。","options":["长裤","外套","毛衣","袜子"]},
- {"tier4":2,"topicZh":"现在进行时","promptEl":"Maria is ____ a green jumper.","promptZh":"选词填空，说 Maria 正穿着一件绿毛衣。","options":["wearing","wear","wears","to wear"]},
+ {"tier4":2,"topicZh":"现在进行时","promptEl":"Maria is ____ a green jumper.","promptZh":"选词填空，说 Maria 正穿着一件绿毛衣。","options":["wearing","wear","wears","is wearing"]},
  {"tier4":2,"topicZh":"拼写单词","qType":"short_en","listen":"bread","promptEl":"I eat white ____ and cheese.","promptZh":"听读音，写出「面包」的英语。","answer":"bread"},
 
  {"tier4":3,"topicZh":"听时间","listen":"Hi, I am Anna. On Monday, I get up at seven o'clock. I go to school at eight o'clock.","promptEl":"What time does Anna get up on Monday?","promptZh":"听句子，选出 Anna 星期一几点起床。","options":["At seven o'clock","At eight o'clock","At six o'clock","At nine o'clock"]},
@@ -21,7 +21,7 @@
  {"tier4":3,"topicZh":"拼写单词","qType":"short_en","listen":"cake","promptEl":"There is a sweet ____ on the table.","promptZh":"听读音，写出「蛋糕」的英语。","answer":"cake"},
 
  {"tier4":4,"topicZh":"听怎么去学校","listen":"Maria goes to school by bus every day. Her brother Peter rides his bike to the park. The park is opposite the library.","promptEl":"How does Maria go to school?","promptZh":"听句子，选出 Maria 怎么去上学。","options":["By bus","By bike","By train","By boat"]},
- {"tier4":4,"topicZh":"听职业","listen":"My mum is a doctor at the big hospital. My dad is a bus driver. My sister Anna wants to be a teacher.","promptEl":"What does dad do?","promptZh":"听句子，选出爸爸是做什么工作的。","options":["A bus driver","A doctor","A teacher","A farmer"]},
+ {"tier4":4,"topicZh":"听职业","listen":"My mum is a doctor at the big hospital. My dad is a bus driver. My sister Anna wants to be a teacher.","promptEl":"What does Dad do?","promptZh":"听句子，选出爸爸是做什么工作的。","options":["A bus driver","A doctor","A teacher","A farmer"]},
  {"tier4":4,"topicZh":"选词义","promptEl":"opposite","promptZh":"选出这个英语单词的意思。","options":["在……对面","在……里面","在……下面","在……上面"]},
  {"tier4":4,"topicZh":"选词义","promptEl":"farmer","promptZh":"选出这个英语单词的意思。","options":["农民","医生","司机","老师"]},
  {"tier4":4,"topicZh":"like + 动词 ing","promptEl":"Nikos likes ____ football in the park.","promptZh":"选词填空，说 Nikos 喜欢在公园踢足球。","options":["playing","play","plays","is playing"]},

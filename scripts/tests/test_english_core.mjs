@@ -65,6 +65,8 @@ const li = bank.items.find((q) => q.followUp);
 assert.equal(A.coreFaces(li, { chk: 1 }).shown.promptEl, li.followUp.promptEl);
 assert.equal(A.coreFaces(li, { chk: 7 }).shown.id, li.id);
 assert.equal(A.coreFaces(li).variant.id, `${li.id}_fu`);
+assert.equal(A.coreFaces(li).variant.explanation.trapTipZh, '', '变式不能带原题的提醒');
+assert.ok(A.coreFaces(li).shown.explanation.trapTipZh, '原题的提醒要留着');
 
 // 4. 摸底：一档没过从第 1 周开始；跳过的词要排进验证
 const p0 = A.finishPlacement(A.emptyCore(), bank, T, 0);

@@ -1,13 +1,13 @@
 {
  "week": 4, "themeZh": "我的教室", "phonicsZh": "短元音 o：box、clock、hot、dot、stop",
  "words": [
-  {"day":1,"en":"desk","zh":"书桌","ex":"My book is on the desk.","exZh":"我的书在书桌上。","emoji":"🪑"},
-  {"day":1,"en":"chair","zh":"椅子","ex":"My bag is under the chair.","exZh":"我的包在椅子下面。","emoji":"💺"},
+  {"day":1,"en":"desk","zh":"书桌","ex":"My book is on the desk.","exZh":"我的书在书桌上。"},
+  {"day":1,"en":"chair","zh":"椅子","ex":"My bag is under the chair.","exZh":"我的包在椅子下面。","emoji":"🪑"},
   {"day":1,"en":"book","zh":"书","ex":"This is my new book.","exZh":"这是我的新书。","emoji":"📘"},
   {"day":1,"en":"under","zh":"在……下面","ex":"The cat is under the bed.","exZh":"这只猫在床下面。"},
   {"day":2,"en":"pencil","zh":"铅笔","ex":"I have a yellow pencil.","exZh":"我有一支黄色的铅笔。","emoji":"✏️"},
   {"day":2,"en":"ruler","zh":"尺子","ex":"The ruler is on the desk.","exZh":"尺子在书桌上。","emoji":"📏"},
-  {"day":2,"en":"rubber","zh":"橡皮","ex":"My rubber is white.","exZh":"我的橡皮是白色的。","emoji":"🧽"},
+  {"day":2,"en":"rubber","zh":"橡皮","ex":"My rubber is white.","exZh":"我的橡皮是白色的。"},
   {"day":2,"en":"box","zh":"盒子","ex":"There are six pens in the box.","exZh":"盒子里有六支钢笔。","emoji":"📦"},
   {"day":3,"en":"board","zh":"黑板；白板","ex":"Our teacher is at the board.","exZh":"我们的老师在黑板前。"},
   {"day":3,"en":"door","zh":"门","ex":"There is a bin at the door.","exZh":"门边有一个垃圾桶。","emoji":"🚪"},
@@ -38,8 +38,8 @@
    "explain":{"rule":"问一个东西在哪里用 Where is，问两个及以上用 Where are。","step":"the new clock 只有一个时钟，答句也是 It is，所以用单数 is。","trap":"先数清问的东西是一个还是多个，再对照答句主语。"},
    "followUp":{"promptEl":"Where ____ the six pencils? They are in the box.","promptZh":"选词填空，问那六支铅笔在哪里。","options":["are","is","am","be"],"step":"the six pencils 是六支铅笔，答句也是 They are，所以用复数 are。"}},
   {"kind":"speak","day":3,"topicZh":"说教室里的位置","promptEl":"Listen and say it.","promptZh":"先听，再录下你自己说的。","answer":"The clock is on the desk. The box is at the door.","mustZh":"两句话都说完，clock 和 box 的 o 读短一点"},
-  {"kind":"listen","day":4,"topicZh":"听房间和桌子","listen":"Our room is big and hot. There is white paper on the table. Three books are under the chair.","promptEl":"How is the room?","promptZh":"听句子，选出这个房间怎么样。","options":["Big and hot","Big and blue","Old and red","New and grey"],"terms":[["room","房间；教室"],["table","桌子"],["chair","椅子"],["box","盒子"]],
-   "explain":{"rule":"How is... 问的是怎么样，听第一句里描述房间特点的形容词。","step":"第一句说 Our room is big and hot，所以这个房间又大又热。","trap":"答案在开头介绍房间特点的那一句。"},
+  {"kind":"listen","day":4,"topicZh":"听房间和桌子","listen":"Our room is big and hot. There is white paper on the table. Three books are under the chair.","promptEl":"What is the room like?","promptZh":"听句子，选出这个房间怎么样。","options":["Big and hot","Big and blue","Old and red","New and grey"],"terms":[["room","房间；教室"],["table","桌子"],["chair","椅子"],["box","盒子"]],
+   "explain":{"rule":"What is ... like 问的是样子，What is on ... 问的是有什么东西，先听清问的是哪一种。","step":"第一句说 Our room is big and hot，所以这个房间又大又热。","trap":"答案在开头介绍房间特点的那一句。"},
    "followUp":{"listen":"Our room is new and big. There is yellow paper on the table. A black box is under the table.","promptEl":"What is on the table?","promptZh":"听句子，选出桌子上有什么。","options":["Yellow paper","A black box","A big clock","A new book"],"step":"第二句说 There is yellow paper on the table，黑盒子在桌子下面。"}},
   {"kind":"pattern","day":4,"topicZh":"Where / What 问地方还是问东西","promptEl":"____ is the white paper? It is on the table.","promptZh":"选词填空，问白纸在哪里。","options":["Where","What","Who","How"],"terms":[["paper","纸"],["table","桌子"],["box","盒子"],["white","白色的"]],
    "explain":{"rule":"回答是地点时用 Where 提问；回答是什么东西时用 What 提问；问人用 Who。","step":"答句是 It is on the table（在桌子上），说的是地方，所以问句用 Where。","trap":"先看答句说的是地方还是东西，再选疑问词。"},
@@ -53,9 +53,9 @@
   {"kind":"pattern","day":5,"topicZh":"It is / They are 回答位置","promptEl":"Where is the ruler? ____ is under the book.","promptZh":"选词填空，回答它在书下面。","options":["It","They","We","He"],"terms":[["ruler","尺子"],["book","书"],["desk","书桌"],["under","在……下面"]],
    "explain":{"rule":"指代一件物品用单数 It 配 is；指代两件及以上物品用复数 They 配 are。","step":"问的是 the ruler（一把尺子），是一件物品，所以用 It 配 is。","trap":"看问的东西是一件还是多件，也要看空格后面是 is 还是 are。"},
    "followUp":{"promptEl":"Where are the books? ____ are on the desk.","promptZh":"选词填空，回答它们在书桌上。","options":["They","It","She","He"],"step":"问的是 the books（这些书），不止一本，且后面是 are，所以用 They。"}},
-  {"kind":"read","day":5,"topicZh":"读我们的教室","promptEl":"Hello! I am Maria. I like my school and my class. There are twenty desks and twenty chairs in our room. Our teacher Anna is at the board. There is a big clock at the door. My ruler and rubber are on page six of my book.\n\nWhere is the teacher?","promptZh":"读短文，选出老师在哪里。","options":["At the board","At the door","At the window","Under a desk"],"terms":[["school","学校"],["desk","书桌"],["chair","椅子"],["page","页"]],
+  {"kind":"read","day":5,"topicZh":"读我们的教室","promptEl":"Hello! I am Maria. I like my school and my class. There are twenty desks and twenty chairs in our room. Our teacher Anna is at the board. There is a big clock at the door. There is a red dot on page six of my book.\n\nWhere is the teacher?","promptZh":"读短文，选出老师在哪里。","options":["At the board","At the door","At the window","Under a desk"],"terms":[["school","学校"],["desk","书桌"],["chair","椅子"],["page","页"]],
    "explain":{"rule":"读短文时先找出问题里的人物或物品，再看那一句里的位置词。","step":"第四句说 Our teacher Anna is at the board，门边放的是大时钟。","trap":"找到 teacher Anna 所在的句子，看她在哪里。"},
-   "followUp":{"promptEl":"Hello! I am Maria. I like my school and my class. There are twenty desks and twenty chairs in our room. Our teacher Anna is at the board. There is a big clock at the door. My ruler and rubber are on page six of my book.\n\nWhere is the big clock?","promptZh":"读短文，选出大时钟在哪里。","options":["At the door","At the board","On the table","Under a chair"],"step":"第五句说 There is a big clock at the door，黑板前是老师。"}},
+   "followUp":{"promptEl":"Hello! I am Maria. I like my school and my class. There are twenty desks and twenty chairs in our room. Our teacher Anna is at the board. There is a big clock at the door. There is a red dot on page six of my book.\n\nWhere is the big clock?","promptZh":"读短文，选出大时钟在哪里。","options":["At the door","At the board","On the table","Under a chair"],"step":"第五句说 There is a big clock at the door，黑板前是老师。"}},
   {"kind":"write","day":5,"topicZh":"写教室里的物品","promptEl":"Write one sentence about your school or class with in, on or under.","promptZh":"写一句话，用 in、on 或 under 说一说教室里某样东西在哪里。","answer":"The map is on the board.","mustZh":"用上教室里的词，还有 in、on 或 under","help":["The book","The map","is","on","desk"]}
  ]
 }

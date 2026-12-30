@@ -160,7 +160,7 @@ export function coreFaces(q: CoreItem, slot?: Pick<CoreSlot, 'chk'>): { shown: C
   const fu = q.followUp;
   if (!fu) return { shown: q, variant: q };
   const { explanationZh, ...face } = fu;
-  const other: CoreItem = { ...q, ...face, id: `${q.id}_fu`, listen: fu.listen, explanation: { ...q.explanation, stepByStepZh: explanationZh || q.explanation.stepByStepZh } };
+  const other: CoreItem = { ...q, ...face, id: `${q.id}_fu`, listen: fu.listen, explanation: { ...q.explanation, stepByStepZh: explanationZh || q.explanation.stepByStepZh, trapTipZh: '' } }; // 提醒是照原题写的，放到变式上会指错地方；空着就改用规则当提示
   return slot?.chk === 1 ? { shown: other, variant: q } : { shown: q, variant: other };
 }
 
