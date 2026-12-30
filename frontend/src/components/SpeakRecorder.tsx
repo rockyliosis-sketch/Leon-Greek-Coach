@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { setExternalMediaActive } from '../lib/lockScreenTimerBar';
 
 /** 跟读录音：只在这台设备上放给他自己听，不上传、不保存。真的出过声才算录好 */
 const MIN_MS = 1200;
@@ -16,15 +17,18 @@ export const SpeakRecorder: React.FC<{ onReady: () => void; onUnavailable: () =>
     return () => {
       aliveRef.current = false;
       stopRef.current?.();
+      setExternalMediaActive('speak_recorder', false);
     };
   }, []);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
   const start = async () => {
     setWarn('');
+    setExternalMediaActive('speak_recorder', true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const ctx = new AudioContext();
+      void ctx.resume();
       const meter = ctx.createAnalyser();
       ctx.createMediaStreamSource(stream).connect(meter);
       const buf = new Float32Array(meter.fftSize);
@@ -43,6 +47,7 @@ export const SpeakRecorder: React.FC<{ onReady: () => void; onUnavailable: () =>
         stream.getTracks().forEach((t) => t.stop());
         void ctx.close();
         stopRef.current = null;
+        setExternalMediaActive('speak_recorder', false);
         if (!aliveRef.current) return;
         if (Date.now() - from < MIN_MS || peak < MIN_PEAK) {
           setState('idle');
@@ -59,6 +64,7 @@ export const SpeakRecorder: React.FC<{ onReady: () => void; onUnavailable: () =>
       if (!aliveRef.current) return stopRef.current();
       setState('rec');
     } catch {
+      setExternalMediaActive('speak_recorder', false);
       // 没给麦克风权限或设备不支持：改成听写，不卡人
       onUnavailable();
     }

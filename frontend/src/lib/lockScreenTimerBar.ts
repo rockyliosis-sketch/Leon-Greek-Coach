@@ -19,6 +19,17 @@ let lastArtworkDataUrl = '';
 let activePauseCallback: (() => void) | null = null;
 let activePlayCallback: (() => void) | null = null;
 let isAudioRunning = false;
+const externalMediaOwners = new Set<string>();
+
+/** 外部音频或麦克风跟读开始时暂停静音保活，结束时交回 */
+export function setExternalMediaActive(owner: string, active: boolean) {
+  if (active) {
+    externalMediaOwners.add(owner);
+    stopLockScreenTimerBar(false);
+  } else {
+    externalMediaOwners.delete(owner);
+  }
+}
 
 /** 动态生成 1 秒 8kHz 单声道纯静音 WAV（约 16KB），零网络请求、零噪音 */
 function getSilentWavUrl(): string {
@@ -68,10 +79,12 @@ function getOrCreateSilentAudio(): HTMLAudioElement | null {
   return silentAudioEl;
 }
 
-/** 检测当前页面是否有其他真实音频（如历史故事馆、单词点读）正在播放 */
+/** 检测当前页面是否有其他真实音频（如历史故事馆、单词点读、英语跟读）正在播放 */
 export function hasOtherMediaPlaying(): boolean {
   if (typeof document === 'undefined') return false;
   if (window.location.pathname.startsWith('/history')) return true;
+  if (externalMediaOwners.size > 0) return true;
+  if (document.querySelector('[data-speak="rec"]')) return true;
   const audios = document.querySelectorAll('audio, video');
   for (let i = 0; i < audios.length; i++) {
     const el = audios[i] as HTMLMediaElement;

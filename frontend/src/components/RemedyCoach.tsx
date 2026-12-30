@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Volume2 } from 'lucide-react';
-import { speakTextbookWord } from '../lib/textbookService';
+import { playEnglish } from '../lib/englishAudio';
 import { gradeMasteryAnswer } from '../lib/adaptiveMasteryService';
 import { AI_NO_RESPONSE_MSG, explainMistakeOnline, validateSeriousAttempt } from '../lib/holidayService';
 import { MathWalkthrough } from './MathWalkthrough';
@@ -97,11 +97,12 @@ const primaryBtn = (disabled: boolean): React.CSSProperties => ({
 const langOf = (t: RemedyQuestion['qType']): 'el' | 'en' | 'math' | 'zh' =>
   t === 'short_el' ? 'el' : t === 'short_en' ? 'en' : t === 'math_input' ? 'math' : 'zh';
 
-export const ListenButton: React.FC<{ text: string; onPlay?: () => void }> = ({ text, onPlay }) => (
+export const ListenButton: React.FC<{ text: string; onPlay?: () => void; label?: string }> = ({ text, onPlay, label }) => (
   <button
     type="button"
+    data-listen-btn="true"
     onClick={() => {
-      speakTextbookWord(text, true);
+      playEnglish(text);
       onPlay?.();
     }}
     style={{
@@ -109,7 +110,7 @@ export const ListenButton: React.FC<{ text: string; onPlay?: () => void }> = ({ 
       borderRadius: 12, border: '2px solid #0284c7', background: '#f0f9ff', color: '#0369a1', fontWeight: 800, fontSize: 16, cursor: 'pointer',
     }}
   >
-    <Volume2 size={20} /> 播放句子（可以反复听）
+    <Volume2 size={20} /> {label || '播放句子（可以反复听）'}
   </button>
 );
 
