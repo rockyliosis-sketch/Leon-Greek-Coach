@@ -1,0 +1,29 @@
+[
+ {"tier4":1,"topicZh":"听物品颜色","listen":"My bag is blue and my pen is red. The big box is green.","promptEl":"What colour is the bag?","promptZh":"听句子，选出包的颜色。","options":["Blue","Red","Green","Yellow"]},
+ {"tier4":1,"topicZh":"听物品位置","listen":"My yellow ruler is on the desk. My black book is under the chair. My white rubber is in the box.","promptEl":"Where is the black book?","promptZh":"听句子，选出那本黑书在哪里。","options":["Under the chair","On the desk","In the box","At the door"]},
+ {"tier4":1,"topicZh":"选词义","promptEl":"grandma","promptZh":"选出这个英语单词的意思。","options":["奶奶；外婆","阿姨；姑姑","姐姐；妹妹","妈妈"]},
+ {"tier4":1,"topicZh":"选词义","promptEl":"rubber","promptZh":"选出这个英语单词的意思。","options":["橡皮","尺子","铅笔","书桌"]},
+ {"tier4":1,"topicZh":"There is / are","promptEl":"There ____ twelve books on the table.","promptZh":"选词填空，说桌子上有十二本书。","options":["are","is","am","be"]},
+ {"tier4":1,"topicZh":"拼写单词","qType":"short_en","listen":"desk","promptEl":"My new book is on the ____.","promptZh":"听读音，写出「书桌」的英语。","answer":"desk"},
+
+ {"tier4":2,"topicZh":"听谁会做什么","listen":"Anna can swim, but she can't sing. Her brother Peter can sing and run fast. Their dog is brown.","promptEl":"Who can swim?","promptZh":"听句子，选出谁会游泳。","options":["Anna","Peter","Sam","Maria"]},
+ {"tier4":2,"topicZh":"听正穿着什么","listen":"Maria is wearing a pink dress and white trainers. Her dad is wearing a grey jacket and black trousers. Their dog is standing at the door.","promptEl":"What is Maria's dad wearing?","promptZh":"听句子，选出 Maria 的爸爸正穿着什么。","options":["A grey jacket","A pink dress","White trainers","A blue coat"]},
+ {"tier4":2,"topicZh":"选词义","promptEl":"rabbit","promptZh":"选出这个英语单词的意思。","options":["兔子","青蛙","绵羊","鸭子"]},
+ {"tier4":2,"topicZh":"选词义","promptEl":"trousers","promptZh":"选出这个英语单词的意思。","options":["长裤","外套","毛衣","袜子"]},
+ {"tier4":2,"topicZh":"现在进行时","promptEl":"Maria is ____ a green jumper.","promptZh":"选词填空，说 Maria 正穿着一件绿毛衣。","options":["wearing","wear","wears","to wear"]},
+ {"tier4":2,"topicZh":"拼写单词","qType":"short_en","listen":"bread","promptEl":"I eat white ____ and cheese.","promptZh":"听读音，写出「面包」的英语。","answer":"bread"},
+
+ {"tier4":3,"topicZh":"听时间","listen":"Hi, I am Anna. On Monday, I get up at seven o'clock. I go to school at eight o'clock.","promptEl":"What time does Anna get up on Monday?","promptZh":"听句子，选出 Anna 星期一几点起床。","options":["At seven o'clock","At eight o'clock","At six o'clock","At nine o'clock"]},
+ {"tier4":3,"topicZh":"听天气","listen":"In summer it is hot and sunny. On Sunday it is cold and rainy, and Anna wears her coat. Her bike is next to the door.","promptEl":"What is the weather like on Sunday?","promptZh":"听句子，选出星期天的天气怎么样。","options":["Cold and rainy","Hot and sunny","Hot and windy","Warm and sunny"]},
+ {"tier4":3,"topicZh":"选词义","promptEl":"lamp","promptZh":"选出这个英语单词的意思。","options":["台灯","沙发","镜子","衣柜"]},
+ {"tier4":3,"topicZh":"选词义","promptEl":"windy","promptZh":"选出这个英语单词的意思。","options":["刮风的","晴朗的","下雨的","下雪的"]},
+ {"tier4":3,"topicZh":"星期几用 on","promptEl":"I ride my bike ____ Monday.","promptZh":"选词填空，说我星期一骑自行车。","options":["on","in","at","under"]},
+ {"tier4":3,"topicZh":"拼写单词","qType":"short_en","listen":"cake","promptEl":"There is a sweet ____ on the table.","promptZh":"听读音，写出「蛋糕」的英语。","answer":"cake"},
+
+ {"tier4":4,"topicZh":"听怎么去学校","listen":"Maria goes to school by bus every day. Her brother Peter rides his bike to the park. The park is opposite the library.","promptEl":"How does Maria go to school?","promptZh":"听句子，选出 Maria 怎么去上学。","options":["By bus","By bike","By train","By boat"]},
+ {"tier4":4,"topicZh":"听职业","listen":"My mum is a doctor at the big hospital. My dad is a bus driver. My sister Anna wants to be a teacher.","promptEl":"What does dad do?","promptZh":"听句子，选出爸爸是做什么工作的。","options":["A bus driver","A doctor","A teacher","A farmer"]},
+ {"tier4":4,"topicZh":"选词义","promptEl":"opposite","promptZh":"选出这个英语单词的意思。","options":["在……对面","在……里面","在……下面","在……上面"]},
+ {"tier4":4,"topicZh":"选词义","promptEl":"farmer","promptZh":"选出这个英语单词的意思。","options":["农民","医生","司机","老师"]},
+ {"tier4":4,"topicZh":"like + 动词 ing","promptEl":"Nikos likes ____ football in the park.","promptZh":"选词填空，说 Nikos 喜欢在公园踢足球。","options":["playing","play","plays","is playing"]},
+ {"tier4":4,"topicZh":"拼写单词","qType":"short_en","listen":"boat","promptEl":"There is a big white ____ on the water.","promptZh":"听读音，写出「小船」的英语。","answer":"boat"}
+]
