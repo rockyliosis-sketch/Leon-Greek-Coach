@@ -190,7 +190,7 @@ export const EnglishBlockPage: React.FC<EnglishBlockPageProps> = ({
             >
               {isWeekday
                 ? '今天没登记学校英语，没有学校英语题。'
-                : '本周两次学校英语已经做完了。'}
+                : '今天不用做学校英语。'}
             </section>
           )}
 
