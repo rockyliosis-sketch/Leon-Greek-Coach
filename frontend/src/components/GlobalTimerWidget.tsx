@@ -54,6 +54,7 @@ const BLOCK_LABELS: Record<string, string> = {
   block_school: '区块一 · 学校复习与作业',
   block_web: '区块二 · 网站刷题与私教课',
   block_preview: '区块三 · 下节课深度预习',
+  block_english: '区块四 · 英语加练',
 };
 
 const VOCAB_LABELS: Record<'morning' | 'afternoon' | 'night', string> = {
@@ -78,6 +79,13 @@ export const GlobalTimerWidget: React.FC = () => {
   const [lastInteractedKey, setLastInteractedKey] = useState<string | null>(null);
   const [lockBarActive, setLockBarActive] = useState(false);
   const [pendingPrompt, setPendingPrompt] = useState<TimerGuardDecision | null>(null);
+  const [openWizardId, setOpenWizardId] = useState<string | null>(() => {
+    try {
+      return sessionStorage.getItem(`leon_active_wizard_${getTodayStr()}`) || null;
+    } catch {
+      return null;
+    }
+  });
   const lastServerSyncRef = useRef<number>(0);
   const originalTitleRef = useRef<string>(typeof document !== 'undefined' ? document.title : 'Leon Greek Coach');
   const prevRunningRef = useRef<boolean>(false);
@@ -126,6 +134,19 @@ export const GlobalTimerWidget: React.FC = () => {
     };
   }, [todayStr]);
 
+  useEffect(() => {
+    const syncOpenWizard = () => {
+      try {
+        setOpenWizardId(sessionStorage.getItem(`leon_active_wizard_${todayStr}`) || null);
+      } catch {
+        setOpenWizardId(null);
+      }
+    };
+    syncOpenWizard();
+    window.addEventListener('leon:wizard-block-changed', syncOpenWizard);
+    return () => window.removeEventListener('leon:wizard-block-changed', syncOpenWizard);
+  }, [todayStr, location.pathname]);
+
   const todayMission: DailyMissionRecord = useMemo(() => {
     return sharedState.daily_missions?.[todayStr] || createDefaultMissionRecord(todayStr);
   }, [sharedState.daily_missions, todayStr]);
@@ -145,6 +166,7 @@ export const GlobalTimerWidget: React.FC = () => {
           block_school: '区块一 · 假日新词强化营',
           block_web: '区块二 · 网站刷题与私教课',
           block_preview: '区块三 · 阅读历史与轻预习',
+          block_english: '区块四 · 英语加练',
         }
       : BLOCK_LABELS;
     for (const [id, st] of Object.entries(todayMission.blocks || {})) {
@@ -637,11 +659,15 @@ export const GlobalTimerWidget: React.FC = () => {
       try {
         sessionStorage.setItem(`leon_active_wizard_${todayStr}`, primaryTimer.id);
       } catch {}
+      setOpenWizardId(primaryTimer.id);
+      window.dispatchEvent(new CustomEvent('leon:open-wizard-block', { detail: primaryTimer.id }));
     }
-    navigate('/');
+    if (!isOnHome) navigate('/');
   };
 
   const isOnHome = location.pathname === '/' || location.pathname === '/mission';
+  const showBackToBlock =
+    !isOnHome || (primaryTimer?.kind === 'block' && openWizardId !== primaryTimer.id);
 
   const posStyle: React.CSSProperties = {
     position: 'fixed',
@@ -1141,8 +1167,8 @@ export const GlobalTimerWidget: React.FC = () => {
           )
         )}
 
-        {/* Quick jump back to Mission Hall when on /practice or /history */}
-        {!isOnHome && (
+        {/* Quick jump back to Mission Hall / active block wizard */}
+        {showBackToBlock && (
           <button
             type="button"
             onClick={handleGoToMission}
@@ -1163,7 +1189,7 @@ export const GlobalTimerWidget: React.FC = () => {
             }}
           >
             <ArrowUpRight size={14} />
-            回到今日通关台继续任务
+            {!isOnHome ? '回到今日通关台继续任务' : `回到${primaryTimer.label}`}
           </button>
         )}
       </div>
