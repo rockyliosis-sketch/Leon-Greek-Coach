@@ -18,9 +18,13 @@ const gate = async () => {
 };
 const read = async (id) => (await rawFetch(`/__fs/get?id=${id}`)).json();
 const send = (id, op) => rawFetch(`/__fs/op?id=${id}`, { method: 'POST', body: JSON.stringify(op) }).then((r) => r.json());
+// 真云端发回来的字段顺序和写进去时不一样，这里统一按字母排，免得测试放过「按文字逐字比对」的写法
+const reorder = (x) =>
+  Array.isArray(x) ? x.map(reorder)
+  : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, reorder(x[k])])) : x;
 const snap = (v, meta = {}) => ({
   exists: () => v != null,
-  data: () => (v == null ? undefined : clone(v)),
+  data: () => (v == null ? undefined : reorder(clone(v))),
   metadata: { fromCache: false, hasPendingWrites: false, ...meta },
 });
 const fire = (id, meta) => (subs.get(id) || new Set()).forEach((f) => queueMicrotask(() => f(snap(cache.get(id), meta))));
@@ -37,11 +41,13 @@ const patchLocal = (base, patch) => {
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const deep = (a, b) => Object.entries(b).reduce((o, [k, v]) => ({ ...o, [k]: isObj(v) ? deep(o[k] || {}, v) : v }), { ...a });
 const toPatch = (p) => Object.entries(p).map(([k, v]) => [k.split('.'), v?.__del ? null : clone(v), v?.__del ? 1 : 0]);
+let lastWrite = Promise.resolve();
 const write = async (id, next, op) => {
   cache.set(id, next);
   fire(id, { hasPendingWrites: true });
-  await gate();
-  await send(id, op);
+  // 官方组件保证先写的先发，恢复连接后也不乱序
+  const before = lastWrite;
+  await (lastWrite = gate().then(() => before).then(() => send(id, op)));
   cache.set(id, await read(id));
   fire(id);
 };

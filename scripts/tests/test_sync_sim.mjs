@@ -3,7 +3,7 @@
  * 断网模拟：真页面 + 真保存代码，接一个内存里的假云端，外网全部拦下，绝不碰 Leon 的数据。
  *   node scripts/tests/test_sync_sim.mjs            # 约 1 分钟，改了保存相关代码、发版前都要跑
  *   node scripts/tests/test_sync_sim.mjs 断网回主页   # 只跑名字里含这几个字的情况
- * 验的是：连接卡死、断网、刷新之后，孩子做的每一项都还在，积分不多不少。
+ * 验的是：连接卡死、断网、刷新之后，孩子做的每一项都还在，积分不多不少；按钮点下去半秒内就变，不等云端。
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -249,9 +249,79 @@ const CASES = [
   { name: '浏览器空间塞满时断网，做完刷新', net: OFF, wait: 3000, to: '/', fill: true },
   { name: '浏览器完全存不进、又断网，恢复后不刷新', net: OFF, wait: 18000, recover: true, xp: false, blocked: true },
   { name: '断网期间另一台设备也在写', net: OFF, wait: 3000, to: '/', other: true },
+  { name: '点按钮：网络正常', net: {}, wait: 5000, tap: true },
+  { name: '点按钮：通道很慢', net: { sdk: 'slow', rest: 'on' }, wait: 30000, tap: true },
+  { name: '点按钮：通道卡死', net: HANG, wait: 30000, tap: true },
+  { name: '点按钮：断网', net: OFF, wait: 30000, tap: true },
 ];
 
+/**
+ * 点按钮要立刻变：真页面上点「私教课」和「开始计时 / 暂停」，量多久变样，之后一直盯着不许自己跳回去。
+ * 云端存得慢、存不上，都不能让孩子等。
+ */
+const TAP_LIMIT_MS = 500;
+const runTapCase = async (c) => {
+  const bad = [];
+  const { cloud, url } = await serve();
+  const page = await openPage();
+  await page.go(`${url}/`, {});
+  await sleep(1500);
+  await page.setNet(c.net);
+  await page.run(`
+    const btn = (re) => [...document.querySelectorAll('button')].find((b) => re.test(b.textContent.trim()));
+    const TIMER = /^(开始计时|继续计时|暂停)$/;
+    window.__look = () => ({ tutor: btn(/^今天[有无]私教课/)?.textContent.trim(), running: btn(TIMER)?.textContent.trim() === '暂停' });
+    window.__tap = async (what) => {
+      const before = window.__look()[what];
+      const el = btn(what === 'tutor' ? /^今天[有无]私教课/ : TIMER);
+      if (!el) return -1;
+      window.__want = null;
+      const t0 = performance.now();
+      el.click();
+      while (window.__look()[what] === before && performance.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 10));
+      const ms = Math.round(performance.now() - t0);
+      window.__want = { ...window.__look() };
+      return window.__look()[what] === before ? 99999 : ms;
+    };
+    window.__flips = [];
+    setInterval(() => {
+      const now = window.__look();
+      if (window.__want && JSON.stringify(now) !== JSON.stringify(window.__want)) window.__flips.push(JSON.stringify(now));
+    }, 20);`);
+  const first = await page.run('return window.__look()');
+  const tap = async (what, label) => {
+    const ms = await page.run(`return window.__tap('${what}')`);
+    if (ms < 0) bad.push(`没找到按钮：${label}`);
+    else if (ms > TAP_LIMIT_MS) bad.push(`${label}：${ms === 99999 ? '3 秒都没变' : `${ms} 毫秒才变`}`);
+    else console.log(`     ${c.name}｜${label}：${ms} 毫秒`);
+  };
+  await tap('tutor', '点一下私教课');
+  await tap('tutor', '马上再点一下改回来');
+  await tap('tutor', '第三下');
+  const want = await page.run('return window.__look()');
+  if (want.tutor === first.tutor) bad.push('点了三下，私教课应该和原来相反');
+  await tap('running', '开始计时');
+  await sleep(6000);
+  await tap('running', '暂停');
+  await sleep(c.wait);
+  const flips = await page.run('return window.__flips');
+  if (flips.length) bad.push(`点完以后自己又跳了 ${flips.length} 次，例如 ${flips[0]}`);
+  if (c.net === OFF) {
+    await page.setNet({ sdk: 'ok', rest: 'on' });
+    await page.run("window.dispatchEvent(new Event('online'))");
+    await sleep(8000);
+  }
+  const rec = cloud.docs.shared_state.daily_missions?.[T];
+  const timer = Object.values(rec?.vocabTimers || {}).find((x) => x.elapsedSec > 0 || x.runningSinceMs);
+  if (rec?.hasTutorClass !== want.tutor?.startsWith('今天有')) bad.push(`云端的私教课不对：${rec?.hasTutorClass}`);
+  if (timer?.runningSinceMs) bad.push('云端显示计时还在跑');
+  if (!(timer?.elapsedSec >= 5 && timer.elapsedSec <= 8)) bad.push(`计了 6 秒左右，云端记成 ${timer?.elapsedSec} 秒`);
+  if (page.errors.length) bad.push(`页面报错：${page.errors[0]}`);
+  return bad;
+};
+
 const runCase = async (c) => {
+  if (c.tap) return runTapCase(c);
   const bad = [];
   const { cloud, url } = await serve();
   const page = await openPage();
