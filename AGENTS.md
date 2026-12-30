@@ -106,6 +106,7 @@ Every single question across all 9 modules MUST provide:
 - 往浏览器存东西用 `lib/localStore.ts` 的 `setLocal`：存不下时先清云端已有的副本，给没传上去的进度腾地方。
 - 没存上要如实提示，不许显示「已同步」。积分结算不成就等下次自动补，不先显示假分数。
 - 改了保存相关代码、每次发版前，都要跑 `node scripts/tests/test_sync_sim.mjs`，约 1 分钟，全过才能上线。
+- 首页按钮和计时点下去必须立刻变，不等云端。排队中的点击只能从「点之前的记录」（`confirmedMissionBaseByDate`）算一遍，不能从本机存档或云端回声再算，否则开关类按钮会自己抵消。计时按点下去的时刻（`enqueuedAtMs`）算。断网模拟里的「点按钮」4 种情况负责把关。
 
 ---
 

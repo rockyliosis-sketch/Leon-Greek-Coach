@@ -127,7 +127,8 @@ export function mergeDailyMissionMonotonic(
     return {
       elapsedSec: Math.max(Number(r.elapsedSec) || 0, Number(l.elapsedSec) || 0),
       completed,
-      runningSinceMs: completed ? null : l.runningSinceMs ?? r.runningSinceMs ?? null,
+      // 本机记的是 null，说明刚点了暂停，不能又拿云端的旧值让它接着跑
+      runningSinceMs: completed ? null : (l.runningSinceMs !== undefined ? l.runningSinceMs : r.runningSinceMs) ?? null,
       ...(sessions ? { sessions } : {}),
     };
   };
@@ -148,7 +149,10 @@ export function mergeDailyMissionMonotonic(
             Number(remote.oldNotesTimer?.elapsedSec) || 0,
             Number(local.oldNotesTimer?.elapsedSec) || 0
           ),
-          runningSinceMs: local.oldNotesTimer?.runningSinceMs ?? remote.oldNotesTimer?.runningSinceMs ?? null,
+          runningSinceMs:
+            (local.oldNotesTimer?.runningSinceMs !== undefined
+              ? local.oldNotesTimer.runningSinceMs
+              : remote.oldNotesTimer?.runningSinceMs) ?? null,
           ...(mergeTimerSessions(remote.oldNotesTimer?.sessions, local.oldNotesTimer?.sessions)
             ? { sessions: mergeTimerSessions(remote.oldNotesTimer?.sessions, local.oldNotesTimer?.sessions) }
             : {}),

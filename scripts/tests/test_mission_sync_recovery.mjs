@@ -133,6 +133,16 @@ const M = require(outFile);
   assert.equal(merged.checkedItems.block_web_0_0, true);
 }
 
+// 断网时点了暂停：云端旧记录还写着「在跑」，合并后不能又跑起来（背单词、旧笔记）
+{
+  const t = (runningSinceMs, elapsedSec) => ({ elapsedSec, runningSinceMs, completed: false });
+  const rec = (x) => ({ date: '2026-12-30', blocks: {}, vocabChecks: {}, vocabTimers: { morning: x, afternoon: t(null, 0), night: t(null, 0) }, oldNotesTimer: x });
+  const merged = M.mergeDailyMissionMonotonic(rec(t(1000, 0)), rec(t(null, 60)));
+  assert.equal(merged.vocabTimers.morning.runningSinceMs, null, '背单词暂停后不能又跑起来');
+  assert.equal(merged.vocabTimers.morning.elapsedSec, 60);
+  assert.equal(merged.oldNotesTimer.runningSinceMs, null, '旧笔记暂停后不能又跑起来');
+}
+
 // 反向场景：若另一台设备云端进度领先，同样保留更大值，绝不倒退
 {
   const remoteAhead = {
