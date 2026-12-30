@@ -1,3 +1,5 @@
+import { countRequiredBlocksDone } from './optionalBlocks';
+
 /**
  * 补卡与请假审批纯逻辑模块（无 DOM / Firebase 依赖，前后端测试共用同一份代码）
  *
@@ -135,9 +137,7 @@ export function buildMakeupCandidateDays(params: {
     const date = shiftDateStr(todayStr, -offset);
     const isFullScore = isFullScoreFn(dailyRewardsAwarded, date);
     const rec = dailyMissions?.[date];
-    const doneBlocks = rec
-      ? Object.values(rec.blocks || {}).filter((b) => b?.status === 'done').length
-      : 0;
+    const doneBlocks = countRequiredBlocksDone(rec?.blocks);
     const isMissionDone = Boolean(rec?.parentApproval?.approved || doneBlocks >= 2);
     const existing = makeupRequests?.[date];
     const status = existing?.status;

@@ -1,5 +1,6 @@
 import { isCoreModuleDone } from './dailyReading';
 import { isMakeupApproved, type MakeupCheckInMap } from './makeupCheckIn';
+import { countRequiredBlocksDone } from './optionalBlocks';
 import type { DailyMissionRecord, LongHolidayCampConfig, TimerSessionSegment, VocabSrsEntry } from '../dbService';
 import { todayStr as greeceTodayStr } from './pageProgress';
 import vocabV2Data from '../data/vocabulary_v2.json';
@@ -826,9 +827,7 @@ export function calculateMissionStreak(
   let cursor = todayStr;
   for (let i = 0; i < 120; i++) {
     const rec = missions[cursor];
-    const doneBlocks = rec
-      ? Object.values(rec.blocks || {}).filter((b) => b.status === 'done').length
-      : 0;
+    const doneBlocks = countRequiredBlocksDone(rec?.blocks);
     const isDayDone = Boolean(rec?.parentApproval?.approved || doneBlocks >= 2);
     if (isDayDone) {
       streak++;

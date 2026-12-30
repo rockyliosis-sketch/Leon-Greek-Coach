@@ -365,9 +365,9 @@ export function buildServerCronEmail({ mondayStr, sundayStr, logs, mistakes, mas
       let bMin = 0;
       let bDone = 0;
       if (m?.blocks) {
-        for (const b of Object.values(m.blocks)) {
+        for (const [id, b] of Object.entries(m.blocks)) {
           bMin += Math.round((Number(b?.elapsedSec) || 0) / 60);
-          if (b?.status === 'done') bDone += 1;
+          if (b?.status === 'done' && id !== 'block_english') bDone += 1;
         }
       }
       return `<tr>

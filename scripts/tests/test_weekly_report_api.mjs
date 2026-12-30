@@ -261,7 +261,7 @@ const crossMonthDocs = {
     month: '2026_11',
     missions: {
       '2026-11-30': {
-        blocks: { b1: { elapsedSec: 1800, status: 'done' } },
+        blocks: { b1: { elapsedSec: 1800, status: 'done' }, block_english: { elapsedSec: 0, status: 'done' } },
         vocabTimers: { morning: { elapsedSec: 900 } },
       },
     },
