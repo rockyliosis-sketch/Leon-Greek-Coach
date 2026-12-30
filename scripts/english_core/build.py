@@ -103,6 +103,8 @@ for path in sorted((HERE / 'weeks').glob('w*.json')):
             continue
         if norm(fu['promptEl'] + fu.get('listen', '')) == norm(q['promptEl'] + q.get('listen', '')):
             bad(f'{qid}: 变式和原题一样')
+        if norm((q.get('options') or [q.get('answer', '')])[0]) == norm((fu.get('options') or [fu.get('answer', '')])[0]):
+            bad(f'{qid}: 变式的答案和原题一样，照抄就能过')
         items.append({**head, **face(qid, q), 'explanation': explain(qid, q), 'followUp': {**face(qid + 'f', fu), 'explanationZh': fu.get('step', '')}})
     for kind, n in NEED.items():
         if count[kind] < n:
