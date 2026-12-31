@@ -75,3 +75,4 @@ gcloud storage ls -l "gs://leon-greek-coach.firebasestorage.app/**" | tail -1
 | 2026-12-03 | 上传黄金十二宫第 1 宫双鱼座 Google Flow 真动画大片 `history/saint_splash/awaken_01_pisces.mp4` | +9.88 MB / 1 个（本月 1 / 5,000 次上传，0.02%） | **804.32 MB / 5 GB（16.09%）** |
 | 2026-12-15 | 上传黄金十二宫全套 12 宫定稿压缩版开屏视频 `history/saint_splash/awaken_01_pisces.mp4` ~ `awaken_12_gemini.mp4`（720p H.264 `+faststart`，替换早期测试版并实测公开直链 HTTP 200） | +56.31 MB / 12 个（本月 12 / 5,000 次上传，0.24%） | **850.76 MB / 5 GB（17.02%）** |
 | 2026-12-30 | 上传英语区块四前 8 周录音到 `history/english_core/v1/`（家长同意；只新增；上传后逐个核对大小，抽查 3 个网址均 HTTP 200） | +8.72 MB / 409 个（本月 422 / 5,000 次上传，8.44%） | **859.48 MB / 5 GB（17.19%）** |
+| 2026-12-31 | 上传英语区块四第 9～12 周录音到 `history/english_core/v1/`（家长同意；只新增；上传后 300 个逐个核对大小和网址） | +6.50 MB / 300 个（本月 722 / 5,000 次上传，14.44%） | **865.98 MB / 5 GB（17.32%）** |
