@@ -1,0 +1,28 @@
+L|1|听房间的颜色|bedroom=卧室,bathroom=浴室,kitchen=厨房|先听是哪个房间，再听颜色。|每个房间颜色都不同，别抢答。
+> There are three bedrooms in our house. My bedroom is blue. My sister's bedroom is yellow. My brother's bedroom is white. | What colour is the sister's bedroom? | 听句子，选出妹妹的卧室是什么颜色。 | Yellow;Blue;White;Green | 第三句说 My sister's bedroom is yellow。
+> Our house has got a green door and a white kitchen. The bathroom is blue and the living room is yellow. | What colour is the bathroom? | 听句子，选出浴室是什么颜色。 | Blue;Green;White;Yellow | 第二句说 The bathroom is blue。
+R|1|读 Nikos 家的大房子|house=房子,garden=花园,bathroom=浴室|问住在哪里就找 lives in，问几间就找数字。|卧室和浴室的数量不一样。
+> My friend Nikos lives in a big house. There are four bedrooms and two bathrooms. His grandma and grandpa live there with the family. The kitchen is big and the family eats there. The living room is not big, but it has got a big window. Nikos has got a dog and two cats. The dog lives in the garden and the cats live in the house. | Where does the dog live? | 读短文，选出狗住在哪里。 | In the garden;In the kitchen;In a bedroom;In the bathroom | 最后一句说 The dog lives in the garden。
+> | ^How many bathrooms are there? | 读短文，选出有几间浴室。 | Two;Four;One;Three | 短文说 four bedrooms and two bathrooms。四间的是卧室。
+P|2|How many 和 Where|lamp=台灯,desk=书桌,room=房间|回答是数量，用 How many 问；回答是地方，用 Where 问。|先看后面的回答说了什么。
+> | ____ lamps are there in the room? There are two. | 选词填空，问房间里有几盏灯。 | How many;Where;What colour;Who | 回答说 There are two，问的是数量。
+> | ____ is the lamp? It is on the desk. | 选词填空，问台灯在哪里。 | Where;How many;Who;What colour | 回答说 on the desk，问的是地方。
+R|2|读阿姨的客厅|sofa=沙发,mirror=镜子,bookcase=书柜|问什么东西在上面，就找 on the 那一句。|沙发和扶手椅颜色不同。
+> This is my aunt's living room. There is a green sofa and there are two brown armchairs. The lamp is on the bookcase. There are twenty books in the bookcase. There is a big mirror, and my aunt's cat sits at the mirror. It likes the cat in the mirror! | What is on the bookcase? | 读短文，选出书柜上面有什么。 | The lamp;The cat;The mirror;The sofa | 短文说 The lamp is on the bookcase。书在书柜里面。
+> | ^What colour is the sofa? | 读短文，选出沙发是什么颜色。 | Green;Brown;White;Black | 短文说 There is a green sofa。棕色的是扶手椅。
+L|3|听地上和毯子|floor=地板,rug=小地毯,hall=门厅|先听东西，再听 on the 或 in the 后面的地方。|墙上、地上、椅子上，三个地方要分清。
+> The clock is on the wall. The shoes are on the floor. The bag is on the small chair. | What is on the floor? | 听句子，选出地板上有什么。 | The shoes;The clock;The bag;The lamp | 第二句说 The shoes are on the floor。
+> In my flat there is a red rug in the hall and a blue rug in the bedroom. There is a white rug in the bathroom. | Where is the blue rug? | 听句子，选出蓝地毯在哪里。 | In the bedroom;In the hall;In the bathroom;In the kitchen | 第一句说 a blue rug in the bedroom。
+P|3|形容词放在名词前|small=小的,flat=公寓,clock=时钟|说东西是什么样的，先说样子，再说东西，和中文一样。|前面有 a，后面只能是一个。
+> | We have got a ____. | 选词填空，说我们有一套小公寓。 | small flat;flat small;small flats;flat a small | 先说 small，再说 flat；前面有 a，flat 不加 s。
+> | There is a ____ on the wall. | 选词填空，说墙上有一个白色的钟。 | white clock;clock white;white clocks;clock a white | 先说 white，再说 clock。
+L|4|听前面、后面和旁边|behind=在……后面,next to=在……旁边,in front of=在……前面|位置词后面跟着参照的东西，两个都要听清。|三个位置词意思不同，先想好中文。
+> The dog is next to the sofa. The cat is behind the armchair. The rabbit is in front of the door. | Where is the rabbit? | 听句子，选出兔子在哪里。 | In front of the door;Next to the sofa;Behind the armchair;Under the bed | 最后一句说 The rabbit is in front of the door。
+> Anna is between Sam and Nikos. Peter is behind Nikos. Maria is next to Peter. | Who is behind Nikos? | 听句子，选出谁在 Nikos 后面。 | Peter;Anna;Sam;Maria | 第二句说 Peter is behind Nikos。
+P|4|in front of 和 next to|in front of=在……前面,next to=在……旁边,door=门|这两个词组要整个记：in front of、next to，中间的小词不能换。|想想整个词组怎么说。
+> | The cat is in ____ of the door. | 选词填空，说猫在门前面。 | front;next;behind;between | “在……前面”是 in front of。
+> | The lamp is next ____ the bed. | 选词填空，说台灯在床旁边。 | to;of;on;at | “在……旁边”是 next to。
+L|5|听手机和海报在哪里|phone=手机,radio=收音机,poster=海报|前面说 not 的地方都不是答案，等到不带 not 的那一句。|不要听到第一个地方就选。
+> My phone is not in my bag. It is not on the table. It is in the kitchen, next to the radio. | Where is the phone? | 听句子，选出手机在哪里。 | Next to the radio;In the bag;On the table;Under the bed | 前两句都有 not，最后说 next to the radio。
+> The dog poster is behind the door. The horse poster is between the windows. The shark poster is next to my bed. | Where is the shark poster? | 听句子，选出鲨鱼海报在哪里。 | Next to the bed;Behind the door;Between the windows;On the floor | 最后一句说 The shark poster is next to my bed。
+T|5|写电视或手机在哪里|Write one sentence about where your television or phone is.|写一句话：你家的电视或手机在哪里。|The television is in the living room.|写出是什么东西，再写在哪里|The television, my phone, is, in the living room, next to, on the table

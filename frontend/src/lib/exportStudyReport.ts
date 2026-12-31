@@ -6,7 +6,7 @@ import {
 } from './dailyMissionHelpers';
 import {
   buildDailyReportData,
-  formatEnglishBlockReportLine,
+  formatEnglishBlockReportLines,
   type AdaptiveBlockReportSummary,
   type ReportWordPair,
 } from './dailyReportData';
@@ -311,7 +311,7 @@ export async function exportDailyReportPng(
     adaptiveBlock3,
     englishBlock,
   } = report;
-  const englishBlockLine = formatEnglishBlockReportLine(englishBlock, formatElapsedHuman);
+  const englishBlockLines = formatEnglishBlockReportLines(englishBlock, formatElapsedHuman);
 
   const schoolLog = mission.blockLogs?.school;
   const schoolItems = schoolLog?.items || [];
@@ -706,14 +706,14 @@ export async function exportDailyReportPng(
     blocks: b3Blocks,
   });
 
-  // Optional Block 4 English (shown only when englishBlock.total > 0)
-  if (englishBlockLine) {
+  // 区块四英语：做过题，或到了必做的日子才显示
+  if (englishBlockLines.length) {
     sections.push({
       title: '区块四 · 英语',
       accent: '#0369a1',
       bg: '#f0f9ff',
       border: '#bae6fd',
-      blocks: [{ kind: 'line', text: englishBlockLine }],
+      blocks: englishBlockLines.map((text) => ({ kind: 'line' as const, text })),
     });
   }
 
@@ -1451,7 +1451,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     adaptiveBlock3,
     englishBlock,
   } = report;
-  const englishBlockLine = formatEnglishBlockReportLine(englishBlock, formatElapsedHuman);
+  const englishBlockLines = formatEnglishBlockReportLines(englishBlock, formatElapsedHuman);
 
   const schoolItems = mission.blockLogs?.school?.items || [];
   const tutorLog = mission.blockLogs?.tutor;
@@ -1704,8 +1704,8 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     </div>
 
     ${
-      englishBlockLine
-        ? `<div class="sec" style="border-left-color:#0284c7;"><h3>区块四 · 英语</h3><p>${esc(englishBlockLine)}</p></div>`
+      englishBlockLines.length
+        ? `<div class="sec" style="border-left-color:#0284c7;"><h3>区块四 · 英语</h3>${englishBlockLines.map((x) => `<p>${esc(x)}</p>`).join('')}</div>`
         : ''
     }
 

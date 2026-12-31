@@ -14,11 +14,14 @@ import {
   carryOver,
   coreWordsDone,
   coreFaces,
+  coreItems,
   coreOf,
   currentCoreSlot,
   dayOf,
+  diffCells,
   finishPlacement,
   halfLetters,
+  isSentenceKind,
   leaveCoreSlot,
   loadCoreBank,
   planCore,
@@ -36,14 +39,13 @@ import {
 } from '../lib/englishCore';
 import { AI_NO_RESPONSE_MSG, AI_NO_RESPONSE_WRITE_MSG, gradeEnglishSentenceOnline, validateSeriousAttempt } from '../lib/holidayService';
 import { remedyLogFields, upsertTutorItem, type RemedyResult } from '../lib/remedy';
+import { EnglishSentenceTask } from './EnglishSentenceTask';
 import { ListenButton, RemedyCoach, clearRemedyProgress } from './RemedyCoach';
 import { SpeakRecorder } from './SpeakRecorder';
 
 export interface EnglishCorePanelProps {
   todayStr: string;
   sharedState: SharedState;
-  /** 当天有学校英语（做没做完都算）时用精简课 */
-  hasSchoolEnglish: boolean;
   /** 学校英语尚未做完时，课程完成后提示继续完成下方学校英语 */
   schoolPending: boolean;
   onPersist: (next: AdaptiveMasteryState, logs: AnswerLogEntry[]) => void;
@@ -90,7 +92,7 @@ const quietBtn: React.CSSProperties = {
 
 // 前后误带的符号不算错（例：hair\\）；中间的空格多一个少一个也不算
 const normSpell = (s: string) =>
-  s.replace(/[’‘´`]/g, "'").toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '').replace(/\s+/g, ' ');
+  s.replace(/[’‘´`]/g, "'").toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '').replace(/[\s-]+/g, ' ');
 const sameSpell = (a: string, b: string) => normSpell(a) === normSpell(b);
 
 const sameSentence = (a: string, b: string) => {
@@ -118,45 +120,10 @@ function slotLabel(slot: CoreSlot): string {
     read: '阅读',
     write: '写句',
     speak: '跟读',
+    order: '连词成句',
+    dict: '听写句子',
   };
   return map[slot.k];
-}
-
-/** 逐字母对齐：漏一个字母只标那一个（显示 _），后面拼对的不跟着变红 */
-function spellDiffCells(typedRaw: string, expectedRaw: string): Array<{ ch: string; ok: boolean }> {
-  const typed = [...typedRaw.trim()];
-  const exp = [...expectedRaw.trim()];
-  const same = (i: number, j: number) => typed[i].toLowerCase() === exp[j].toLowerCase();
-  // cost[i][j]：从 typed 第 i 个、exp 第 j 个往后，最少要改几处
-  const cost = Array.from({ length: typed.length + 1 }, () => new Array<number>(exp.length + 1).fill(0));
-  for (let i = typed.length; i >= 0; i--) {
-    for (let j = exp.length; j >= 0; j--) {
-      if (i === typed.length) cost[i][j] = exp.length - j;
-      else if (j === exp.length) cost[i][j] = typed.length - i;
-      else cost[i][j] = same(i, j) ? cost[i + 1][j + 1] : 1 + Math.min(cost[i + 1][j + 1], cost[i + 1][j], cost[i][j + 1]);
-    }
-  }
-  const out: Array<{ ch: string; ok: boolean }> = [];
-  let i = 0;
-  let j = 0;
-  while (i < typed.length || j < exp.length) {
-    if (i < typed.length && j < exp.length && same(i, j)) {
-      out.push({ ch: typed[i], ok: true });
-      i += 1;
-      j += 1;
-    } else if (i < typed.length && j < exp.length && cost[i][j] === 1 + cost[i + 1][j + 1]) {
-      out.push({ ch: typed[i], ok: false });
-      i += 1;
-      j += 1;
-    } else if (j < exp.length && cost[i][j] === 1 + cost[i][j + 1]) {
-      out.push({ ch: '_', ok: false });
-      j += 1;
-    } else {
-      out.push({ ch: typed[i], ok: false });
-      i += 1;
-    }
-  }
-  return out;
 }
 
 const placementStoreKey = (todayStr: string) => `leon_en_placement_${todayStr}`;
@@ -187,7 +154,7 @@ function writePlacement(todayStr: string, value: PlacementProgress | null) {
 }
 
 const SpellDiffView: React.FC<{ typed: string; expected: string }> = ({ typed, expected }) => {
-  const cells = spellDiffCells(typed, expected);
+  const cells = diffCells([...typed.trim()], [...expected.trim()]);
   return (
     <div style={{ marginBottom: 10 }} data-spell-diff="true">
       <div style={{ fontSize: 13, fontWeight: 700, color: '#64748b', marginBottom: 4 }}>你拼的（红色是错的，_ 是漏掉的）：</div>
@@ -251,7 +218,6 @@ const SmallAudioBtn: React.FC<{ text: string; label: string; slow?: boolean; onP
 export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
   todayStr,
   sharedState,
-  hasSchoolEnglish,
   schoolPending,
   onPersist,
   onReport,
@@ -306,7 +272,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
   const day = core.days[todayStr];
 
   const wordById = useMemo(() => new Map((bank?.words || []).map((w) => [w.id, w])), [bank]);
-  const itemById = useMemo(() => new Map((bank?.items || []).map((it) => [it.id, it])), [bank]);
+  const itemById = useMemo(() => (bank ? coreItems(bank) : new Map<string, CoreItem>()), [bank]);
 
   const activeSlot = useMemo(() => {
     if (!day) return undefined;
@@ -329,8 +295,8 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
 
   const itemFaces = useMemo(() => {
     if (!activeItem || !activeSlot) return null;
-    return coreFaces(activeItem, { chk: activeSlot.chk });
-  }, [activeItem, activeSlot?.chk]);
+    return coreFaces(activeItem, { chk: activeSlot.chk, alt: activeSlot.alt });
+  }, [activeItem, activeSlot?.chk, activeSlot?.alt]);
 
   const itemSiblings = useMemo(() => {
     if (!bank || !activeItem) return [];
@@ -388,7 +354,8 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
     onPersist(compactAdaptiveMasteryState({ ...mastery, ...extra, englishCore: next, updatedAt: todayStr }), logs);
   };
 
-  const shortCourse = hasSchoolEnglish || core.placed === todayStr;
+  // 有学校英语的日子也上全课；只有摸底当天短一点
+  const shortCourse = core.placed === todayStr;
   const upcoming = carryOver(core, todayStr);
   const preview = bank && core.placed && !day ? planCore(upcoming, bank, todayStr, { short: shortCourse }) : null;
   // 没有要背的词，也要打开过这一页才算；记一下，免得当天的积分一直等它
@@ -660,7 +627,8 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
   if (!day || !activeSlot && !day.done) {
     if (!preview) return null;
     const wordCount = new Set(preview.slots.filter((s) => s.face).map((s) => s.id)).size;
-    const itemCount = preview.slots.filter((s) => !s.face).length;
+    const sentenceCount = preview.slots.filter((s) => isSentenceKind(s.k)).length;
+    const itemCount = preview.slots.filter((s) => !s.face).length - sentenceCount;
     const startWeek = justPlacedWeek || weekOf(core.lesson);
     const lessonTitle =
       preview.type === 'check'
@@ -700,7 +668,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
           </div>
         )}
         <div style={{ fontSize: 14.5, color: '#334155', lineHeight: 1.65, margin: '10px 0 14px' }}>
-          先背 {wordCount} 个单词，这是必做的；再做 {itemCount} 道题。单词要自己拼对才算会。
+          今天：{wordCount} 个单词、{sentenceCount} 个句子、{itemCount} 道练习题。全部做完，区块四才算完成。
         </div>
         <button
           type="button"
@@ -708,8 +676,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
           style={mainBtn(false)}
           onClick={() => {
             const cur = carryOver(latestCore(), todayStr);
-            const useShort = hasSchoolEnglish || cur.placed === todayStr;
-            persistCore(startCoreDay(cur, todayStr, planCore(cur, bank, todayStr, { short: useShort })), []);
+            persistCore(startCoreDay(cur, todayStr, planCore(cur, bank, todayStr, { short: cur.placed === todayStr })), []);
           }}
         >
           开始今天的课
@@ -732,27 +699,30 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
       ? '今日单词复习'
       : `第 ${weekOf(day.lesson)} 周 · 第 ${dayOf(day.lesson)} 课`;
 
+  // 一课有五十来格，按部分显示做了几个，不逐格列出来
+  const partOf = (x: CoreSlot) => (x.face ? '单词' : slotLabel(x));
+  const parts = [...new Set(day.slots.map(partOf))].map((label) => {
+    const list = day.slots.filter((x) => partOf(x) === label);
+    return { label, total: list.length, done: list.filter(slotCleared).length, on: Boolean(activeSlot) && partOf(activeSlot!) === label };
+  });
   const dots = (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, margin: '10px 0 12px' }}>
-      {day.slots.map((s) => {
-        const on = s.i === activeSlot?.i;
-        const bg = s.r === 'ok' ? '#dcfce7' : slotCleared(s) ? '#fef3c7' : on ? '#e0f2fe' : '#f1f5f9';
-        const fg = s.r === 'ok' ? '#166534' : slotCleared(s) ? '#92400e' : on ? '#0369a1' : '#64748b';
+    <div data-core-parts="true" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '10px 0 12px' }}>
+      {parts.map((p) => {
+        const full = p.done === p.total;
         return (
           <span
-            key={s.i}
+            key={p.label}
             style={{
-              padding: '3px 8px',
+              padding: '4px 10px',
               borderRadius: 999,
-              background: bg,
-              color: fg,
-              fontSize: 12,
+              background: full ? '#dcfce7' : p.on ? '#e0f2fe' : '#f1f5f9',
+              color: full ? '#166534' : p.on ? '#0369a1' : '#475569',
+              fontSize: 12.5,
               fontWeight: 800,
-              border: on ? `1.5px solid ${ACCENT}` : '1.5px solid transparent',
+              border: p.on && !day.done ? `1.5px solid ${ACCENT}` : '1.5px solid transparent',
             }}
           >
-            {slotLabel(s)}
-            {s.again ? '·重考' : ''}
+            {p.label} {p.done}/{p.total}
           </span>
         );
       })}
@@ -771,7 +741,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
         <div style={{ fontSize: 14.5, color: '#166534', lineHeight: 1.65 }}>
           {learnedNames && <div data-learned-words="true">默写一次就对：{learnedNames}</div>}
           {missedNames && <div data-missed-words="true">明天先考：{missedNames}</div>}
-          {schoolPending ? '再做完下面的学校英语，区块四就完成了。' : '今天的英语加练已经完成。'}
+          {schoolPending ? '再做完下面的学校英语，区块四就完成了。' : '区块四完成了。'}
         </div>
       </section>
     );
@@ -1176,6 +1146,88 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
 
   // 8) 题目格：listen / pattern / read / write / speak
   const item = activeItem!;
+
+  /** 报错；返回 false 表示今天报错的题已经够多，这题还要做 */
+  const sendReport = (expected: string, prompt: string, typed: string, remedy?: string): boolean => {
+    onReport({
+      id: `fb_ec_${Date.now()}`,
+      date: todayStr,
+      questionId: item.id,
+      greek: prompt.slice(0, 180),
+      expected,
+      userTyped: typed || '(空)',
+      status: 'pending',
+      reason: 'other',
+      note: '[英语区块四]',
+    });
+    const cur = latestCore();
+    const next = leaveCoreSlot(cur, todayStr, activeSlot, 'report');
+    if (next === cur) return false;
+    if (remedy) clearRemedyProgress(remedy);
+    persistCore(next, []);
+    return true;
+  };
+
+  // 8a) 连词成句、听写句子
+  if (isSentenceKind(item.kind)) {
+    const answerSentence = (ok: boolean, typed: string) => {
+      const cur = latestCore();
+      if (ok) setJustOk({ slotIndex: activeSlot.i, note: `${item.expectedAnswer}\n${item.explanation.coreRuleZh}` });
+      if (activeSlot.r !== 'wrong') {
+        const out = settleItem(cur, todayStr, activeSlot, { ok, ...timing(), text: typed });
+        persistCore(ok ? out.st : bumpCoreTries(out.st, todayStr, activeSlot), out.logs);
+      } else if (ok) {
+        const log: AnswerLogEntry = {
+          d: todayStr, m: CORE_MODULE, q: item.id, ok: true, h: false, fu: true, fuAttempts: activeSlot.tries || 1,
+          ms: Math.min(300000, Math.max(300, Date.now() - (activeSlot.at || Date.now()))), t: Date.now(), a: typed.slice(0, 120),
+        };
+        persistCore(leaveCoreSlot(cur, todayStr, activeSlot, 'fixed'), [log]);
+      } else persistCore(bumpCoreTries(cur, todayStr, activeSlot), []);
+    };
+    return (
+      <section
+        style={box}
+        data-english-core={okNow ? 'ok' : activeSlot.r === 'wrong' ? 'wrong' : 'ask'}
+        data-slot-kind={item.kind}
+        data-slot-index={activeSlot.i}
+        data-item-id={item.id}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
+          {heading(`每日英语课程 · ${lessonHeading}`)}
+          <div style={{ fontSize: 13, color: '#64748b', fontWeight: 700 }}>
+            已做 {cleared} / {day.slots.length}
+          </div>
+        </div>
+        {dots}
+        <div style={{ fontSize: 13, fontWeight: 800, color: ACCENT, marginBottom: 6 }}>
+          {slotLabel(activeSlot)}
+          {activeSlot.chk && (activeSlot.chk === 1 ? ' · 上次写错，再来一次' : ' · 第 7 天检查')}
+        </div>
+        {okNow ? (
+          <div style={{ padding: '14px 16px', borderRadius: 14, background: '#ecfdf5', border: '1.5px solid #6ee7b7' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#065f46', fontWeight: 900, fontSize: 16, marginBottom: 6 }}>
+              <CheckCircle2 size={20} /> 做对了
+            </div>
+            <div style={{ fontSize: 15, color: '#047857', lineHeight: 1.65, marginBottom: 12, whiteSpace: 'pre-wrap' }}>{justOk?.note}</div>
+            <button type="button" data-core-next="true" style={mainBtn(false, '#059669')} onClick={() => setJustOk(null)}>
+              {day.done ? '看结果' : '下一题'}
+            </button>
+          </div>
+        ) : (
+          <EnglishSentenceTask
+            key={`${todayStr}:${activeSlot.i}`}
+            item={item}
+            tries={activeSlot.r === 'wrong' ? activeSlot.tries || 1 : 0}
+            canSkip={activeSlot.r !== 'wrong' && !activeSlot.sk}
+            onAnswer={answerSentence}
+            onSkip={() => persistCore(leaveCoreSlot(latestCore(), todayStr, activeSlot, 'skip'), [])}
+            onReport={(typed) => sendReport(item.expectedAnswer, `${slotLabel(activeSlot)} ${item.expectedAnswer} | ${item.explanation.coreRuleZh}`, typed)}
+          />
+        )}
+      </section>
+    );
+  }
+
   const shown = itemFaces!.shown;
   const variant = itemFaces!.variant;
   const isWrite = item.kind === 'write';
@@ -1400,19 +1452,13 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
   };
 
   const reportItem = (typed?: string) => {
-    onReport({
-      id: `fb_ec_${Date.now()}`,
-      date: todayStr,
-      questionId: item.id,
-      greek: `${shown.listen ? `[听] ${shown.listen} ` : ''}${shown.promptEl} | ${shown.promptZh}`.slice(0, 180),
-      expected: shown.expectedAnswer,
-      userTyped: typed || (isChoice ? shown.options[choice ?? -1] : text) || '(空)',
-      status: 'pending',
-      reason: 'other',
-      note: '[英语区块四]',
-    });
-    clearRemedyProgress(remedyKey);
-    persistCore(leaveCoreSlot(latestCore(), todayStr, activeSlot, 'report'), []);
+    const passed = sendReport(
+      shown.expectedAnswer,
+      `${shown.listen ? `[听] ${shown.listen} ` : ''}${shown.promptEl} | ${shown.promptZh}`,
+      typed || (isChoice ? shown.options[choice ?? -1] : text) || '',
+      remedyKey
+    );
+    if (!passed) setWarn('报错收到了。今天报错的题已经够多，这题还要做。');
   };
 
   const saveWriteUngraded = () => {
@@ -1442,6 +1488,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
       data-slot-kind={isSpeak && micDenied ? 'speak_dictation' : item.kind}
       data-slot-index={activeSlot.i}
       data-item-id={item.id}
+      data-item-variant={shown.id === item.id ? '0' : '1'}
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
         {heading(`每日英语课程 · ${lessonHeading}`)}
@@ -1452,7 +1499,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
       {dots}
       {day.words && (
         <div data-words-done="true" style={{ padding: '8px 12px', borderRadius: 10, background: '#ecfdf5', color: '#065f46', fontSize: 13.5, fontWeight: 800, marginBottom: 10 }}>
-          今天的单词背完了。下面是练习题，没做完的明天接着做。
+          今天的单词背完了。把下面的练习也做完，区块四才算完成。
         </div>
       )}
 
@@ -1739,6 +1786,10 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
             {day.done ? '看结果' : '下一题'}
           </button>
         </div>
+      )}
+
+      {warn && !okNow && ((wrong && !isWrite && !isSpeak) || (isSpeak && !micDenied && !speakReady)) && (
+        <div role="alert" style={{ color: '#b91c1c', fontSize: 13.5, fontWeight: 700, margin: '10px 0' }}>{warn}</div>
       )}
 
       {/* 听力 / 句型 / 阅读答错后进 RemedyCoach */}

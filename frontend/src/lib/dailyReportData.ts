@@ -5,7 +5,7 @@ import {
   normalizeGreekKey,
 } from './dailyMissionHelpers';
 import { GLOSSARY_RANGE, getBookFrontier, normalizeMarks, type PageMark } from './pageProgress';
-import { ENGLISH_BLOCK_ID, ENGLISH_WORDS_REQUIRED_FROM } from './optionalBlocks';
+import { ENGLISH_BLOCK_ID, isEnglishBlockDone, isEnglishRequired } from './optionalBlocks';
 import glossaryV2Data from '../data/glossary_v2.json';
 import vocabV2Data from '../data/vocabulary_v2.json';
 
@@ -176,25 +176,43 @@ export interface EnglishBlockReportSummary {
   total: number;
   correct: number;
   elapsedSec: number;
+  /** 每一部分做了几道、首答对几道；跟读不判对错，不写对几道 */
+  parts?: Array<{ label: string; total: number; correct?: number }>;
+  /** 整个区块四做完没有；还没开始必做的日子不写 */
+  blockDone?: boolean;
   /** 必做的英语单词：背完 / 没背完；还没开始必做的日子不写 */
   wordsDone?: boolean;
-  /** 一次就默写对的词、当天错过的词（最多各列 12 个） */
+  /** 一次就默写对的词、当天错过的词（最多各列 30 个） */
   wordsOk?: string[];
   wordsMissed?: string[];
 }
 
-export function formatEnglishBlockReportLine(
+const EN_PART_ORDER = ['单词', '连词成句', '听写句子', '听力', '句型', '阅读', '写句', '跟读', '学校英语'];
+/** 从题号看出是哪一部分；摸底不列 */
+function englishPartOf(module: string, q: string): string {
+  if (module !== 'english_core') return '学校英语';
+  if (q.startsWith('ew-')) return '单词';
+  const kind = q.match(/^e[cs]-([a-z]+)-/)?.[1] || '';
+  return { order: '连词成句', dict: '听写句子', listen: '听力', pattern: '句型', read: '阅读', write: '写句', speak: '跟读' }[kind] || '';
+}
+
+/** 日报里区块四的几行字；没做、也还没开始必做的日子返回空 */
+export function formatEnglishBlockReportLines(
   englishBlock: EnglishBlockReportSummary | undefined,
   formatElapsed: (sec: number) => string
-): string | null {
-  if (!englishBlock || (englishBlock.total <= 0 && englishBlock.wordsDone === undefined)) return null;
-  const parts = englishBlock.total > 0
-    ? [`区块四（英语 · 用时 ${formatElapsed(englishBlock.elapsedSec)} · 做了 ${englishBlock.total} 题，首答对 ${englishBlock.correct} 题）`]
-    : ['区块四（英语）'];
-  if (englishBlock.wordsDone !== undefined) parts.push(englishBlock.wordsDone ? '英语单词已背完' : '英语单词未完成');
-  if (englishBlock.wordsOk?.length) parts.push(`默写一次就对：${englishBlock.wordsOk.join('、')}`);
-  if (englishBlock.wordsMissed?.length) parts.push(`写错过的：${englishBlock.wordsMissed.join('、')}`);
-  return parts.join('；');
+): string[] {
+  if (!englishBlock || (englishBlock.total <= 0 && englishBlock.blockDone === undefined && englishBlock.wordsDone === undefined)) return [];
+  const { total, correct, elapsedSec, parts, blockDone, wordsDone, wordsOk, wordsMissed } = englishBlock;
+  const state = blockDone === undefined ? '' : blockDone ? '，今天已完成' : '，今天没做完';
+  const head = total > 0
+    ? `区块四（英语 · 用时 ${formatElapsed(elapsedSec)} · 做了 ${total} 题，首答对 ${correct} 题）${state}`
+    : `区块四（英语）${state || ''}`;
+  const lines = [head];
+  if (parts?.length) lines.push(`练了什么：${parts.map((p) => `${p.label} ${p.total}${p.correct === undefined ? ' 句' : ` 题对 ${p.correct}`}`).join('，')}`);
+  if (wordsDone !== undefined) lines.push(wordsDone ? '英语单词已背完' : '英语单词没背完');
+  if (wordsOk?.length) lines.push(`默写一次就对：${wordsOk.join('、')}`);
+  if (wordsMissed?.length) lines.push(`写错过的：${wordsMissed.join('、')}`);
+  return lines;
 }
 
 export interface DailyReportComputedData {
@@ -342,7 +360,7 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
   const totalVocabSec = vocabSlots.reduce((s, x) => s + x.elapsedSec, 0);
   const vocabDoneCount = vocabSlots.filter((x) => x.completed).length;
 
-  // 2. Three main blocks (duration + Greece HH:MM-HH:MM) — exclude optional block_english
+  // 2. Three main blocks (duration + Greece HH:MM-HH:MM) — block_english is timed separately
   const blockEntries = Object.entries(mission.blocks || {});
   const totalBlockSec = blockEntries
     .filter(([id]) => id !== ENGLISH_BLOCK_ID)
@@ -516,6 +534,7 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
     return formatSessionsGreece(segs, null);
   };
 
+  const enParts = new Map<string, { total: number; correct?: number }>();
   const enSpelled = new Map<string, { en: string; missed: boolean }>();
   for (const e of todayEntries) {
     const mKey = String(e.m || 'other');
@@ -540,6 +559,13 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
       if (!isSkip && !e.fu && !e.extra) {
         englishBlock.total += 1;
         if (isOk) englishBlock.correct += 1;
+      }
+      const part = !isSkip && !e.fu ? englishPartOf(mKey, qText) : '';
+      if (part && (!e.extra || part === '跟读')) {
+        const p = enParts.get(part) || { total: 0, ...(part === '跟读' ? {} : { correct: 0 }) };
+        p.total += 1;
+        if (isOk && p.correct !== undefined) p.correct += 1;
+        enParts.set(part, p);
       }
       continue;
     }
@@ -730,9 +756,11 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
     adaptiveBlock3: finalizeAdaptiveBucket(b3Adaptive),
     englishBlock: {
       ...englishBlock,
-      ...(englishWordsDone !== undefined && todayStr >= ENGLISH_WORDS_REQUIRED_FROM ? { wordsDone: englishWordsDone } : {}),
-      ...(spelledOk.length ? { wordsOk: spelledOk.slice(0, 12) } : {}),
-      ...(spelledMissed.length ? { wordsMissed: spelledMissed.slice(0, 12) } : {}),
+      ...(englishWordsDone !== undefined && isEnglishRequired(todayStr) ? { wordsDone: englishWordsDone } : {}),
+      ...(isEnglishRequired(todayStr) ? { blockDone: isEnglishBlockDone(mission.blocks) } : {}),
+      ...(enParts.size ? { parts: EN_PART_ORDER.flatMap((label) => (enParts.has(label) ? [{ label, ...enParts.get(label)! }] : [])) } : {}),
+      ...(spelledOk.length ? { wordsOk: spelledOk.slice(0, 30) } : {}),
+      ...(spelledMissed.length ? { wordsMissed: spelledMissed.slice(0, 30) } : {}),
     },
   };
 }

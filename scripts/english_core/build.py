@@ -14,6 +14,9 @@ errors, words, items, placement = [], [], [], []
 NEED = {'listen': 4, 'pattern': 4, 'read': 2, 'write': 2, 'speak': 2}
 # 第 9 周起每课 6 个新词、每周 20 道题
 NEED_9 = {'listen': 6, 'pattern': 6, 'read': 3, 'write': 2, 'speak': 3}
+# 2026-12-31 家长嫌内容太薄：第 5～12 周加厚到每课 6 道题（第 1～4 周他摸底跳过了，旧题当复习）。
+# 第 13 周起先按每课 4 道收，排课会用做过的题的变式补满；最好也加到 6 道
+PER_DAY, THICK_WEEKS = 6, range(5, 13)
 bad = errors.append
 
 
@@ -109,6 +112,10 @@ for path in sorted((HERE / 'weeks').glob('w*.json')):
         if norm((q.get('options') or [q.get('answer', '')])[0]) == norm((fu.get('options') or [fu.get('answer', '')])[0]):
             bad(f'{qid}: 变式的答案和原题一样，照抄就能过')
         items.append({**head, **face(qid, q), 'explanation': explain(qid, q), 'followUp': {**face(qid + 'f', fu), 'explanationZh': fu.get('step', '')}})
+    if week in THICK_WEEKS:
+        per_item_day = Counter(q['day'] for q in data['items'])
+        if any(per_item_day[d] < PER_DAY for d in range(1, 6)):
+            bad(f'{path.name}: 每课至少 {PER_DAY} 道题，现在是 {dict(per_item_day)}')
     for kind, n in (NEED if week < 9 else NEED_9).items():
         if count[kind] < n:
             bad(f'{path.name}: {kind} 只有 {count[kind]} 道，要 {n} 道')

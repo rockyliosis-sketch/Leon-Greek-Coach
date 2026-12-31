@@ -1,0 +1,28 @@
+L|1|听哪天、哪里是晴天|sunny=晴朗的,cloudy=多云的,rain=雨|先听星期几或地方，再听天气。|三种天气都会听到，只选题目问的。
+> On Monday there is rain. On Tuesday it is cloudy. On Wednesday it is sunny. | What day is sunny? | 听句子，选出哪一天是晴天。 | Wednesday;Monday;Tuesday;Friday | 最后一句说 On Wednesday it is sunny。
+> It is sunny in Athens. There is rain in our city. It is cloudy in my aunt's city. | Where is it sunny? | 听句子，选出哪里是晴天。 | In Athens;In our city;In China;In the garden | 第一句说 It is sunny in Athens。
+R|1|读下雨的星期六|cloud=云,rain=雨,sun=太阳|先看题目问的是人还是狗，再找那一句。|天气变了，后来做的事也变了。
+> It is Saturday morning. The sun is in the kitchen window and Leon is happy. He gets dressed and eats his breakfast. But at ten o'clock there is a big black cloud. Now there is rain in the garden, and Leon can't run with his dog. His grandpa has got an old book, and they read it on the sofa. The dog sleeps on the rug. | What do Leon and Grandpa do? | 读短文，选出 Leon 和爷爷做什么。 | They read;They run;They swim;They sleep | 短文说 they read it on the sofa。下雨了，不能跑。
+> | ^Where does the dog sleep? | 读短文，选出狗在哪里睡觉。 | On the rug;On the sofa;In the garden;On the bed | 最后一句说 The dog sleeps on the rug。沙发上的是 Leon 和爷爷。
+P|2|看意思选天气词|cold=冷的,wet=湿的,ice=冰|两句话要讲得通：先看懂另一句，再选词。|想一想，有冰、有雨的时候会怎么样。
+> | The water is ____. There is ice in it. | 选词填空，说水里有冰，水是什么样的。 | cold;hot;sunny;happy | 水里有冰，所以水是冷的。
+> | There is rain, and my coat is ____. | 选词填空，说下雨了，我的外套怎么样了。 | wet;sunny;sweet;happy | 下雨会把外套淋湿，用 wet。
+R|2|读花园里的雪|snow=雪,wet=湿的,wind=风|先看题目问的是衣服还是吃的，再回去找。|外套、靴子、袜子都有，只有一样写了湿。
+> There is snow in our garden today. The trees are white and the wind is cold. My brother and I wear our thick coats and boots. We run and jump in the snow. After an hour my socks are wet and my nose is red. Mum makes hot soup. We sit in the kitchen, and our dog eats the snow on my boots! | What is wet? | 读短文，选出什么湿了。 | The socks;The coats;The soup;The dog | 短文说 my socks are wet and my nose is red。
+> | ^What does Mum make? | 读短文，选出妈妈做了什么。 | Hot soup;Hot tea;Sweet bread;Apple juice | 短文说 Mum makes hot soup。
+L|3|听什么是干的、彩虹在哪里|dry=干的,rainbow=彩虹,huge=巨大的|先听东西，再听它怎么样或在哪里。|dry 和 wet 意思相反，别听反。
+> My coat is dry, but my boots are wet. My jumper is warm. My socks are cold. | What is dry? | 听句子，选出什么是干的。 | The coat;The boots;The jumper;The socks | 第一句说 My coat is dry。靴子是湿的。
+> There is a huge cloud in the sky. There is a small bird under the cloud. There is a rainbow behind the house. | Where is the rainbow? | 听句子，选出彩虹在哪里。 | Behind the house;Under the cloud;In the garden;Between the trees | 最后一句说 There is a rainbow behind the house。
+P|3|意思相反的词|dry=干的,warm=暖和的,wet=湿的|not wet 就是 dry，not cold 就是 warm。|先看前一句里 not 后面的词，再想它的反面。
+> | The towel is not wet. It is ____. | 选词填空，说毛巾不湿，是干的。 | dry;cold;huge;cloudy | wet 的反面是 dry。
+> | The room is not cold. It is ____. | 选词填空，说房间不冷，很暖和。 | warm;wet;dry;windy | cold 的反面是 warm。
+L|4|听哪个季节|spring=春天,winter=冬天,autumn=秋天|先听季节，再听那时做什么、谁过生日。|四个季节里会听到三个。
+> In winter I read at home. In spring I help in the garden. In summer I swim every day. | When does the girl help in the garden? | 听句子，选出女孩什么季节在花园帮忙。 | In spring;In winter;In summer;In autumn | 第二句说 In spring I help in the garden。
+> My birthday is in autumn. My dad's birthday is in winter. My mum's birthday is in summer. | When is Dad's birthday? | 听句子，选出爸爸的生日在哪个季节。 | In winter;In autumn;In summer;In spring | 第二句说 My dad's birthday is in winter。
+P|4|冬天穿和现在穿|winter=冬天,now=现在,wear=穿|每年冬天都这样，用 wears；现在正穿着，用 is wearing。|看句子里有没有 is，最后是不是 now。
+> | My aunt ____ a thick coat in winter. | 选词填空，说我阿姨冬天穿厚外套。 | wears;wear;wearing;to wear | 每年冬天都这样，aunt 是一个人，用 wears。
+> | My aunt is ____ a thick coat now. | 选词填空，说我阿姨现在正穿着厚外套。 | wearing;wear;wears;to wear | 前面有 is，后面有 now，用 wearing。
+L|5|听沙滩上的伞和贝壳|umbrella=伞,shell=贝壳,sand=沙子|先听是谁的，再听颜色或地方。|三个人都有，听清名字。
+> My yellow umbrella is on the sand. Sam has got a blue umbrella. Anna has got a red umbrella. | What colour is Sam's umbrella? | 听句子，选出 Sam 的伞是什么颜色。 | Blue;Yellow;Red;Green | 第二句说 Sam has got a blue umbrella。
+> I have got five shells in my hat. My sister has got nine shells in her bag. Dad has got one huge shell. | Where are the sister's shells? | 听句子，选出妹妹的贝壳在哪里。 | In her bag;In her hat;On the sand;In the sea | 第二句说 My sister has got nine shells in her bag。
+T|5|写海边的事|Write one sentence about the beach or the sea.|写一句话：你在海边做什么，或者海边是什么样的。|We swim in the sea in summer.|写出在海边做的事，或海边的样子|We swim, in the sea, on the beach, in summer, the sand, a shell

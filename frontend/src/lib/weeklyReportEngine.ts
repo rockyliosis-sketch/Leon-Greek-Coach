@@ -13,7 +13,7 @@ import { getBookById } from './textbookService';
 import { ensureAdaptiveMasteryState } from './adaptiveMasteryService';
 import { computeG3GraduationSummary } from './tieredGraduationEngine';
 import { isMakeupApproved } from './makeupCheckIn';
-import { ENGLISH_BLOCK_ID, countRequiredBlocksDone } from './optionalBlocks';
+import { ENGLISH_BLOCK_ID, countMainBlocksDone } from './optionalBlocks';
 
 export interface WeeklyModuleStat {
   moduleKey: string;
@@ -211,7 +211,7 @@ function getMissionBlockSeconds(m: DailyMissionRecord | undefined): {
   vocabSec: number;
 } {
   if (!m) return { blocksDone: 0, blocksSec: 0, vocabSec: 0 };
-  const blocksDone = countRequiredBlocksDone(m.blocks);
+  const blocksDone = countMainBlocksDone(m.blocks);
   const blocksSec = Object.entries(m.blocks || {})
     .filter(([id]) => id !== ENGLISH_BLOCK_ID)
     .reduce((sum, [, b]) => sum + getLiveElapsedSec(b?.elapsedSec, null, Date.now()), 0);

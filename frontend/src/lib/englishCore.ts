@@ -6,10 +6,12 @@ import { hashStr, SECOND_CHECK_GAP_DAYS, type RemedyQuestion } from './remedy';
  * 英语区块四：排课规则（只管「今天学什么、什么时候复习、记什么」，不管界面）。
  * 单词靠默写和间隔复习：新词当天要独立拼对两次；答错先照着拼，隔几个词再考，当天拼对才算完，明天还考。
  * 家长 2026-12-31 定：答错、拖延、报错、刷新都不能换来少做（AGENTS.md Rule I）。
+ * 同一天又定：区块四每天必做，内容不能单薄。一课 = 单词默写 + 连词成句 + 听写句子 + 8 道练习题，
+ * 有学校英语的日子也不缩短。
  */
 
 export interface CoreWord { id: string; en: string; zh: string; ex: string; exZh: string; emoji?: string; week: number; day: number }
-export type CoreKind = 'listen' | 'pattern' | 'read' | 'write' | 'speak';
+export type CoreKind = 'listen' | 'pattern' | 'read' | 'write' | 'speak' | 'order' | 'dict';
 export interface CoreItem extends RemedyQuestion {
   kind: CoreKind;
   week: number;
@@ -28,6 +30,8 @@ export interface CoreSlot {
   k: 'new' | 'review' | CoreKind;
   face?: WordFace;
   chk?: 1 | 7;
+  /** 以前做过的题，这次出它的变式 */
+  alt?: 1;
   /** 答错后重考第几次 */
   again?: number;
   /** 新词当天的第二次默写 */
@@ -44,7 +48,7 @@ export interface CoreSlot {
   /** 写句题改了几次 */
   tries?: number;
 }
-export interface CoreDay { lesson: number; type: 'lesson' | 'check' | 'review'; slots: CoreSlot[]; done?: 1; /** 今天的单词背完了（必做的部分） */ words?: 1; /** 今天排不下、留给以后的题；开课时移到总状态里 */ left?: string[] }
+export interface CoreDay { lesson: number; type: 'lesson' | 'check' | 'review'; slots: CoreSlot[]; done?: 1; /** 今天的单词背完了（必做的部分） */ words?: 1; /** 今天排不下、留给以后的题；开课时移到总状态里 */ left?: string[]; old?: 1 }
 export interface EnglishCoreState {
   /** 摸底做完的日期；没有就先摸底 */
   placed?: string;
@@ -56,6 +60,8 @@ export interface EnglishCoreState {
   days: Record<string, CoreDay>;
   /** 上短课时没排下的题，以后补上，不丢 */
   left?: string[];
+  /** 摸底跳过的那几周的题，已经放进 left 当复习 */
+  old?: 1;
   /** 这天打开过，但没有要背的词 */
   idle?: string;
 }
@@ -72,6 +78,14 @@ const REVIEW_DAY_MAX = 40;
 export const RETRY_SPACING = 3;
 /** 一天最多几个单词能靠报错放行；再多的照样要背，不会卡死：照着拼一遍总能过 */
 export const MAX_WORD_REPORTS = 2;
+/** 一天最多几道题能靠报错放行；再多的照样要做，答错了有讲解，不会卡死 */
+export const MAX_ITEM_REPORTS = 2;
+/** 每课练习题的道数：当天的新题全出，不够的用以前的题补满 */
+export const LESSON_ITEMS = 8;
+/** 每天听写几句；昨天写错的先来 */
+export const DICT_COUNT = 4;
+/** 周测和复习日没有新词，连词成句用学过的词 */
+const ORDER_REVIEW = 4;
 /** 留着以后补的题最多记多少道 */
 const MAX_LEFT = 300;
 const START_WEEK = [1, 5, 9, 13];
@@ -90,6 +104,80 @@ export const halfLetters = (en: string): string => [...en].map((c, i) => (/[a-z]
 /** 跟读后要写出来的词：取最长的那个 */
 export const speakKeyWord = (sentence: string): string =>
   (sentence.match(/[A-Za-z']+/g) || []).reduce((a, b) => (b.length > a.length ? b : a), '');
+
+// ── 句子练习：拿单词自己的例句来练，不用另外出题 ──
+const SENTENCE_KINDS = ['order', 'dict'] as const;
+export const isSentenceKind = (k: CoreSlot['k'] | CoreKind): k is 'order' | 'dict' => k === 'order' || k === 'dict';
+const DIGITS: Record<string, string> = { '1': 'one', '2': 'two', '3': 'three', '4': 'four', '5': 'five', '6': 'six', '7': 'seven', '8': 'eight', '9': 'nine', '10': 'ten', '11': 'eleven', '12': 'twelve', '20': 'twenty', '30': 'thirty', '100': 'hundred' };
+/** 大小写、标点、弯引号、数字写法都不算错 */
+export const sentenceWords = (s: string): string[] =>
+  (s.replace(/[’‘´`]/g, "'").toLowerCase().match(/[a-z0-9']+/g) || []).map((w) => w.replace(/^'+|'+$/g, '')).filter(Boolean).map((w) => DIGITS[w] || w);
+const sameWords = (a: string, b: string): boolean => sentenceWords(a).join(' ') === sentenceWords(b).join(' ');
+/** T-shirt、e-book 这类带连字符的词，写成 T shirt、ebook 也算对 */
+export const sameEnglishSentence = (a: string, b: string): boolean =>
+  sameWords(a, b) || (b.includes('-') && sameWords(a.replace(/-/g, ''), b.replace(/-/g, '')));
+/** 他没学过怎么拼的人名、地名：听写时直接给出来 */
+export const namesIn = (s: string): string[] => [...new Set(s.match(/\b(Leon|Sam|Nikos|Maria|Anna|Peter|Greece|Athens|China)\b/g) || [])];
+
+/** 逐个对齐（字母或单词）：漏一个只标那一个（显示 _），后面写对的不跟着变红 */
+export function diffCells(typed: string[], exp: string[]): Array<{ ch: string; ok: boolean }> {
+  const same = (i: number, j: number) => typed[i].toLowerCase() === exp[j].toLowerCase();
+  // cost[i][j]：从 typed 第 i 个、exp 第 j 个往后，最少要改几处
+  const cost = Array.from({ length: typed.length + 1 }, () => new Array<number>(exp.length + 1).fill(0));
+  for (let i = typed.length; i >= 0; i--) {
+    for (let j = exp.length; j >= 0; j--) {
+      if (i === typed.length) cost[i][j] = exp.length - j;
+      else if (j === exp.length) cost[i][j] = typed.length - i;
+      else cost[i][j] = same(i, j) ? cost[i + 1][j + 1] : 1 + Math.min(cost[i + 1][j + 1], cost[i + 1][j], cost[i][j + 1]);
+    }
+  }
+  const out: Array<{ ch: string; ok: boolean }> = [];
+  let i = 0;
+  let j = 0;
+  while (i < typed.length || j < exp.length) {
+    if (i < typed.length && j < exp.length && same(i, j)) {
+      out.push({ ch: typed[i], ok: true });
+      i += 1;
+      j += 1;
+    } else if (i < typed.length && j < exp.length && cost[i][j] === 1 + cost[i + 1][j + 1]) {
+      out.push({ ch: typed[i], ok: false });
+      i += 1;
+      j += 1;
+    } else if (j < exp.length && cost[i][j] === 1 + cost[i][j + 1]) {
+      out.push({ ch: '_', ok: false });
+      j += 1;
+    } else {
+      out.push({ ch: typed[i], ok: false });
+      i += 1;
+    }
+  }
+  return out;
+}
+
+function sentenceItem(w: CoreWord, kind: 'order' | 'dict'): CoreItem {
+  const tiles = w.ex.split(/\s+/).map((x) => x.replace(/[.,!?]/g, ''));
+  const mixed = tiles.map((t, n) => ({ t, h: hashStr(`${w.id}${kind}${n}`) })).sort((a, b) => a.h - b.h).map((x) => x.t);
+  if (mixed.join(' ') === tiles.join(' ')) mixed.reverse();
+  return {
+    id: `es-${kind}-${w.id.slice(3)}`, kind, week: w.week, day: w.day, subject: 'agglika', tier: 'base',
+    topicZh: kind === 'order' ? '连词成句' : '听写句子', keyTerms: [{ el: w.en, zh: w.zh }], qType: 'short_en',
+    promptEl: '', promptZh: kind === 'order' ? w.exZh : '听句子，把整句写出来。',
+    options: kind === 'order' ? mixed : [], answerIndex: -1, expectedAnswer: w.ex, acceptableAnswers: [w.ex], listen: w.ex,
+    explanation: { coreRuleZh: w.exZh, stepByStepZh: '', trapTipZh: '' },
+  };
+}
+
+const itemMaps = new WeakMap<CoreBank, Map<string, CoreItem>>();
+/** 题库里的题，加上由例句生成的句子练习 */
+export function coreItems(bank: CoreBank): Map<string, CoreItem> {
+  let m = itemMaps.get(bank);
+  if (!m) {
+    m = new Map(bank.items.map((q) => [q.id, q]));
+    for (const w of bank.words) for (const k of SENTENCE_KINDS) { const q = sentenceItem(w, k); m.set(q.id, q); }
+    itemMaps.set(bank, m);
+  }
+  return m;
+}
 
 let bankCache: Promise<CoreBank | null> | null = null;
 export function loadCoreBank(): Promise<CoreBank | null> {
@@ -117,9 +205,10 @@ export function finishPlacement(st: EnglishCoreState, bank: CoreBank, today: str
 }
 
 // ── 今天学什么 ──
+/** short 只在摸底当天用：摸底本身已经做了不少题 */
 export function planCore(st: EnglishCoreState, bank: CoreBank, today: string, opt: { short?: boolean } = {}): CoreDay {
   const words = new Map(bank.words.map((w) => [w.id, w]));
-  const items = new Map(bank.items.map((q) => [q.id, q]));
+  const items = coreItems(bank);
   const slots: CoreSlot[] = [];
   const add = (s: Omit<CoreSlot, 'i'>) => slots.push({ i: slots.length, ...s });
 
@@ -150,29 +239,67 @@ export function planCore(st: EnglishCoreState, bank: CoreBank, today: string, op
     [...newWords].sort((a, b) => hashStr(today + a.id) - hashStr(today + b.id)).forEach((w) => add({ id: w.id, k: 'review', face: 'spell' }));
   }
 
-  for (const x of st.due.filter((q) => q.d <= today && items.has(q.id)).sort((a, b) => a.d.localeCompare(b.d)).slice(0, opt.short ? 1 : 3)) {
-    add({ id: x.id, k: items.get(x.id)!.kind, chk: x.st });
-  }
-  // 以前没排下、没做完的题加上今天的题，先出最近练得最少的题型；这次排不下的继续留着
-  let left = (st.left || []).filter((id) => items.has(id));
-  const addItems = (list: CoreItem[], max: number) => {
-    const seen: Record<string, number> = {};
-    for (const d of Object.values(st.days)) for (const s of d.slots) if (s.r) seen[s.k] = (seen[s.k] || 0) + 1;
-    const pool = [...left.map((id) => items.get(id)!), ...list].filter((q, n, all) => all.indexOf(q) === n && !slots.some((s) => s.id === q.id));
-    const chosen: CoreItem[] = [];
-    while (chosen.length < max && chosen.length < pool.length) {
-      const rest = pool.filter((q) => !chosen.includes(q));
-      const next = rest.reduce((a, b) => ((seen[b.kind] || 0) < (seen[a.kind] || 0) ? b : a));
-      seen[next.kind] = (seen[next.kind] || 0) + 1;
-      chosen.push(next);
+  // 句子：先补昨天写错的，再用今天的新词连词成句，再听写学过的词的例句
+  const dueNow = st.due.filter((q) => q.d <= today && items.has(q.id)).sort((x, y) => x.d.localeCompare(y.d));
+  const isSentence = (id: string) => isSentenceKind(items.get(id)!.kind);
+  const dueSentences = dueNow.filter((x) => isSentence(x.id)).slice(0, 3);
+  for (const x of dueSentences) add({ id: x.id, k: items.get(x.id)!.kind, chk: x.st });
+  const recent = new Set(Object.values(st.days).flatMap((d) => d.slots.map((s) => s.id)));
+  const usedText = new Set<string>(dueSentences.map((x) => items.get(x.id)!.expectedAnswer));
+  const addSentences = (kind: 'order' | 'dict', from: CoreWord[], max: number) => {
+    let n = 0;
+    for (const w of from) {
+      const id = `es-${kind}-${w.id.slice(3)}`;
+      if (n >= max) break;
+      if (usedText.has(w.ex) || recent.has(id) || st.due.some((x) => x.id === id) || (kind === 'order' && sentenceWords(w.ex).length < 4)) continue;
+      usedText.add(w.ex);
+      add({ id, k: kind });
+      n += 1;
     }
-    for (const q of pool) if (chosen.includes(q)) add({ id: q.id, k: q.kind });
-    left = pool.filter((q) => !chosen.includes(q)).map((q) => q.id).slice(-MAX_LEFT);
   };
-  if (type === 'lesson') addItems(bank.items.filter((q) => q.week === week && q.day === day), opt.short ? 2 : 5);
-  else if (type === 'check') addItems([], opt.short ? 2 : 4);
-  else if (outOfLessons) addItems([], 4);
-  return { lesson: st.lesson, type, slots, ...(left.length ? { left } : {}) };
+  // 错得多的词排前面，其余每天换着来
+  const learned = bank.words
+    .filter((w) => st.cards[w.id] && !(type === 'lesson' && isNew.has(w.id)))
+    .sort((x, y) => (st.cards[y.id].x || 0) - (st.cards[x.id].x || 0) || hashStr(today + x.id) - hashStr(today + y.id));
+  addSentences('order', type === 'lesson' ? newWords : learned, type === 'lesson' ? newWords.length : ORDER_REVIEW);
+  // 第一课还没有学过的词，就听写刚才排好的句子
+  if (!learned.length) usedText.clear();
+  if (!opt.short) addSentences('dict', [...learned, ...newWords], Math.max(2, DICT_COUNT - dueSentences.length));
+
+  const dueItems = dueNow.filter((x) => !isSentence(x.id)).slice(0, opt.short ? 1 : 3);
+  for (const x of dueItems) add({ id: x.id, k: items.get(x.id)!.kind, chk: x.st });
+
+  // 练习题：当天的新题全出，再用以前没做的题补满，先出最近练得最少的题型；还不够就出做过的题的变式
+  const indexOf = (q: CoreItem) => (q.week - 1) * DAYS_PER_WEEK + q.day;
+  const fresh = type === 'lesson' ? bank.items.filter((q) => q.week === week && q.day === day) : [];
+  let left = (st.left || []).filter((id) => items.has(id));
+  // 摸底跳过的那几周，题一道也没做过，拿来当复习
+  if (!st.old) left = [...new Set([...left, ...bank.items.filter((q) => indexOf(q) < st.lesson && !recent.has(q.id)).map((q) => q.id)])];
+  const want = opt.short ? 4 : LESSON_ITEMS;
+  const seen: Record<string, number> = {};
+  for (const d of Object.values(st.days)) for (const s of d.slots) if (s.r) seen[s.k] = (seen[s.k] || 0) + 1;
+  const chosen: CoreSlot['id'][] = [];
+  const alts = new Set<string>();
+  const inDay = (id: string) => chosen.includes(id) || slots.some((s) => s.id === id);
+  const take = (from: CoreItem[], max: number, alt = false) => {
+    for (let rest = from.filter((q) => !inDay(q.id)); rest.length && max > 0; max--) {
+      const next = rest.reduce((x, y) => ((seen[y.kind] || 0) < (seen[x.kind] || 0) ? y : x));
+      seen[next.kind] = (seen[next.kind] || 0) + 1;
+      chosen.push(next.id);
+      if (alt) alts.add(next.id);
+      rest = rest.filter((q) => q !== next);
+    }
+  };
+  const altPool = (list: CoreItem[]) =>
+    list.filter((q) => q.followUp && !left.includes(q.id) && !st.due.some((x) => x.id === q.id)).sort((x, y) => hashStr(today + x.id) - hashStr(today + y.id));
+  // 周测先把这一周的题换个样子再考 6 道
+  if (type === 'check') take(altPool(bank.items.filter((q) => q.week === week)), 6, true);
+  take(fresh, want);
+  take(left.map((id) => items.get(id)!), want - chosen.length);
+  take(altPool(bank.items.filter((q) => indexOf(q) < st.lesson && !recent.has(q.id))), want - chosen.length, true);
+  for (const id of chosen) add({ id, k: items.get(id)!.kind, ...(alts.has(id) ? { alt: 1 as const } : {}) });
+  left = [...new Set([...left, ...fresh.map((q) => q.id)])].filter((id) => !inDay(id)).slice(-MAX_LEFT);
+  return { lesson: st.lesson, type, slots, old: 1, ...(left.length ? { left } : {}) };
 }
 
 export const currentCoreSlot = (day: CoreDay): CoreSlot | undefined =>
@@ -204,12 +331,12 @@ export function wordQuestion(w: CoreWord, face: WordFace, bank: CoreBank): Remed
 }
 
 /** 屏幕上这一面，和答错后要换的另一面；隔天检查考变式，第 7 天考原题 */
-export function coreFaces(q: CoreItem, slot?: Pick<CoreSlot, 'chk'>): { shown: CoreItem; variant: CoreItem } {
+export function coreFaces(q: CoreItem, slot?: Pick<CoreSlot, 'chk' | 'alt'>): { shown: CoreItem; variant: CoreItem } {
   const fu = q.followUp;
   if (!fu) return { shown: q, variant: q };
   const { explanationZh, ...face } = fu;
   const other: CoreItem = { ...q, ...face, id: `${q.id}_fu`, listen: fu.listen, explanation: { ...q.explanation, stepByStepZh: explanationZh || q.explanation.stepByStepZh, trapTipZh: '' } }; // 提醒是照原题写的，放到变式上会指错地方；空着就改用规则当提示
-  return slot?.chk === 1 ? { shown: other, variant: q } : { shown: q, variant: other };
+  return slot?.chk === 1 || slot?.alt ? { shown: other, variant: q } : { shown: q, variant: other };
 }
 
 // ── 记结果 ──
@@ -231,14 +358,14 @@ export function carryOver(st: EnglishCoreState, today: string): EnglishCoreState
   const left = new Set(st.left || []);
   const days = Object.fromEntries(Object.entries(st.days).map(([d, day]) => {
     if (day.done) return [d, day];
-    const rest = day.slots.filter((s) => !s.face && !s.chk && !s.r);
+    const rest = day.slots.filter((s) => !s.face && !s.chk && !s.alt && !s.r);
     rest.forEach((s) => left.add(s.id));
     return [d, { ...day, slots: day.slots.filter((s) => !rest.includes(s)) }];
   }));
   return { ...st, left: [...left], days };
 }
-export const startCoreDay = (st: EnglishCoreState, today: string, { left = [], ...day }: CoreDay): EnglishCoreState =>
-  st.days[today] ? st : { ...st, left, days: { ...st.days, [today]: day.slots.length ? day : { ...day, words: 1, done: 1 } } };
+export const startCoreDay = (st: EnglishCoreState, today: string, { left = [], old, ...day }: CoreDay): EnglishCoreState =>
+  st.days[today] ? st : { ...st, ...(old ? { old } : {}), left, days: { ...st.days, [today]: day.slots.length ? day : { ...day, words: 1, done: 1 } } };
 
 export interface CoreAnswer { ok: boolean; ms: number; now: number; text?: string; peeked?: boolean }
 const logOf = (today: string, q: string, a: CoreAnswer): AnswerLogEntry => ({
@@ -300,7 +427,10 @@ export function leaveCoreSlot(st: EnglishCoreState, today: string, slot: CoreSlo
     if (!reported.has(slot.id) && reported.size >= MAX_WORD_REPORTS) return { ...st, cards };
     return finish({ ...st, cards }, today, st.days[today].slots.map((s) => (s.i === slot.i ? { ...s, r: 'reported' as const } : s)));
   }
-  const again = how === 'report' && !slot.chk && ['listen', 'pattern', 'read'].includes(slot.k);
+  if (how === 'report' && st.days[today].slots.filter((s) => !s.face && s.r === 'reported').length >= MAX_ITEM_REPORTS) return st;
+  // 写句、跟读没过就放下的，以后接着写，不能白白放过
+  if (how === 'skip' && slot.r === 'wrong' && (slot.k === 'write' || slot.k === 'speak') && !(st.left || []).includes(slot.id)) st = { ...st, left: [...(st.left || []), slot.id] };
+  const again = how === 'report' && !slot.chk && ['listen', 'pattern', 'read', 'order', 'dict'].includes(slot.k);
   const due = again ? [...st.due.filter((x) => x.id !== slot.id), { id: slot.id, d: tomorrow, st: 1 as const }] : st.due;
   const patch: Partial<CoreSlot> = how === 'fixed' ? { r: 'fixed' } : how === 'report' ? { r: 'reported' } : how === 'save' ? { r: 'saved' } : slot.r === 'wrong' ? { r: 'later' } : { sk: 1 };
   return finish({ ...st, due }, today, st.days[today].slots.map((s) => (s.i === slot.i ? { ...s, ...patch } : s)));
@@ -315,6 +445,13 @@ export function compactCore(st: EnglishCoreState): EnglishCoreState {
   const latest = keep[keep.length - 1] || '';
   const cards = Object.fromEntries(Object.entries(st.cards || {}).map(([id, { w, ...c }]) => [id, w && w >= latest ? { ...c, w } : c]));
   // 以前几天的单词格只占地方：复习时间都在 cards 里，逐题记录在 answer_log
-  const slim = (d: string): CoreDay => (d === latest ? st.days[d] : { ...st.days[d], slots: st.days[d].slots.filter((s) => !s.face) });
+  // 做过了的格子不用再记是几点做的；只有正在改错的那一格要用
+  const light = (s: CoreSlot): CoreSlot => {
+    if (s.r === 'wrong' || s.at === undefined) return s;
+    const c = { ...s };
+    delete c.at;
+    return c;
+  };
+  const slim = (d: string): CoreDay => ({ ...st.days[d], slots: st.days[d].slots.filter((s) => d === latest || !s.face).map(light) });
   return { ...st, cards, due: (st.due || []).slice(-80), days: Object.fromEntries(keep.map((d) => [d, slim(d)])) };
 }

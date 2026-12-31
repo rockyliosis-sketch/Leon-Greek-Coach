@@ -54,7 +54,7 @@ const BLOCK_LABELS: Record<string, string> = {
   block_school: '区块一 · 学校复习与作业',
   block_web: '区块二 · 网站刷题与私教课',
   block_preview: '区块三 · 下节课深度预习',
-  block_english: '区块四 · 英语加练',
+  block_english: '区块四 · 英语',
 };
 
 const VOCAB_LABELS: Record<'morning' | 'afternoon' | 'night', string> = {
@@ -166,7 +166,7 @@ export const GlobalTimerWidget: React.FC = () => {
           block_school: '区块一 · 假日新词强化营',
           block_web: '区块二 · 网站刷题与私教课',
           block_preview: '区块三 · 阅读历史与轻预习',
-          block_english: '区块四 · 英语加练',
+          block_english: '区块四 · 英语',
         }
       : BLOCK_LABELS;
     for (const [id, st] of Object.entries(todayMission.blocks || {})) {

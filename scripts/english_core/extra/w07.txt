@@ -1,0 +1,46 @@
+L|1|听吃的喝的在哪里|milk=牛奶,bread=面包,apple=苹果|先听是哪种吃的，再听它在哪里。|三样东西在三个地方，只听题目问的。
+> There are three apples on the table. There is bread on the desk. The milk is in the blue cup. | Where is the milk? | 听句子，选出牛奶在哪里。 | In the cup;On the table;On the desk;In the bag | 最后一句说 The milk is in the blue cup。
+> The water is in the big cup. The apple is in my bag. The bread is on the table. | Where is the apple? | 听句子，选出苹果在哪里。 | In the bag;In the cup;On the table;On the chair | 第二句说 The apple is in my bag。
+P|1|like 和 likes|milk=牛奶,apple=苹果,cat=猫|一个人或一只动物用 likes；I、you、we、they 用 like。|先看前面是谁。
+> | My cat ____ milk. | 选词填空，说我的猫喜欢牛奶。 | likes;like;is like;to like | My cat 只有一只，要用 likes。
+> | I ____ red apples. | 选词填空，说我喜欢红苹果。 | like;likes;am like;is like | 前面是 I，用 like，不加 s。
+P|1|a 和 an|apple=苹果,red=红色的,egg=鸡蛋|后面的词以 a、e、i、o、u 这类元音开头用 an，不然用 a。|只看紧跟在空格后面的那个词。
+> | I have got ____ apple. | 选词填空，说我有一个苹果。 | an;a;two;is | 后面紧跟 apple，以元音开头，所以用 an。
+> | I have got ____ red apple. | 选词填空，说我有一个红苹果。 | a;an;two;is | 后面紧跟的是 red，不是元音开头，所以用 a。
+R|1|读 Peter 和他的猫|milk=牛奶,water=水,bread=面包|题目问谁喜欢什么、什么在哪里，就回去找那一句。|两个杯子颜色不同，里面的东西也不同。
+> Peter is at home. There is white bread on the table and there are four red apples in a box. Peter likes apples, but he doesn't like milk. His cat likes milk. Peter has got water in his green cup, and the cat has got milk in a blue cup. | What does Peter's cat like? | 读短文，选出 Peter 的猫喜欢什么。 | Milk;Water;Apples;Bread | 短文说 His cat likes milk。喜欢苹果的是 Peter。
+> | ^What is in the green cup? | 读短文，选出绿杯子里是什么。 | Water;Milk;Bread;Apples | 短文说 Peter has got water in his green cup。
+L|2|听谁喜欢什么|soup=汤,egg=鸡蛋,juice=果汁|先听是谁，再听 likes 后面的东西。|听到 doesn't like 时，说的是不喜欢。
+> I like soup, but my brother doesn't like soup. He likes eggs. My sister likes juice. | Who likes eggs? | 听句子，选出谁喜欢鸡蛋。 | The brother;The sister;The mum;The dad | 说完哥哥不喜欢汤以后，接着说 He likes eggs。
+> Grandma likes hot soup. Grandpa likes apple juice. Dad likes bread and eggs. | Who likes juice? | 听句子，选出谁喜欢果汁。 | Grandpa;Grandma;Dad;Mum | 第二句说 Grandpa likes apple juice。
+L|2|听大家带的点心|snack=点心,egg=鸡蛋,juice=果汁|先听名字，再听后面有哪几样东西。|有的人带了两样，要两样都对才算。
+> My school snack is an apple. Anna's snack is bread. Nikos has got two eggs for his snack. | What is Anna's snack? | 听句子，选出 Anna 的点心是什么。 | Bread;An apple;Two eggs;Soup | 第二句说 Anna's snack is bread。
+> Sam has got juice and bread. Maria has got milk and an egg. Peter has got water and an apple. | What has Maria got? | 听句子，选出 Maria 带了什么。 | Milk and an egg;Juice and bread;Water and an apple;Soup and bread | 第二句说 Maria has got milk and an egg。
+P|2|don't 和 doesn't 的回答|soup=汤,like=喜欢,egg=鸡蛋|用 Do 问，否定回答用 don't；用 Does 问，否定回答用 doesn't。|看问句的第一个词。
+> | Do you like soup? No, I ____. | 选词填空，回答我不喜欢。 | don't;doesn't;am not;can't | 问句用 Do 开头，回答 No, I don't。
+> | Does Anna like soup? No, she ____. | 选词填空，回答她不喜欢。 | doesn't;don't;isn't;can't | 问句用 Does 开头，回答 No, she doesn't。
+R|2|读 Sam 的点心盒|snack=点心,egg=鸡蛋,juice=果汁|问不喜欢什么，就找 don't like 后面的东西。|盒子里的和盒子上的，不是一回事。
+> Hi, I am Sam. I have got a snack box for school. It is blue and it has got a white dog on it. There are two eggs, bread and an apple in the box. I like the eggs, but I don't like the apple. My friend Nikos likes apples, and he has got juice. | What doesn't Sam like? | 读短文，选出 Sam 不喜欢什么。 | The apple;The eggs;The bread;The juice | 短文说 I like the eggs, but I don't like the apple。
+> | ^What animal is on Sam's box? | 读短文，选出 Sam 的盒子上画着什么动物。 | A dog;A cat;A bird;A fish | 短文说盒子 has got a white dog on it。
+L|3|听家里人吃什么|rice=米饭,cheese=奶酪,eat=吃|先听是谁在吃，再听后面的两样东西。|每个人吃的不一样，不要把两个人的混在一起。
+> We eat rice at school. We eat soup at home. My grandpa eats bread and cheese in his room. | What does Grandpa eat? | 听句子，选出爷爷吃什么。 | Bread and cheese;Rice and soup;Soup and bread;Eggs and rice | 最后一句说 My grandpa eats bread and cheese。
+> My aunt eats rice and fish. My uncle eats eggs and bread. I eat soup. | What does the uncle eat? | 听句子，选出叔叔吃什么。 | Eggs and bread;Rice and fish;Soup and bread;Rice and eggs | 第二句说 My uncle eats eggs and bread。
+P|3|eat 和 eats|eat=吃,cheese=奶酪,rice=米饭|一个人（he、she、my dad）用 eats；we、they、I 用 eat。|数一数前面是一个人还是几个人。
+> | My dad ____ cheese at home. | 选词填空，说我爸爸在家吃奶酪。 | eats;eat;eating;to eat | My dad 是一个人，用 eats。
+> | We ____ rice at school. | 选词填空，说我们在学校吃米饭。 | eat;eats;eating;to eat | We 是我们，用 eat，不加 s。
+R|3|读大桌子旁的一家人|cheese=奶酪,tea=茶,rice=米饭|题目问东西在哪里，就找 on、under、in 后面的词。|奶酪出现了两次，看清哪一句说了位置。
+> My family eats at the big table. My grandma likes hot tea and bread. My grandpa doesn't like tea. He likes soup with rice. My baby brother eats an egg and he has got cheese on his nose. The dog sits under the table. It likes cheese, and it likes my baby brother. | Where is the cheese? | 读短文，选出奶酪在哪里。 | On the baby's nose;On the table;Under the table;In the soup | 短文说小弟弟 has got cheese on his nose。桌子下面的是狗。
+> | ^Who likes tea? | 读短文，选出谁喜欢茶。 | Grandma;Grandpa;The baby;The dog | 短文说 My grandma likes hot tea。爷爷不喜欢茶。
+L|4|听水果有几个|banana=香蕉,orange=橙子,apple=苹果|数字后面紧跟着水果的名字，要一起记。|三种水果三个数字，别配错。
+> There are six oranges and eight bananas in the box. There are two apples on the table. | How many bananas are there? | 听句子，选出有几根香蕉。 | Eight;Six;Two;Ten | 第一句说 eight bananas。六个的是橙子。
+> I have got three bananas in my bag. Anna has got five oranges. Sam has got seven apples. | How many oranges has Anna got? | 听句子，选出 Anna 有几个橙子。 | Five;Three;Seven;Four | 第二句说 Anna has got five oranges。
+P|4|Does 后面用原形|drink=喝,milk=牛奶,home=家|问句里已经有 Does，动词就不加 s；平常的句子里一个人要加 s。|先看是问句，还是平常的句子。
+> | Does Sam ____ milk? Yes, he does. | 选词填空，问 Sam 喝不喝牛奶。 | drink;drinks;drinking;to drink | 前面有 Does，后面用原来的样子 drink。
+> | Sam ____ milk at home. | 选词填空，说 Sam 在家喝牛奶。 | drinks;drink;drinking;to drink | 这不是问句，Sam 是一个人，用 drinks。
+T|4|写在家喝什么|Write one sentence about what you drink at home.|写一句话：你在家喝什么。|I drink milk at home.|写出喝什么，再写在哪里喝|I drink, milk, water, orange juice, at home, at school
+L|5|听食物是什么样的|sweet=甜的,thick=厚的,thin=薄的|先听东西，再听 is 后面说它怎么样。|每样东西的特点都不一样。
+> Thank you for the food, Mum. The orange is sweet and the bread is thick. The soup is hot. | What is sweet? | 听句子，选出什么是甜的。 | The orange;The bread;The soup;The tea | 第二句说 The orange is sweet。面包是厚的。
+> The yellow banana is sweet. My book is thick. The paper is thin. The tea is hot. | What is thin? | 听句子，选出什么是薄的。 | The paper;The book;The banana;The tea | 第三句说 The paper is thin。
+P|5|is 和 are 说食物|sweet=甜的,food=食物,apple=苹果|能数的有两个以上用 are；food、milk、bread 数不清，用 is。|看 The 后面的词有没有加 s。
+> | The apples ____ sweet. | 选词填空，说这些苹果很甜。 | are;is;am;be | apples 加了 s，不止一个，用 are。
+> | The food ____ sweet. | 选词填空，说这些吃的很甜。 | is;are;am;be | food 数不清，用 is。
