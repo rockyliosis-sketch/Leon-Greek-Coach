@@ -755,8 +755,8 @@
     "trap": "想一想：说的是先后、时间，还是和谁？"
    },
    "followUp": {
-    "promptEl": "Peter and I walk to school ____.",
-    "promptZh": "选词填空，说 Peter 和我一起走路上学。",
+    "promptEl": "We are best friends. We always walk to school ____.",
+    "promptZh": "选词填空，说我们总是一起走路上学。",
     "options": [
      "together",
      "then",

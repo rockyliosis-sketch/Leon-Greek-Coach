@@ -62,7 +62,7 @@ L|4|听露营的晚上|over=越过,along=沿着,fire=火,stone=石头,path=小�
 > It is night now. We are sitting around the fire. Dad is cooking fish on a hot stone. There is a bird above us. | What is Dad cooking on? | 听句子，选出爸爸在什么上面做饭。 | A stone;A plate;A lamp;A box | 第三句说 Dad is cooking fish on a hot stone。
 > Go along the path to the river. Walk over the bridge. Our camp is on the hill, next to three big trees. | Where is the camp? | 听句子，选出营地在哪里。 | On the hill;On the bridge;At the river;On the path | 最后一句说 Our camp is on the hill。桥和小路是路上经过的。
 P|4|over、under、on|over=从上面过,bridge=桥,hill=小山,air=空中|over 是从上面过去，under 是从下面过去，on 是在表面上。|想一想是在桥上走，还是从桥下过。
-> | The river is deep. We walk ____ the bridge. | 选词填空，说我们从桥上走过去。 | over;under;into;between | 水很深，从桥上面过河，所以用 over。
+> | The river is deep. We walk ____ the bridge. | 选词填空，说我们从桥上走过去。 | over;of;into;between | 水很深，从桥上面过河，所以用 over。
 > | The bridge is high. Boats can go ____ it. | 选词填空，说船能从桥下过。 | under;over;between;on | 船在水上，桥很高，从下面过去，所以用 under。
 R|4|读找路的下午|path=小路,bridge=桥,hill=小山,fire=火|迷路的故事，注意他们怎么找到回去的路。|他们看见的东西，帮他们认出了方向。
 > Peter and his cousin went for a walk in the forest. They looked at birds and flowers, and they didn't look at the path. "Where are we?" asked Peter. There were trees around them. Peter's cousin had an idea. "We can climb that hill!" From the top they saw a white bridge and a small fire next to it. "That is our camp!" They walked down the hill. Dad was cooking meat. | What did they see from the top? | 读短文，选出他们在山顶看见了什么。 | A bridge and a fire;A lake and a boat;A house and a car;A road and a bus | 短文说 they saw a white bridge and a small fire next to it。

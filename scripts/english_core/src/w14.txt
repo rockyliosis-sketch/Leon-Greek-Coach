@@ -72,7 +72,7 @@ L|5|听怎么走|opposite=在……对面,near=在……附近,straight=一直,w
 > What is the way to the library? Go straight to the square. The library is opposite the cinema. | Where is the library? | 听对话，选出图书馆在哪里。 | Opposite the cinema;Next to the cinema;Behind the square;Near the zoo | 最后说 The library is opposite the cinema，是在电影院对面。
 > What is the way to the station? Go straight to the park. The station is next to the bookshop. | Where is the station? | 听对话，选出车站在哪里。 | Next to the bookshop;Opposite the park;Behind the bookshop;In the park | 最后说 The station is next to the bookshop，是在书店旁边。
 P|5|above 和 below|above=在……上方,below=在……下方,boat=船|above 是在上面但不挨着，below 是在下面；opposite 是面对面。|想一想两样东西谁高谁低。
-> | The birds are flying ____ the trees. | 选词填空，说鸟在树的上方飞。 | above;below;of;from | 鸟飞得比树高，又不挨着树，所以用 above。
+> | The clouds are ____ the houses. | 选词填空，说云在房子的上方。 | above;below;of;from | 云在天上，比房子高，所以用 above。
 > | The boat is on the sea, and the fish are ____ the boat. | 选词填空，说鱼在船的下方。 | below;above;of;from | 船在海面上，鱼在水里，比船低，所以用 below。
 R|5|读一封问路的信|opposite=在……对面,near=在……附近,straight=一直,way=路|指路的信要按句子一步步想：先到哪里，再看到什么。|最后要找的是 Anna 的家，别停在半路。
 > Hi, Maria! My birthday is on Saturday. This is the way from the station. Go straight to the square. There is a big cinema in the square, and my street is behind it. My house is opposite the bookshop. It is a small white house with a green door. There is a cafe near my house. Anna | Where is Anna's house? | 读短信，选出 Anna 的家在哪里。 | Opposite the bookshop;Behind the station;In the square;Next to the cinema | 信里说 My house is opposite the bookshop。电影院只是路上会看到的。

@@ -892,8 +892,8 @@
    "kind": "pattern",
    "day": 5,
    "topicZh": "above 和 below",
-   "promptEl": "The birds are flying ____ the trees.",
-   "promptZh": "选词填空，说鸟在树的上方飞。",
+   "promptEl": "The clouds are ____ the houses.",
+   "promptZh": "选词填空，说云在房子的上方。",
    "options": [
     "above",
     "below",
@@ -916,7 +916,7 @@
    ],
    "explain": {
     "rule": "above 是在上面但不挨着，below 是在下面；opposite 是面对面。",
-    "step": "鸟飞得比树高，又不挨着树，所以用 above。",
+    "step": "云在天上，比房子高，所以用 above。",
     "trap": "想一想两样东西谁高谁低。"
    },
    "followUp": {

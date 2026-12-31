@@ -36,7 +36,7 @@ P|1|成双的衣物用 are|jeans=牛仔裤,shorts=短裤,glasses=眼镜|jeans、
 > | Your sweater ____ on the bed. | 选词填空，说你的毛衣在床上。 | is;are;am;do | sweater 只有一件，也不是成双的，所以用 is。
 S|1|说穿的衣服|I am wearing jeans and a blue T-shirt.|jeans 的 ea 读长音
 P|1|too 和 enough|T-shirt=T 恤,small=小的,shorts=短裤|too 放在形容词前面，意思是「太……了」，常常不太好；very 只是「很」。|后一句说的是好事，还是麻烦？
-> | I can't wear this T-shirt. It is ____ small. | 选词填空，说这件 T 恤太小，穿不了。 | too;to;two;also | 穿不了，说明「太」小了，所以用 too。
+> | I can't wear this T-shirt. It is ____ small. | 选词填空，说这件 T 恤太小，穿不了。 | too;to;two;much | 穿不了，说明「太」小了，所以用 too。
 > | I love these shorts! They are ____ nice. | 选词填空，说这条短裤很好看。 | very;much;many;to | 说很喜欢，是「很」好看，所以用 very。
 L|2|听最喜欢的|favourite=最喜欢的,purple=紫色的,dirty=脏的,cool=酷的|favourite 后面的东西，就是最喜欢的那个。|喜欢的和最喜欢的不一样。
 > I like red and green, but my favourite colour is purple. My bike is purple, and my bag is purple too! | What is the girl's favourite colour? | 听句子，选出女孩最喜欢的颜色。 | Purple;Red;Green;Blue | 第一句说 my favourite colour is purple。

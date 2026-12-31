@@ -63,7 +63,7 @@ L|4|听出主意|idea=主意,maybe=也许,tonight=今晚,together=一起|商量�
 > We are going to meet at the station. Then we are going to go to the beach together. Bring some water! | Where are they going to meet? | 听句子，选出他们在哪里见面。 | At the station;At the beach;At the hotel;At the pool | 第一句说 We are going to meet at the station。海滩是之后去的。
 P|4|then、soon、together|then=然后,soon=很快,together=一起|then 说下一步，soon 说不用等很久，together 说大家一块儿。|想一想：说的是先后、时间，还是和谁？
 > | First we wash our hands, and ____ we eat. | 选词填空，说我们先洗手，然后吃饭。 | then;soon;together;tonight | 前面有 First，后面说下一步，所以用 then。
-> | Peter and I walk to school ____. | 选词填空，说 Peter 和我一起走路上学。 | together;then;soon;maybe | 两个人一块儿走，所以用 together。
+> | We are best friends. We always walk to school ____. | 选词填空，说我们总是一起走路上学。 | together;then;soon;maybe | 两个人一块儿走，所以用 together。
 R|4|读惊喜计划|plan=计划,idea=主意,together=一起,tonight=今晚|讲计划的短文，把每个人的任务分开记。|有一个人不能知道这件事，想想是谁。
 > Mum's birthday is tomorrow, and the family has got a plan. Tonight Mum is going to visit Aunt Eva. Then Dad and the children are going to work together! Dad is going to make a chocolate cake. Leon is going to draw a big picture. His sister had a great idea: she is going to sing Mum's best song. In the morning Mum is going to be very surprised! | Who is going to make the cake? | 读短文，选出谁打算做蛋糕。 | Dad;Leon;The sister;Aunt Eva | 短文说 Dad is going to make a chocolate cake。
 > | ^Where is Mum going to be tonight? | 读短文，选出妈妈今晚在哪里。 | At Aunt Eva's;At the cinema;In the kitchen;In a hotel | 短文说 Tonight Mum is going to visit Aunt Eva。

@@ -361,7 +361,7 @@
     "promptZh": "选词填空，说爸爸给妈妈买了新键盘。",
     "options": [
      "for",
-     "with",
+     "of",
      "at",
      "under"
     ],
@@ -732,7 +732,7 @@
      "The television",
      "The computer"
     ],
-    "listen": "It is nine o'clock, Leon. Turn off the tablet and wash your teeth. You can read a comic in bed.",
+    "listen": "It is nine o'clock, Leon. Turn off the tablet and clean your teeth. You can read a comic in bed.",
     "step": "第二句说 Turn off the tablet。"
    }
   },
@@ -740,7 +740,7 @@
    "kind": "pattern",
    "day": 4,
    "topicZh": "turn on 和 turn off",
-   "promptEl": "It is night. Can you turn ____ the lamp?",
+   "promptEl": "I can't see my book. Can you turn ____ the lamp?",
    "promptZh": "选词填空，请人把灯打开。",
    "options": [
     "on",
@@ -764,7 +764,7 @@
    ],
    "explain": {
     "rule": "turn on 是打开电器，turn off 是关掉电器；门和窗用 open、close。",
-    "step": "夜里要开灯，所以用 on。",
+    "step": "看不见书，要开灯，所以用 on。",
     "trap": "是要用它，还是不用了？"
    },
    "followUp": {

@@ -37,7 +37,7 @@ P|1|on 加电子产品|internet=互联网,tablet=平板电脑,keyboard=键盘|�
 S|1|说用平板|I read stories on my tablet in the evening.|tablet 的重音在前面
 P|1|for 和 with|computer=电脑,keyboard=键盘,laptop=笔记本电脑|用什么工具，用 with；给谁、为了什么，用 for。|后面是工具，还是人？
 > | I write my homework ____ a pencil. | 选词填空，说我用铅笔写作业。 | with;for;at;from | pencil 是写字的工具，所以用 with。
-> | Dad bought a new keyboard ____ my mum. | 选词填空，说爸爸给妈妈买了新键盘。 | for;with;at;under | 是给妈妈的，所以用 for。
+> | Dad bought a new keyboard ____ my mum. | 选词填空，说爸爸给妈妈买了新键盘。 | for;of;at;under | 是给妈妈的，所以用 for。
 L|2|听谁发来的消息|sent=发了（过去）,email=电子邮件,message=消息,video=视频,film=电影|消息里会说谁发的、说了什么。|发消息的人和做事的人，可能不是一个人。
 > I got a message from Anna. "The film starts at six. Meet me at the cinema." I answered, "OK! I am on the bus." | What time does the film start? | 听句子，选出电影几点开始。 | At six;At five;At eight;At ten | 消息里说 The film starts at six。
 > Grandpa sent us an email from China. There was a video in it. He was next to a panda, and he was very happy! | Where was Grandpa? | 听句子，选出爷爷在哪里。 | In China;In Greece;At home;In Africa | 第一句说 Grandpa sent us an email from China。
@@ -60,9 +60,9 @@ R|3|读机器人帮忙|Tik=机器人的名字,robot=机器人,machine=机器,cle
 > | ^What colour was Tik's eye? | 读短文，选出 Tik 的眼睛是什么颜色的。 | Green;Blue;Red;Black | 短文说 It had one big green eye。
 L|4|听怎么用机器|turn on=打开,turn off=关掉,touch=触摸,print=打印|步骤题要按先后记：先开，再做，最后关。|on 是开，off 是关。
 > First turn on the computer. Then open the photo and wait for the machine. The machine can print it for you. | What do you do first? | 听句子，选出第一步做什么。 | Turn on the computer;Wait for the machine;Open the photo;Print the photo | 第一句说 First turn on the computer。
-> It is nine o'clock, Leon. Turn off the tablet and wash your teeth. You can read a comic in bed. | What must Leon turn off? | 听句子，选出 Leon 必须关掉什么。 | The tablet;The lamp;The television;The computer | 第二句说 Turn off the tablet。
+> It is nine o'clock, Leon. Turn off the tablet and clean your teeth. You can read a comic in bed. | What must Leon turn off? | 听句子，选出 Leon 必须关掉什么。 | The tablet;The lamp;The television;The computer | 第二句说 Turn off the tablet。
 P|4|turn on 和 turn off|turn on=打开,turn off=关掉,use=使用|turn on 是打开电器，turn off 是关掉电器；门和窗用 open、close。|是要用它，还是不用了？
-> | It is night. Can you turn ____ the lamp? | 选词填空，请人把灯打开。 | on;off;up to;of | 夜里要开灯，所以用 on。
+> | I can't see my book. Can you turn ____ the lamp? | 选词填空，请人把灯打开。 | on;off;up to;of | 看不见书，要开灯，所以用 on。
 > | We aren't watching the television. Turn it ____, please. | 选词填空，请人把电视关掉。 | off;on;of;at | 没有人在看，要关掉，所以用 off。
 R|4|读电脑室的规则|use=使用,touch=触摸,turn off=关掉,print=打印|规则里 must 是要做的，mustn't 和 Don't 是不许做的。|有一件事要先问老师。
 > This is our computer room! Wash your hands before you touch the keyboards. You can use the computers for an hour. You mustn't eat or drink in here. You can print two pages, but ask the teacher first. Don't open emails from people you don't know. Please turn off your computer before you go home. Thank you! | How many pages can you print? | 读规则，选出可以打印几页。 | Two;One;Five;Ten | 规则说 You can print two pages, but ask the teacher first。
