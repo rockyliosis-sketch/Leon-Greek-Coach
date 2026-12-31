@@ -1,0 +1,80 @@
+W|1|car|小汽车|🚗|Our car is red.|我们的车是红色的。
+W|1|bus|公共汽车|🚌|The bus stops in front of my school.|公共汽车停在我学校门口。
+W|1|train|火车|🚆|The train is long and green.|火车又长又绿。
+W|1|plane|飞机|✈️|There is a plane in the sky.|天空中有一架飞机。
+W|1|boat|小船|⛵|We sit in a small boat.|我们坐在一条小船里。
+W|1|by|乘坐；用||Dad goes to the station by car.|爸爸开车去车站。
+W|2|lorry|卡车|🚚|There are boxes in the lorry.|卡车里有箱子。
+W|2|motorbike|摩托车|🏍️|My uncle rides a black motorbike.|我叔叔骑一辆黑色摩托车。
+W|2|helicopter|直升机|🚁|A helicopter flies above the hospital.|一架直升机在医院上方飞。
+W|2|tractor|拖拉机|🚜|Grandpa has got an old tractor.|爷爷有一台旧拖拉机。
+W|2|driver|司机||The bus driver is kind.|公共汽车司机很和善。
+W|2|ticket|票|🎫|I have got a train ticket.|我有一张火车票。
+W|3|drive|开车||My parents drive to the beach.|我爸妈开车去海滩。
+W|3|walk|走路|🚶|I walk to school with my brother.|我和哥哥走路上学。
+W|3|go|去||We go to the park by bike.|我们骑自行车去公园。
+W|3|come|来||My friends come to my house on Friday.|我的朋友们星期五来我家。
+W|3|travel|旅行；出行||We travel by train in summer.|我们夏天坐火车旅行。
+W|3|trip|旅行；短途出游||Our school trip is on Monday.|我们学校的出游在星期一。
+W|4|get on|上（车、船）||We get on the bus here.|我们在这里上公共汽车。
+W|4|get off|下（车、船）||We get off at the zoo.|我们在动物园下车。
+W|4|wait|等||I wait for my friend at the door.|我在门口等朋友。
+W|4|slow|慢的|🐢|The tractor is slow.|拖拉机很慢。
+W|4|quick|快的||I have a quick shower in the morning.|我早上很快地洗个淋浴。
+W|4|ship|大船；轮船|🚢|The ship is as tall as a building.|这艘轮船和楼房一样高。
+W|5|up|向上||The cat runs up the tree.|猫跑上树。
+W|5|down|向下||The ball goes down the street.|球沿着街道往下滚。
+W|5|around|环绕；围着||We walk around the square.|我们绕着广场走。
+W|5|into|进入||The dog runs into the kitchen.|狗跑进厨房。
+W|5|out of|从……出来||The bird flies out of the box.|鸟从盒子里飞出来。
+W|5|seat|座位|💺|My seat is next to the window.|我的座位靠窗。
+L|1|听怎么上学|car=小汽车,bus=公共汽车,train=火车,boat=小船|by 后面是交通工具。听清是谁、坐什么。|几个人用的交通工具不同。
+> We go to school in the morning. I go by bus. Anna goes by car with her dad. Our teacher goes by train. | How does Anna go to school? | 听句子，选出 Anna 怎么去学校。 | By car;By bus;By train;By boat | 第三句说 Anna goes by car with her dad。坐公共汽车的是说话的人。
+> My aunt lives near the sea. In summer she goes to the beach by boat. My uncle goes there by bus. We go by train. | How does the uncle go to the beach? | 听句子，选出叔叔怎么去海滩。 | By bus;By boat;By train;By car | 第三句说 My uncle goes there by bus。坐船的是阿姨。
+P|1|by 加交通工具|car=小汽车,plane=飞机,train=火车|说「坐什么去」用 by，后面直接跟交通工具，中间不加 a、the 或 my。|by 后面还要不要别的小词？
+> | We go to Athens by ____ in summer. | 选词填空，说我们夏天坐飞机去雅典。 | plane;a plane;the plane;planes | by 后面直接跟交通工具，不加别的词，所以用 plane。
+> | My grandma goes to the village by ____. | 选词填空，说我奶奶坐火车去村里。 | train;a train;my train;trains | by 后面直接跟交通工具，所以用 train。
+S|1|说怎么上学|I go to school by bus, and my dad goes by car.|goes 的 s 要读出来
+P|1|How 提问|bus=公共汽车,car=小汽车,boat=小船|问「怎么去」用 How，问「去哪里」用 Where，问「什么时候」用 When。|先看回答说的是方式、地方，还是时间。
+> | ____ do you go to the park? By bus. | 选词填空，问你怎么去公园。 | How;Where;When;Who | 回答是 By bus，说的是方式，所以用 How。
+> | ____ do you go by boat? To the beach. | 选词填空，问你坐船去哪里。 | Where;How;When;Who | 回答是 To the beach，说的是地方，所以用 Where。
+L|2|听谁开什么车|lorry=卡车,motorbike=摩托车,tractor=拖拉机,driver=司机,drive=开车|听到 driver，前面的词说明开什么车，比如 bus driver。|家里几个人开的车不一样。
+> My dad is a lorry driver. He gets up early. My uncle has got a motorbike, and my grandpa has got a tractor in the village. | What has Grandpa got? | 听句子，选出爷爷有什么。 | A tractor;A motorbike;A lorry;A helicopter | 最后说 my grandpa has got a tractor in the village。摩托车是叔叔的。
+> Anna's mum is a bus driver. Her bus is blue. Anna's brother likes motorbikes, but he has got a bike. | What does Anna's mum drive? | 听句子，选出 Anna 的妈妈开什么车。 | A bus;A motorbike;A lorry;A tractor | 第一句说 Anna's mum is a bus driver。喜欢摩托车的是哥哥。
+P|2|has got 提问|ticket=票,helicopter=直升机,tractor=拖拉机|问「有没有」：he、she 或一个人用 Has … got，I、you、we、they 用 Have … got。|先找出问的是谁。
+> | ____ your grandpa got a tractor? | 选词填空，问你爷爷有拖拉机吗。 | Has;Have;Does;Is | 问的是 your grandpa，一个人，后面有 got，所以用 Has。
+> | ____ they got tickets? | 选词填空，问他们有票吗。 | Have;Has;Do;Are | 问的是 they，后面有 got，所以用 Have。
+T|2|写怎么去学校|Write one sentence about how you go to school.|写一句话，说你怎么去学校，或者怎么去别的地方。|I go to school by bus.|用上 go to 和 by|I go to,we go to,school,the park,by bus,by car,by bike
+L|2|听车票|ticket=票,train=火车,helicopter=直升机,ship=轮船|时间和数量都是数字，听清数字后面跟的是什么词。|题目问几张票，不是问几点。
+> We are at the station. Mum has got four tickets. Our train is at ten o'clock. | How many tickets has Mum got? | 听句子，选出妈妈有几张票。 | Four;Ten;Two;Five | 第二句说 Mum has got four tickets。十点是火车的时间。
+> The ship is in front of us. It is huge! We have got two tickets, and the ship starts at six o'clock. | What time does the ship start? | 听句子，选出轮船几点开。 | At six;At two;At ten;At four | 最后说 the ship starts at six o'clock。两张说的是票。
+L|3|听去旅行|travel=旅行,trip=短途出游,walk=走路,drive=开车|一次旅行里可能换几种交通方式，听清先后。|before 和 after、first 和 last 告诉你顺序。
+> Our school trip is on Friday. First we go to the station by bus. After that we travel by train to the zoo. | How do they go to the station? | 听句子，选出他们怎么去车站。 | By bus;By train;By car;By plane | 第二句说 First we go to the station by bus。火车是后来坐的。
+> On Sunday Dad drives to the village. We eat lunch with Grandma. After lunch we walk to the sea. | What do they do after lunch? | 听句子，选出午饭后他们做什么。 | Walk to the sea;Drive to the village;Eat with Grandma;Travel by train | 第三句说 After lunch we walk to the sea。
+P|3|go to / come to|go=去,come=来,walk=走路|往别处去用 go，到说话的人这里来用 come；he、she 后面要加 s 或 es。|说话的人在不在那个地方？
+> | I am at home. My friends ____ to my house every Friday. | 选词填空，说我的朋友们每个星期五来我家。 | come;comes;goes;coming | 说话的人就在家里，朋友到这里来；My friends 不止一个人，所以用 come。
+> | My sister ____ to school by bike. | 选词填空，说我姐姐骑自行车去学校。 | goes;go;going;come | 是到别处去，My sister 是一个人，go 要加 es，所以用 goes。
+S|3|说旅行|We travel by train and walk to the beach.|travel 的重音在前面，walk 的 l 不发音
+R|3|读学校的出游|trip=短途出游,travel=旅行,ticket=票,ship=轮船,children=孩子们|出游的短文先写去哪里、怎么去，再写看到什么。|交通工具换了两次，看清哪一段坐什么。
+> It is the first day of spring, and Sam's class is on a trip. They go to the sea by bus. The bus driver sings, and the children sing with him! At the sea they get tickets for a big white ship. They travel to a small village by ship. In the village they walk to the square and eat lunch. | How do they go to the sea? | 读短文，选出他们怎么去海边。 | By bus;By ship;By train;By car | 第二句说 They go to the sea by bus。坐船是去小村庄。
+> | ^Where do they eat lunch? | 读短文，选出他们在哪里吃午餐。 | In the square;On the ship;On the bus;On the beach | 最后一句说 they walk to the square and eat lunch。
+L|4|听上车和下车|get on=上车,get off=下车,wait=等,bus stop=公共汽车站|get on 是上车，get off 是下车，最后一个词决定意思。|两个站名都会说到，看题目问的是上还是下。
+> We wait for the bus in front of the cinema. We get on at eight o'clock. We get off at the park. | Where do they get off? | 听句子，选出他们在哪里下车。 | At the park;At the cinema;At the school;At the station | 最后一句说 We get off at the park。电影院前面是等车的地方。
+> Maria gets on the train at the old station. She sits next to the window. She gets off in the town centre. | Where does Maria get on? | 听句子，选出 Maria 在哪里上车。 | At the old station;In the town centre;At the bus stop;In the village | 第一句说 Maria gets on the train at the old station。镇中心是下车的地方。
+P|4|slow、quick 放在哪里|slow=慢的,quick=快的,tractor=拖拉机|说东西什么样，可以放在 is 后面，也可以放在东西前面；放前面时，前面还有 a。|空格后面还有没有东西的名字？
+> | The tractor is ____. The car is fast. | 选词填空，说拖拉机很慢。 | slow;a slow;slows;the slow | 空格后面没有东西了，直接放在 is 后面，所以用 slow。
+> | It is ____ train. We are at home in an hour. | 选词填空，说这是一趟很快的火车。 | a quick;quick;quick a;quicks | 空格后面有 train，只有一趟，前面要有 a，所以用 a quick。
+R|4|读坐过站的早上|get on=上车,get off=下车,wait=等,slow=慢的,sits down=坐下|故事里出了一点小问题，想一想问题出在哪里。|看清他本来要去哪里，最后到了哪里。
+> Nikos goes to school by bus. Today he waits at the bus stop with his book. The bus is slow and late. Nikos gets on, sits down and reads. The book is fun! The bus stops at the school, but Nikos doesn't get off. He is reading! He gets off at the hospital and runs back to school. | Where does Nikos get off? | 读短文，选出 Nikos 在哪里下车。 | At the hospital;At the school;At the park;At the station | 到学校时他没下车，最后一句说 He gets off at the hospital。
+> | ^What does Nikos do on the bus? | 读短文，选出 Nikos 在车上做什么。 | He reads;He sleeps;He sings;He eats | 短文说 Nikos gets on, sits down and reads。
+T|4|写一次出行|Write one sentence with get on, get off or wait.|用 get on、get off 或 wait 写一句话，说你怎么坐车。|I get on the bus at the school.|用上 get on、get off 或 wait，写出一个地方|I,we,get on,get off,wait for,the bus,the train,at the station
+L|5|听动物往哪儿跑|up=向上,down=向下,into=进入,out of=从……出来|这些小词说方向：up 往上，down 往下，into 进去，out of 出来。|into 和 out of 正好相反。
+> My cat is fast! It runs out of the kitchen. It goes down the hall and jumps into a box. | Where does the cat jump? | 听句子，选出猫跳到哪里。 | Into a box;Out of a box;Up a tree;Into the kitchen | 最后说 jumps into a box。厨房是它跑出来的地方。
+> The dog runs into the garden. A bird flies up into the tree. The dog runs around the tree. | Where does the bird go? | 听句子，选出鸟去哪里。 | Up into the tree;Around the garden;Down the street;Into the house | 第二句说 A bird flies up into the tree。绕着树跑的是狗。
+P|5|into、out of、around|into=进入,out of=从……出来,around=环绕|into 是从外面到里面，out of 是从里面到外面，around 是绕着走一圈。|想一想动作之前他在里面还是外面。
+> | It is cold here. Come ____ the house! | 选词填空，说外面冷，叫他进屋来。 | into;out of;down;of | 他在外面，叫他到屋里来，所以用 into。
+> | Peter is in the car. The car stops at school. He gets ____ the car. | 选词填空，说车停在学校，Peter 从车里出来。 | out of;into;of;up | 他在车里，要到外面来，所以用 out of。
+R|5|读坐飞机去看奶奶|seat=座位,plane=飞机,cloud=云,down=向下,flower=花|坐飞机的故事按先后写，注意上飞机、看窗外、下飞机三步。|座位有三个人坐，看清谁坐哪里。
+> Maria is on a plane with her mum and her brother. Maria's seat is next to the window. Her mum sits between Maria and her brother. The plane goes up, up, up! Now the clouds are below the plane, and the houses are small. After two hours the plane goes down. Grandma is waiting for them with flowers. | Who sits next to the window? | 读短文，选出谁坐在窗边。 | Maria;Her mum;Her brother;Grandma | 第二句说 Maria's seat is next to the window。妈妈坐在中间。
+> | ^Where are the clouds? | 读短文，选出云在哪里。 | Below the plane;Above the plane;In the house;Next to Grandma | 短文说 Now the clouds are below the plane，飞机已经飞得比云高了。
+S|5|说方向|The dog runs out of the house and into the garden.|out of 连着读，of 的 f 读得像 v

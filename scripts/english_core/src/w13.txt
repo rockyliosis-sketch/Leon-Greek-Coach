@@ -1,0 +1,80 @@
+W|1|play|玩；打（球）||We play in the garden after school.|放学后我们在花园里玩。
+W|1|football|足球|⚽|My brother plays football on Saturday.|我哥哥星期六踢足球。
+W|1|tennis|网球|🎾|Mum plays tennis with my aunt.|妈妈和我阿姨打网球。
+W|1|basketball|篮球|🏀|Tall boys like basketball.|高个子男孩喜欢篮球。
+W|1|hockey|曲棍球|🏑|They play hockey in winter.|他们冬天打曲棍球。
+W|1|badminton|羽毛球|🏸|I play badminton with my dad.|我和爸爸打羽毛球。
+W|2|sport|运动||Tennis is my best sport.|网球是我最拿手的运动。
+W|2|game|游戏；比赛||This is a new game.|这是一个新游戏。
+W|2|ball|球||The red ball is under the car.|红色的球在车下面。
+W|2|kick|踢||Kick the ball to me!|把球踢给我！
+W|2|throw|扔；投||I throw the ball to my dog.|我把球扔给我的狗。
+W|2|team|队；球队||There are eleven boys in my team.|我的球队里有十一个男孩。
+W|3|bounce|弹；拍（球）||The ball can bounce on the floor.|球能在地板上弹起来。
+W|3|skate|滑冰；溜冰|⛸️|We skate on the ice in winter.|冬天我们在冰上滑冰。
+W|3|skip|跳绳||The girls skip in the garden.|女孩们在花园里跳绳。
+W|3|dance|跳舞|💃|My sister and I dance at home.|我和姐姐在家跳舞。
+W|3|paint|用颜料画||I paint a yellow sun.|我画一个黄色的太阳。
+W|3|draw|画（线条画）||I draw a cat with my pencil.|我用铅笔画一只猫。
+W|4|music|音乐|🎵|We have music on Tuesday.|我们星期二有音乐课。
+W|4|song|歌曲||This song is sad.|这首歌很悲伤。
+W|4|guitar|吉他|🎸|My uncle has got a guitar.|我叔叔有一把吉他。
+W|4|piano|钢琴|🎹|There is a piano in the hall.|门厅里有一架钢琴。
+W|4|hobby|爱好||My hobby is tennis.|我的爱好是网球。
+W|4|fun|有趣的事；乐趣||Football is fun!|踢足球真好玩！
+W|5|picture|图画；图片|🖼️|There is a picture on the wall.|墙上有一幅图画。
+W|5|camera|照相机|📷|Dad has got an old camera.|爸爸有一台旧照相机。
+W|5|photo|照片||This is a photo of my family.|这是一张我家人的照片。
+W|5|bike|自行车|🚲|My new bike is blue.|我的新自行车是蓝色的。
+W|5|ride|骑||I ride a horse in summer.|我夏天骑马。
+W|5|kite|风筝|🪁|We fly a kite on the beach.|我们在沙滩上放风筝。
+L|1|听谁打什么球|play=打（球）,football=足球,tennis=网球,basketball=篮球,game=游戏,ball=球|play 后面直接跟球类的名字，听清是谁 plays 什么。|几个人玩的不一样，先抓住问的人名。
+> My family likes games with a ball. I play football. My sister plays tennis, and my dad plays basketball. | What does the sister play? | 听句子，选出姐姐打什么球。 | Tennis;Football;Basketball;Hockey | 第三句说 My sister plays tennis。打篮球的是爸爸。
+> Nikos plays hockey on Monday. Anna plays badminton with her mum. Sam doesn't like tennis. He plays football. | What does Anna play? | 听句子，选出 Anna 打什么球。 | Badminton;Hockey;Football;Tennis | 第二句说 Anna plays badminton with her mum。曲棍球是 Nikos 打的。
+P|1|play 还是 plays|play=打（球）,football=足球,badminton=羽毛球|I、you、we、they 用 play；he、she 或一个人用 plays。|先看是一个别人，还是「我」或好几个人。
+> | My dad ____ badminton on Sunday. | 选词填空，说我爸爸星期日打羽毛球。 | plays;play;playing;is play | 主语 My dad 是一个人，相当于 he，所以用 plays。
+> | Sam and Peter ____ football after school. | 选词填空，说 Sam 和 Peter 放学后踢足球。 | play;plays;playing;is play | Sam and Peter 是两个人，相当于 they，所以用 play。
+S|1|说喜欢的球类|I play football, but my sister plays tennis.|plays 的 s 要读出来
+P|1|don't / doesn't|play=打（球）,hockey=曲棍球,tennis=网球|说「不做」：I、we、they 用 don't，he、she 用 doesn't，后面的动词都用原形。|先看主语，再看空格后面的动词是不是原形。
+> | Maria ____ play hockey. | 选词填空，说 Maria 不打曲棍球。 | doesn't;don't;isn't;aren't | Maria 是一个人，后面有原形 play，所以用 doesn't。
+> | We ____ play tennis in winter. | 选词填空，说我们冬天不打网球。 | don't;doesn't;isn't;aren't | We 不止一个人，后面有原形 play，所以用 don't。
+L|2|听比赛里做什么|kick=踢,throw=扔,ball=球,team=队|kick 用脚，throw 用手。听到动作时想一想动作的样子。|几个人动作不同，先找人名。
+> It is a new game! Peter kicks the ball. Maria catches it. Now Maria throws the ball to Sam. | Who kicks the ball? | 听句子，选出谁踢球。 | Peter;Maria;Sam;Anna | 第二句说 Peter kicks the ball。Maria 是接球和扔球。
+> My team is red. Anna throws the ball to Nikos. Nikos kicks it, and Peter runs after it. | Who throws the ball? | 听句子，选出谁扔球。 | Anna;Nikos;Peter;Sam | 第二句说 Anna throws the ball to Nikos。踢球的是 Nikos。
+P|2|let's 和 can|game=比赛,kick=踢,throw=扔|can 后面的动词永远用原形，不管主语是谁。|空格前面有没有 can？
+> | Sam can ____ the ball to the tree. | 选词填空，说 Sam 能把球踢到树那儿。 | kick;kicks;kicking;to kick | 前面有 can，所以动词用原形 kick。
+> | My baby sister can't ____ the ball. | 选词填空，说我的小妹妹不会扔球。 | throw;throws;throwing;to throw | can't 和 can 一样，后面用原形 throw。
+T|2|写会做的运动|Write one sentence with I can or I can't about a sport.|用 I can 或 I can't 写一句话，说你会不会一样运动。|I can play basketball, but I can't play tennis.|用上 I can 或 I can't，写出一样运动|I can,I can't,play,football,tennis,swim,run
+L|2|听球队的信息|team=队,sport=运动,game=比赛|数字、颜色、星期混在一起时，看题目问的是哪一样。|题目问人数，就听数字；问时间，就听星期。
+> I like my team. There are ten girls in it. Our shirts are yellow. We have a game on Friday. | How many girls are in the team? | 听句子，选出队里有几个女孩。 | Ten;Four;Eleven;Six | 第二句说 There are ten girls in it。
+> There are eleven boys in my brother's team. They wear green shirts. The game is on Sunday at five o'clock. | When is the game? | 听句子，选出比赛在哪天。 | On Sunday;On Friday;On Monday;On Tuesday | 第三句说 The game is on Sunday at five o'clock。
+L|3|听课间在做什么|skate=滑冰,skip=跳绳,dance=跳舞,draw=画,children=孩子们|听到 is 加动词 ing，说的是现在正在做的事。|每个孩子做的事不一样。
+> The children are happy today. Anna is drawing a big horse. Sam is dancing with Maria. Peter is bouncing a ball. | What is Anna doing? | 听句子，选出 Anna 正在做什么。 | Drawing;Dancing;Skating;Bouncing a ball | 第二句说 Anna is drawing a big horse。跳舞的是 Sam 和 Maria。
+> It is cold and there is ice. Nikos is skating with his dad. His mum is painting at home. His sister is sleeping. | What is Nikos doing? | 听句子，选出 Nikos 正在做什么。 | Skating;Painting;Sleeping;Drawing | 第二句说 Nikos is skating with his dad。画画的是妈妈。
+P|3|like 加 ing|dance=跳舞,paint=用颜料画,skate=滑冰|说「喜欢做某件事」，like 后面的动词加 ing，像 I like dancing。|空格前面有没有 like 或 likes？
+> | My sister likes ____ at home. | 选词填空，说我姐姐喜欢在家跳舞。 | dancing;dance;dances;is dance | 前面有 likes，后面的动词加 ing，所以用 dancing。
+> | My sister ____ every day after lunch. | 选词填空，说我姐姐每天午饭后画画。 | paints;painting;paint;is paint | 这里没有 like，说每天做的事，主语是一个人，所以用 paints。
+S|3|说喜欢做的事|I like drawing, but I don't like dancing.|like 后面的动词带 ing，两处都要读出来
+R|3|读公园里的朋友|skate=滑冰,skip=跳绳,draw=画,bounce=拍（球）,skipping=正在跳绳,so=所以|几个人各做各的事，读的时候把人名和动作连起来。|有人喜欢，有人不喜欢，看清 doesn't。
+> It is Saturday, and four friends are in the garden. Maria is skipping. Peter is bouncing a ball. Sam is under a tree. He is drawing a bird. Nikos doesn't like drawing. He likes skating, but there isn't ice today, so he plays with Peter. | What is Sam doing? | 读短文，选出 Sam 正在做什么。 | Drawing a bird;Skipping;Bouncing a ball;Skating | Sam 在树下，下一句说 He is drawing a bird。
+> | ^What does Nikos like? | 读短文，选出 Nikos 喜欢什么。 | Skating;Drawing;Skipping;Dancing | 短文说 He likes skating，还说他不喜欢画画。
+L|4|听谁会什么乐器|guitar=吉他,piano=钢琴,song=歌曲,music=音乐|听「会不会」，抓 can 和 can't，差一点意思就相反。|几个人里有人会、有人不会。
+> We like music in our house. Mum can play the piano. Dad can play the guitar. I can't play, but I can sing. | Who can play the guitar? | 听句子，选出谁会弹吉他。 | Dad;Mum;The boy;Grandma | 第三句说 Dad can play the guitar。妈妈会的是钢琴。
+> Sam and Anna like songs. Sam can sing, but he can't play the piano. Anna can play the piano, but she can't sing. | What can Sam do? | 听句子，选出 Sam 会什么。 | Sing;Play the piano;Play the guitar;Dance | 第二句说 Sam can sing，还说他不会弹钢琴。
+P|4|Can / Does 提问|guitar=吉他,piano=钢琴,music=音乐|问「会不会」用 Can，回答 Yes, he can；问「喜不喜欢、平时做不做」用 Do 或 Does，回答 Yes, he does。|先看回答里最后一个词，问句开头就和它配对。
+> | ____ your uncle play the guitar? Yes, he can. | 选词填空，问你叔叔会弹吉他吗。 | Can;Does;Is;Do | 回答是 Yes, he can，所以问句用 Can。
+> | ____ Maria like music? Yes, she does. | 选词填空，问 Maria 喜欢音乐吗。 | Does;Can;Is;Do | 回答是 Yes, she does，Maria 又是一个人，所以用 Does。
+R|4|读 Anna 的爱好|hobby=爱好,guitar=吉他,music=音乐,fun=乐趣|介绍爱好的短文，常写喜欢什么、什么时候做、和谁一起。|Anna 和哥哥的爱好不同，别看混了。
+> My name is Anna, and my hobby is music. I play the guitar on Monday and Thursday. My teacher is kind, and her songs are fun. My brother Peter doesn't play the guitar. His hobby is football. He is in a team with ten boys. On Friday I sing, and Peter plays the piano. | What is Anna's hobby? | 读短文，选出 Anna 的爱好是什么。 | Music;Football;Dancing;Drawing | 第一句就说 my hobby is music。足球是 Peter 的爱好。
+> | ^When does Anna play the guitar? | 读短文，选出 Anna 哪天弹吉他。 | On Monday;On Friday;On Tuesday;On Sunday | 第二句说 I play the guitar on Monday and Thursday。星期五她唱歌。
+T|4|写自己的爱好|Write one sentence about your hobby.|写一句话，说你的爱好是什么，或者你喜欢做什么。|My hobby is football, and I play it on Saturday.|用上 My hobby is 或 I like 加动词 ing|My hobby is,I like,playing,drawing,dancing,football,music
+L|5|听照片里有什么|photo=照片,camera=照相机,bike=自行车,kite=风筝|讲照片时，会先说有谁，再说在做什么、东西什么颜色。|颜色有好几个，看清问的是哪样东西。
+> This is a new photo. I am riding my red bike. My brother has got a blue kite. Mum has got the camera. | What colour is the kite? | 听句子，选出风筝是什么颜色的。 | Blue;Red;Yellow;Black | 第三句说 My brother has got a blue kite。红色的是自行车。
+> This is Grandpa's old photo. He is a young boy. He is on a horse. There is a black dog next to the horse. | What is next to the horse? | 听句子，选出马旁边是什么。 | A dog;A bike;A boy;A kite | 最后一句说 There is a black dog next to the horse。
+P|5|What … doing? 提问|ride=骑,picture=图画,kite=风筝|问「正在做什么」，用 What 加 is 或 are，再加人和 doing；一个人用 is，几个人用 are。|看被问的是一个人，还是好几个人。
+> | What ____ Peter doing? He is riding his bike. | 选词填空，问 Peter 正在做什么。 | is;are;do;does | Peter 是一个人，后面有 doing，所以用 is。
+> | What ____ the boys doing? They are flying a kite. | 选词填空，问男孩们正在做什么。 | are;is;do;does | the boys 不止一个人，后面有 doing，所以用 are。
+R|5|读放风筝的星期日|bike=自行车,kite=风筝,camera=照相机,photo=照片,take=拍（照）,funny=好笑的|故事按先后写，注意 now 说的是现在，before 说的是之前。|几样东西分别是谁的，看清楚。
+> It is a windy Sunday. Leon and his sister ride their bikes to the beach. Leon has got a green kite, and his sister has got Dad's camera. The kite is in the sky. Leon runs and runs! His sister takes a photo. It is a funny picture: the kite is on Leon's head! | Who has got the camera? | 读短文，选出照相机在谁那里。 | Leon's sister;Leon's dad;Leon's mum;Leon | 短文说 his sister has got Dad's camera。照相机是爸爸的，现在在姐姐手里。
+> | ^Where is the kite in the photo? | 读短文，选出照片里风筝在哪里。 | On Leon's head;In the sky;On the bike;In a tree | 最后一句说 the kite is on Leon's head。
+S|5|说骑车和放风筝|I ride my bike and fly my kite.|ride、bike、kite 里的 i 都读「爱」

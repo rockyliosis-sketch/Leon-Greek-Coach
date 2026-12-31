@@ -1,0 +1,991 @@
+{
+ "week": 14,
+ "themeZh": "城市和地点",
+ "phonicsZh": "ai、ay：train、station、day",
+ "words": [
+  {
+   "day": 1,
+   "en": "street",
+   "zh": "街道",
+   "ex": "There are ten houses in my street.",
+   "exZh": "我住的街上有十栋房子。"
+  },
+  {
+   "day": 1,
+   "en": "road",
+   "zh": "马路；公路",
+   "ex": "Stop! There is a car on the road.",
+   "exZh": "停！马路上有车。"
+  },
+  {
+   "day": 1,
+   "en": "shop",
+   "zh": "商店",
+   "ex": "The shop is open today.",
+   "exZh": "商店今天开门。",
+   "emoji": "🏪"
+  },
+  {
+   "day": 1,
+   "en": "park",
+   "zh": "公园",
+   "ex": "We play football in the park.",
+   "exZh": "我们在公园里踢足球。",
+   "emoji": "🏞️"
+  },
+  {
+   "day": 1,
+   "en": "playground",
+   "zh": "操场；游乐场",
+   "ex": "The children are in the playground.",
+   "exZh": "孩子们在操场上。"
+  },
+  {
+   "day": 1,
+   "en": "library",
+   "zh": "图书馆",
+   "ex": "I read books in the library.",
+   "exZh": "我在图书馆看书。",
+   "emoji": "📚"
+  },
+  {
+   "day": 2,
+   "en": "hospital",
+   "zh": "医院",
+   "ex": "My aunt is in hospital.",
+   "exZh": "我阿姨在住院。",
+   "emoji": "🏥"
+  },
+  {
+   "day": 2,
+   "en": "cinema",
+   "zh": "电影院",
+   "ex": "We go to the cinema on Friday.",
+   "exZh": "我们星期五去电影院。",
+   "emoji": "🎦"
+  },
+  {
+   "day": 2,
+   "en": "supermarket",
+   "zh": "超市",
+   "ex": "Mum is at the supermarket.",
+   "exZh": "妈妈在超市。",
+   "emoji": "🛒"
+  },
+  {
+   "day": 2,
+   "en": "market",
+   "zh": "集市；菜市场",
+   "ex": "The apples at the market are sweet.",
+   "exZh": "集市上的苹果很甜。"
+  },
+  {
+   "day": 2,
+   "en": "bookshop",
+   "zh": "书店",
+   "ex": "There is a big bookshop in my city.",
+   "exZh": "我的城市里有一家大书店。"
+  },
+  {
+   "day": 2,
+   "en": "station",
+   "zh": "车站",
+   "ex": "The station is big and old.",
+   "exZh": "车站又大又旧。",
+   "emoji": "🚉"
+  },
+  {
+   "day": 3,
+   "en": "bus stop",
+   "zh": "公共汽车站",
+   "ex": "We wait at the bus stop.",
+   "exZh": "我们在公共汽车站等车。",
+   "emoji": "🚏"
+  },
+  {
+   "day": 3,
+   "en": "car park",
+   "zh": "停车场",
+   "ex": "The car park is behind the shop.",
+   "exZh": "停车场在商店后面。",
+   "emoji": "🅿️"
+  },
+  {
+   "day": 3,
+   "en": "swimming pool",
+   "zh": "游泳池",
+   "ex": "The swimming pool is open in summer.",
+   "exZh": "游泳池夏天开放。"
+  },
+  {
+   "day": 3,
+   "en": "zoo",
+   "zh": "动物园",
+   "ex": "There are two pandas at the zoo.",
+   "exZh": "动物园里有两只熊猫。"
+  },
+  {
+   "day": 3,
+   "en": "funfair",
+   "zh": "游乐园",
+   "ex": "The funfair is fun at night.",
+   "exZh": "晚上的游乐园很好玩。",
+   "emoji": "🎡"
+  },
+  {
+   "day": 3,
+   "en": "cafe",
+   "zh": "咖啡馆",
+   "ex": "Grandma drinks tea in the cafe.",
+   "exZh": "奶奶在咖啡馆里喝茶。",
+   "emoji": "☕"
+  },
+  {
+   "day": 4,
+   "en": "town",
+   "zh": "城镇",
+   "ex": "My town is next to the sea.",
+   "exZh": "我住的城镇在海边。"
+  },
+  {
+   "day": 4,
+   "en": "village",
+   "zh": "村庄",
+   "ex": "My grandpa lives in a small village.",
+   "exZh": "我爷爷住在一个小村庄。",
+   "emoji": "🏘️"
+  },
+  {
+   "day": 4,
+   "en": "building",
+   "zh": "建筑物；大楼",
+   "ex": "The library is an old building.",
+   "exZh": "图书馆是一座旧建筑。",
+   "emoji": "🏢"
+  },
+  {
+   "day": 4,
+   "en": "centre",
+   "zh": "中心",
+   "ex": "The shops are in the town centre.",
+   "exZh": "商店在镇中心。"
+  },
+  {
+   "day": 4,
+   "en": "square",
+   "zh": "广场",
+   "ex": "There is a big tree in the square.",
+   "exZh": "广场上有一棵大树。"
+  },
+  {
+   "day": 4,
+   "en": "place",
+   "zh": "地方",
+   "ex": "This is my best place to read.",
+   "exZh": "这是我最喜欢的看书的地方。"
+  },
+  {
+   "day": 5,
+   "en": "opposite",
+   "zh": "在……对面",
+   "ex": "The bank is opposite the school.",
+   "exZh": "银行在学校对面。"
+  },
+  {
+   "day": 5,
+   "en": "near",
+   "zh": "在……附近",
+   "ex": "We live near the beach.",
+   "exZh": "我们住在海滩附近。"
+  },
+  {
+   "day": 5,
+   "en": "above",
+   "zh": "在……上方",
+   "ex": "The clock is above the door.",
+   "exZh": "钟在门的上方。"
+  },
+  {
+   "day": 5,
+   "en": "below",
+   "zh": "在……下方",
+   "ex": "The cat is below the window.",
+   "exZh": "猫在窗户下方。"
+  },
+  {
+   "day": 5,
+   "en": "straight",
+   "zh": "直的；一直",
+   "ex": "Go straight to the station.",
+   "exZh": "一直走到车站。"
+  },
+  {
+   "day": 5,
+   "en": "way",
+   "zh": "路；路线",
+   "ex": "What is the way to the park?",
+   "exZh": "去公园怎么走？"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听大家在哪里",
+   "promptEl": "Where is the brother?",
+   "promptZh": "听句子，选出哥哥在哪里。",
+   "options": [
+    "In the park",
+    "At the shop",
+    "In the library",
+    "In the playground"
+   ],
+   "listen": "It is Saturday. Mum is at the shop. My brother is in the park with his friends. I am in the library with Dad.",
+   "terms": [
+    [
+     "shop",
+     "商店"
+    ],
+    [
+     "park",
+     "公园"
+    ],
+    [
+     "library",
+     "图书馆"
+    ],
+    [
+     "playground",
+     "操场"
+    ]
+   ],
+   "explain": {
+    "rule": "问人在哪里，先抓人名，再听 in the 或 at the 后面的地方。",
+    "step": "第三句说 My brother is in the park。妈妈才在商店。",
+    "trap": "几个人在不同的地方。"
+   },
+   "followUp": {
+    "promptEl": "Where is Maria?",
+    "promptZh": "听句子，选出 Maria 在哪里。",
+    "options": [
+     "In the library",
+     "In the playground",
+     "At the shop",
+     "In the park"
+    ],
+    "listen": "Our school has got a big playground. Sam and Peter are playing there. Maria is in the library. The teacher is in the park.",
+    "step": "第三句说 Maria is in the library。操场上的是 Sam 和 Peter。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "There is / There are 说地方",
+   "promptEl": "There ____ three shops in my street.",
+   "promptZh": "选词填空，说我住的街上有三家商店。",
+   "options": [
+    "are",
+    "is",
+    "am",
+    "has"
+   ],
+   "terms": [
+    [
+     "street",
+     "街道"
+    ],
+    [
+     "shop",
+     "商店"
+    ],
+    [
+     "park",
+     "公园"
+    ]
+   ],
+   "explain": {
+    "rule": "先看空格后面：一个地方用 There is，两个或更多用 There are。",
+    "step": "后面是 three shops，有三家，所以用 are。",
+    "trap": "注意后面的词有没有加 s。"
+   },
+   "followUp": {
+    "promptEl": "There ____ a park behind the library.",
+    "promptZh": "选词填空，说图书馆后面有一个公园。",
+    "options": [
+     "is",
+     "are",
+     "am",
+     "has"
+    ],
+    "step": "后面是 a park，只有一个，所以用 is。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说街上有什么",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "There is a park and a library in my street.",
+   "mustZh": "library 分清楚读：li-bra-ry"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "去某个地方用 go to",
+   "promptEl": "We walk ____ the library after school.",
+   "promptZh": "选词填空，说我们放学后走去图书馆。",
+   "options": [
+    "to",
+    "at",
+    "on",
+    "of"
+   ],
+   "terms": [
+    [
+     "road",
+     "马路"
+    ],
+    [
+     "playground",
+     "操场"
+    ],
+    [
+     "library",
+     "图书馆"
+    ],
+    [
+     "walk",
+     "走路"
+    ],
+    [
+     "children",
+     "孩子们"
+    ]
+   ],
+   "explain": {
+    "rule": "说「去某个地方」，动词后面用 to；说「在里面」，用 in。",
+    "step": "walk 是走过去，要说去哪里，所以用 to。",
+    "trap": "是正往那儿去，还是已经在里面？"
+   },
+   "followUp": {
+    "promptEl": "The children are playing ____ the playground now.",
+    "promptZh": "选词填空，说孩子们现在正在操场上玩。",
+    "options": [
+     "in",
+     "to",
+     "of",
+     "from"
+    ],
+    "step": "他们已经在操场上玩了，不是正往那儿去，所以用 in。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听要去哪里",
+   "promptEl": "Where does Dad go every morning?",
+   "promptZh": "听句子，选出爸爸每天早上去哪里。",
+   "options": [
+    "To the station",
+    "To the cinema",
+    "To the supermarket",
+    "To the hospital"
+   ],
+   "listen": "On Monday my mum goes to the supermarket. My dad goes to the station every morning. On Friday we go to the cinema.",
+   "terms": [
+    [
+     "hospital",
+     "医院"
+    ],
+    [
+     "cinema",
+     "电影院"
+    ],
+    [
+     "supermarket",
+     "超市"
+    ],
+    [
+     "station",
+     "车站"
+    ]
+   ],
+   "explain": {
+    "rule": "问去哪里，听 goes to 后面的地方。",
+    "step": "第二句说 My dad goes to the station every morning。超市是妈妈去的。",
+    "trap": "地方提到了几个，听清谁去哪个。"
+   },
+   "followUp": {
+    "promptEl": "Where does Mum go before four?",
+    "promptZh": "听句子，选出妈妈四点前去哪里。",
+    "options": [
+     "To the market",
+     "To the cinema",
+     "To the station",
+     "To the bookshop"
+    ],
+    "listen": "Grandma is in hospital. We go there at four o'clock. Before that, Mum goes to the market. The oranges there are sweet.",
+    "step": "第三句说 Before that, Mum goes to the market。医院是四点去的。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "Where … go? 提问",
+   "promptEl": "Where ____ you go on Saturday? To the cinema.",
+   "promptZh": "选词填空，问你星期六去哪里。",
+   "options": [
+    "do",
+    "does",
+    "are",
+    "is"
+   ],
+   "terms": [
+    [
+     "cinema",
+     "电影院"
+    ],
+    [
+     "market",
+     "集市"
+    ],
+    [
+     "bookshop",
+     "书店"
+    ]
+   ],
+   "explain": {
+    "rule": "问「去哪里」用 Where 加 do 或 does，后面 go 用原形：you、they 用 do，he、she 用 does。",
+    "step": "问的是 you，后面有原形 go，所以用 do。",
+    "trap": "先找出问的是谁。"
+   },
+   "followUp": {
+    "promptEl": "Where ____ your dad go on Sunday? To the market.",
+    "promptZh": "选词填空，问你爸爸星期日去哪里。",
+    "options": [
+     "does",
+     "do",
+     "are",
+     "is"
+    ],
+    "step": "问的是 your dad，一个人，所以用 does。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写周末去的地方",
+   "promptEl": "Write one sentence with go to about a place in your city.",
+   "promptZh": "用 go to 写一句话，说你什么时候去城里的一个地方。",
+   "answer": "I go to the cinema on Friday.",
+   "mustZh": "用上 go to 和一个地方",
+   "help": [
+    "I go to",
+    "we go to",
+    "the park",
+    "the cinema",
+    "the library",
+    "on Saturday"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听在哪儿买东西",
+   "promptEl": "Where is the fish from?",
+   "promptZh": "听句子，选出鱼是从哪里买的。",
+   "options": [
+    "The market",
+    "The bookshop",
+    "The supermarket",
+    "The cinema"
+   ],
+   "listen": "We have got a new book from the bookshop. The fish is from the market. The milk and the bread are from the supermarket.",
+   "terms": [
+    [
+     "market",
+     "集市"
+    ],
+    [
+     "supermarket",
+     "超市"
+    ],
+    [
+     "bookshop",
+     "书店"
+    ]
+   ],
+   "explain": {
+    "rule": "买不同的东西去不同的地方，把东西和地方连起来。",
+    "step": "第二句说 The fish is from the market。牛奶和面包才是超市的。",
+    "trap": "supermarket 和 market 听起来像，听有没有 super。"
+   },
+   "followUp": {
+    "promptEl": "Where is the map from?",
+    "promptZh": "听句子，选出地图是从哪里来的。",
+    "options": [
+     "The station",
+     "The supermarket",
+     "The market",
+     "The bookshop"
+    ],
+    "listen": "The pencils are from the supermarket. The red cap is from the market. This map is from the station.",
+    "step": "最后一句说 This map is from the station。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听公共汽车站附近",
+   "promptEl": "Where is the car park?",
+   "promptZh": "听句子，选出停车场在哪里。",
+   "options": [
+    "Behind the zoo",
+    "In front of the zoo",
+    "Next to the cafe",
+    "Behind the cinema"
+   ],
+   "listen": "The bus stop is in front of the zoo. The car park is behind the zoo. The cafe is next to the bus stop.",
+   "terms": [
+    [
+     "bus stop",
+     "公共汽车站"
+    ],
+    [
+     "car park",
+     "停车场"
+    ],
+    [
+     "zoo",
+     "动物园"
+    ],
+    [
+     "cafe",
+     "咖啡馆"
+    ]
+   ],
+   "explain": {
+    "rule": "听位置时，next to、behind 后面的地方是「参照物」，不是答案本身。",
+    "step": "第二句说 The car park is behind the zoo。动物园前面的是公共汽车站。",
+    "trap": "先听清楚问的是哪个地方在哪里。"
+   },
+   "followUp": {
+    "promptEl": "What is next to the funfair?",
+    "promptZh": "听句子，选出游乐园旁边是什么。",
+    "options": [
+     "The swimming pool",
+     "The bus stop",
+     "The car park",
+     "The library"
+    ],
+    "listen": "We are at the funfair. The swimming pool is next to the funfair. The cafe is between the swimming pool and the park.",
+    "step": "第二句说 The swimming pool is next to the funfair。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "a / the",
+   "promptEl": "There is a zoo in my town. ____ zoo is big.",
+   "promptZh": "选词填空，接着说这个动物园很大。",
+   "options": [
+    "The",
+    "A",
+    "An",
+    "Two"
+   ],
+   "terms": [
+    [
+     "zoo",
+     "动物园"
+    ],
+    [
+     "cafe",
+     "咖啡馆"
+    ],
+    [
+     "town",
+     "城镇"
+    ]
+   ],
+   "explain": {
+    "rule": "第一次提到一个地方用 a，再说到同一个地方用 the。",
+    "step": "前一句已经说过这个动物园，所以用 The。",
+    "trap": "这个地方是第一次说，还是前面已经说过？"
+   },
+   "followUp": {
+    "promptEl": "There is ____ cafe in my street. It is new.",
+    "promptZh": "选词填空，说我住的街上有一家咖啡馆。",
+    "options": [
+     "a",
+     "an",
+     "are",
+     "two"
+    ],
+    "step": "第一次提到，只有一家，cafe 开头又不是 a、e、i、o、u 的读音，所以用 a。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说动物园在哪里",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "The zoo is behind the car park.",
+   "mustZh": "zoo 的 oo 读长，car park 的重音在 car"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读游乐园的一天",
+   "promptEl": "Today Maria and her friend Nikos are happy. In the morning they swim at the swimming pool. They eat lunch in a small cafe. Nikos has soup, and Maria has bread and cheese. After lunch they go to the funfair. At six o'clock they are at the bus stop. It is late, but they are happy.\n\nWhere do they eat lunch?",
+   "promptZh": "读短文，选出他们在哪里吃午餐。",
+   "options": [
+    "In a cafe",
+    "At the funfair",
+    "At the bus stop",
+    "At the swimming pool"
+   ],
+   "terms": [
+    [
+     "funfair",
+     "游乐园"
+    ],
+    [
+     "cafe",
+     "咖啡馆"
+    ],
+    [
+     "bus stop",
+     "公共汽车站"
+    ],
+    [
+     "swimming pool",
+     "游泳池"
+    ]
+   ],
+   "explain": {
+    "rule": "出门玩的短文，会写先去哪里、再去哪里，按顺序记。",
+    "step": "短文说 They eat lunch in a small cafe。游乐园是午餐后去的。",
+    "trap": "最后去的地方，常常写在短文后半部分。"
+   },
+   "followUp": {
+    "promptEl": "Today Maria and her friend Nikos are happy. In the morning they swim at the swimming pool. They eat lunch in a small cafe. Nikos has soup, and Maria has bread and cheese. After lunch they go to the funfair. At six o'clock they are at the bus stop. It is late, but they are happy.\n\nWhere are they at six o'clock?",
+    "promptZh": "读短文，选出六点钟他们在哪里。",
+    "options": [
+     "At the bus stop",
+     "At the funfair",
+     "In the cafe",
+     "At the zoo"
+    ],
+    "step": "短文说 At six o'clock they are at the bus stop。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听城镇和村庄",
+   "promptEl": "Where does Grandma live?",
+   "promptZh": "听句子，选出奶奶住在哪里。",
+   "options": [
+    "In a village",
+    "In a big town",
+    "In the centre",
+    "In a hospital"
+   ],
+   "listen": "I live in a big town. There is a cinema in the centre. My grandma lives in a small village. There is an old tree in the square.",
+   "terms": [
+    [
+     "town",
+     "城镇"
+    ],
+    [
+     "village",
+     "村庄"
+    ],
+    [
+     "square",
+     "广场"
+    ],
+    [
+     "building",
+     "建筑物"
+    ]
+   ],
+   "explain": {
+    "rule": "比较两个地方时，先听说的是哪一个，再听有什么。",
+    "step": "第三句说 My grandma lives in a small village。住在大城镇的是说话的人。",
+    "trap": "两个地方都有好东西，别弄反。"
+   },
+   "followUp": {
+    "promptEl": "What is the white building?",
+    "promptZh": "听句子，选出白色的建筑是什么。",
+    "options": [
+     "A school",
+     "A cafe",
+     "A cinema",
+     "A shop"
+    ],
+    "listen": "This is a photo of our village square. The white building is my school. The brown building is a cafe.",
+    "step": "第二句说 The white building is my school。棕色的是咖啡馆。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "live in / live at",
+   "promptEl": "My friends ____ in a small village.",
+   "promptZh": "选词填空，说我的朋友们住在一个小村庄。",
+   "options": [
+    "live",
+    "lives",
+    "living",
+    "is live"
+   ],
+   "terms": [
+    [
+     "town",
+     "城镇"
+    ],
+    [
+     "village",
+     "村庄"
+    ],
+    [
+     "centre",
+     "中心"
+    ]
+   ],
+   "explain": {
+    "rule": "说住在哪个城市、城镇、村庄，用 live in；he、she 后面用 lives。",
+    "step": "My friends 不止一个人，所以用 live。",
+    "trap": "先看主语是一个人，还是不止一个人。"
+   },
+   "followUp": {
+    "promptEl": "My uncle ____ in the town centre.",
+    "promptZh": "选词填空，说我叔叔住在镇中心。",
+    "options": [
+     "lives",
+     "live",
+     "living",
+     "is live"
+    ],
+    "step": "My uncle 是一个人，所以用 lives。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读两个家",
+   "promptEl": "Peter has got two homes. From Monday to Friday he lives in a big town with his mum and dad. Their flat is in a tall building in the centre. At the weekend he goes to his grandpa's village. It is a small place. There are twenty houses, a small shop and a square with an old tree. Peter plays there with his dog.\n\nWhere is Peter on Sunday?",
+   "promptZh": "读短文，选出 Peter 星期日在哪里。",
+   "options": [
+    "In the village",
+    "In the town",
+    "In a tall building",
+    "At school"
+   ],
+   "terms": [
+    [
+     "village",
+     "村庄"
+    ],
+    [
+     "town",
+     "城镇"
+    ],
+    [
+     "square",
+     "广场"
+    ],
+    [
+     "place",
+     "地方"
+    ]
+   ],
+   "explain": {
+    "rule": "短文写了两个地方，每读一句，想一想说的是城里还是村里。",
+    "step": "短文说周末他去爷爷的村庄，星期日是周末。",
+    "trap": "时间词会告诉你他什么时候在哪里。"
+   },
+   "followUp": {
+    "promptEl": "Peter has got two homes. From Monday to Friday he lives in a big town with his mum and dad. Their flat is in a tall building in the centre. At the weekend he goes to his grandpa's village. It is a small place. There are twenty houses, a small shop and a square with an old tree. Peter plays there with his dog.\n\nHow many houses are there in the village?",
+    "promptZh": "读短文，选出村庄里有多少栋房子。",
+    "options": [
+     "Twenty",
+     "Two",
+     "Twelve",
+     "A hundred"
+    ],
+    "step": "短文说 There are twenty houses。two 说的是 Peter 有两个家。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "介绍自己的城市",
+   "promptEl": "Write one sentence about your town or city with There is or There are.",
+   "promptZh": "用 There is 或 There are 写一句话，说你住的地方有什么。",
+   "answer": "There is a big square in my city.",
+   "mustZh": "用上 There is 或 There are，写出一个地方",
+   "help": [
+    "There is",
+    "There are",
+    "a park",
+    "a cinema",
+    "shops",
+    "in my city",
+    "a square"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听怎么走",
+   "promptEl": "Where is the library?",
+   "promptZh": "听对话，选出图书馆在哪里。",
+   "options": [
+    "Opposite the cinema",
+    "Next to the cinema",
+    "Behind the square",
+    "Near the zoo"
+   ],
+   "listen": "What is the way to the library? Go straight to the square. The library is opposite the cinema.",
+   "terms": [
+    [
+     "opposite",
+     "在……对面"
+    ],
+    [
+     "near",
+     "在……附近"
+    ],
+    [
+     "straight",
+     "一直"
+    ],
+    [
+     "way",
+     "路"
+    ]
+   ],
+   "explain": {
+    "rule": "问路时，回答里会有方向和位置词，听最后停在哪里。",
+    "step": "最后说 The library is opposite the cinema，是在电影院对面。",
+    "trap": "opposite 是对面，next to 是旁边，差别很大。"
+   },
+   "followUp": {
+    "promptEl": "Where is the station?",
+    "promptZh": "听对话，选出车站在哪里。",
+    "options": [
+     "Next to the bookshop",
+     "Opposite the park",
+     "Behind the bookshop",
+     "In the park"
+    ],
+    "listen": "What is the way to the station? Go straight to the park. The station is next to the bookshop.",
+    "step": "最后说 The station is next to the bookshop，是在书店旁边。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "above 和 below",
+   "promptEl": "The birds are flying ____ the trees.",
+   "promptZh": "选词填空，说鸟在树的上方飞。",
+   "options": [
+    "above",
+    "below",
+    "of",
+    "from"
+   ],
+   "terms": [
+    [
+     "above",
+     "在……上方"
+    ],
+    [
+     "below",
+     "在……下方"
+    ],
+    [
+     "boat",
+     "船"
+    ]
+   ],
+   "explain": {
+    "rule": "above 是在上面但不挨着，below 是在下面；opposite 是面对面。",
+    "step": "鸟飞得比树高，又不挨着树，所以用 above。",
+    "trap": "想一想两样东西谁高谁低。"
+   },
+   "followUp": {
+    "promptEl": "The boat is on the sea, and the fish are ____ the boat.",
+    "promptZh": "选词填空，说鱼在船的下方。",
+    "options": [
+     "below",
+     "above",
+     "of",
+     "from"
+    ],
+    "step": "船在海面上，鱼在水里，比船低，所以用 below。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读一封问路的信",
+   "promptEl": "Hi, Maria! My birthday is on Saturday. This is the way from the station. Go straight to the square. There is a big cinema in the square, and my street is behind it. My house is opposite the bookshop. It is a small white house with a green door. There is a cafe near my house. Anna\n\nWhere is Anna's house?",
+   "promptZh": "读短信，选出 Anna 的家在哪里。",
+   "options": [
+    "Opposite the bookshop",
+    "Behind the station",
+    "In the square",
+    "Next to the cinema"
+   ],
+   "terms": [
+    [
+     "opposite",
+     "在……对面"
+    ],
+    [
+     "near",
+     "在……附近"
+    ],
+    [
+     "straight",
+     "一直"
+    ],
+    [
+     "way",
+     "路"
+    ]
+   ],
+   "explain": {
+    "rule": "指路的信要按句子一步步想：先到哪里，再看到什么。",
+    "step": "信里说 My house is opposite the bookshop。电影院只是路上会看到的。",
+    "trap": "最后要找的是 Anna 的家，别停在半路。"
+   },
+   "followUp": {
+    "promptEl": "Hi, Maria! My birthday is on Saturday. This is the way from the station. Go straight to the square. There is a big cinema in the square, and my street is behind it. My house is opposite the bookshop. It is a small white house with a green door. There is a cafe near my house. Anna\n\nWhat colour is the door?",
+    "promptZh": "读短信，选出门是什么颜色的。",
+    "options": [
+     "Green",
+     "White",
+     "Brown",
+     "Blue"
+    ],
+    "step": "信里说 a small white house with a green door。白色的是房子。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "指路",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "Go straight. The library is opposite the park.",
+   "mustZh": "straight 开头 str 连着读，gh 不发音"
+  }
+ ]
+}

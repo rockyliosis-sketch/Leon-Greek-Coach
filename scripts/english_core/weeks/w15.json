@@ -1,0 +1,1006 @@
+{
+ "week": 15,
+ "themeZh": "交通",
+ "phonicsZh": "oa、ow：boat、road、slow",
+ "words": [
+  {
+   "day": 1,
+   "en": "car",
+   "zh": "小汽车",
+   "ex": "Our car is red.",
+   "exZh": "我们的车是红色的。",
+   "emoji": "🚗"
+  },
+  {
+   "day": 1,
+   "en": "bus",
+   "zh": "公共汽车",
+   "ex": "The bus stops in front of my school.",
+   "exZh": "公共汽车停在我学校门口。",
+   "emoji": "🚌"
+  },
+  {
+   "day": 1,
+   "en": "train",
+   "zh": "火车",
+   "ex": "The train is long and green.",
+   "exZh": "火车又长又绿。",
+   "emoji": "🚆"
+  },
+  {
+   "day": 1,
+   "en": "plane",
+   "zh": "飞机",
+   "ex": "There is a plane in the sky.",
+   "exZh": "天空中有一架飞机。",
+   "emoji": "✈️"
+  },
+  {
+   "day": 1,
+   "en": "boat",
+   "zh": "小船",
+   "ex": "We sit in a small boat.",
+   "exZh": "我们坐在一条小船里。",
+   "emoji": "⛵"
+  },
+  {
+   "day": 1,
+   "en": "by",
+   "zh": "乘坐；用",
+   "ex": "Dad goes to the station by car.",
+   "exZh": "爸爸开车去车站。"
+  },
+  {
+   "day": 2,
+   "en": "lorry",
+   "zh": "卡车",
+   "ex": "There are boxes in the lorry.",
+   "exZh": "卡车里有箱子。",
+   "emoji": "🚚"
+  },
+  {
+   "day": 2,
+   "en": "motorbike",
+   "zh": "摩托车",
+   "ex": "My uncle rides a black motorbike.",
+   "exZh": "我叔叔骑一辆黑色摩托车。",
+   "emoji": "🏍️"
+  },
+  {
+   "day": 2,
+   "en": "helicopter",
+   "zh": "直升机",
+   "ex": "A helicopter flies above the hospital.",
+   "exZh": "一架直升机在医院上方飞。",
+   "emoji": "🚁"
+  },
+  {
+   "day": 2,
+   "en": "tractor",
+   "zh": "拖拉机",
+   "ex": "Grandpa has got an old tractor.",
+   "exZh": "爷爷有一台旧拖拉机。",
+   "emoji": "🚜"
+  },
+  {
+   "day": 2,
+   "en": "driver",
+   "zh": "司机",
+   "ex": "The bus driver is kind.",
+   "exZh": "公共汽车司机很和善。"
+  },
+  {
+   "day": 2,
+   "en": "ticket",
+   "zh": "票",
+   "ex": "I have got a train ticket.",
+   "exZh": "我有一张火车票。",
+   "emoji": "🎫"
+  },
+  {
+   "day": 3,
+   "en": "drive",
+   "zh": "开车",
+   "ex": "My parents drive to the beach.",
+   "exZh": "我爸妈开车去海滩。"
+  },
+  {
+   "day": 3,
+   "en": "walk",
+   "zh": "走路",
+   "ex": "I walk to school with my brother.",
+   "exZh": "我和哥哥走路上学。",
+   "emoji": "🚶"
+  },
+  {
+   "day": 3,
+   "en": "go",
+   "zh": "去",
+   "ex": "We go to the park by bike.",
+   "exZh": "我们骑自行车去公园。"
+  },
+  {
+   "day": 3,
+   "en": "come",
+   "zh": "来",
+   "ex": "My friends come to my house on Friday.",
+   "exZh": "我的朋友们星期五来我家。"
+  },
+  {
+   "day": 3,
+   "en": "travel",
+   "zh": "旅行；出行",
+   "ex": "We travel by train in summer.",
+   "exZh": "我们夏天坐火车旅行。"
+  },
+  {
+   "day": 3,
+   "en": "trip",
+   "zh": "旅行；短途出游",
+   "ex": "Our school trip is on Monday.",
+   "exZh": "我们学校的出游在星期一。"
+  },
+  {
+   "day": 4,
+   "en": "get on",
+   "zh": "上（车、船）",
+   "ex": "We get on the bus here.",
+   "exZh": "我们在这里上公共汽车。"
+  },
+  {
+   "day": 4,
+   "en": "get off",
+   "zh": "下（车、船）",
+   "ex": "We get off at the zoo.",
+   "exZh": "我们在动物园下车。"
+  },
+  {
+   "day": 4,
+   "en": "wait",
+   "zh": "等",
+   "ex": "I wait for my friend at the door.",
+   "exZh": "我在门口等朋友。"
+  },
+  {
+   "day": 4,
+   "en": "slow",
+   "zh": "慢的",
+   "ex": "The tractor is slow.",
+   "exZh": "拖拉机很慢。",
+   "emoji": "🐢"
+  },
+  {
+   "day": 4,
+   "en": "quick",
+   "zh": "快的",
+   "ex": "I have a quick shower in the morning.",
+   "exZh": "我早上很快地洗个淋浴。"
+  },
+  {
+   "day": 4,
+   "en": "ship",
+   "zh": "大船；轮船",
+   "ex": "The ship is as tall as a building.",
+   "exZh": "这艘轮船和楼房一样高。",
+   "emoji": "🚢"
+  },
+  {
+   "day": 5,
+   "en": "up",
+   "zh": "向上",
+   "ex": "The cat runs up the tree.",
+   "exZh": "猫跑上树。"
+  },
+  {
+   "day": 5,
+   "en": "down",
+   "zh": "向下",
+   "ex": "The ball goes down the street.",
+   "exZh": "球沿着街道往下滚。"
+  },
+  {
+   "day": 5,
+   "en": "around",
+   "zh": "环绕；围着",
+   "ex": "We walk around the square.",
+   "exZh": "我们绕着广场走。"
+  },
+  {
+   "day": 5,
+   "en": "into",
+   "zh": "进入",
+   "ex": "The dog runs into the kitchen.",
+   "exZh": "狗跑进厨房。"
+  },
+  {
+   "day": 5,
+   "en": "out of",
+   "zh": "从……出来",
+   "ex": "The bird flies out of the box.",
+   "exZh": "鸟从盒子里飞出来。"
+  },
+  {
+   "day": 5,
+   "en": "seat",
+   "zh": "座位",
+   "ex": "My seat is next to the window.",
+   "exZh": "我的座位靠窗。",
+   "emoji": "💺"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听怎么上学",
+   "promptEl": "How does Anna go to school?",
+   "promptZh": "听句子，选出 Anna 怎么去学校。",
+   "options": [
+    "By car",
+    "By bus",
+    "By train",
+    "By boat"
+   ],
+   "listen": "We go to school in the morning. I go by bus. Anna goes by car with her dad. Our teacher goes by train.",
+   "terms": [
+    [
+     "car",
+     "小汽车"
+    ],
+    [
+     "bus",
+     "公共汽车"
+    ],
+    [
+     "train",
+     "火车"
+    ],
+    [
+     "boat",
+     "小船"
+    ]
+   ],
+   "explain": {
+    "rule": "by 后面是交通工具。听清是谁、坐什么。",
+    "step": "第三句说 Anna goes by car with her dad。坐公共汽车的是说话的人。",
+    "trap": "几个人用的交通工具不同。"
+   },
+   "followUp": {
+    "promptEl": "How does the uncle go to the beach?",
+    "promptZh": "听句子，选出叔叔怎么去海滩。",
+    "options": [
+     "By bus",
+     "By boat",
+     "By train",
+     "By car"
+    ],
+    "listen": "My aunt lives near the sea. In summer she goes to the beach by boat. My uncle goes there by bus. We go by train.",
+    "step": "第三句说 My uncle goes there by bus。坐船的是阿姨。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "by 加交通工具",
+   "promptEl": "We go to Athens by ____ in summer.",
+   "promptZh": "选词填空，说我们夏天坐飞机去雅典。",
+   "options": [
+    "plane",
+    "a plane",
+    "the plane",
+    "planes"
+   ],
+   "terms": [
+    [
+     "car",
+     "小汽车"
+    ],
+    [
+     "plane",
+     "飞机"
+    ],
+    [
+     "train",
+     "火车"
+    ]
+   ],
+   "explain": {
+    "rule": "说「坐什么去」用 by，后面直接跟交通工具，中间不加 a、the 或 my。",
+    "step": "by 后面直接跟交通工具，不加别的词，所以用 plane。",
+    "trap": "by 后面还要不要别的小词？"
+   },
+   "followUp": {
+    "promptEl": "My grandma goes to the village by ____.",
+    "promptZh": "选词填空，说我奶奶坐火车去村里。",
+    "options": [
+     "train",
+     "a train",
+     "my train",
+     "trains"
+    ],
+    "step": "by 后面直接跟交通工具，所以用 train。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说怎么上学",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I go to school by bus, and my dad goes by car.",
+   "mustZh": "goes 的 s 要读出来"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "How 提问",
+   "promptEl": "____ do you go to the park? By bus.",
+   "promptZh": "选词填空，问你怎么去公园。",
+   "options": [
+    "How",
+    "Where",
+    "When",
+    "Who"
+   ],
+   "terms": [
+    [
+     "bus",
+     "公共汽车"
+    ],
+    [
+     "car",
+     "小汽车"
+    ],
+    [
+     "boat",
+     "小船"
+    ]
+   ],
+   "explain": {
+    "rule": "问「怎么去」用 How，问「去哪里」用 Where，问「什么时候」用 When。",
+    "step": "回答是 By bus，说的是方式，所以用 How。",
+    "trap": "先看回答说的是方式、地方，还是时间。"
+   },
+   "followUp": {
+    "promptEl": "____ do you go by boat? To the beach.",
+    "promptZh": "选词填空，问你坐船去哪里。",
+    "options": [
+     "Where",
+     "How",
+     "When",
+     "Who"
+    ],
+    "step": "回答是 To the beach，说的是地方，所以用 Where。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听谁开什么车",
+   "promptEl": "What has Grandpa got?",
+   "promptZh": "听句子，选出爷爷有什么。",
+   "options": [
+    "A tractor",
+    "A motorbike",
+    "A lorry",
+    "A helicopter"
+   ],
+   "listen": "My dad is a lorry driver. He gets up early. My uncle has got a motorbike, and my grandpa has got a tractor in the village.",
+   "terms": [
+    [
+     "lorry",
+     "卡车"
+    ],
+    [
+     "motorbike",
+     "摩托车"
+    ],
+    [
+     "tractor",
+     "拖拉机"
+    ],
+    [
+     "driver",
+     "司机"
+    ],
+    [
+     "drive",
+     "开车"
+    ]
+   ],
+   "explain": {
+    "rule": "听到 driver，前面的词说明开什么车，比如 bus driver。",
+    "step": "最后说 my grandpa has got a tractor in the village。摩托车是叔叔的。",
+    "trap": "家里几个人开的车不一样。"
+   },
+   "followUp": {
+    "promptEl": "What does Anna's mum drive?",
+    "promptZh": "听句子，选出 Anna 的妈妈开什么车。",
+    "options": [
+     "A bus",
+     "A motorbike",
+     "A lorry",
+     "A tractor"
+    ],
+    "listen": "Anna's mum is a bus driver. Her bus is blue. Anna's brother likes motorbikes, but he has got a bike.",
+    "step": "第一句说 Anna's mum is a bus driver。喜欢摩托车的是哥哥。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "has got 提问",
+   "promptEl": "____ your grandpa got a tractor?",
+   "promptZh": "选词填空，问你爷爷有拖拉机吗。",
+   "options": [
+    "Has",
+    "Have",
+    "Does",
+    "Is"
+   ],
+   "terms": [
+    [
+     "ticket",
+     "票"
+    ],
+    [
+     "helicopter",
+     "直升机"
+    ],
+    [
+     "tractor",
+     "拖拉机"
+    ]
+   ],
+   "explain": {
+    "rule": "问「有没有」：he、she 或一个人用 Has … got，I、you、we、they 用 Have … got。",
+    "step": "问的是 your grandpa，一个人，后面有 got，所以用 Has。",
+    "trap": "先找出问的是谁。"
+   },
+   "followUp": {
+    "promptEl": "____ they got tickets?",
+    "promptZh": "选词填空，问他们有票吗。",
+    "options": [
+     "Have",
+     "Has",
+     "Do",
+     "Are"
+    ],
+    "step": "问的是 they，后面有 got，所以用 Have。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写怎么去学校",
+   "promptEl": "Write one sentence about how you go to school.",
+   "promptZh": "写一句话，说你怎么去学校，或者怎么去别的地方。",
+   "answer": "I go to school by bus.",
+   "mustZh": "用上 go to 和 by",
+   "help": [
+    "I go to",
+    "we go to",
+    "school",
+    "the park",
+    "by bus",
+    "by car",
+    "by bike"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听车票",
+   "promptEl": "How many tickets has Mum got?",
+   "promptZh": "听句子，选出妈妈有几张票。",
+   "options": [
+    "Four",
+    "Ten",
+    "Two",
+    "Five"
+   ],
+   "listen": "We are at the station. Mum has got four tickets. Our train is at ten o'clock.",
+   "terms": [
+    [
+     "ticket",
+     "票"
+    ],
+    [
+     "train",
+     "火车"
+    ],
+    [
+     "helicopter",
+     "直升机"
+    ],
+    [
+     "ship",
+     "轮船"
+    ]
+   ],
+   "explain": {
+    "rule": "时间和数量都是数字，听清数字后面跟的是什么词。",
+    "step": "第二句说 Mum has got four tickets。十点是火车的时间。",
+    "trap": "题目问几张票，不是问几点。"
+   },
+   "followUp": {
+    "promptEl": "What time does the ship start?",
+    "promptZh": "听句子，选出轮船几点开。",
+    "options": [
+     "At six",
+     "At two",
+     "At ten",
+     "At four"
+    ],
+    "listen": "The ship is in front of us. It is huge! We have got two tickets, and the ship starts at six o'clock.",
+    "step": "最后说 the ship starts at six o'clock。两张说的是票。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听去旅行",
+   "promptEl": "How do they go to the station?",
+   "promptZh": "听句子，选出他们怎么去车站。",
+   "options": [
+    "By bus",
+    "By train",
+    "By car",
+    "By plane"
+   ],
+   "listen": "Our school trip is on Friday. First we go to the station by bus. After that we travel by train to the zoo.",
+   "terms": [
+    [
+     "travel",
+     "旅行"
+    ],
+    [
+     "trip",
+     "短途出游"
+    ],
+    [
+     "walk",
+     "走路"
+    ],
+    [
+     "drive",
+     "开车"
+    ]
+   ],
+   "explain": {
+    "rule": "一次旅行里可能换几种交通方式，听清先后。",
+    "step": "第二句说 First we go to the station by bus。火车是后来坐的。",
+    "trap": "before 和 after、first 和 last 告诉你顺序。"
+   },
+   "followUp": {
+    "promptEl": "What do they do after lunch?",
+    "promptZh": "听句子，选出午饭后他们做什么。",
+    "options": [
+     "Walk to the sea",
+     "Drive to the village",
+     "Eat with Grandma",
+     "Travel by train"
+    ],
+    "listen": "On Sunday Dad drives to the village. We eat lunch with Grandma. After lunch we walk to the sea.",
+    "step": "第三句说 After lunch we walk to the sea。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "go to / come to",
+   "promptEl": "I am at home. My friends ____ to my house every Friday.",
+   "promptZh": "选词填空，说我的朋友们每个星期五来我家。",
+   "options": [
+    "come",
+    "comes",
+    "goes",
+    "coming"
+   ],
+   "terms": [
+    [
+     "go",
+     "去"
+    ],
+    [
+     "come",
+     "来"
+    ],
+    [
+     "walk",
+     "走路"
+    ]
+   ],
+   "explain": {
+    "rule": "往别处去用 go，到说话的人这里来用 come；he、she 后面要加 s 或 es。",
+    "step": "说话的人就在家里，朋友到这里来；My friends 不止一个人，所以用 come。",
+    "trap": "说话的人在不在那个地方？"
+   },
+   "followUp": {
+    "promptEl": "My sister ____ to school by bike.",
+    "promptZh": "选词填空，说我姐姐骑自行车去学校。",
+    "options": [
+     "goes",
+     "go",
+     "going",
+     "come"
+    ],
+    "step": "是到别处去，My sister 是一个人，go 要加 es，所以用 goes。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说旅行",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "We travel by train and walk to the beach.",
+   "mustZh": "travel 的重音在前面，walk 的 l 不发音"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读学校的出游",
+   "promptEl": "It is the first day of spring, and Sam's class is on a trip. They go to the sea by bus. The bus driver sings, and the children sing with him! At the sea they get tickets for a big white ship. They travel to a small village by ship. In the village they walk to the square and eat lunch.\n\nHow do they go to the sea?",
+   "promptZh": "读短文，选出他们怎么去海边。",
+   "options": [
+    "By bus",
+    "By ship",
+    "By train",
+    "By car"
+   ],
+   "terms": [
+    [
+     "trip",
+     "短途出游"
+    ],
+    [
+     "travel",
+     "旅行"
+    ],
+    [
+     "ticket",
+     "票"
+    ],
+    [
+     "ship",
+     "轮船"
+    ],
+    [
+     "children",
+     "孩子们"
+    ]
+   ],
+   "explain": {
+    "rule": "出游的短文先写去哪里、怎么去，再写看到什么。",
+    "step": "第二句说 They go to the sea by bus。坐船是去小村庄。",
+    "trap": "交通工具换了两次，看清哪一段坐什么。"
+   },
+   "followUp": {
+    "promptEl": "It is the first day of spring, and Sam's class is on a trip. They go to the sea by bus. The bus driver sings, and the children sing with him! At the sea they get tickets for a big white ship. They travel to a small village by ship. In the village they walk to the square and eat lunch.\n\nWhere do they eat lunch?",
+    "promptZh": "读短文，选出他们在哪里吃午餐。",
+    "options": [
+     "In the square",
+     "On the ship",
+     "On the bus",
+     "On the beach"
+    ],
+    "step": "最后一句说 they walk to the square and eat lunch。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听上车和下车",
+   "promptEl": "Where do they get off?",
+   "promptZh": "听句子，选出他们在哪里下车。",
+   "options": [
+    "At the park",
+    "At the cinema",
+    "At the school",
+    "At the station"
+   ],
+   "listen": "We wait for the bus in front of the cinema. We get on at eight o'clock. We get off at the park.",
+   "terms": [
+    [
+     "get on",
+     "上车"
+    ],
+    [
+     "get off",
+     "下车"
+    ],
+    [
+     "wait",
+     "等"
+    ],
+    [
+     "bus stop",
+     "公共汽车站"
+    ]
+   ],
+   "explain": {
+    "rule": "get on 是上车，get off 是下车，最后一个词决定意思。",
+    "step": "最后一句说 We get off at the park。电影院前面是等车的地方。",
+    "trap": "两个站名都会说到，看题目问的是上还是下。"
+   },
+   "followUp": {
+    "promptEl": "Where does Maria get on?",
+    "promptZh": "听句子，选出 Maria 在哪里上车。",
+    "options": [
+     "At the old station",
+     "In the town centre",
+     "At the bus stop",
+     "In the village"
+    ],
+    "listen": "Maria gets on the train at the old station. She sits next to the window. She gets off in the town centre.",
+    "step": "第一句说 Maria gets on the train at the old station。镇中心是下车的地方。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "slow、quick 放在哪里",
+   "promptEl": "The tractor is ____. The car is fast.",
+   "promptZh": "选词填空，说拖拉机很慢。",
+   "options": [
+    "slow",
+    "a slow",
+    "slows",
+    "the slow"
+   ],
+   "terms": [
+    [
+     "slow",
+     "慢的"
+    ],
+    [
+     "quick",
+     "快的"
+    ],
+    [
+     "tractor",
+     "拖拉机"
+    ]
+   ],
+   "explain": {
+    "rule": "说东西什么样，可以放在 is 后面，也可以放在东西前面；放前面时，前面还有 a。",
+    "step": "空格后面没有东西了，直接放在 is 后面，所以用 slow。",
+    "trap": "空格后面还有没有东西的名字？"
+   },
+   "followUp": {
+    "promptEl": "It is ____ train. We are at home in an hour.",
+    "promptZh": "选词填空，说这是一趟很快的火车。",
+    "options": [
+     "a quick",
+     "quick",
+     "quick a",
+     "quicks"
+    ],
+    "step": "空格后面有 train，只有一趟，前面要有 a，所以用 a quick。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读坐过站的早上",
+   "promptEl": "Nikos goes to school by bus. Today he waits at the bus stop with his book. The bus is slow and late. Nikos gets on, sits down and reads. The book is fun! The bus stops at the school, but Nikos doesn't get off. He is reading! He gets off at the hospital and runs back to school.\n\nWhere does Nikos get off?",
+   "promptZh": "读短文，选出 Nikos 在哪里下车。",
+   "options": [
+    "At the hospital",
+    "At the school",
+    "At the park",
+    "At the station"
+   ],
+   "terms": [
+    [
+     "get on",
+     "上车"
+    ],
+    [
+     "get off",
+     "下车"
+    ],
+    [
+     "wait",
+     "等"
+    ],
+    [
+     "slow",
+     "慢的"
+    ],
+    [
+     "sits down",
+     "坐下"
+    ]
+   ],
+   "explain": {
+    "rule": "故事里出了一点小问题，想一想问题出在哪里。",
+    "step": "到学校时他没下车，最后一句说 He gets off at the hospital。",
+    "trap": "看清他本来要去哪里，最后到了哪里。"
+   },
+   "followUp": {
+    "promptEl": "Nikos goes to school by bus. Today he waits at the bus stop with his book. The bus is slow and late. Nikos gets on, sits down and reads. The book is fun! The bus stops at the school, but Nikos doesn't get off. He is reading! He gets off at the hospital and runs back to school.\n\nWhat does Nikos do on the bus?",
+    "promptZh": "读短文，选出 Nikos 在车上做什么。",
+    "options": [
+     "He reads",
+     "He sleeps",
+     "He sings",
+     "He eats"
+    ],
+    "step": "短文说 Nikos gets on, sits down and reads。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写一次出行",
+   "promptEl": "Write one sentence with get on, get off or wait.",
+   "promptZh": "用 get on、get off 或 wait 写一句话，说你怎么坐车。",
+   "answer": "I get on the bus at the school.",
+   "mustZh": "用上 get on、get off 或 wait，写出一个地方",
+   "help": [
+    "I",
+    "we",
+    "get on",
+    "get off",
+    "wait for",
+    "the bus",
+    "the train",
+    "at the station"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听动物往哪儿跑",
+   "promptEl": "Where does the cat jump?",
+   "promptZh": "听句子，选出猫跳到哪里。",
+   "options": [
+    "Into a box",
+    "Out of a box",
+    "Up a tree",
+    "Into the kitchen"
+   ],
+   "listen": "My cat is fast! It runs out of the kitchen. It goes down the hall and jumps into a box.",
+   "terms": [
+    [
+     "up",
+     "向上"
+    ],
+    [
+     "down",
+     "向下"
+    ],
+    [
+     "into",
+     "进入"
+    ],
+    [
+     "out of",
+     "从……出来"
+    ]
+   ],
+   "explain": {
+    "rule": "这些小词说方向：up 往上，down 往下，into 进去，out of 出来。",
+    "step": "最后说 jumps into a box。厨房是它跑出来的地方。",
+    "trap": "into 和 out of 正好相反。"
+   },
+   "followUp": {
+    "promptEl": "Where does the bird go?",
+    "promptZh": "听句子，选出鸟去哪里。",
+    "options": [
+     "Up into the tree",
+     "Around the garden",
+     "Down the street",
+     "Into the house"
+    ],
+    "listen": "The dog runs into the garden. A bird flies up into the tree. The dog runs around the tree.",
+    "step": "第二句说 A bird flies up into the tree。绕着树跑的是狗。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "into、out of、around",
+   "promptEl": "It is cold here. Come ____ the house!",
+   "promptZh": "选词填空，说外面冷，叫他进屋来。",
+   "options": [
+    "into",
+    "out of",
+    "down",
+    "of"
+   ],
+   "terms": [
+    [
+     "into",
+     "进入"
+    ],
+    [
+     "out of",
+     "从……出来"
+    ],
+    [
+     "around",
+     "环绕"
+    ]
+   ],
+   "explain": {
+    "rule": "into 是从外面到里面，out of 是从里面到外面，around 是绕着走一圈。",
+    "step": "他在外面，叫他到屋里来，所以用 into。",
+    "trap": "想一想动作之前他在里面还是外面。"
+   },
+   "followUp": {
+    "promptEl": "Peter is in the car. The car stops at school. He gets ____ the car.",
+    "promptZh": "选词填空，说车停在学校，Peter 从车里出来。",
+    "options": [
+     "out of",
+     "into",
+     "of",
+     "up"
+    ],
+    "step": "他在车里，要到外面来，所以用 out of。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读坐飞机去看奶奶",
+   "promptEl": "Maria is on a plane with her mum and her brother. Maria's seat is next to the window. Her mum sits between Maria and her brother. The plane goes up, up, up! Now the clouds are below the plane, and the houses are small. After two hours the plane goes down. Grandma is waiting for them with flowers.\n\nWho sits next to the window?",
+   "promptZh": "读短文，选出谁坐在窗边。",
+   "options": [
+    "Maria",
+    "Her mum",
+    "Her brother",
+    "Grandma"
+   ],
+   "terms": [
+    [
+     "seat",
+     "座位"
+    ],
+    [
+     "plane",
+     "飞机"
+    ],
+    [
+     "cloud",
+     "云"
+    ],
+    [
+     "down",
+     "向下"
+    ],
+    [
+     "flower",
+     "花"
+    ]
+   ],
+   "explain": {
+    "rule": "坐飞机的故事按先后写，注意上飞机、看窗外、下飞机三步。",
+    "step": "第二句说 Maria's seat is next to the window。妈妈坐在中间。",
+    "trap": "座位有三个人坐，看清谁坐哪里。"
+   },
+   "followUp": {
+    "promptEl": "Maria is on a plane with her mum and her brother. Maria's seat is next to the window. Her mum sits between Maria and her brother. The plane goes up, up, up! Now the clouds are below the plane, and the houses are small. After two hours the plane goes down. Grandma is waiting for them with flowers.\n\nWhere are the clouds?",
+    "promptZh": "读短文，选出云在哪里。",
+    "options": [
+     "Below the plane",
+     "Above the plane",
+     "In the house",
+     "Next to Grandma"
+    ],
+    "step": "短文说 Now the clouds are below the plane，飞机已经飞得比云高了。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说方向",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "The dog runs out of the house and into the garden.",
+   "mustZh": "out of 连着读，of 的 f 读得像 v"
+  }
+ ]
+}

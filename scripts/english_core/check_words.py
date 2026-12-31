@@ -14,6 +14,7 @@ SMALL = set("""a an the and but or is are am be i you he she it we they my your 
 this that these those what where who how when many in on at to of for with do does don't doesn't not no yes
 have has got can can't isn't aren't there here one two three four five six seven eight nine ten hello hi
 leon sam nikos maria anna peter greece athens china italy""".split())
+IRREGULAR = {'men': 'man', 'women': 'woman', 'children': 'child', 'people': 'person'}
 only = {int(x) for x in sys.argv[1:]}
 
 
@@ -27,6 +28,11 @@ def known(word, pool):
     for end in ('s', 'es', 'ing'):
         if base.endswith(end):
             forms |= {base[: -len(end)], base[: -len(end)] + 'e'}
+    if base.endswith('ies'):
+        forms.add(base[:-3] + 'y')
+    if re.search(r'([a-z])\1ing$', base):  # running → run
+        forms.add(base[:-4])
+    forms |= {IRREGULAR[base]} if base in IRREGULAR else set()
     return bool(forms & pool)
 
 

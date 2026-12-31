@@ -1,0 +1,80 @@
+W|1|street|街道||There are ten houses in my street.|我住的街上有十栋房子。
+W|1|road|马路；公路||Stop! There is a car on the road.|停！马路上有车。
+W|1|shop|商店|🏪|The shop is open today.|商店今天开门。
+W|1|park|公园|🏞️|We play football in the park.|我们在公园里踢足球。
+W|1|playground|操场；游乐场||The children are in the playground.|孩子们在操场上。
+W|1|library|图书馆|📚|I read books in the library.|我在图书馆看书。
+W|2|hospital|医院|🏥|My aunt is in hospital.|我阿姨在住院。
+W|2|cinema|电影院|🎦|We go to the cinema on Friday.|我们星期五去电影院。
+W|2|supermarket|超市|🛒|Mum is at the supermarket.|妈妈在超市。
+W|2|market|集市；菜市场||The apples at the market are sweet.|集市上的苹果很甜。
+W|2|bookshop|书店||There is a big bookshop in my city.|我的城市里有一家大书店。
+W|2|station|车站|🚉|The station is big and old.|车站又大又旧。
+W|3|bus stop|公共汽车站|🚏|We wait at the bus stop.|我们在公共汽车站等车。
+W|3|car park|停车场|🅿️|The car park is behind the shop.|停车场在商店后面。
+W|3|swimming pool|游泳池||The swimming pool is open in summer.|游泳池夏天开放。
+W|3|zoo|动物园||There are two pandas at the zoo.|动物园里有两只熊猫。
+W|3|funfair|游乐园|🎡|The funfair is fun at night.|晚上的游乐园很好玩。
+W|3|cafe|咖啡馆|☕|Grandma drinks tea in the cafe.|奶奶在咖啡馆里喝茶。
+W|4|town|城镇||My town is next to the sea.|我住的城镇在海边。
+W|4|village|村庄|🏘️|My grandpa lives in a small village.|我爷爷住在一个小村庄。
+W|4|building|建筑物；大楼|🏢|The library is an old building.|图书馆是一座旧建筑。
+W|4|centre|中心||The shops are in the town centre.|商店在镇中心。
+W|4|square|广场||There is a big tree in the square.|广场上有一棵大树。
+W|4|place|地方||This is my best place to read.|这是我最喜欢的看书的地方。
+W|5|opposite|在……对面||The bank is opposite the school.|银行在学校对面。
+W|5|near|在……附近||We live near the beach.|我们住在海滩附近。
+W|5|above|在……上方||The clock is above the door.|钟在门的上方。
+W|5|below|在……下方||The cat is below the window.|猫在窗户下方。
+W|5|straight|直的；一直||Go straight to the station.|一直走到车站。
+W|5|way|路；路线||What is the way to the park?|去公园怎么走？
+L|1|听大家在哪里|shop=商店,park=公园,library=图书馆,playground=操场|问人在哪里，先抓人名，再听 in the 或 at the 后面的地方。|几个人在不同的地方。
+> It is Saturday. Mum is at the shop. My brother is in the park with his friends. I am in the library with Dad. | Where is the brother? | 听句子，选出哥哥在哪里。 | In the park;At the shop;In the library;In the playground | 第三句说 My brother is in the park。妈妈才在商店。
+> Our school has got a big playground. Sam and Peter are playing there. Maria is in the library. The teacher is in the park. | Where is Maria? | 听句子，选出 Maria 在哪里。 | In the library;In the playground;At the shop;In the park | 第三句说 Maria is in the library。操场上的是 Sam 和 Peter。
+P|1|There is / There are 说地方|street=街道,shop=商店,park=公园|先看空格后面：一个地方用 There is，两个或更多用 There are。|注意后面的词有没有加 s。
+> | There ____ three shops in my street. | 选词填空，说我住的街上有三家商店。 | are;is;am;has | 后面是 three shops，有三家，所以用 are。
+> | There ____ a park behind the library. | 选词填空，说图书馆后面有一个公园。 | is;are;am;has | 后面是 a park，只有一个，所以用 is。
+S|1|说街上有什么|There is a park and a library in my street.|library 分清楚读：li-bra-ry
+P|1|去某个地方用 go to|road=马路,playground=操场,library=图书馆,walk=走路,children=孩子们|说「去某个地方」，动词后面用 to；说「在里面」，用 in。|是正往那儿去，还是已经在里面？
+> | We walk ____ the library after school. | 选词填空，说我们放学后走去图书馆。 | to;at;on;of | walk 是走过去，要说去哪里，所以用 to。
+> | The children are playing ____ the playground now. | 选词填空，说孩子们现在正在操场上玩。 | in;to;of;from | 他们已经在操场上玩了，不是正往那儿去，所以用 in。
+L|2|听要去哪里|hospital=医院,cinema=电影院,supermarket=超市,station=车站|问去哪里，听 goes to 后面的地方。|地方提到了几个，听清谁去哪个。
+> On Monday my mum goes to the supermarket. My dad goes to the station every morning. On Friday we go to the cinema. | Where does Dad go every morning? | 听句子，选出爸爸每天早上去哪里。 | To the station;To the cinema;To the supermarket;To the hospital | 第二句说 My dad goes to the station every morning。超市是妈妈去的。
+> Grandma is in hospital. We go there at four o'clock. Before that, Mum goes to the market. The oranges there are sweet. | Where does Mum go before four? | 听句子，选出妈妈四点前去哪里。 | To the market;To the cinema;To the station;To the bookshop | 第三句说 Before that, Mum goes to the market。医院是四点去的。
+P|2|Where … go? 提问|cinema=电影院,market=集市,bookshop=书店|问「去哪里」用 Where 加 do 或 does，后面 go 用原形：you、they 用 do，he、she 用 does。|先找出问的是谁。
+> | Where ____ you go on Saturday? To the cinema. | 选词填空，问你星期六去哪里。 | do;does;are;is | 问的是 you，后面有原形 go，所以用 do。
+> | Where ____ your dad go on Sunday? To the market. | 选词填空，问你爸爸星期日去哪里。 | does;do;are;is | 问的是 your dad，一个人，所以用 does。
+T|2|写周末去的地方|Write one sentence with go to about a place in your city.|用 go to 写一句话，说你什么时候去城里的一个地方。|I go to the cinema on Friday.|用上 go to 和一个地方|I go to,we go to,the park,the cinema,the library,on Saturday
+L|2|听在哪儿买东西|market=集市,supermarket=超市,bookshop=书店|买不同的东西去不同的地方，把东西和地方连起来。|supermarket 和 market 听起来像，听有没有 super。
+> We have got a new book from the bookshop. The fish is from the market. The milk and the bread are from the supermarket. | Where is the fish from? | 听句子，选出鱼是从哪里买的。 | The market;The bookshop;The supermarket;The cinema | 第二句说 The fish is from the market。牛奶和面包才是超市的。
+> The pencils are from the supermarket. The red cap is from the market. This map is from the station. | Where is the map from? | 听句子，选出地图是从哪里来的。 | The station;The supermarket;The market;The bookshop | 最后一句说 This map is from the station。
+L|3|听公共汽车站附近|bus stop=公共汽车站,car park=停车场,zoo=动物园,cafe=咖啡馆|听位置时，next to、behind 后面的地方是「参照物」，不是答案本身。|先听清楚问的是哪个地方在哪里。
+> The bus stop is in front of the zoo. The car park is behind the zoo. The cafe is next to the bus stop. | Where is the car park? | 听句子，选出停车场在哪里。 | Behind the zoo;In front of the zoo;Next to the cafe;Behind the cinema | 第二句说 The car park is behind the zoo。动物园前面的是公共汽车站。
+> We are at the funfair. The swimming pool is next to the funfair. The cafe is between the swimming pool and the park. | What is next to the funfair? | 听句子，选出游乐园旁边是什么。 | The swimming pool;The bus stop;The car park;The library | 第二句说 The swimming pool is next to the funfair。
+P|3|a / the|zoo=动物园,cafe=咖啡馆,town=城镇|第一次提到一个地方用 a，再说到同一个地方用 the。|这个地方是第一次说，还是前面已经说过？
+> | There is a zoo in my town. ____ zoo is big. | 选词填空，接着说这个动物园很大。 | The;A;An;Two | 前一句已经说过这个动物园，所以用 The。
+> | There is ____ cafe in my street. It is new. | 选词填空，说我住的街上有一家咖啡馆。 | a;an;are;two | 第一次提到，只有一家，cafe 开头又不是 a、e、i、o、u 的读音，所以用 a。
+S|3|说动物园在哪里|The zoo is behind the car park.|zoo 的 oo 读长，car park 的重音在 car
+R|3|读游乐园的一天|funfair=游乐园,cafe=咖啡馆,bus stop=公共汽车站,swimming pool=游泳池|出门玩的短文，会写先去哪里、再去哪里，按顺序记。|最后去的地方，常常写在短文后半部分。
+> Today Maria and her friend Nikos are happy. In the morning they swim at the swimming pool. They eat lunch in a small cafe. Nikos has soup, and Maria has bread and cheese. After lunch they go to the funfair. At six o'clock they are at the bus stop. It is late, but they are happy. | Where do they eat lunch? | 读短文，选出他们在哪里吃午餐。 | In a cafe;At the funfair;At the bus stop;At the swimming pool | 短文说 They eat lunch in a small cafe。游乐园是午餐后去的。
+> | ^Where are they at six o'clock? | 读短文，选出六点钟他们在哪里。 | At the bus stop;At the funfair;In the cafe;At the zoo | 短文说 At six o'clock they are at the bus stop。
+L|4|听城镇和村庄|town=城镇,village=村庄,square=广场,building=建筑物|比较两个地方时，先听说的是哪一个，再听有什么。|两个地方都有好东西，别弄反。
+> I live in a big town. There is a cinema in the centre. My grandma lives in a small village. There is an old tree in the square. | Where does Grandma live? | 听句子，选出奶奶住在哪里。 | In a village;In a big town;In the centre;In a hospital | 第三句说 My grandma lives in a small village。住在大城镇的是说话的人。
+> This is a photo of our village square. The white building is my school. The brown building is a cafe. | What is the white building? | 听句子，选出白色的建筑是什么。 | A school;A cafe;A cinema;A shop | 第二句说 The white building is my school。棕色的是咖啡馆。
+P|4|live in / live at|town=城镇,village=村庄,centre=中心|说住在哪个城市、城镇、村庄，用 live in；he、she 后面用 lives。|先看主语是一个人，还是不止一个人。
+> | My friends ____ in a small village. | 选词填空，说我的朋友们住在一个小村庄。 | live;lives;living;is live | My friends 不止一个人，所以用 live。
+> | My uncle ____ in the town centre. | 选词填空，说我叔叔住在镇中心。 | lives;live;living;is live | My uncle 是一个人，所以用 lives。
+R|4|读两个家|village=村庄,town=城镇,square=广场,place=地方|短文写了两个地方，每读一句，想一想说的是城里还是村里。|时间词会告诉你他什么时候在哪里。
+> Peter has got two homes. From Monday to Friday he lives in a big town with his mum and dad. Their flat is in a tall building in the centre. At the weekend he goes to his grandpa's village. It is a small place. There are twenty houses, a small shop and a square with an old tree. Peter plays there with his dog. | Where is Peter on Sunday? | 读短文，选出 Peter 星期日在哪里。 | In the village;In the town;In a tall building;At school | 短文说周末他去爷爷的村庄，星期日是周末。
+> | ^How many houses are there in the village? | 读短文，选出村庄里有多少栋房子。 | Twenty;Two;Twelve;A hundred | 短文说 There are twenty houses。two 说的是 Peter 有两个家。
+T|4|介绍自己的城市|Write one sentence about your town or city with There is or There are.|用 There is 或 There are 写一句话，说你住的地方有什么。|There is a big square in my city.|用上 There is 或 There are，写出一个地方|There is,There are,a park,a cinema,shops,in my city,a square
+L|5|听怎么走|opposite=在……对面,near=在……附近,straight=一直,way=路|问路时，回答里会有方向和位置词，听最后停在哪里。|opposite 是对面，next to 是旁边，差别很大。
+> What is the way to the library? Go straight to the square. The library is opposite the cinema. | Where is the library? | 听对话，选出图书馆在哪里。 | Opposite the cinema;Next to the cinema;Behind the square;Near the zoo | 最后说 The library is opposite the cinema，是在电影院对面。
+> What is the way to the station? Go straight to the park. The station is next to the bookshop. | Where is the station? | 听对话，选出车站在哪里。 | Next to the bookshop;Opposite the park;Behind the bookshop;In the park | 最后说 The station is next to the bookshop，是在书店旁边。
+P|5|above 和 below|above=在……上方,below=在……下方,boat=船|above 是在上面但不挨着，below 是在下面；opposite 是面对面。|想一想两样东西谁高谁低。
+> | The birds are flying ____ the trees. | 选词填空，说鸟在树的上方飞。 | above;below;of;from | 鸟飞得比树高，又不挨着树，所以用 above。
+> | The boat is on the sea, and the fish are ____ the boat. | 选词填空，说鱼在船的下方。 | below;above;of;from | 船在海面上，鱼在水里，比船低，所以用 below。
+R|5|读一封问路的信|opposite=在……对面,near=在……附近,straight=一直,way=路|指路的信要按句子一步步想：先到哪里，再看到什么。|最后要找的是 Anna 的家，别停在半路。
+> Hi, Maria! My birthday is on Saturday. This is the way from the station. Go straight to the square. There is a big cinema in the square, and my street is behind it. My house is opposite the bookshop. It is a small white house with a green door. There is a cafe near my house. Anna | Where is Anna's house? | 读短信，选出 Anna 的家在哪里。 | Opposite the bookshop;Behind the station;In the square;Next to the cinema | 信里说 My house is opposite the bookshop。电影院只是路上会看到的。
+> | ^What colour is the door? | 读短信，选出门是什么颜色的。 | Green;White;Brown;Blue | 信里说 a small white house with a green door。白色的是房子。
+S|5|指路|Go straight. The library is opposite the park.|straight 开头 str 连着读，gh 不发音

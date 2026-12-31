@@ -33,20 +33,20 @@ picture, camera, photo, bike, ride, kite
 ## 14 | 城市和地点 | ai、ay：train、station、day | Where is the …？opposite、near
 street, road, shop, park, playground, library
 hospital, cinema, supermarket, market, bookshop, station
-bus stop, car park, swimming pool, zoo, funfair, café
+bus stop, car park, swimming pool, zoo, funfair, cafe
 town, village, building, centre, square, place
 opposite, near, above, below, straight, way
 ## 15 | 交通 | oa、ow：boat、road、slow | How do you go to …？by bus
-car, bus, train, plane, boat, ship
+car, bus, train, plane, boat, by
 lorry, motorbike, helicopter, tractor, driver, ticket
 drive, walk, go, come, travel, trip
-get on, get off, wait, slow, quick, by
+get on, get off, wait, slow, quick, ship
 up, down, around, into, out of, seat
 ## 16 | 工作和人 | ar：farm、park、smart | What does she do？want to be
 doctor, nurse, dentist, farmer, cook, clown
-pirate, pop star, player, work, job, teach
+pirate, pop star, player, work, job, want
 man, woman, person, child, parent, grown-up
-want, choose, try, learn, know, understand
+teach, choose, try, learn, know, understand
 clever, famous, brave, careful, busy, farm
 ## 17 | 买东西和食物 | or：shorts、pork、store | How much / many…？some / any
 meat, chicken, potato, tomato, carrot, onion
