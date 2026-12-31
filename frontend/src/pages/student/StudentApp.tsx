@@ -11980,7 +11980,7 @@ export default function StudentApp() {
                     <p style={{ fontSize: '13px', color: '#48484B', lineHeight: 1.6, margin: 0 }}>
                       1. 每日网站刷题（完成全部九大必做特训模块，含示范中学双主科专项）：<strong>+4 XP</strong><br />
                       2. 希腊历史故事（听 1 集及以上）：<strong>+1 XP</strong><br />
-                      3. 完成 3 次背单词打卡：<strong>+4 XP</strong>；3 次累计满 30 分钟再加 <strong>+1 XP</strong><br />
+                      3. 完成 3 次背单词打卡，并背完当天英语单词：<strong>+4 XP</strong>；3 次累计满 30 分钟再加 <strong>+1 XP</strong><br />
                       4. 三大攻坚区块全部完成且满 40 分钟/区块（共 120 分钟）：<strong>+10 XP</strong>
                     </p>
                     <p style={{ fontSize: '12px', color: '#86868B', lineHeight: 1.5, margin: '6px 0 0 0', fontStyle: 'italic' }}>

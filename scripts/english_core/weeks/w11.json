@@ -1,0 +1,1018 @@
+{
+ "week": 11,
+ "themeZh": "星期和时间",
+ "phonicsZh": "i_e：time、nine、write",
+ "words": [
+  {
+   "day": 1,
+   "en": "Monday",
+   "zh": "星期一",
+   "ex": "On Monday we have English.",
+   "exZh": "星期一我们有英语课。"
+  },
+  {
+   "day": 1,
+   "en": "Tuesday",
+   "zh": "星期二",
+   "ex": "I help my dad on Tuesday.",
+   "exZh": "我星期二帮爸爸。"
+  },
+  {
+   "day": 1,
+   "en": "Wednesday",
+   "zh": "星期三",
+   "ex": "Anna swims on Wednesday.",
+   "exZh": "Anna 星期三游泳。"
+  },
+  {
+   "day": 1,
+   "en": "Thursday",
+   "zh": "星期四",
+   "ex": "On Thursday I go home at two.",
+   "exZh": "星期四我两点回家。"
+  },
+  {
+   "day": 1,
+   "en": "Friday",
+   "zh": "星期五",
+   "ex": "We eat fish on Friday.",
+   "exZh": "我们星期五吃鱼。"
+  },
+  {
+   "day": 1,
+   "en": "Saturday",
+   "zh": "星期六",
+   "ex": "I sleep a lot on Saturday.",
+   "exZh": "我星期六睡很久。"
+  },
+  {
+   "day": 2,
+   "en": "Sunday",
+   "zh": "星期日",
+   "ex": "On Sunday we eat at Grandma's house.",
+   "exZh": "星期日我们在奶奶家吃饭。"
+  },
+  {
+   "day": 2,
+   "en": "week",
+   "zh": "星期；周",
+   "ex": "I read a new book every week.",
+   "exZh": "我每周读一本新书。"
+  },
+  {
+   "day": 2,
+   "en": "weekend",
+   "zh": "周末",
+   "ex": "I am at home at the weekend.",
+   "exZh": "我周末在家。"
+  },
+  {
+   "day": 2,
+   "en": "today",
+   "zh": "今天",
+   "ex": "Today is my first day at school.",
+   "exZh": "今天是我上学的第一天。"
+  },
+  {
+   "day": 2,
+   "en": "time",
+   "zh": "时间",
+   "ex": "What time is it?",
+   "exZh": "现在几点？"
+  },
+  {
+   "day": 2,
+   "en": "o'clock",
+   "zh": "……点钟",
+   "ex": "It is three o'clock.",
+   "exZh": "现在三点钟。"
+  },
+  {
+   "day": 3,
+   "en": "first",
+   "zh": "第一",
+   "ex": "Monday is the first day of school.",
+   "exZh": "星期一是上学的第一天。"
+  },
+  {
+   "day": 3,
+   "en": "second",
+   "zh": "第二",
+   "ex": "The second door is my bedroom.",
+   "exZh": "第二扇门是我的卧室。"
+  },
+  {
+   "day": 3,
+   "en": "third",
+   "zh": "第三",
+   "ex": "Leon is the third boy.",
+   "exZh": "Leon 是第三个男孩。"
+  },
+  {
+   "day": 3,
+   "en": "last",
+   "zh": "最后的",
+   "ex": "Friday is the last day of school.",
+   "exZh": "星期五是上学的最后一天。"
+  },
+  {
+   "day": 3,
+   "en": "year",
+   "zh": "年；岁数",
+   "ex": "I am eleven years old this year.",
+   "exZh": "我今年十一岁。"
+  },
+  {
+   "day": 3,
+   "en": "birthday",
+   "zh": "生日",
+   "ex": "My birthday is on Saturday.",
+   "exZh": "我的生日在星期六。",
+   "emoji": "🎂"
+  },
+  {
+   "day": 4,
+   "en": "start",
+   "zh": "开始",
+   "ex": "We start school at eight.",
+   "exZh": "我们八点开始上课。"
+  },
+  {
+   "day": 4,
+   "en": "end",
+   "zh": "结束；末尾",
+   "ex": "The end of the book is sad.",
+   "exZh": "书的结尾很悲伤。"
+  },
+  {
+   "day": 4,
+   "en": "now",
+   "zh": "现在",
+   "ex": "I am at my desk now.",
+   "exZh": "我现在在书桌前。"
+  },
+  {
+   "day": 4,
+   "en": "when",
+   "zh": "什么时候",
+   "ex": "When is your birthday?",
+   "exZh": "你的生日是什么时候？"
+  },
+  {
+   "day": 4,
+   "en": "age",
+   "zh": "年龄",
+   "ex": "What age is your brother?",
+   "exZh": "你哥哥多大年纪？"
+  },
+  {
+   "day": 4,
+   "en": "hundred",
+   "zh": "一百",
+   "ex": "There are a hundred books here.",
+   "exZh": "这里有一百本书。",
+   "emoji": "💯"
+  },
+  {
+   "day": 5,
+   "en": "write",
+   "zh": "写",
+   "ex": "I write my name on the page.",
+   "exZh": "我在这一页上写名字。",
+   "emoji": "✍️"
+  },
+  {
+   "day": 5,
+   "en": "yesterday",
+   "zh": "昨天",
+   "ex": "Yesterday was Sunday.",
+   "exZh": "昨天是星期日。"
+  },
+  {
+   "day": 5,
+   "en": "tomorrow",
+   "zh": "明天",
+   "ex": "Tomorrow is Friday.",
+   "exZh": "明天是星期五。"
+  },
+  {
+   "day": 5,
+   "en": "late",
+   "zh": "晚的；迟到的",
+   "ex": "Get up! You are late for school.",
+   "exZh": "起床！你上学要迟到了。"
+  },
+  {
+   "day": 5,
+   "en": "early",
+   "zh": "早的；早早地",
+   "ex": "My mum gets up early.",
+   "exZh": "我妈妈起得早。"
+  },
+  {
+   "day": 5,
+   "en": "hour",
+   "zh": "小时",
+   "ex": "I read for an hour.",
+   "exZh": "我看一个小时书。"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听星期几做什么",
+   "promptEl": "When does the girl swim?",
+   "promptZh": "听句子，选出女孩哪天游泳。",
+   "options": [
+    "On Monday",
+    "On Tuesday",
+    "On Friday",
+    "On Saturday"
+   ],
+   "listen": "On Monday I swim. On Tuesday I help my grandma. On Friday I watch television with my family.",
+   "terms": [
+    [
+     "Monday",
+     "星期一"
+    ],
+    [
+     "Tuesday",
+     "星期二"
+    ],
+    [
+     "Thursday",
+     "星期四"
+    ],
+    [
+     "Friday",
+     "星期五"
+    ]
+   ],
+   "explain": {
+    "rule": "听一周的安排时，把 on 后面的星期和那件事配成一对。",
+    "step": "第一句说 On Monday I swim。星期二是帮奶奶。",
+    "trap": "每天的事不一样，先抓住问的那件事。"
+   },
+   "followUp": {
+    "promptEl": "When does Sam make lunch?",
+    "promptZh": "听句子，选出 Sam 哪天做午餐。",
+    "options": [
+     "On Saturday",
+     "On Wednesday",
+     "On Thursday",
+     "On Friday"
+    ],
+    "listen": "Sam runs on Wednesday. On Thursday he reads with his brother. On Saturday he makes lunch with Dad.",
+    "step": "第三句说 On Saturday he makes lunch with Dad。星期三是跑步。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "星期几前面用 on",
+   "promptEl": "We have English ____ Monday.",
+   "promptZh": "选词填空，说我们星期一有英语课。",
+   "options": [
+    "on",
+    "at",
+    "in",
+    "of"
+   ],
+   "terms": [
+    [
+     "Monday",
+     "星期一"
+    ],
+    [
+     "Wednesday",
+     "星期三"
+    ],
+    [
+     "Saturday",
+     "星期六"
+    ],
+    [
+     "English",
+     "英语"
+    ],
+    [
+     "o'clock",
+     "点钟"
+    ]
+   ],
+   "explain": {
+    "rule": "星期几前面用 on，几点钟前面用 at，早上下午晚上用 in the。",
+    "step": "后面是 Monday，是星期几，所以用 on。",
+    "trap": "先看空格后面是星期，还是钟点。"
+   },
+   "followUp": {
+    "promptEl": "I get up ____ ten o'clock on Saturday.",
+    "promptZh": "选词填空，说我星期六十点起床。",
+    "options": [
+     "at",
+     "on",
+     "in",
+     "of"
+    ],
+    "step": "空格后面是 ten o'clock，是钟点，所以用 at。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说一周的安排",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I swim on Tuesday and run on Thursday.",
+   "mustZh": "Tuesday 和 Thursday 开头不同，Thursday 要咬住舌尖"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "一个人在星期几做",
+   "promptEl": "Nikos ____ his grandpa on Tuesday.",
+   "promptZh": "选词填空，说 Nikos 星期二帮爷爷。",
+   "options": [
+    "helps",
+    "help",
+    "helping",
+    "is help"
+   ],
+   "terms": [
+    [
+     "Tuesday",
+     "星期二"
+    ],
+    [
+     "Thursday",
+     "星期四"
+    ],
+    [
+     "Friday",
+     "星期五"
+    ]
+   ],
+   "explain": {
+    "rule": "he、she 或一个人做的事，动词要加 s；I、we、they 用原形。",
+    "step": "主语是 Nikos，一个人，所以 help 要加 s。",
+    "trap": "星期几不影响动词，只看是谁做。"
+   },
+   "followUp": {
+    "promptEl": "My friends ____ in the garden on Friday.",
+    "promptZh": "选词填空，说我的朋友们星期五在花园里跑步。",
+    "options": [
+     "run",
+     "runs",
+     "to run",
+     "is run"
+    ],
+    "step": "主语是 My friends，不止一个人，所以用原形 run。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听现在几点",
+   "promptEl": "What time is it now?",
+   "promptZh": "听对话，选出现在几点。",
+   "options": [
+    "Five o'clock",
+    "Seven o'clock",
+    "Six o'clock",
+    "Nine o'clock"
+   ],
+   "listen": "What time is it, Mum? It is five o'clock, Leon. We eat dinner at seven o'clock today.",
+   "terms": [
+    [
+     "time",
+     "时间"
+    ],
+    [
+     "o'clock",
+     "点钟"
+    ],
+    [
+     "today",
+     "今天"
+    ],
+    [
+     "now",
+     "现在"
+    ]
+   ],
+   "explain": {
+    "rule": "What time is it? 问的是现在，听 It is 后面的数字。",
+    "step": "妈妈说 It is five o'clock。七点是吃晚餐的时间。",
+    "trap": "除了现在的时间，还说了别的时间。"
+   },
+   "followUp": {
+    "promptEl": "What time does Grandma eat lunch?",
+    "promptZh": "听句子，选出奶奶几点吃午餐。",
+    "options": [
+     "One o'clock",
+     "Ten o'clock",
+     "Two o'clock",
+     "Eleven o'clock"
+    ],
+    "listen": "It is ten o'clock, Anna. Grandma eats lunch at one o'clock on Sunday. Get dressed!",
+    "step": "第二句说 Grandma eats lunch at one o'clock。十点是现在的时间。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "What time / What day",
+   "promptEl": "What ____ is it? It is four o'clock.",
+   "promptZh": "选词填空，问现在几点。",
+   "options": [
+    "time",
+    "day",
+    "week",
+    "name"
+   ],
+   "terms": [
+    [
+     "time",
+     "时间"
+    ],
+    [
+     "Sunday",
+     "星期日"
+    ],
+    [
+     "today",
+     "今天"
+    ],
+    [
+     "week",
+     "星期"
+    ]
+   ],
+   "explain": {
+    "rule": "问几点用 What time；问星期几用 What day。",
+    "step": "回答是 four o'clock，是钟点，所以问 What time。",
+    "trap": "看答句给的是钟点，还是星期。"
+   },
+   "followUp": {
+    "promptEl": "What ____ is it today? It is Sunday.",
+    "promptZh": "选词填空，问今天星期几。",
+    "options": [
+     "day",
+     "time",
+     "week",
+     "name"
+    ],
+    "step": "回答是 Sunday，是星期，所以问 What day。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写周末做什么",
+   "promptEl": "Write one sentence about your weekend.",
+   "promptZh": "写一句话，说你周末哪一天做什么。",
+   "answer": "On Sunday I eat at Grandma's house.",
+   "mustZh": "用上 On Saturday 或 On Sunday，写清做什么",
+   "help": [
+    "On Saturday",
+    "On Sunday",
+    "I",
+    "swim",
+    "read",
+    "help",
+    "sleep"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听周末的安排",
+   "promptEl": "What does the boy do on Sunday?",
+   "promptZh": "听句子，选出男孩星期日做什么。",
+   "options": [
+    "He eats at his aunt's",
+    "He swims with Dad",
+    "He does homework",
+    "He watches television"
+   ],
+   "listen": "I like the weekend. On Saturday I swim with my dad. On Sunday we eat lunch at my aunt's house.",
+   "terms": [
+    [
+     "Saturday",
+     "星期六"
+    ],
+    [
+     "Sunday",
+     "星期日"
+    ],
+    [
+     "weekend",
+     "周末"
+    ],
+    [
+     "week",
+     "星期"
+    ]
+   ],
+   "explain": {
+    "rule": "周末有两天，两天做的事要分开记。",
+    "step": "第三句说 On Sunday we eat lunch at my aunt's house。游泳是星期六。",
+    "trap": "先听是星期六还是星期日，再听做什么。"
+   },
+   "followUp": {
+    "promptEl": "What does Maria do on Saturday?",
+    "promptZh": "听句子，选出 Maria 星期六做什么。",
+    "options": [
+     "She reads in bed",
+     "She runs with her dog",
+     "She helps her mum",
+     "She eats with friends"
+    ],
+    "listen": "At the weekend Maria is happy. On Saturday she reads in bed. On Sunday she runs with her dog.",
+    "step": "第二句说 On Saturday she reads in bed。跟狗跑步是星期日。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听谁排第几",
+   "promptEl": "Who is second?",
+   "promptZh": "听句子，选出谁是第二个。",
+   "options": [
+    "Peter",
+    "Anna",
+    "Sam",
+    "Maria"
+   ],
+   "listen": "There are four friends at the door. Anna is first. Peter is second. Sam is third. Maria is last.",
+   "terms": [
+    [
+     "first",
+     "第一"
+    ],
+    [
+     "second",
+     "第二"
+    ],
+    [
+     "third",
+     "第三"
+    ],
+    [
+     "last",
+     "最后的"
+    ],
+    [
+     "which",
+     "哪一个"
+    ]
+   ],
+   "explain": {
+    "rule": "first、second、third 说顺序，听它后面或前面的人名。",
+    "step": "句子说 Peter is second。第一个是 Anna。",
+    "trap": "几个人站成一排，边听边在心里排好。"
+   },
+   "followUp": {
+    "promptEl": "Which dog is last?",
+    "promptZh": "听句子，选出最后一只是哪只狗。",
+    "options": [
+     "The black dog",
+     "The brown dog",
+     "The white dog",
+     "The grey dog"
+    ],
+    "listen": "Here are the dogs. The brown dog is first. The white dog is second. The small black dog is last.",
+    "step": "最后一句说 The small black dog is last。棕色的是第一只。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "first、second、third 前面有 the",
+   "promptEl": "Monday is the ____ day of the school week.",
+   "promptZh": "选词填空，说星期一是上学那周的第一天。",
+   "options": [
+    "first",
+    "one",
+    "ones",
+    "two"
+   ],
+   "terms": [
+    [
+     "first",
+     "第一"
+    ],
+    [
+     "third",
+     "第三"
+    ],
+    [
+     "last",
+     "最后的"
+    ],
+    [
+     "year",
+     "年"
+    ]
+   ],
+   "explain": {
+    "rule": "说「第几个」用 first、second、third，前面加 the；说「有几个」用 one、two、three。",
+    "step": "说的是顺序「第一天」，所以用 first。",
+    "trap": "想一想：这里说的是顺序，还是数量？"
+   },
+   "followUp": {
+    "promptEl": "There are ____ boys in my family.",
+    "promptZh": "选词填空，说我家有三个男孩。",
+    "options": [
+     "three",
+     "third",
+     "first",
+     "the third"
+    ],
+    "step": "说的是数量「三个」，所以用 three。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说生日",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "My birthday is on the first day of the week.",
+   "mustZh": "birthday 和 first 里的 ir 都读长音"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读 Sam 的生日",
+   "promptEl": "Today is Friday. It is the last day of school this week, and it is Sam's birthday! Sam is ten years old. His brother is twelve. After school his friends eat cake at his house. His first gift is a blue bike. His second gift is a book.\n\nHow old is Sam?",
+   "promptZh": "读短文，选出 Sam 几岁。",
+   "options": [
+    "Ten",
+    "Twelve",
+    "Eleven",
+    "Two"
+   ],
+   "terms": [
+    [
+     "birthday",
+     "生日"
+    ],
+    [
+     "last",
+     "最后的"
+    ],
+    [
+     "second",
+     "第二"
+    ],
+    [
+     "cake",
+     "蛋糕"
+    ],
+    [
+     "bike",
+     "自行车"
+    ]
+   ],
+   "explain": {
+    "rule": "讲生日的短文，常写哪一天、几岁、谁来，分开找。",
+    "step": "短文说 Sam is ten years old。十二岁的是他哥哥。",
+    "trap": "有两个人的年龄，看清是谁的。"
+   },
+   "followUp": {
+    "promptEl": "Today is Friday. It is the last day of school this week, and it is Sam's birthday! Sam is ten years old. His brother is twelve. After school his friends eat cake at his house. His first gift is a blue bike. His second gift is a book.\n\nWhat is Sam's second gift?",
+    "promptZh": "读短文，选出 Sam 的第二件礼物是什么。",
+    "options": [
+     "A book",
+     "A blue bike",
+     "A cake",
+     "A hat"
+    ],
+    "step": "最后一句说 His second gift is a book。蓝色自行车是第一件。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听什么时候开始",
+   "promptEl": "When does school start?",
+   "promptZh": "听句子，选出学校几点开始上课。",
+   "options": [
+    "At eight",
+    "At twelve",
+    "At two",
+    "At nine"
+   ],
+   "listen": "We start school at eight o'clock. We eat lunch at twelve. The end of the school day is at two o'clock.",
+   "terms": [
+    [
+     "start",
+     "开始"
+    ],
+    [
+     "end",
+     "结束"
+    ],
+    [
+     "when",
+     "什么时候"
+    ],
+    [
+     "now",
+     "现在"
+    ]
+   ],
+   "explain": {
+    "rule": "start 是开始，end 是结束，听它们后面的时间。",
+    "step": "第一句说 We start school at eight o'clock。两点是放学。",
+    "trap": "两个时间都说了，看问的是开始还是结束。"
+   },
+   "followUp": {
+    "promptEl": "When do they start dinner?",
+    "promptZh": "听句子，选出他们几点开始吃晚餐。",
+    "options": [
+     "At seven",
+     "At six",
+     "At nine",
+     "At ten"
+    ],
+    "listen": "Now it is six o'clock. We start dinner at seven. I go to bed at nine.",
+    "step": "第二句说 We start dinner at seven。六点是现在的时间。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "用 When / Where / Who 提问",
+   "promptEl": "____ is your birthday? It is on Tuesday.",
+   "promptZh": "选词填空，问你的生日是什么时候。",
+   "options": [
+    "When",
+    "Where",
+    "Who",
+    "How old"
+   ],
+   "terms": [
+    [
+     "when",
+     "什么时候"
+    ],
+    [
+     "start",
+     "开始"
+    ],
+    [
+     "age",
+     "年龄"
+    ]
+   ],
+   "explain": {
+    "rule": "问时间用 When，问地方用 Where，问人用 Who。",
+    "step": "回答是 on Tuesday，是时间，所以用 When。",
+    "trap": "先看回答说的是时间、地方，还是人。"
+   },
+   "followUp": {
+    "promptEl": "____ is your dad now? He is in the kitchen.",
+    "promptZh": "选词填空，问你爸爸现在在哪里。",
+    "options": [
+     "Where",
+     "When",
+     "Who",
+     "What time"
+    ],
+    "step": "回答是 in the kitchen，是地方，所以用 Where。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读学校的一天",
+   "promptEl": "My school is big. There are a hundred children in it. We start at eight o'clock. We have lunch at twelve, and the school day ends at two. Now it is ten o'clock. I am at my desk with my friend Nikos. He is eleven years old, and I am ten.\n\nHow many children are in the school?",
+   "promptZh": "读短文，选出学校里有多少个孩子。",
+   "options": [
+    "A hundred",
+    "Eleven",
+    "Twelve",
+    "Ten"
+   ],
+   "terms": [
+    [
+     "start",
+     "开始"
+    ],
+    [
+     "end",
+     "结束"
+    ],
+    [
+     "hundred",
+     "一百"
+    ],
+    [
+     "now",
+     "现在"
+    ],
+    [
+     "children",
+     "孩子们"
+    ]
+   ],
+   "explain": {
+    "rule": "短文里有好几个数字，看清每个数字说的是什么。",
+    "step": "第二句说 There are a hundred children in it。",
+    "trap": "时间和人数都是数字，不要弄混。"
+   },
+   "followUp": {
+    "promptEl": "My school is big. There are a hundred children in it. We start at eight o'clock. We have lunch at twelve, and the school day ends at two. Now it is ten o'clock. I am at my desk with my friend Nikos. He is eleven years old, and I am ten.\n\nWhen does the school day end?",
+    "promptZh": "读短文，选出学校几点放学。",
+    "options": [
+     "At two",
+     "At eight",
+     "At ten",
+     "At twelve"
+    ],
+    "step": "短文说 the school day ends at two。十二点是吃午餐。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写上学时间",
+   "promptEl": "Write one sentence about when you start school.",
+   "promptZh": "写一句话，说你几点开始上学，或者几点做某件事。",
+   "answer": "I start school at eight o'clock.",
+   "mustZh": "用上 at 和一个时间",
+   "help": [
+    "I",
+    "start school",
+    "eat lunch",
+    "go to bed",
+    "at",
+    "eight",
+    "o'clock"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听昨天、今天、明天",
+   "promptEl": "What day is it today?",
+   "promptZh": "听句子，选出今天星期几。",
+   "options": [
+    "Thursday",
+    "Wednesday",
+    "Friday",
+    "Tuesday"
+   ],
+   "listen": "Yesterday was Wednesday. Today is Thursday, and I am late for school! Tomorrow is Friday.",
+   "terms": [
+    [
+     "yesterday",
+     "昨天"
+    ],
+    [
+     "today",
+     "今天"
+    ],
+    [
+     "tomorrow",
+     "明天"
+    ],
+    [
+     "early",
+     "早早地"
+    ],
+    [
+     "was",
+     "是（过去）"
+    ]
+   ],
+   "explain": {
+    "rule": "yesterday 是昨天，today 是今天，tomorrow 是明天，听它跟哪个星期连在一起。",
+    "step": "第二句说 Today is Thursday。星期三是昨天。",
+    "trap": "三天都提到了，抓住问的那一天。"
+   },
+   "followUp": {
+    "promptEl": "What day is tomorrow?",
+    "promptZh": "听句子，选出明天星期几。",
+    "options": [
+     "Sunday",
+     "Saturday",
+     "Monday",
+     "Friday"
+    ],
+    "listen": "Today is Saturday. I get up late. Tomorrow is Sunday. We get up early and swim.",
+    "step": "第三句说 Tomorrow is Sunday。星期六是今天。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "昨天用 was，今天用 is",
+   "promptEl": "Yesterday ____ Monday.",
+   "promptZh": "选词填空，说昨天是星期一。",
+   "options": [
+    "was",
+    "is",
+    "are",
+    "am"
+   ],
+   "terms": [
+    [
+     "yesterday",
+     "昨天"
+    ],
+    [
+     "today",
+     "今天"
+    ],
+    [
+     "tomorrow",
+     "明天"
+    ],
+    [
+     "late",
+     "迟到的"
+    ],
+    [
+     "was",
+     "是（过去）"
+    ]
+   ],
+   "explain": {
+    "rule": "说昨天的事用 was，说今天的事用 is。",
+    "step": "Yesterday 是昨天，已经过去，所以用 was。",
+    "trap": "先看句子里的时间词。"
+   },
+   "followUp": {
+    "promptEl": "Today ____ Tuesday.",
+    "promptZh": "选词填空，说今天是星期二。",
+    "options": [
+     "is",
+     "was",
+     "are",
+     "am"
+    ],
+    "step": "Today 是今天，说现在，所以用 is。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读起晚了的星期一",
+   "promptEl": "It is Monday. Peter always gets up early, at seven o'clock. But today he wakes up at eight! He is late. He gets dressed, but he doesn't eat breakfast. He runs to school. The teacher is kind. Peter sits next to Anna and writes for an hour. Tomorrow he can get up early!\n\nWhat time does Peter wake up today?",
+   "promptZh": "读短文，选出 Peter 今天几点醒来。",
+   "options": [
+    "At eight",
+    "At seven",
+    "At nine",
+    "At six"
+   ],
+   "terms": [
+    [
+     "late",
+     "迟到的"
+    ],
+    [
+     "early",
+     "早早地"
+    ],
+    [
+     "hour",
+     "小时"
+    ],
+    [
+     "write",
+     "写"
+    ]
+   ],
+   "explain": {
+    "rule": "讲一件事的短文，边读边想「先发生什么，后来怎样」。",
+    "step": "短文说 But today he wakes up at eight。七点是平时起床的时间。",
+    "trap": "时间说了几次，看清每个时间发生了什么。"
+   },
+   "followUp": {
+    "promptEl": "It is Monday. Peter always gets up early, at seven o'clock. But today he wakes up at eight! He is late. He gets dressed, but he doesn't eat breakfast. He runs to school. The teacher is kind. Peter sits next to Anna and writes for an hour. Tomorrow he can get up early!\n\nWhat does Peter not do today?",
+    "promptZh": "读短文，选出 Peter 今天没做什么。",
+    "options": [
+     "Eat breakfast",
+     "Get dressed",
+     "Run to school",
+     "Write"
+    ],
+    "step": "短文说 he doesn't eat breakfast。穿衣服、跑去学校、写字他都做了。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说早起",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I get up early and write for an hour.",
+   "mustZh": "hour 的 h 不发音，读得像 our"
+  }
+ ]
+}

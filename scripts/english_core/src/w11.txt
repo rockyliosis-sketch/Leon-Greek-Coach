@@ -1,0 +1,80 @@
+W|1|Monday|星期一||On Monday we have English.|星期一我们有英语课。
+W|1|Tuesday|星期二||I help my dad on Tuesday.|我星期二帮爸爸。
+W|1|Wednesday|星期三||Anna swims on Wednesday.|Anna 星期三游泳。
+W|1|Thursday|星期四||On Thursday I go home at two.|星期四我两点回家。
+W|1|Friday|星期五||We eat fish on Friday.|我们星期五吃鱼。
+W|1|Saturday|星期六||I sleep a lot on Saturday.|我星期六睡很久。
+W|2|Sunday|星期日||On Sunday we eat at Grandma's house.|星期日我们在奶奶家吃饭。
+W|2|week|星期；周||I read a new book every week.|我每周读一本新书。
+W|2|weekend|周末||I am at home at the weekend.|我周末在家。
+W|2|today|今天||Today is my first day at school.|今天是我上学的第一天。
+W|2|time|时间||What time is it?|现在几点？
+W|2|o'clock|……点钟||It is three o'clock.|现在三点钟。
+W|3|first|第一||Monday is the first day of school.|星期一是上学的第一天。
+W|3|second|第二||The second door is my bedroom.|第二扇门是我的卧室。
+W|3|third|第三||Leon is the third boy.|Leon 是第三个男孩。
+W|3|last|最后的||Friday is the last day of school.|星期五是上学的最后一天。
+W|3|year|年；岁数||I am eleven years old this year.|我今年十一岁。
+W|3|birthday|生日|🎂|My birthday is on Saturday.|我的生日在星期六。
+W|4|start|开始||We start school at eight.|我们八点开始上课。
+W|4|end|结束；末尾||The end of the book is sad.|书的结尾很悲伤。
+W|4|now|现在||I am at my desk now.|我现在在书桌前。
+W|4|when|什么时候||When is your birthday?|你的生日是什么时候？
+W|4|age|年龄||What age is your brother?|你哥哥多大年纪？
+W|4|hundred|一百|💯|There are a hundred books here.|这里有一百本书。
+W|5|write|写|✍️|I write my name on the page.|我在这一页上写名字。
+W|5|yesterday|昨天||Yesterday was Sunday.|昨天是星期日。
+W|5|tomorrow|明天||Tomorrow is Friday.|明天是星期五。
+W|5|late|晚的；迟到的||Get up! You are late for school.|起床！你上学要迟到了。
+W|5|early|早的；早早地||My mum gets up early.|我妈妈起得早。
+W|5|hour|小时||I read for an hour.|我看一个小时书。
+L|1|听星期几做什么|Monday=星期一,Tuesday=星期二,Thursday=星期四,Friday=星期五|听一周的安排时，把 on 后面的星期和那件事配成一对。|每天的事不一样，先抓住问的那件事。
+> On Monday I swim. On Tuesday I help my grandma. On Friday I watch television with my family. | When does the girl swim? | 听句子，选出女孩哪天游泳。 | On Monday;On Tuesday;On Friday;On Saturday | 第一句说 On Monday I swim。星期二是帮奶奶。
+> Sam runs on Wednesday. On Thursday he reads with his brother. On Saturday he makes lunch with Dad. | When does Sam make lunch? | 听句子，选出 Sam 哪天做午餐。 | On Saturday;On Wednesday;On Thursday;On Friday | 第三句说 On Saturday he makes lunch with Dad。星期三是跑步。
+P|1|星期几前面用 on|Monday=星期一,Wednesday=星期三,Saturday=星期六,English=英语,o'clock=点钟|星期几前面用 on，几点钟前面用 at，早上下午晚上用 in the。|先看空格后面是星期，还是钟点。
+> | We have English ____ Monday. | 选词填空，说我们星期一有英语课。 | on;at;in;of | 后面是 Monday，是星期几，所以用 on。
+> | I get up ____ ten o'clock on Saturday. | 选词填空，说我星期六十点起床。 | at;on;in;of | 空格后面是 ten o'clock，是钟点，所以用 at。
+S|1|说一周的安排|I swim on Tuesday and run on Thursday.|Tuesday 和 Thursday 开头不同，Thursday 要咬住舌尖
+P|1|一个人在星期几做|Tuesday=星期二,Thursday=星期四,Friday=星期五|he、she 或一个人做的事，动词要加 s；I、we、they 用原形。|星期几不影响动词，只看是谁做。
+> | Nikos ____ his grandpa on Tuesday. | 选词填空，说 Nikos 星期二帮爷爷。 | helps;help;helping;is help | 主语是 Nikos，一个人，所以 help 要加 s。
+> | My friends ____ in the garden on Friday. | 选词填空，说我的朋友们星期五在花园里跑步。 | run;runs;to run;is run | 主语是 My friends，不止一个人，所以用原形 run。
+L|2|听现在几点|time=时间,o'clock=点钟,today=今天,now=现在|What time is it? 问的是现在，听 It is 后面的数字。|除了现在的时间，还说了别的时间。
+> What time is it, Mum? It is five o'clock, Leon. We eat dinner at seven o'clock today. | What time is it now? | 听对话，选出现在几点。 | Five o'clock;Seven o'clock;Six o'clock;Nine o'clock | 妈妈说 It is five o'clock。七点是吃晚餐的时间。
+> It is ten o'clock, Anna. Grandma eats lunch at one o'clock on Sunday. Get dressed! | What time does Grandma eat lunch? | 听句子，选出奶奶几点吃午餐。 | One o'clock;Ten o'clock;Two o'clock;Eleven o'clock | 第二句说 Grandma eats lunch at one o'clock。十点是现在的时间。
+P|2|What time / What day|time=时间,Sunday=星期日,today=今天,week=星期|问几点用 What time；问星期几用 What day。|看答句给的是钟点，还是星期。
+> | What ____ is it? It is four o'clock. | 选词填空，问现在几点。 | time;day;week;name | 回答是 four o'clock，是钟点，所以问 What time。
+> | What ____ is it today? It is Sunday. | 选词填空，问今天星期几。 | day;time;week;name | 回答是 Sunday，是星期，所以问 What day。
+T|2|写周末做什么|Write one sentence about your weekend.|写一句话，说你周末哪一天做什么。|On Sunday I eat at Grandma's house.|用上 On Saturday 或 On Sunday，写清做什么|On Saturday,On Sunday,I,swim,read,help,sleep
+L|2|听周末的安排|Saturday=星期六,Sunday=星期日,weekend=周末,week=星期|周末有两天，两天做的事要分开记。|先听是星期六还是星期日，再听做什么。
+> I like the weekend. On Saturday I swim with my dad. On Sunday we eat lunch at my aunt's house. | What does the boy do on Sunday? | 听句子，选出男孩星期日做什么。 | He eats at his aunt's;He swims with Dad;He does homework;He watches television | 第三句说 On Sunday we eat lunch at my aunt's house。游泳是星期六。
+> At the weekend Maria is happy. On Saturday she reads in bed. On Sunday she runs with her dog. | What does Maria do on Saturday? | 听句子，选出 Maria 星期六做什么。 | She reads in bed;She runs with her dog;She helps her mum;She eats with friends | 第二句说 On Saturday she reads in bed。跟狗跑步是星期日。
+L|3|听谁排第几|first=第一,second=第二,third=第三,last=最后的,which=哪一个|first、second、third 说顺序，听它后面或前面的人名。|几个人站成一排，边听边在心里排好。
+> There are four friends at the door. Anna is first. Peter is second. Sam is third. Maria is last. | Who is second? | 听句子，选出谁是第二个。 | Peter;Anna;Sam;Maria | 句子说 Peter is second。第一个是 Anna。
+> Here are the dogs. The brown dog is first. The white dog is second. The small black dog is last. | Which dog is last? | 听句子，选出最后一只是哪只狗。 | The black dog;The brown dog;The white dog;The grey dog | 最后一句说 The small black dog is last。棕色的是第一只。
+P|3|first、second、third 前面有 the|first=第一,third=第三,last=最后的,year=年|说「第几个」用 first、second、third，前面加 the；说「有几个」用 one、two、three。|想一想：这里说的是顺序，还是数量？
+> | Monday is the ____ day of the school week. | 选词填空，说星期一是上学那周的第一天。 | first;one;ones;two | 说的是顺序「第一天」，所以用 first。
+> | There are ____ boys in my family. | 选词填空，说我家有三个男孩。 | three;third;first;the third | 说的是数量「三个」，所以用 three。
+S|3|说生日|My birthday is on the first day of the week.|birthday 和 first 里的 ir 都读长音
+R|3|读 Sam 的生日|birthday=生日,last=最后的,second=第二,cake=蛋糕,bike=自行车|讲生日的短文，常写哪一天、几岁、谁来，分开找。|有两个人的年龄，看清是谁的。
+> Today is Friday. It is the last day of school this week, and it is Sam's birthday! Sam is ten years old. His brother is twelve. After school his friends eat cake at his house. His first gift is a blue bike. His second gift is a book. | How old is Sam? | 读短文，选出 Sam 几岁。 | Ten;Twelve;Eleven;Two | 短文说 Sam is ten years old。十二岁的是他哥哥。
+> | ^What is Sam's second gift? | 读短文，选出 Sam 的第二件礼物是什么。 | A book;A blue bike;A cake;A hat | 最后一句说 His second gift is a book。蓝色自行车是第一件。
+L|4|听什么时候开始|start=开始,end=结束,when=什么时候,now=现在|start 是开始，end 是结束，听它们后面的时间。|两个时间都说了，看问的是开始还是结束。
+> We start school at eight o'clock. We eat lunch at twelve. The end of the school day is at two o'clock. | When does school start? | 听句子，选出学校几点开始上课。 | At eight;At twelve;At two;At nine | 第一句说 We start school at eight o'clock。两点是放学。
+> Now it is six o'clock. We start dinner at seven. I go to bed at nine. | When do they start dinner? | 听句子，选出他们几点开始吃晚餐。 | At seven;At six;At nine;At ten | 第二句说 We start dinner at seven。六点是现在的时间。
+P|4|用 When / Where / Who 提问|when=什么时候,start=开始,age=年龄|问时间用 When，问地方用 Where，问人用 Who。|先看回答说的是时间、地方，还是人。
+> | ____ is your birthday? It is on Tuesday. | 选词填空，问你的生日是什么时候。 | When;Where;Who;How old | 回答是 on Tuesday，是时间，所以用 When。
+> | ____ is your dad now? He is in the kitchen. | 选词填空，问你爸爸现在在哪里。 | Where;When;Who;What time | 回答是 in the kitchen，是地方，所以用 Where。
+R|4|读学校的一天|start=开始,end=结束,hundred=一百,now=现在,children=孩子们|短文里有好几个数字，看清每个数字说的是什么。|时间和人数都是数字，不要弄混。
+> My school is big. There are a hundred children in it. We start at eight o'clock. We have lunch at twelve, and the school day ends at two. Now it is ten o'clock. I am at my desk with my friend Nikos. He is eleven years old, and I am ten. | How many children are in the school? | 读短文，选出学校里有多少个孩子。 | A hundred;Eleven;Twelve;Ten | 第二句说 There are a hundred children in it。
+> | ^When does the school day end? | 读短文，选出学校几点放学。 | At two;At eight;At ten;At twelve | 短文说 the school day ends at two。十二点是吃午餐。
+T|4|写上学时间|Write one sentence about when you start school.|写一句话，说你几点开始上学，或者几点做某件事。|I start school at eight o'clock.|用上 at 和一个时间|I,start school,eat lunch,go to bed,at,eight,o'clock
+L|5|听昨天、今天、明天|yesterday=昨天,today=今天,tomorrow=明天,early=早早地,was=是（过去）|yesterday 是昨天，today 是今天，tomorrow 是明天，听它跟哪个星期连在一起。|三天都提到了，抓住问的那一天。
+> Yesterday was Wednesday. Today is Thursday, and I am late for school! Tomorrow is Friday. | What day is it today? | 听句子，选出今天星期几。 | Thursday;Wednesday;Friday;Tuesday | 第二句说 Today is Thursday。星期三是昨天。
+> Today is Saturday. I get up late. Tomorrow is Sunday. We get up early and swim. | What day is tomorrow? | 听句子，选出明天星期几。 | Sunday;Saturday;Monday;Friday | 第三句说 Tomorrow is Sunday。星期六是今天。
+P|5|昨天用 was，今天用 is|yesterday=昨天,today=今天,tomorrow=明天,late=迟到的,was=是（过去）|说昨天的事用 was，说今天的事用 is。|先看句子里的时间词。
+> | Yesterday ____ Monday. | 选词填空，说昨天是星期一。 | was;is;are;am | Yesterday 是昨天，已经过去，所以用 was。
+> | Today ____ Tuesday. | 选词填空，说今天是星期二。 | is;was;are;am | Today 是今天，说现在，所以用 is。
+R|5|读起晚了的星期一|late=迟到的,early=早早地,hour=小时,write=写|讲一件事的短文，边读边想「先发生什么，后来怎样」。|时间说了几次，看清每个时间发生了什么。
+> It is Monday. Peter always gets up early, at seven o'clock. But today he wakes up at eight! He is late. He gets dressed, but he doesn't eat breakfast. He runs to school. The teacher is kind. Peter sits next to Anna and writes for an hour. Tomorrow he can get up early! | What time does Peter wake up today? | 读短文，选出 Peter 今天几点醒来。 | At eight;At seven;At nine;At six | 短文说 But today he wakes up at eight。七点是平时起床的时间。
+> | ^What does Peter not do today? | 读短文，选出 Peter 今天没做什么。 | Eat breakfast;Get dressed;Run to school;Write | 短文说 he doesn't eat breakfast。穿衣服、跑去学校、写字他都做了。
+S|5|说早起|I get up early and write for an hour.|hour 的 h 不发音，读得像 our

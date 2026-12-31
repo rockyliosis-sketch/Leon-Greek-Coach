@@ -140,7 +140,7 @@ export const EnglishBlockPage: React.FC<EnglishBlockPageProps> = ({
                 )}
               </div>
               <div style={{ fontSize: 13, color: '#64748b', fontWeight: 700, marginTop: 2 }}>
-                选做 · 建议 {TARGET_MIN} 分钟 · 不做不影响连胜和积分
+                约 {TARGET_MIN} 分钟 · 单词每天必背
               </div>
             </div>
           </div>
@@ -203,6 +203,16 @@ export const EnglishBlockPage: React.FC<EnglishBlockPageProps> = ({
           data-timer-guard-target={`block:${ENGLISH_BLOCK_ID}`}
           style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
         >
+          {/* 单词必做，放最上面：摸底与每日英语课程 */}
+          <EnglishCorePanel
+            todayStr={todayStr}
+            sharedState={sharedState}
+            hasSchoolEnglish={schoolNeed.need}
+            schoolPending={!schoolCleared}
+            onPersist={onPersist}
+            onReport={onReport}
+          />
+
           {/* 3B: 学校英语 6 题（上学日 b1 / 假日 b3） */}
           <EnglishSyncPanel
             where={where}
@@ -229,16 +239,6 @@ export const EnglishBlockPage: React.FC<EnglishBlockPageProps> = ({
               {isWeekday ? '今天没登记学校英语，没有学校英语题。' : '今天不用做学校英语。'}
             </section>
           )}
-
-          {/* 3C & 3D: 摸底与每日英语课程 */}
-          <EnglishCorePanel
-            todayStr={todayStr}
-            sharedState={sharedState}
-            hasSchoolEnglish={schoolNeed.need}
-            schoolPending={!schoolCleared}
-            onPersist={onPersist}
-            onReport={onReport}
-          />
         </main>
       </div>
     </div>

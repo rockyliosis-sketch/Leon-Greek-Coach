@@ -34,6 +34,7 @@ interface DailyStudyReportProps {
   answerLog?: any[];
   dailyReading?: DailyReadingState;
   vocabSrs?: Record<string, VocabSrsEntry>;
+  englishWordsDone?: boolean;
   customVocab?: any[];
   score?: number;
   streak?: number;
@@ -61,6 +62,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
   answerLog,
   dailyReading,
   vocabSrs,
+  englishWordsDone,
   customVocab,
   score = 0,
   streak = 0,
@@ -169,9 +171,10 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
         pageProgress,
         answerLog: effectiveAnswerLog,
         vocabSrs: effectiveVocabSrs,
+        englishWordsDone,
         customVocab: effectiveCustomVocab,
       }),
-    [todayStr, mission, todayWords, pageProgress, effectiveAnswerLog, effectiveVocabSrs, effectiveCustomVocab]
+    [todayStr, mission, todayWords, pageProgress, effectiveAnswerLog, effectiveVocabSrs, englishWordsDone, effectiveCustomVocab]
   );
 
   const {
@@ -527,6 +530,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                     pageProgress,
                     answerLog: effectiveAnswerLog,
                     vocabSrs: effectiveVocabSrs,
+                    englishWordsDone,
                     customVocab: effectiveCustomVocab,
                     score,
                     streak,
@@ -582,6 +586,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
                 pageProgress,
                 answerLog: effectiveAnswerLog,
                 vocabSrs: effectiveVocabSrs,
+                englishWordsDone,
                 customVocab: effectiveCustomVocab,
                 score,
                 streak,
@@ -1472,7 +1477,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
           )}
         </div>
 
-        {/* Row 3: Optional Block 4 English (shown only when englishBlock.total > 0) */}
+        {/* Row 3: 区块四英语：做过题，或到了单词必做的日子才显示 */}
         {englishBlockLine && (
           <div
             data-report-english-block="true"

@@ -5,7 +5,7 @@ import {
   normalizeGreekKey,
 } from './dailyMissionHelpers';
 import { GLOSSARY_RANGE, getBookFrontier, normalizeMarks, type PageMark } from './pageProgress';
-import { ENGLISH_BLOCK_ID } from './optionalBlocks';
+import { ENGLISH_BLOCK_ID, ENGLISH_WORDS_REQUIRED_FROM } from './optionalBlocks';
 import glossaryV2Data from '../data/glossary_v2.json';
 import vocabV2Data from '../data/vocabulary_v2.json';
 
@@ -176,14 +176,25 @@ export interface EnglishBlockReportSummary {
   total: number;
   correct: number;
   elapsedSec: number;
+  /** 必做的英语单词：背完 / 没背完；还没开始必做的日子不写 */
+  wordsDone?: boolean;
+  /** 一次就默写对的词、当天错过的词（最多各列 12 个） */
+  wordsOk?: string[];
+  wordsMissed?: string[];
 }
 
 export function formatEnglishBlockReportLine(
   englishBlock: EnglishBlockReportSummary | undefined,
   formatElapsed: (sec: number) => string
 ): string | null {
-  if (!englishBlock || englishBlock.total <= 0) return null;
-  return `区块四（英语 · 用时 ${formatElapsed(englishBlock.elapsedSec)} · 做了 ${englishBlock.total} 题，首答对 ${englishBlock.correct} 题）`;
+  if (!englishBlock || (englishBlock.total <= 0 && englishBlock.wordsDone === undefined)) return null;
+  const parts = englishBlock.total > 0
+    ? [`区块四（英语 · 用时 ${formatElapsed(englishBlock.elapsedSec)} · 做了 ${englishBlock.total} 题，首答对 ${englishBlock.correct} 题）`]
+    : ['区块四（英语）'];
+  if (englishBlock.wordsDone !== undefined) parts.push(englishBlock.wordsDone ? '英语单词已背完' : '英语单词未完成');
+  if (englishBlock.wordsOk?.length) parts.push(`默写一次就对：${englishBlock.wordsOk.join('、')}`);
+  if (englishBlock.wordsMissed?.length) parts.push(`写错过的：${englishBlock.wordsMissed.join('、')}`);
+  return parts.join('；');
 }
 
 export interface DailyReportComputedData {
@@ -282,6 +293,7 @@ export interface BuildDailyReportInput {
   pageProgress: PageMark[];
   answerLog?: any[];
   vocabSrs?: Record<string, VocabSrsEntry>;
+  englishWordsDone?: boolean;
   customVocab?: any[];
   nowMs?: number;
 }
@@ -294,6 +306,7 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
     pageProgress = [],
     answerLog = [],
     vocabSrs = {},
+    englishWordsDone,
     customVocab = [],
     nowMs = Date.now(),
   } = input;
@@ -503,6 +516,7 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
     return formatSessionsGreece(segs, null);
   };
 
+  const enSpelled = new Map<string, { en: string; missed: boolean }>();
   for (const e of todayEntries) {
     const mKey = String(e.m || 'other');
     const isSkip = Boolean(e.s);
@@ -516,6 +530,13 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
 
     // Block 4 English (school English + daily core course) is routed out before Block 1/2/3
     if (/^english_/.test(mKey)) {
+      if (mKey === 'english_core' && !isSkip && qText.endsWith('#spell')) {
+        const w = enSpelled.get(qText) || { en: '', missed: false };
+        // 拼对时记下的作答就是这个词；错过的词当天拼对后，也能从那次作答知道是哪个词
+        if (isOk) w.en = String(e.a || w.en).toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '');
+        else w.missed = true;
+        enSpelled.set(qText, w);
+      }
       if (!isSkip && !e.fu && !e.extra) {
         englishBlock.total += 1;
         if (isOk) englishBlock.correct += 1;
@@ -659,6 +680,10 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
 
   const wrongItems = Array.from(wrongMap.values()).sort((a, b) => b.count - a.count);
 
+  const spelledAll = [...enSpelled.values()].filter((w) => w.en);
+  const spelledOk = spelledAll.filter((w) => !w.missed).map((w) => w.en);
+  const spelledMissed = spelledAll.filter((w) => w.missed).map((w) => w.en);
+
   return {
     totalBlockSec,
     totalVocabSec,
@@ -703,6 +728,11 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
     },
     adaptiveBlock1: finalizeAdaptiveBucket(b1Adaptive),
     adaptiveBlock3: finalizeAdaptiveBucket(b3Adaptive),
-    englishBlock,
+    englishBlock: {
+      ...englishBlock,
+      ...(englishWordsDone !== undefined && todayStr >= ENGLISH_WORDS_REQUIRED_FROM ? { wordsDone: englishWordsDone } : {}),
+      ...(spelledOk.length ? { wordsOk: spelledOk.slice(0, 12) } : {}),
+      ...(spelledMissed.length ? { wordsMissed: spelledMissed.slice(0, 12) } : {}),
+    },
   };
 }

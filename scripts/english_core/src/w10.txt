@@ -1,0 +1,80 @@
+W|1|get up|起床||I get up at seven o'clock.|我七点起床。
+W|1|wake up|醒来||The cats wake up at six.|猫咪们六点醒来。
+W|1|wash|洗|🧼|I wash my face in the bathroom.|我在浴室洗脸。
+W|1|get dressed|穿好衣服||I get dressed in my bedroom.|我在卧室穿好衣服。
+W|1|go to bed|上床睡觉||We go to bed at nine.|我们九点上床睡觉。
+W|1|morning|早上||I drink milk in the morning.|我早上喝牛奶。
+W|2|afternoon|下午||We are at home in the afternoon.|我们下午在家。
+W|2|evening|傍晚；晚上||My dad is at home in the evening.|我爸爸晚上在家。
+W|2|night|夜里|🌙|Cats run in the garden at night.|猫夜里在花园里跑。
+W|2|day|一天；白天||The dog sits here all day.|狗一整天都坐在这里。
+W|2|breakfast|早餐|🍳|I have eggs for breakfast.|我早餐吃鸡蛋。
+W|2|lunch|午餐||We eat lunch at school.|我们在学校吃午餐。
+W|3|dinner|晚餐|🍽️|Mum and Dad make dinner.|妈妈和爸爸做晚餐。
+W|3|shower|淋浴|🚿|I have a shower in the evening.|我晚上洗淋浴。
+W|3|toothbrush|牙刷|🪥|My toothbrush is green.|我的牙刷是绿色的。
+W|3|toothpaste|牙膏||The toothpaste is next to the mirror.|牙膏在镜子旁边。
+W|3|towel|毛巾||There is a clean towel in the bathroom.|浴室里有一条干净的毛巾。
+W|3|go to sleep|入睡||The baby and I go to sleep at eight.|宝宝和我八点入睡。
+W|4|always|总是||I always drink water in the morning.|我早上总是喝水。
+W|4|often|经常||We often eat rice at home.|我们在家经常吃米饭。
+W|4|sometimes|有时候||Sometimes I help my mum.|我有时候帮妈妈。
+W|4|never|从不||My dad never drinks tea.|我爸爸从不喝茶。
+W|4|every|每个||I run every day.|我每天都跑步。
+W|4|make|做；制作||I make my bed every morning.|我每天早上整理床铺。
+W|5|before|在……之前||I wash my hands before lunch.|我午餐前洗手。
+W|5|after|在……之后||We run in the garden after school.|放学后我们在花园里跑。
+W|5|homework|家庭作业|📝|I do my homework at my desk.|我在书桌前做作业。
+W|5|watch|观看||They watch television in the evening.|他们晚上看电视。
+W|5|read|读|📖|I read a book in bed.|我在床上看书。
+W|5|sleep|睡觉|😴|Cats sleep on the sofa.|猫在沙发上睡觉。
+L|1|听几点起床|get up=起床,wash=洗,go to bed=上床睡觉,morning=早上,breakfast=早餐,time=时间|听时间时，把「做什么」和 at 后面的数字配成一对。|句子里有几个时间，先抓住问的是哪件事。
+> My name is Sam. I get up at seven. I go to school at eight. I go to bed at nine. | What time does Sam get up? | 听句子，选出 Sam 几点起床。 | At seven;At eight;At nine;At ten | 第二句说 I get up at seven。八点是上学，九点是上床睡觉。
+> I am Anna. I get up at six. I eat my breakfast at seven. I go to bed at ten. | What time does Anna go to bed? | 听句子，选出 Anna 几点上床睡觉。 | At ten;At six;At seven;At eight | 最后一句说 I go to bed at ten。六点是起床，七点是吃早餐。
+P|1|一般现在时：I / we 用原形|get up=起床,wash=洗,go to bed=上床睡觉|说每天做的事：I、you、we、they 后面动词用原形；he、she 或一个人后面动词要加 s。|先看是谁在做这件事。
+> | I ____ up at seven. | 选词填空，说我七点起床。 | get;gets;to get;am get | 前面是 I，动词用原形，所以用 get。
+> | Maria ____ up at eight. | 选词填空，说 Maria 八点起床。 | gets;get;to get;is get | Maria 是一个人，相当于 she，所以 get 要加 s。
+S|1|说早上做的事|I get up at seven and wash my face.|get up 连着读，听起来像一个词
+P|1|时间前面用 at|morning=早上,wake up=醒来,get dressed=穿好衣服,o'clock=点钟|说几点几点，前面用 at；说「在早上」，用 in the morning。|后面是钟点，还是一段时间？
+> | We wake up ____ six o'clock. | 选词填空，说我们六点醒来。 | at;in;on;of | 后面是钟点 six o'clock，所以用 at。
+> | I get dressed ____ the morning. | 选词填空，说我早上穿好衣服。 | in;at;on;of | 后面是 the morning，是一段时间，所以用 in。
+L|2|听早餐吃什么|breakfast=早餐,lunch=午餐,afternoon=下午,evening=晚上|几顿饭一起出现时，听 for 后面是哪一顿，再听吃的东西。|两顿饭吃的不一样，别弄反了。
+> I have eggs and milk for breakfast. For lunch I have soup and bread. In the evening I eat rice. | What does the girl eat for lunch? | 听句子，选出女孩午餐吃什么。 | Soup and bread;Eggs and milk;Rice and fish;Apples and cheese | 第二句说 For lunch I have soup and bread。鸡蛋和牛奶是早餐。
+> Peter has bread and cheese for breakfast. For lunch he has fish and rice. In the afternoon he eats an apple. | What does Peter eat for breakfast? | 听句子，选出 Peter 早餐吃什么。 | Bread and cheese;Fish and rice;Soup and an egg;Apples and milk | 第一句说 bread and cheese for breakfast。鱼和米饭是午餐。
+P|2|at night、in the afternoon|night=夜里,afternoon=下午,evening=晚上|在早上、下午、晚上都用 in the；只有「在夜里」说 at night，不加 the。|注意空格后面有没有 the。
+> | The cat runs in the garden ____ night. | 选词填空，说猫夜里在花园里跑。 | at;in;on;of | 后面是 night，没有 the，固定说 at night。
+> | We help Dad ____ the afternoon. | 选词填空，说我们下午帮爸爸。 | in;at;on;of | 后面是 the afternoon，所以用 in。
+T|2|写早餐吃什么|Write one sentence about your breakfast.|写一句话，说你早餐吃什么或喝什么。|I have eggs and milk for breakfast.|用上 for breakfast，写出至少一样吃的或喝的|I have,I eat,I drink,eggs,bread,milk,for breakfast
+L|2|听下午在哪里|afternoon=下午,evening=晚上,day=一天,lunch=午餐|一天里换了几个地方时，先听时间词，再听地方。|先想清楚问的是下午还是晚上。
+> Grandpa eats lunch in the kitchen. In the afternoon he is in the garden. In the evening he sits in the living room. | Where is Grandpa in the afternoon? | 听句子，选出爷爷下午在哪里。 | In the garden;In the kitchen;In the bedroom;In the living room | 第二句说 In the afternoon he is in the garden。晚上才在客厅。
+> Nikos is at school in the morning. In the afternoon he is at his uncle's house. In the evening he is at home. | Where is Nikos in the evening? | 听句子，选出 Nikos 晚上在哪里。 | At home;At school;In the garden;At his uncle's house | 最后一句说 In the evening he is at home。下午在叔叔家。
+L|3|听浴室里的东西|toothbrush=牙刷,toothpaste=牙膏,towel=毛巾,shower=淋浴|听颜色时，颜色词就在那样东西前面，或者在 is 后面。|toothbrush 和 toothpaste 开头一样，要听后半截。
+> This is our bathroom. My toothbrush is red. The toothpaste is white and blue. The big towel is yellow. | What colour is the toothbrush? | 听句子，选出牙刷是什么颜色的。 | Red;Yellow;White;Green | 第二句说 My toothbrush is red。黄色的是大毛巾。
+> Anna has got a green towel and a pink toothbrush. The toothpaste is in a white cup. | What colour is Anna's towel? | 听句子，选出 Anna 的毛巾是什么颜色的。 | Green;Pink;White;Red | 第一句说 a green towel and a pink toothbrush，粉红色的是牙刷。
+P|3|have a shower、have dinner|dinner=晚餐,shower=淋浴,go to sleep=入睡,o'clock=点钟|吃饭、洗淋浴都能用 have：I 用 have，he、she 用 has。|先看主语是 I 还是一个别人。
+> | My sister ____ a shower in the evening. | 选词填空，说我姐姐晚上洗淋浴。 | has;have;having;is | 主语是 My sister，一个人，所以用 has。
+> | We ____ dinner at seven o'clock. | 选词填空，说我们七点吃晚餐。 | have;has;having;are | 主语是 We，不止一个人，所以用 have。
+S|3|说睡前做的事|I have a shower and go to sleep.|shower 开头读 sh，sleep 的 ee 读长
+R|3|读 Peter 的晚上|dinner=晚餐,shower=淋浴,towel=毛巾,go to sleep=入睡,when=什么时候|讲一天的短文按时间先后写，找到时间，就找到那时做的事。|几件事挨得很近，看清每个时间后面写了什么。
+> Hi! I am Peter. I am at home at four. We eat dinner at seven. At eight I have a shower. My towel is blue and my toothbrush is green. I go to sleep at nine, but my brother goes to sleep at ten. | What does Peter do at eight? | 读短文，选出 Peter 八点做什么。 | He has a shower;He eats dinner;He helps his dad;He goes to sleep | 短文说 At eight I have a shower。七点吃晚餐，九点入睡。
+> | ^When does Peter's brother go to sleep? | 读短文，选出 Peter 的哥哥几点入睡。 | At ten;At nine;At eight;At seven | 最后一句说 my brother goes to sleep at ten。九点入睡的是 Peter。
+L|4|听多久做一次|always=总是,often=经常,sometimes=有时候,never=从不|always 每次都做，often 常常做，sometimes 有时做，never 一次也不做。|每个人的习惯不一样，听清说的是谁。
+> My dad always makes breakfast. My mum sometimes makes breakfast. My brother never makes breakfast. | Who always makes breakfast? | 听句子，选出谁总是做早餐。 | Dad;Mum;The brother;The sister | 第一句说 My dad always makes breakfast。妈妈只是有时候做。
+> Maria often drinks milk. Sam always drinks juice. Nikos never drinks milk. He likes water. | Who never drinks milk? | 听句子，选出谁从不喝牛奶。 | Nikos;Maria;Sam;Anna | 第三句说 Nikos never drinks milk。Maria 经常喝牛奶。
+P|4|频率词放在哪里|always=总是,never=从不,often=经常,make=做|always、often、sometimes、never 放在动词前面；he、she 后面的动词照样加 s。|先看主语是谁，再看动词该不该变。
+> | My mum always ____ dinner. | 选词填空，说我妈妈总是做晚餐。 | makes;make;making;is make | 主语是 My mum，一个人，中间有 always 也一样，动词用 makes。
+> | They never ____ breakfast at school. | 选词填空，说他们从不在学校吃早餐。 | eat;eats;eating;are eat | 主语是 They，不止一个人，动词用原形 eat。
+R|4|读三个朋友的早上|always=总是,sometimes=有时候,never=从不,every=每个|比较几个人的短文，要找到人名，再读他那一两句。|always 和 sometimes 意思差很多，读仔细。
+> Anna, Sam and Nikos are friends. Anna gets up at six every day. She always makes her bed. Sam gets up at seven. He sometimes makes his bed. Nikos gets up at eight. He never makes his bed, but he often helps his mum in the kitchen. | Who sometimes makes the bed? | 读短文，选出谁有时候整理床铺。 | Sam;Anna;Nikos;Mum | 短文说 Sam 那句是 He sometimes makes his bed。Anna 是总是整理。
+> | ^What does Nikos often do? | 读短文，选出 Nikos 经常做什么。 | Helps his mum;Makes his bed;Gets up at six;Eats in bed | 最后一句说 he often helps his mum in the kitchen。
+T|4|写自己的习惯|Write one sentence with always, often, sometimes or never.|用 always、often、sometimes 或 never 写一句话，说你的一个习惯。|I always wash my hands.|用上一个频率词，写清你做什么|I,always,often,sometimes,never,drink milk,make my bed
+L|5|听放学后做什么|homework=作业,watch=观看,read=读,after=在……之后|after 后面是先发生的事，before 后面是后发生的事。|好几件事有先后，听清 after 和 before。
+> After school I eat an apple. I do my homework before dinner. After dinner I watch television with my dad. | What does the boy do after dinner? | 听句子，选出男孩晚餐后做什么。 | He watches television;He does his homework;He eats an apple;He reads a book | 最后一句说 After dinner I watch television。作业是晚餐前做的。
+> Maria reads a book before breakfast. After school she does her homework. After homework she runs in the garden. | What does Maria do before breakfast? | 听句子，选出 Maria 早餐前做什么。 | She reads a book;She does homework;She runs in the garden;She watches television | 第一句说 Maria reads a book before breakfast。放学后才做作业。
+P|5|Do / Does 提问|homework=作业,watch=观看,sleep=睡觉|问平时做不做：you、they 用 Do，he、she 或一个人用 Does，后面的动词都用原形。|先找出被问的是谁。
+> | ____ you do your homework after school? | 选词填空，问你放学后做作业吗。 | Do;Does;Are;Is | 问的是 you，所以用 Do。
+> | ____ your cat sleep on the sofa? | 选词填空，问你的猫在沙发上睡觉吗。 | Does;Do;Are;Is | 问的是 your cat，一只猫，所以用 Does。
+R|5|读 Maria 的一天|homework=作业,before=在……之前,after=在……之后,watch=观看|before 和 after 说明先后；读到它们时，想一想哪件事在前。|有两件事都在晚餐前后，看清顺序。
+> I am Maria. I go to school at eight. After school I eat bread and cheese. I do my homework before dinner. After dinner my family watches television, but I don't watch it. I read with my grandma. She has got ten old books. I sleep in the small bedroom next to the bathroom. | What does Maria do after dinner? | 读短文，选出 Maria 晚餐后做什么。 | She reads;She watches television;She does her homework;She eats cheese | 晚餐后家人看电视，Maria 说 I don't watch it. I read with my grandma。
+> | ^What does Maria do before dinner? | 读短文，选出 Maria 晚餐前做什么。 | She does homework;She reads books;She goes to bed;She has a bath | 短文说 I do my homework before dinner。看书是在晚餐后。
+S|5|说作业和看书|I do my homework before dinner and read after dinner.|before 和 after 说清楚，中间不停顿

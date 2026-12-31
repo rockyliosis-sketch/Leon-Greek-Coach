@@ -1,0 +1,80 @@
+W|1|house|房子|🏠|We live in a big white house.|我们住在一座白色的大房子里。
+W|1|kitchen|厨房||My dad is in the kitchen.|我爸爸在厨房里。
+W|1|bathroom|浴室；卫生间||The bathroom is small and clean.|浴室又小又干净。
+W|1|bedroom|卧室||There are two beds in my bedroom.|我的卧室里有两张床。
+W|1|living room|客厅||The cat is in the living room.|猫在客厅里。
+W|1|garden|花园||There is a tall tree in the garden.|花园里有一棵高高的树。
+W|2|lamp|台灯；灯||There is a lamp on my desk.|我的书桌上有一盏台灯。
+W|2|sofa|沙发|🛋️|Grandpa sits on the sofa.|爷爷坐在沙发上。
+W|2|armchair|扶手椅||The dog is under the armchair.|狗在扶手椅下面。
+W|2|mirror|镜子|🪞|There is a mirror in the bathroom.|浴室里有一面镜子。
+W|2|cupboard|橱柜||The cups are in the cupboard.|杯子在橱柜里。
+W|2|bookcase|书柜||My books are in the bookcase.|我的书在书柜里。
+W|3|wall|墙||There is a clock on the wall.|墙上有一个钟。
+W|3|floor|地板||My bag is on the floor.|我的包在地板上。
+W|3|hall|门厅；走廊||My shoes are in the hall.|我的鞋在门厅里。
+W|3|rug|小地毯||The baby sits on the rug.|宝宝坐在小地毯上。
+W|3|flat|公寓；套房||My aunt lives in a new flat.|我阿姨住在一套新公寓里。
+W|3|small|小的||My bedroom is small.|我的卧室很小。
+W|4|next to|在……旁边||The lamp is next to the bed.|灯在床旁边。
+W|4|behind|在……后面||The cat is behind the sofa.|猫在沙发后面。
+W|4|between|在……（两者）中间||The table is between two chairs.|桌子在两把椅子中间。
+W|4|in front of|在……前面||The dog sits in front of the door.|狗坐在门前面。
+W|4|open|打开；开着的||The kitchen window is open.|厨房的窗户开着。
+W|4|close|关上||Close the door, please.|请把门关上。
+W|5|television|电视|📺|The television is in the living room.|电视在客厅里。
+W|5|phone|电话；手机|📱|My phone is on the table.|我的手机在桌子上。
+W|5|radio|收音机|📻|Grandma has got an old radio.|奶奶有一台旧收音机。
+W|5|bath|浴缸|🛁|The bath is next to the window.|浴缸在窗户旁边。
+W|5|dining room|餐厅（家里的）||We eat in the dining room.|我们在餐厅吃饭。
+W|5|poster|海报||There is a poster on my wall.|我的墙上有一张海报。
+L|1|听家人在哪个房间|kitchen=厨房,bathroom=浴室,bedroom=卧室,garden=花园|问 Where is …？就听这个人后面的 in the，紧跟着的就是地方。|每个人在不同的地方，先抓住问的是谁。
+> Mum is in the garden with the dog. Dad is in the kitchen. My sister is in her bedroom. | Where is Dad? | 听句子，选出爸爸在哪里。 | In the kitchen;In the garden;In the bedroom;In the bathroom | 第二句说 Dad is in the kitchen。在花园里的是妈妈，在卧室的是妹妹。
+> Sam is in the living room. His brother is in the bathroom. Grandma is in the garden with the cat. | Where is Grandma? | 听句子，选出奶奶在哪里。 | In the garden;In the living room;In the bathroom;In the kitchen | 第三句说 Grandma is in the garden with the cat。客厅里的是 Sam。
+P|1|There is / There are|house=房子,bathroom=浴室,bedroom=卧室|说「有什么」：后面是一个东西用 There is，后面是两个或更多用 There are。|先数一数后面的东西是一个还是几个。
+> | There ____ two bathrooms in our house. | 选词填空，说我们家有两间浴室。 | are;is;am;be | 后面是 two bathrooms，有两间，所以用 are。
+> | There ____ a big kitchen in the house. | 选词填空，说房子里有一个大厨房。 | is;are;am;be | 后面是 a big kitchen，只有一个，所以用 is。
+S|1|说家里有什么|There is a big kitchen in my house.|kitchen 的重音在前面，There is 连着读
+P|1|in 加房间|kitchen=厨房,living room=客厅,garden=花园|人或东西「在房间里面」用 in the；放在东西表面上用 on the。|想一想：是在一个地方的里面，还是在一样东西的表面上？
+> | My brother is ____ the living room. | 选词填空，说我哥哥在客厅里。 | in;on;of;to | 客厅是一个房间，人在里面，所以用 in。
+> | The red cup is ____ the kitchen table. | 选词填空，说红杯子在厨房的桌子上面。 | on;in;from;to | 杯子放在桌子的表面上，所以用 on。
+L|2|听东西放在哪里|lamp=台灯,mirror=镜子,sofa=沙发,bookcase=书柜|听位置时，先找到问的那样东西，再听它后面的 on、in、under。|句子里有好几样东西，别听成别的东西的位置。
+> This is my living room. The lamp is on the bookcase. My bag is under the armchair. The cat is on the sofa. | Where is the lamp? | 听句子，选出灯在哪里。 | On the bookcase;On the sofa;Under the armchair;In the cupboard | 第二句说 The lamp is on the bookcase。沙发上的是猫，扶手椅下面的是包。
+> This is my bedroom. The mirror is on the desk. The shoes are under the bed. There is a hat in the cupboard. | Where are the shoes? | 听句子，选出鞋在哪里。 | Under the bed;On the desk;In the cupboard;On the sofa | 第三句说 The shoes are under the bed。书桌上的是镜子，橱柜里的是帽子。
+P|2|There isn't / aren't|mirror=镜子,cupboard=橱柜,lamp=台灯|说「没有」：一个东西用 There isn't a，两个或更多用 There aren't。|先看后面的词有没有加 s。
+> | There ____ a mirror in the kitchen. | 选词填空，说厨房里没有镜子。 | isn't;aren't;don't;can't | 后面是 a mirror，只说一面，所以用 isn't。
+> | There ____ two lamps in the bathroom. | 选词填空，说浴室里没有两盏灯。 | aren't;isn't;doesn't;can't | 后面是 lamps，加了 s，是复数，所以用 aren't。
+T|2|写卧室里有什么|Write one sentence with There is about your bedroom.|用 There is 写一句话，说你的卧室里有一样什么东西。|There is a big lamp in my bedroom.|用上 There is、一样东西和 in my bedroom|There is,a,lamp,bookcase,mirror,in my bedroom
+L|2|听橱柜里有什么|cupboard=橱柜,bookcase=书柜,armchair=扶手椅|问 What is in …？要找到那个地方，再听里面放了什么。|别的地方也放了东西，听清是哪个地方。
+> There are six cups in the cupboard. There is a clock in the bookcase. My hat is on the armchair. | What is in the cupboard? | 听句子，选出橱柜里有什么。 | Cups;A clock;A hat;Books | 第一句说 There are six cups in the cupboard。钟在书柜里，帽子在扶手椅上。
+> There are apples in the box. There are two maps in the bookcase. There is a cat on the sofa. | What is in the bookcase? | 听句子，选出书柜里有什么。 | Maps;Apples;A cat;Cups | 第二句说 There are two maps in the bookcase。苹果在盒子里，猫在沙发上。
+L|3|听墙上和地上的东西|wall=墙,floor=地板,rug=小地毯,hall=门厅|on the wall 是「在墙上」，on the floor 是「在地板上」，听 on the 后面那个词。|两个地方都用 on the，分清是墙还是地。
+> We are in the hall. There is a map on the wall. My boots are on the floor. The dog is on the rug. | What is on the wall? | 听句子，选出墙上有什么。 | A map;Boots;A dog;A clock | 第二句说 There is a map on the wall。靴子在地板上，狗在小地毯上。
+> This is my room. There is a clock on the wall. There are books on the floor. My hat is on the bed. | What is on the floor? | 听句子，选出地板上有什么。 | Books;A clock;A hat;Shoes | 第三句说 There are books on the floor。钟在墙上，帽子在床上。
+P|3|Is there / Are there 提问|rug=小地毯,hall=门厅,flat=公寓|问「有没有」把 is 或 are 放到 there 前面：一个用 Is there a，几个用 Are there。|看后面是 a 加一样东西，还是加了 s 的词。
+> | ____ there a rug in the hall? | 选词填空，问门厅里有没有小地毯。 | Is;Are;Do;Has | 后面是 a rug，只有一块，所以用 Is。
+> | ____ there two bedrooms in your flat? | 选词填空，问你家公寓里是不是有两间卧室。 | Are;Is;Does;Have | 后面是 two bedrooms，有两间，所以用 Are。
+S|3|说墙上的东西|There is a small clock on the wall.|small 和 wall 的 al 都读长音
+R|3|读 Anna 的新公寓|flat=公寓,hall=门厅,rug=小地毯,wall=墙|问某样东西在哪里，先在短文里找到那样东西，再看同一句里的地方。|短文讲了几个房间，每个房间放的东西不一样。
+> Hi! I am Anna. My family lives in a new flat. The hall is small. There is a red rug on the floor and a mirror on the wall. The living room is big. There is a long sofa and a bookcase. My cat sits on the sofa. | Where is the mirror? | 读短文，选出镜子在哪里。 | In the hall;In the kitchen;In the bedroom;In the living room | 说完 The hall is small，下一句就讲门厅：a mirror on the wall，所以镜子在门厅。
+> | ^Where does the cat sit? | 读短文，选出猫坐在哪里。 | On the sofa;On the red rug;Under the bed;On the bookcase | 最后一句说 My cat sits on the sofa，所以猫坐在沙发上。
+L|4|听谁在后面、谁在中间|behind=在……后面,between=在……中间,next to=在……旁边,in front of=在……前面,ball=球|位置词后面跟的是「参照物」：behind the door 是在门后面。|先找问的那样东西，再听它后面的位置词。
+> Where is the ball? It is not on the bed. It is behind the door. The bag is next to the desk. | Where is the ball? | 听句子，选出球在哪里。 | Behind the door;On the bed;Next to the desk;Under the chair | 说话的人说球不在床上，接着说 It is behind the door。书桌旁边的是包。
+> Where is the lamp? It is between the bed and the window. The books are in front of the mirror. | Where are the books? | 听句子，选出书在哪里。 | In front of the mirror;Next to the bed;Behind the window;Under the lamp | 最后一句说 The books are in front of the mirror。床和窗户中间的是灯。
+P|4|between … and …|between=在……中间,behind=在……后面,next to=在……旁边|between 说两样东西的中间，后面要有 and；只说一样东西时用 behind、under 等词。|找一找句子里有没有 and，把两样东西连起来。
+> | The table is ____ the sofa and the wall. | 选词填空，说桌子在沙发和墙中间。 | between;from;of;to | 后面有 the sofa and the wall 两样东西，所以用 between。
+> | The cat is ____ the big cupboard. | 选词填空，说猫在大橱柜后面。 | behind;between;from;of | 只有一个橱柜，不能说「中间」；猫在它后面，用 behind。
+R|4|读找球|behind=在……后面,between=在……中间,ball=球,find=找到|找东西的短文里，会先说几个「不在」的地方，最后才说在哪里。|看到 not 就知道不是这个地方，接着往下读。
+> Sam can't find his red ball. It is not under the bed. It is not in the cupboard. Sam opens the kitchen door. There is a dog in front of the table. The ball is behind the dog! Sam is happy. He closes the door and runs to the garden. | Where is the ball? | 读短文，选出球在哪里。 | Behind the dog;Under the bed;In the cupboard;In the garden | 短文先说球不在床下，也不在橱柜里，后来说 The ball is behind the dog。
+> | ^Where does Sam run? | 读短文，选出 Sam 跑去哪里。 | To the garden;To the kitchen;To the hall;To his bedroom | 最后一句说 runs to the garden，所以他跑去花园。
+T|4|写东西的位置|Write one sentence with next to, behind or between.|用 next to、behind 或 between 写一句话，说家里一样东西在哪里。|The lamp is next to my bed.|用上一个位置词，写清是什么东西、在哪里|The lamp,is,next to,behind,between,the bed,the window
+L|5|听东西在哪个房间|television=电视,radio=收音机,phone=手机,dining room=餐厅|听几样东西的位置时，把「东西」和「房间」一对一对记住。|问的是哪样东西，就只听它在的那句话。
+> The television is in the living room. The old radio is in the kitchen. My phone is in my bedroom. | Where is the radio? | 听句子，选出收音机在哪里。 | In the kitchen;In the bedroom;In the bathroom;In the living room | 第二句说 The old radio is in the kitchen。客厅里的是电视。
+> Mum's phone is in the dining room. My poster is in the hall. The television is in Grandpa's bedroom. | Where is the television? | 听句子，选出电视在哪里。 | In the bedroom;In the hall;In the kitchen;In the dining room | 第三句说 The television is in Grandpa's bedroom。餐厅里的是妈妈的手机。
+P|5|There is 和 It is 分清|television=电视,poster=海报,bath=浴缸|第一次说有样东西用 There is；再说它的样子或位置，用 It is。|这句是第一次提到它，还是接着说它？
+> | There is a poster on the wall. ____ is next to the window. | 选词填空，接着说海报在窗户旁边。 | It;There;They;He | 前一句已经说有一张海报，这句接着说它的位置，所以用 It。
+> | This is our bathroom. ____ is a white bath in it. | 选词填空，说浴室里有一个白浴缸。 | There;It;They;She | 这句第一次说里面有什么，所以用 There。
+R|5|读爷爷奶奶的家|dining room=餐厅,radio=收音机,bath=浴缸,television=电视|读房子的介绍时，每读到一个房间，就记下里面有什么。|有的东西在，有的东西没有，注意 there isn't。
+> My grandma and grandpa live in an old house. There is a kitchen, a dining room and two bedrooms. There isn't a television in the house, but there is an old radio in the kitchen. Grandma likes the radio. Grandpa likes the garden. There is a green bench between two trees. | What is in the kitchen? | 读短文，选出厨房里有什么。 | An old radio;A television;A green bench;A long bath | 第三句说 there is an old radio in the kitchen，同一句还说家里没有电视。
+> | ^What does Grandpa like? | 读短文，选出爷爷喜欢什么。 | The garden;The radio;The kitchen;The television | 短文说 Grandpa likes the garden。喜欢收音机的是奶奶。
+S|5|说电视在哪里|The television is between the sofa and the window.|between 的重音在后面，读成 be-TWEEN

@@ -111,7 +111,8 @@ import {
 } from '../../components/HolidayBlock3Panels';
 import { AdaptiveMasteryArena } from '../../components/AdaptiveMasteryArena';
 import { EnglishBlockPage } from '../../components/EnglishBlockPage';
-import { ENGLISH_BLOCK_ID } from '../../lib/optionalBlocks';
+import { coreOf, coreWordsDone } from '../../lib/englishCore';
+import { ENGLISH_BLOCK_ID, ENGLISH_WORDS_REQUIRED_FROM } from '../../lib/optionalBlocks';
 import { useUnsavedLabels } from '../../lib/useUnsavedLabels';
 import { englishNeed, latestEnglishPages } from '../../lib/englishSync';
 import { countTurnarounds, evaluateTurnaroundXp } from '../../lib/remedy';
@@ -1190,6 +1191,7 @@ const DailyMissionHall: React.FC = () => {
     [blocks]
   );
 
+  const englishWordsDone = coreWordsDone(coreOf(sharedState.adaptive_mastery_state), todayStr);
   const dailyXpBreakdown = useMemo(() => {
     return evaluateDailyXpRewards({
       todayStr,
@@ -1200,8 +1202,9 @@ const DailyMissionHall: React.FC = () => {
       targetBlockTotalSec,
       nowMs,
       makeupRequests: sharedState.makeup_requests,
+      englishWordsDone,
     }).breakdown;
-  }, [todayStr, todayMission, todayWebCompleted, sharedState.daily_rewards_awarded, sharedState.makeup_requests, blocks, targetBlockTotalSec, nowMs]);
+  }, [todayStr, todayMission, todayWebCompleted, englishWordsDone, sharedState.daily_rewards_awarded, sharedState.makeup_requests, blocks, targetBlockTotalSec, nowMs]);
 
   const dailyRewardClaimed = dailyXpBreakdown.fullScoreReached;
 
@@ -1280,6 +1283,7 @@ const DailyMissionHall: React.FC = () => {
           targetBlockTotalSec: targetSecForDate,
           nowMs: evalNowMs,
           makeupRequests: state.makeup_requests,
+          englishWordsDone: coreWordsDone(coreOf(state.adaptive_mastery_state), date),
         });
 
         totalNewlyEarnedXp += res.newlyEarnedXp;
@@ -6112,7 +6116,7 @@ const DailyMissionHall: React.FC = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 220 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#0f172a' }}>
-                      区块四：英语加练（选做 · 20 分钟）
+                      区块四：英语（约 20 分钟）
                     </h3>
                     <span
                       data-english-card-status="true"
@@ -6160,8 +6164,8 @@ const DailyMissionHall: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <div style={{ fontSize: 13.5, color: '#64748b', fontWeight: 600 }}>
-                    不做不影响连胜和积分
+                  <div data-english-words-status={englishWordsDone ? 'done' : 'todo'} style={{ fontSize: 13.5, color: englishWordsDone ? '#047857' : '#b45309', fontWeight: 700 }}>
+                    {englishWordsDone ? '今天的英语单词背完了' : todayStr >= ENGLISH_WORDS_REQUIRED_FROM ? '英语单词必做，今天还没背完。背完才有「3 次背单词」的 4 分' : '今天的英语单词还没背完'}
                   </div>
                 </div>
 
@@ -6222,6 +6226,7 @@ const DailyMissionHall: React.FC = () => {
           pageProgress={sharedState.page_progress || []}
           answerLog={(sharedState as any).answer_log || []}
           dailyReading={sharedState.daily_reading}
+          englishWordsDone={englishWordsDone}
           vocabSrs={sharedState.vocab_srs || {}}
           customVocab={sharedState.custom_vocab || []}
           score={sharedState.score || 0}

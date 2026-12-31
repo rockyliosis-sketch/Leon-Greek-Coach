@@ -1,0 +1,146 @@
+# 第 9～32 周总词表：每周 30 个词，每行 6 个，对应第 1～5 课。改动前先跑 check_plan.py
+# 格式：## 周 | 主题 | 自然拼读 | 句型
+## 9 | 我的房子 | 双辅音结尾 nd、st、mp、lt | There isn't / aren't；next to、behind、between
+house, kitchen, bathroom, bedroom, living room, garden
+lamp, sofa, armchair, mirror, cupboard, bookcase
+wall, floor, hall, rug, flat, small
+next to, behind, between, in front of, open, close
+television, phone, radio, bath, dining room, poster
+## 10 | 每天的生活 | a_e：wake、make、game | 一般现在时：I get up；always / never
+get up, wake up, wash, get dressed, go to bed, morning
+afternoon, evening, night, day, breakfast, lunch
+dinner, shower, toothbrush, toothpaste, towel, go to sleep
+always, often, sometimes, never, every, make
+before, after, homework, watch, read, sleep
+## 11 | 星期和时间 | i_e：time、nine、write | What time…？on Monday / at seven
+Monday, Tuesday, Wednesday, Thursday, Friday, Saturday
+Sunday, week, weekend, today, time, o'clock
+first, second, third, last, year, birthday
+start, end, now, when, age, hundred
+write, yesterday, tomorrow, late, early, hour
+## 12 | 天气和季节 | o_e、u_e：home、June、huge | What's the weather like？It is … in summer
+weather, sun, sunny, rain, cloud, cloudy
+wind, windy, snow, ice, cold, wet
+dry, sky, rainbow, moon, warm, huge
+spring, summer, autumn, winter, holiday, month
+beach, sea, sand, shell, umbrella, temperature
+## 13 | 爱好和运动 | ee、ea：read、team、street | like + ing；He plays
+play, football, tennis, basketball, hockey, badminton
+sport, game, ball, kick, throw, team
+bounce, skate, skip, dance, paint, draw
+music, song, guitar, piano, hobby, fun
+picture, camera, photo, bike, ride, kite
+## 14 | 城市和地点 | ai、ay：train、station、day | Where is the …？opposite、near
+street, road, shop, park, playground, library
+hospital, cinema, supermarket, market, bookshop, station
+bus stop, car park, swimming pool, zoo, funfair, café
+town, village, building, centre, square, place
+opposite, near, above, below, straight, way
+## 15 | 交通 | oa、ow：boat、road、slow | How do you go to …？by bus
+car, bus, train, plane, boat, ship
+lorry, motorbike, helicopter, tractor, driver, ticket
+drive, walk, go, come, travel, trip
+get on, get off, wait, slow, quick, by
+up, down, around, into, out of, seat
+## 16 | 工作和人 | ar：farm、park、smart | What does she do？want to be
+doctor, nurse, dentist, farmer, cook, clown
+pirate, pop star, player, work, job, teach
+man, woman, person, child, parent, grown-up
+want, choose, try, learn, know, understand
+clever, famous, brave, careful, busy, farm
+## 17 | 买东西和食物 | or：shorts、pork、store | How much / many…？some / any
+meat, chicken, potato, tomato, carrot, onion
+pasta, noodles, salad, sauce, sandwich, burger
+lemon, mango, pear, grape, pineapple, watermelon
+fruit, vegetable, cake, chocolate, ice cream, store
+buy, money, some, any, many, much
+## 18 | 过去的一天（一） | er、ir、ur：person、thirsty、hurt | was / were
+was, were, good, nice, beautiful, ugly
+angry, afraid, tired, hungry, thirsty, boring
+exciting, scary, surprised, great, funny, silly
+here, there, again, very, too, but
+party, present, balloon, picnic, friendly, lots of
+## 19 | 过去的一天（二） | -ed 的三种读音 | 规则动词过去式
+ask, answer, listen, look, talk, shout
+laugh, smile, cry, wave, clap, call
+carry, drop, climb, move, point, pick up
+need, enjoy, count, change, fix, invite
+put, put on, take, take off, find, look for
+## 20 | 假期 | oo：pool、food、moon；book、look | 不规则动词：went、saw、ate
+went, saw, ate, had, took, came
+mountain, river, lake, island, forest, field
+swam, bought, got, made, gave, drank
+sail, waterfall, countryside, camp, world, hotel
+country, jungle, bottle, bowl, plate, glass
+## 21 | 比一比 | ou、ow：mouse、loud、cow | bigger than；the biggest
+than, better, worse, worst, more, most
+strong, weak, fat, loud, quiet, heavy
+easy, difficult, different, same, dangerous, safe
+elephant, giraffe, lion, tiger, monkey, hippo
+mouse, bear, zebra, crocodile, snake, kangaroo
+## 22 | 身体不舒服 | igh：night、right、light | must / mustn't；should
+ill, headache, toothache, stomach-ache, earache, cough
+stomach, shoulder, neck, tooth, hurt, sick
+must, should, medicine, rest, carefully, slowly
+fall, break, terrible, fine, awake, asleep
+sorry, please, worry, matter, why, because
+## 23 | 计划和旅行 | 不发音的字母 kn、wr：know、wrong | be going to
+plan, visit, bring, show, send, meet
+suitcase, passport, blanket, pillow, swimsuit, helmet
+pool, ice skates, roller skates, skateboard, fishing, net
+idea, maybe, soon, then, tonight, together
+goodbye, excuse me, all right, come on, well done, of course
+## 24 | 学校里（一） | 容易混的音：ship / sheep、bad / bed | 前面句型混用
+alphabet, letter, word, sentence, spell, line
+question, example, story, lesson, part, mistake
+correct, wrong, right, complete, tick, cross
+classroom, classmate, crayon, eraser, painting, difference
+add, drawing, say, practise, mean, think
+## 25 | 家里的人 | ch、tch：children、catch、watch | whose；'s；my / mine
+mother, father, grandmother, grandfather, grandparent, cousin
+son, daughter, granddaughter, grandson, twin, neighbour
+beard, moustache, curly, fair, pretty, naughty
+whose, mine, yours, his, hers, ours
+everyone, someone, both, another, all, little
+## 26 | 海里和森林里的动物 | wh、ph：whale、dolphin | can / could；which
+dolphin, whale, penguin, jellyfish, polar bear, octopus
+panda, parrot, bat, bee, spider, snail
+donkey, goat, lizard, puppy, kitten, tail
+cage, feed, hide, hold, wing, wild
+which, could, only, about, everything, bad
+## 27 | 大自然和农场 | ew、ue：grew、blue、new | there was / were
+grass, leaf, plant, flower, grow, rock
+ground, top, bottom, high, low, deep
+bean, pea, coconut, kiwi, lime, corn
+air, fire, stone, hill, path, bridge
+outside, inside, along, across, through, away
+## 28 | 电脑和屏幕 | c、g 的软音：city、page、giraffe | would like；why … because
+computer, keyboard, laptop, tablet, internet, website
+email, message, text, app, video, film
+robot, machine, screen, comic, e-book, DVD
+use, turn on, turn off, print, touch, type
+would like, really, link, so, also, something
+## 29 | 玩具和聚会 | all、al：ball、tall、walk | let's；shall we…？
+toy, doll, teddy, board game, monster, alien
+circus, band, treasure, model, mask, prize
+dress up, hooray, dream, noise, give, secret
+win, lose, score, goal, race, turn
+circle, shape, round, double, pair, thing
+## 30 | 衣服、外貌和吃的 | 词尾 -le、-er：little、sweater | look like；wearing
+T-shirt, jeans, sweater, glasses, handbag, shorts
+purple, dirty, cool, favourite, brilliant, lovely
+sausage, meatballs, fries, pancake, pizza, biscuit
+milkshake, lemonade, coffee, pie, sugar, salt
+chips, half, full, empty, delicious, fresh
+## 31 | 房子内外和地址 | air、ear：stairs、hair、ear | 过去式和现在式混用
+address, balcony, basement, roof, upstairs, downstairs
+lift, stairs, gate, key, shelf, bell
+apartment, bus station, go shopping, corner, side, frightened
+push, pull, lock, build, mat, cut
+quickly, quietly, loudly, badly, well, nothing
+## 32 | 总复习 | 整句连读 | A1 全部句型
+hear, feel, smell, taste, remember, forget
+began, said, told, wrote, knew, slept
+found, lost, won, ran, drove, sat
+with, without, until, while, if, or
+news, language, English, Greek, nature, fantastic

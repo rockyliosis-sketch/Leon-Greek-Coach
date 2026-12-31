@@ -24,7 +24,7 @@ const entry = path.join(outDir, 'entry.ts');
 const lib = (f) => JSON.stringify(path.join(fe, 'src/lib', f));
 fs.writeFileSync(
   entry,
-  ['makeupCheckIn', 'dailyMissionHelpers', 'goldSaintSanctuary', 'weeklyReportEngine']
+  ['makeupCheckIn', 'dailyMissionHelpers', 'goldSaintSanctuary', 'weeklyReportEngine', 'optionalBlocks']
     .map((f) => `export * from ${lib(f)};`)
     .join('\n')
 );
@@ -148,6 +148,16 @@ const dec28Eval = M.evaluateDailyXpRewards({
 assert.equal(dec28Eval.newlyEarnedXp, 40, '12-28 正常满分拿到 20+20=40 XP（2.0x Combo 不断连）');
 assert.equal(dec28Eval.breakdown.fullScoreReached, true);
 assert.equal(M.calculateMissionStreak(missionsWith28, '2026-12-28', approvedMap), 11);
+
+// 3b) 英语单词必做：没背完不发「3 次背单词」的 4 分，也拿不到满分；背完就发；必做日之前不受影响
+const evalWords = (d, englishWordsDone) => M.evaluateDailyXpRewards({
+  todayStr: d, mission: makeDoneMission(d), completedModules: [...M.CORE_DRILL_MODULES], dailyRewardsAwarded: {},
+  blockIds: ['block_school', 'block_drills', 'block_preview'], targetBlockTotalSec: 7200, englishWordsDone,
+});
+assert.equal(evalWords(M.ENGLISH_WORDS_REQUIRED_FROM, true).newlyEarnedXp, 20);
+assert.equal(evalWords(M.ENGLISH_WORDS_REQUIRED_FROM, false).nextDailyRewardsAwarded[`${M.ENGLISH_WORDS_REQUIRED_FROM}:vocab_3x`], undefined);
+assert.equal(evalWords(M.ENGLISH_WORDS_REQUIRED_FROM, false).breakdown.fullScoreReached, false);
+assert.equal(evalWords(M.addDaysStr(M.ENGLISH_WORDS_REQUIRED_FROM, -1), false).newlyEarnedXp, 20, '必做日之前不能受影响');
 
 // 4) 黄金十二宫 C 轨 80% 精准连胜也跨过 12-26、12-27 无缝衔接
 const gsStateBase = {
