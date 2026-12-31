@@ -1,0 +1,80 @@
+W|1|hear|听见||I can hear the sea from here.|我从这里能听见大海。
+W|1|feel|感觉||I feel tired after school.|放学后我觉得累。
+W|1|smell|闻；气味|👃|The flowers smell lovely.|这些花闻起来真香。
+W|1|taste|尝；味道|👅|Taste this soup, please.|请尝尝这个汤。
+W|1|remember|记得||I remember my first teacher.|我记得我的第一位老师。
+W|1|forget|忘记||Don't forget your umbrella!|别忘了带伞！
+W|2|began|开始了（begin 的过去式）||The film began at seven.|电影七点开始了。
+W|2|said|说了（say 的过去式）||She said goodbye to us.|她跟我们说了再见。
+W|2|told|告诉了（tell 的过去式）||Dad told me a funny story.|爸爸给我讲了一个好笑的故事。
+W|2|wrote|写了（write 的过去式）||I wrote a letter to my cousin.|我给表哥写了一封信。
+W|2|knew|知道（know 的过去式）||He knew the right answer.|他知道正确答案。
+W|2|slept|睡了（sleep 的过去式）||I slept for nine hours.|我睡了九个小时。
+W|3|found|找到了（find 的过去式）||We found a kitten in the garden.|我们在花园里发现了一只小猫。
+W|3|lost|丢了；输了（lose 的过去式）||I lost my key yesterday.|我昨天丢了钥匙。
+W|3|won|赢了（win 的过去式）||Our team won the game.|我们队赢了比赛。
+W|3|ran|跑了（run 的过去式）||The dog ran after the ball.|狗追着球跑。
+W|3|drove|开了车（drive 的过去式）||Mum drove us to the airport.|妈妈开车送我们去机场。
+W|3|sat|坐了（sit 的过去式）||We sat on the grass.|我们坐在草地上。
+W|4|with|和……一起；带有||Come with me to the shop.|和我一起去商店。
+W|4|without|没有；不带||I can't read without my glasses.|没有眼镜我看不了书。
+W|4|until|直到||We played until eight o'clock.|我们一直玩到八点。
+W|4|while|在……的时候||I listen to music while I draw.|我一边画画一边听音乐。
+W|4|if|如果||Call me if you need help.|如果需要帮忙，就给我打电话。
+W|4|or|或者；还是||Do you want tea or coffee?|你要茶还是咖啡？
+W|5|news|新闻；消息|📰|I have got good news for you!|我有好消息告诉你！
+W|5|language|语言||Greek is a very old language.|希腊语是一门很古老的语言。
+W|5|English|英语；英国的||We learn English every day.|我们每天学英语。
+W|5|Greek|希腊语；希腊的||My friend is learning Greek.|我的朋友在学希腊语。
+W|5|nature|大自然||I love walks in nature.|我喜欢在大自然里散步。
+W|5|fantastic|极好的||Your story is fantastic!|你的故事太棒了！
+L|1|听用什么感觉|hear=听见,smell=闻,taste=尝,feel=感觉|hear 用耳朵，smell 用鼻子，taste 用嘴，feel 说身体或心里的感觉。|先听动词，再听后面的东西。
+> I am in Grandma's kitchen. I can smell fresh bread. I can hear the radio. I am going to taste the soup! | What can he hear? | 听句子，选出他能听见什么。 | The radio;Fresh bread;The soup;A bell | 第三句说 I can hear the radio。面包是闻到的。
+> I don't feel well today. My head is hot. I didn't forget my homework, but I can't remember where it is! | What can't the girl remember? | 听句子，选出女孩想不起什么。 | Where her homework is;What her name is;When school starts;Who her teacher is | 最后说她想不起作业在哪里。
+P|1|smell、feel 后面的词|smell=闻,feel=感觉,taste=尝|feel、smell、taste、look 说「觉得、闻起来、尝起来、看起来」怎么样，后面用 good、cold 这类词，不用 well、badly。|这句说的是样子，还是动作怎么做？
+> | This pie smells ____! | 选词填空，说派闻起来真香。 | good;well;badly;goods | 说闻起来怎么样，smells 后面用 good。
+> | Eva plays the piano very ____. | 选词填空，说 Eva 钢琴弹得很好。 | well;good;goods;nice | 说「弹」这个动作做得怎么样，所以用 well。
+S|1|说感觉|I can hear the wind, and I feel cold.|hear 和 here 读音一样
+P|1|remember / forget to|remember=记得,forget=忘记,take=带|提醒别人用 Remember to 或 Don't forget to，后面都用动词原形。|空格后面是动词，中间少了哪个小词？
+> | Don't forget ____ lock the door. | 选词填空，提醒别忘了锁门。 | to;for;at;of | forget 后面说要做的事，用 to 加原形。
+> | Remember to ____ your medicine. | 选词填空，提醒记得吃药。 | take;took;takes;taking | to 后面用动词原形，所以用 take。
+L|2|听昨晚的事|began=开始了,told=告诉了,said=说了,slept=睡了|这些过去式和原形差得多，听到时先想起原形：told 是 tell，slept 是 sleep。|几个人说的话，分清谁说的。
+> Last night Grandpa told us a story about a pirate. It began at eight o'clock. My sister slept, but I listened to the end! | What was the story about? | 听句子，选出故事讲的是什么。 | A pirate;A monster;A robot;A lion | 第一句说 a story about a pirate。
+> Maria wrote a message to Sam. She said, "I can't come to the park. My cousin is here." Sam wrote, "Bring him too!" | Why can't Maria come? | 听句子，选出 Maria 为什么不能来。 | Her cousin is here;She is ill;It is raining;She is at school | Maria 说 My cousin is here。
+P|2|said 和 told|said=说了,told=告诉了,wrote=写了|told 后面直接跟人：told me；said 后面跟说的话，要说对谁讲，用 said to me。|空格后面是不是直接跟着人？
+> | My teacher ____ me a secret. | 选词填空，说老师告诉了我一个秘密。 | told;said;telled;say | 后面直接跟着 me，所以用 told。
+> | "I am hungry," ____ Peter. | 选词填空，写出「Peter 说」。 | said;told;tell;says to | 前面是他说的话，后面没有听话的人，所以用 said。
+T|2|写昨晚睡前的事|Write two short sentences about last night.|写两句短句，说昨晚你做了什么、几点睡的。|I read a comic last night. I slept for nine hours.|用上 last night 和两个过去式动词|Last night,I,watched,read,wrote,ate,slept,hours,went to bed
+L|2|听新学校的第一天|knew=认识；知道,began=开始,said=说了,wrote=写了|讲第一天的故事，常说一开始怎样、后来怎样。|心情从早上到下午变了。
+> On my first day at the new school I was sad. A boy came to my desk and said hello. Now Nikos is my best friend! | Who said hello? | 听句子，选出谁跟他打了招呼。 | A boy;A teacher;A girl;His brother | 第二句说 A boy came to my desk and said hello。
+> The lesson began at nine. The teacher wrote ten words on the board. I knew nine of them! I didn't know the word "corner". | How many words did she know? | 听句子，选出她认识几个词。 | Nine;Ten;One;Eight | 第三句说 I knew nine of them，十是写在黑板上的总数。
+L|3|听丢了又找到|lost=丢了,found=找到了,ran=跑了,drove=开了车|lost 是丢了，found 是找到了，听东西最后在哪里。|找到东西的人，不一定是丢东西的人。
+> Sam lost his jacket at the zoo. Mum drove back, but the zoo was closed. The next day a zoo man found it in the monkey house! | Where was the jacket? | 听句子，选出夹克在哪里。 | In the monkey house;In the car;At the station;At home | 最后说 found it in the monkey house。
+> The race was at ten o'clock. Eva ran very fast, but she hurt her foot. Peter stopped and helped her. They lost the race, but everyone clapped! | Why did Peter stop? | 听句子，选出 Peter 为什么停下来。 | To help Eva;To drink water;To find his shoe;To talk to Mum | 第三句说 Peter stopped and helped her。
+P|3|复习过去式|won=赢了,found=找到了,sat=坐了|yesterday、last week 用过去式；every day 用平时的样子；now 用正在做；tomorrow 用 going to。|先圈出时间词，再选动词。
+> | Last Saturday our team ____ the game. | 选词填空，说上星期六我们队赢了比赛。 | won;win;wins;winning | 有 Last Saturday，win 的过去式是 won。
+> | Look! The dog ____ after the cat now. | 选词填空，说狗正在追猫。 | is running;ran;runs every;run | 有 Look 和 now，说的是正在做，所以用 is running。
+S|3|说找到东西|I lost my key, but my sister found it.|lost 的 o 读短音，found 的 ou 张大嘴
+R|3|读走丢的小狗|lost=丢了,found=找到了,ran=跑了,drove=开了车|故事有四步：发生了什么、怎么找、谁帮忙、结果怎样。|小狗去的地方，和它喜欢的东西有关。
+> Last Sunday our dog Coco was afraid of a loud noise and ran away. We looked in the park and in the forest. Dad drove slowly along every street. My sister made a poster with Coco's photo and our phone number. In the evening there was a call. "I am the cook at the Blue Cafe," said a man. "There is a brown dog in my kitchen, and she is eating!" We found Coco next to a plate of sausages. She wasn't hungry! | Where was Coco? | 读短文，选出 Coco 在哪里。 | In a cafe kitchen;In the park;In the forest;In Dad's car | 打电话的人是咖啡馆厨师，说狗在他的厨房里。
+> | ^Why did Coco run away? | 读短文，选出 Coco 为什么跑掉。 | There was a noise;She saw a cat;She was hungry;She lost her ball | 第一句说 Coco 害怕很大的响声，跑掉了。
+L|4|听两件事一起做|with=和,without=没有,until=直到,while=在……时|while 说两件事同时做，until 说一直做到什么时候。|with 和 without 意思相反。
+> Dad cooks while Mum reads the news. I play with my little brother until dinner. We eat at seven. | What does Dad do while Mum reads? | 听句子，选出妈妈看新闻时爸爸做什么。 | He cooks;He plays;He sleeps;He eats | 第一句说 Dad cooks while Mum reads。
+> I would like a burger without onions, please. My friend would like a burger with cheese. We are going to wait outside. | What does the girl not want? | 听句子，选出女孩不要什么。 | Onions;Cheese;A burger;Bread | 第一句说 a burger without onions，without 是不要。
+P|4|if、until、or|if=如果,until=直到,or=还是|if 说条件，until 说到什么时候为止，or 让人选一个。|后半句是条件、时间，还是另一个选择？
+> | We can swim ____ it is sunny tomorrow. | 选词填空，说如果明天天晴，我们就可以游泳。 | if;or;with;without | 天晴是去游泳的条件，所以用 if。
+> | Wait here ____ the bus comes. | 选词填空，叫人在这里等到车来。 | until;or;but;without | 一直等到车来为止，所以用 until。
+R|4|读夏令营的信|fantastic=极好的,without=没有,until=直到,while=在……时,if=如果|信里会写每天的安排、喜欢什么、想念什么。|有一样东西营地里不能用。
+> Hello, Mum and Dad! The camp is fantastic! We get up at seven and swim before breakfast. While we eat, a boy plays the guitar. In the afternoon we climb or ride horses. We are all without phones, and that is why I am writing a letter! At night we sit around the fire until ten o'clock. If you come on Sunday, please bring my warm sweater. I love you! Eva | What can't they use at the camp? | 读信，选出营地里不能用什么。 | Phones;Guitars;Horses;Letters | 信里说 We are all without phones，所以她写信。
+> | ^What must Mum and Dad bring? | 读信，选出爸妈要带什么。 | A sweater;A guitar;A phone;The cat | 信里说 please bring my warm sweater。
+T|4|写一边做什么|Write one sentence with while, until or if.|用 while、until 或 if 写一句话，说你平时的一件事。|I listen to music while I do my homework.|用上 while、until 或 if，写出两件事|I,listen to music,read,play,while,until,if,I do my homework,it is sunny
+L|5|听新闻|news=新闻,language=语言,nature=大自然,fantastic=极好的|新闻先说在哪里、什么时候，再说发生了什么。|数字和地方，都可能被问到。
+> Good evening! Here is the news. There is a new baby elephant at Athens Zoo today. It is heavier than a man, and it hasn't got a name. | What is the news about? | 听新闻，选出讲的是什么。 | A baby elephant;A new zoo;A big ship;A football game | 新闻说 There is a new baby elephant at Athens Zoo。
+> My friend Mei is from China. She knows three languages: the language of China, English and Greek. Greek was the most difficult for her! | Which language was the most difficult for Mei? | 听句子，选出 Mei 觉得哪种语言最难。 | Greek;English;Music;Sport | 最后一句说 Greek was the most difficult for her。
+P|5|全部句型复习|language=语言,fantastic=极好的,news=新闻|做题三步：找主语，找时间词，再选动词的样子。|每一步都别跳过。
+> | My cousin ____ two languages. | 选词填空，说我表哥懂两种语言。 | knows;know;knowing;is know | 说的是平时会的本领，My cousin 是一个人，所以加 s。
+> | We ____ going to see the news tonight. | 选词填空，说我们今晚打算看新闻。 | are;is;do;did | 后面有 going to，主语是 We，所以用 are。
+R|5|读学了一年英语|language=语言,news=消息,nature=大自然,remember=记得|最后一篇：把一年里学过的过去、现在、将来放在一起读。|同一个人，去年、现在、明年做的事不同。
+> Last year I knew only ten English words. I couldn't read a story, and I was afraid of long sentences. Every day I learned six words. Sometimes it was boring, but I didn't stop. Yesterday my uncle's friend from England came to dinner. We talked about nature, football and Greek food for an hour! "Your English is fantastic," she said. Next year I am going to visit her in London. I am never going to forget that evening! | How many words did the child learn every day? | 读短文，选出这个孩子每天学几个词。 | Six;Two;Ten;Twenty | 短文说 Every day I learned six words。
+> | ^What is the child going to do next year? | 读短文，选出这个孩子明年打算做什么。 | Visit London;Learn Greek;Play football;Write a book | 短文说 Next year I am going to visit her in London。
+S|5|说学英语|I learn English every day, and I feel fantastic!|language 和 English 里的 ng 用鼻子发音

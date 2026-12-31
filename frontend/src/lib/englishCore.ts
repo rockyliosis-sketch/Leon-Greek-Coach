@@ -64,8 +64,10 @@ export const CORE_MODULE = 'english_core';
 export const DAYS_PER_WEEK = 6;
 export const GAPS = [1, 4, 12, 35, 90];
 export const MAX_REVIEW = 20;
-/** 积压超过这么多就先不学新课 */
-export const BACKLOG_STOP = 40;
+/** 旧词积压越多，学一课新的之前要先复习越多天：超过 40 个复习 1 天，90 个 2 天，180 个 4 天。
+ * 复习日的词比平时多，不会因此变轻松；最多 4 天，不会一直不学新课 */
+const BACKLOG_DAYS: Array<[number, number]> = [[180, 4], [90, 2], [40, 1]];
+const REVIEW_DAY_MAX = 40;
 /** 重考前至少隔几个别的词 */
 export const RETRY_SPACING = 3;
 /** 一天最多几个单词能靠报错放行；再多的照样要背，不会卡死：照着拼一遍总能过 */
@@ -127,16 +129,16 @@ export function planCore(st: EnglishCoreState, bank: CoreBank, today: string, op
   const week = weekOf(st.lesson);
   const day = dayOf(st.lesson);
   const outOfLessons = week > maxWeek(bank);
-  // 积压多了先复习一天，但不连着两天不学新课
-  const last = Object.keys(st.days).filter((d) => d < today).sort().pop();
-  const catchUp = dueCards.length > BACKLOG_STOP && !(last && st.days[last].type === 'review');
+  const past = Object.keys(st.days).filter((d) => d < today).sort().reverse().map((d) => st.days[d].type);
+  const reviewed = past.findIndex((x) => x !== 'review') < 0 ? past.length : past.findIndex((x) => x !== 'review');
+  const catchUp = reviewed < (BACKLOG_DAYS.find(([n]) => dueCards.length > n)?.[1] || 0);
   const type: CoreDay['type'] = outOfLessons || catchUp ? 'review' : day === DAYS_PER_WEEK ? 'check' : 'lesson';
 
   const newWords = type === 'lesson' ? bank.words.filter((w) => w.week === week && w.day === day) : type === 'check' ? bank.words.filter((w) => w.week === week) : [];
   const isNew = new Set(newWords.map((w) => w.id));
 
   // 单词全排在前面：这是必做的部分，默写只给中文和读音
-  const reviewMax = type === 'review' ? 30 : type === 'check' ? 10 : opt.short ? 14 : MAX_REVIEW;
+  const reviewMax = type === 'review' ? REVIEW_DAY_MAX : type === 'check' ? 10 : opt.short ? 14 : MAX_REVIEW;
   for (const [id] of dueCards.filter(([x]) => !isNew.has(x)).slice(0, reviewMax)) add({ id, k: 'review', face: 'spell' });
   if (type === 'lesson') {
     for (const w of newWords) add({ id: w.id, k: 'new', face: 'mean' });

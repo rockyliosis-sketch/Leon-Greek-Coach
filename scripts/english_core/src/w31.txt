@@ -1,0 +1,80 @@
+W|1|address|地址||Write your address on the letter.|把你的地址写在信上。
+W|1|balcony|阳台||There are plants on our balcony.|我们的阳台上有植物。
+W|1|basement|地下室||The old toys are in the basement.|旧玩具在地下室。
+W|1|roof|屋顶||The cat is on the roof again.|猫又在屋顶上了。
+W|1|upstairs|楼上；在楼上||My bedroom is upstairs.|我的卧室在楼上。
+W|1|downstairs|楼下；在楼下||The kitchen is downstairs.|厨房在楼下。
+W|2|lift|电梯|🛗|Take the lift to the top.|乘电梯到顶层。
+W|2|stairs|楼梯||The baby can't climb the stairs.|宝宝不会爬楼梯。
+W|2|gate|大门；栅栏门||Close the garden gate, please.|请关上花园的门。
+W|2|key|钥匙|🔑|I can't find my key.|我找不到我的钥匙。
+W|2|shelf|架子；搁板||The clock is on the shelf.|钟在架子上。
+W|2|bell|铃；钟|🔔|The school bell is very loud.|学校的铃声很大。
+W|3|apartment|公寓（美式说法）||They live in a small apartment.|他们住在一套小公寓里。
+W|3|bus station|长途汽车站；公交总站||We met at the bus station.|我们在汽车总站见了面。
+W|3|go shopping|去购物|🛍️|We go shopping on Saturday.|我们星期六去购物。
+W|3|corner|角落；拐角||The shop is on the corner.|商店在拐角处。
+W|3|side|边；侧面||Walk on this side of the road.|走在马路这一边。
+W|3|frightened|受惊的；害怕的||The puppy was frightened of the noise.|小狗被响声吓到了。
+W|4|push|推||Push the door to open it.|推门就能打开。
+W|4|pull|拉||The donkey can pull the small car.|驴能拉动那辆小车。
+W|4|lock|锁；锁上|🔒|Lock the door at night.|晚上锁好门。
+W|4|build|建造||Birds build homes in our tree.|鸟在我们的树上筑巢。
+W|4|mat|垫子||The dog sleeps on the mat.|狗睡在垫子上。
+W|4|cut|切；剪||Cut the bread with a knife.|用刀切面包。
+W|5|quickly|快速地||He ate his lunch very quickly.|他很快地吃完了午饭。
+W|5|quietly|安静地||Close the door quietly, please.|请轻轻关门。
+W|5|loudly|大声地||The boys laughed loudly.|男孩们大声地笑。
+W|5|badly|糟糕地；严重地||I sing badly, but I love music.|我唱歌很难听，但我爱音乐。
+W|5|well|好地；健康的||My sister swims very well.|我姐姐游泳游得很好。
+W|5|nothing|没有东西||There is nothing in the box.|箱子里什么都没有。
+L|1|听房子里的位置|upstairs=在楼上,downstairs=在楼下,basement=地下室,balcony=阳台|up 往上，upstairs 是楼上；down 往下，downstairs 是楼下。|听到 but，位置就换了。
+> Our house has got two floors. The bedrooms are upstairs. The kitchen is downstairs, and Dad's bike is in the basement. | Where is Dad's bike? | 听句子，选出爸爸的自行车在哪里。 | In the basement;In the kitchen;In the bedroom;On the balcony | 最后说 Dad's bike is in the basement。
+> Where is the cat? It isn't on the balcony. It isn't in the garden. Look up! It is asleep on the roof! | Where is the cat? | 听句子，选出猫在哪里。 | On the roof;On the balcony;In the garden;In the hall | 最后说 It is asleep on the roof。
+P|1|upstairs 前面不加 to the|upstairs=在楼上,roof=屋顶,balcony=阳台|upstairs、downstairs、home、here 前面不加 to、in、the；roof、balcony 是东西，前面要加 on the。|空格后面是方向词，还是一个地方的名字？
+> | Your phone isn't here. Go ____ and look on your bed. | 选词填空，叫人上楼去找。 | upstairs;to upstairs;in upstairs;the upstairs | upstairs 前面不加小词，所以直接用 upstairs。
+> | We eat dinner ____ in summer. | 选词填空，说夏天我们在阳台上吃晚饭。 | on the balcony;balcony;to balcony;the balcony on | balcony 是一个地方，前面要加 on the。
+S|1|说家里楼上楼下|My bedroom is upstairs, and the kitchen is downstairs.|stairs 的 air 读得像「哎儿」
+P|1|What's your …?|address=地址,basement=地下室,name=名字|问地址、名字、年纪，常用 What's your address、What's your name、How old are you。|回答说的是哪一种信息？
+> | What's your ____? It's twelve, Park Street. | 选词填空，问你的地址。 | address;name;age;basement | 回答是门牌和街道，问的是地址，所以用 address。
+> | ____ old is your house? It is a hundred years old. | 选词填空，问你家房子多少年了。 | How;What;Who;Which | 回答是 a hundred years old，问年纪用 How old。
+L|2|听怎么上楼|lift=电梯,stairs=楼梯,key=钥匙,shelf=架子|上楼有两种办法：lift 是电梯，stairs 是楼梯。|东西找到的地方，听到最后。
+> Grandma always takes the lift, because she is old. I run up the stairs. I am always faster than the lift! | How does Grandma go upstairs? | 听句子，选出奶奶怎么上楼。 | By lift;By the stairs;By bus;She runs | 第一句说 Grandma always takes the lift。跑楼梯的是孩子。
+> Where is the key to the gate? It isn't in my handbag. Look on the shelf, next to the bell. Yes, it is there! | Where is the key? | 听对话，选出钥匙在哪里。 | On the shelf;In the handbag;In the gate;Under the bell | 最后说 Look on the shelf … it is there。
+P|2|the key to、a pair of|key=钥匙,gate=大门,shelf=架子|「开……的钥匙」说 the key to；「在架子上」说 on the shelf。|先想两样东西是什么关系。
+> | This is the key ____ the garden gate. | 选词填空，说这是花园门的钥匙。 | to;at;on;by | 说开哪里的钥匙，用 the key to。
+> | The glasses are ____ the top shelf. | 选词填空，说杯子在最上面的架子上。 | on;to;into;of | 东西放在架子的面上，所以用 on。
+T|2|写家在哪一层|Write one sentence about your house or apartment.|写一句话，说你家的房子什么样，有什么。|My flat has got a big balcony and two bedrooms.|写出你家里至少一样东西或一个房间|My house,My flat,has got,there is,a balcony,a lift,stairs,upstairs
+L|2|听门铃|bell=铃,gate=大门,stairs=楼梯,key=钥匙|事情一件接一件，听谁做了什么。|开门的人和来的人要分清。
+> The bell was very loud. Mum was upstairs, so I opened the door. It was our neighbour with a big cake! | Who opened the door? | 听句子，选出谁开了门。 | The child;Mum;The neighbour;Dad | 第二句说 so I opened the door，I 是讲话的孩子。
+> Peter dropped his key on the stairs. A small boy picked it up and gave it to him. Peter was very happy. | Where did Peter drop the key? | 听句子，选出 Peter 把钥匙掉在哪里。 | On the stairs;In the lift;At the gate;In the street | 第一句说 Peter dropped his key on the stairs。
+L|3|听去购物|go shopping=去购物,corner=拐角,side=边,bus station=汽车总站|on the corner 是在拐角，on the other side 是在另一边。|去了几个地方，先后别弄乱。
+> Let's go shopping! The new shoe shop is on the corner, next to the bus station. The bookshop is on the sunny side of the square. | Where is the shoe shop? | 听句子，选出鞋店在哪里。 | On the corner;In the square;In the bus station;Behind the bookshop | 第二句说 The new shoe shop is on the corner。
+> We moved to a new apartment. There was a loud noise at night, and I was frightened. It was only the lift! | What was the noise? | 听句子，选出响声是什么。 | The lift;The bell;The wind;A cat | 最后说 It was only the lift。
+P|3|人的感觉和事情的样子|frightened=害怕的,side=边,corner=拐角|人觉得害怕用 frightened、surprised、tired；让人有感觉的东西用 exciting、boring、scary。|主语是人，还是让人有感觉的事？
+> | The film was scary, and my sister was ____. | 选词填空，说妹妹吓到了。 | frightened;boring;exciting;scary film | 说的是妹妹的感觉，所以用 frightened。
+> | We scored three goals in the game. It was very ____! | 选词填空，说比赛很激动人心。 | exciting;frightened;tired;hungry | 说的是比赛让人有的感觉，所以用 exciting。
+S|3|说去购物|We go shopping at the new shop on the corner.|corner 的第一个 or 读长音
+R|3|读响声的秘密|frightened=害怕的,basement=地下室,stairs=楼梯,noise=响声|悬疑小故事先让人害怕，最后说出真相。|响声从哪里来，是什么发出的？
+> Leon and his mother live in an old apartment building. One night there was a loud noise. Leon was frightened. "It is in the basement," Mum answered. They took a lamp and went downstairs. The noise was louder and louder. Mum opened the door. There was their neighbour, Mr Black! "I am so sorry!" he shouted. "I am making a bed for my daughter's teddy. It is a secret!" | Where was the noise? | 读短文，选出响声在哪里。 | In the basement;On the roof;On the balcony;In the lift | 短文说 It is in the basement。
+> | ^What was Mr Black making? | 读短文，选出 Black 先生在做什么。 | A teddy's bed;A big lamp;A new door;A bookcase | 他说 I am making a bed for my daughter's teddy，是给玩具熊做床。
+L|4|听怎么做|push=推,pull=拉,cut=切,lock=锁上|push 是推，pull 是拉，开头都是 p，听后面的音。|叫人先做什么、后做什么，按顺序记。
+> This door is very heavy. Don't push it. Pull it! Now lock it, and give me the key. | What must you do to open the door? | 听句子，选出怎样才能打开门。 | Pull it;Push it;Lock it;Paint it | 句子说 Don't push it. Pull it。
+> Cut the paper into two parts. Draw a house on the first part. Then cut out the house. Be careful with your fingers! | What do you draw? | 听句子，选出要画什么。 | A house;A finger;A door;A tree | 第二句说 Draw a house on the first part。
+P|4|过去式不变的 cut、put|built=建造了（过去）,cut=切,build=建造,push=推|cut、put 的过去式和原形一样；build 变 built；push、pull、lock 加 ed。|先看时间词，再想这个词变不变。
+> | Yesterday Dad ____ the cake into ten parts. | 选词填空，说昨天爸爸把蛋糕切成十份。 | cut;cutted;cuts;cutting | 说的是昨天，cut 的过去式还是 cut，没有 cutted。
+> | Last year they ____ a new library in our town. | 选词填空，说去年镇上建了新图书馆。 | built;builded;build;builds | 说的是去年，build 的过去式是 built，没有 builded。
+R|4|读树屋|wood=木头,build=建造,cut=切割,pull=拉,roof=屋顶|做东西的故事，记住谁做了哪一步。|最后谁第一个用它，读到结尾。
+> Sam's grandfather is very good at making things. Last summer they made a small house in the big tree. Grandpa cut the wood, and Sam painted it green. Sam's sister Eva pulled the wood up into the tree. It took them five days. The house has got a roof, one window and a mat on the floor. On the last day they opened the door, and a bird was inside! | Who painted the wood? | 读短文，选出谁给木头涂了颜色。 | Sam;Eva;Grandpa;A bird | 短文说 Sam painted it green。
+> | ^How long did it take? | 读短文，选出他们用了多久。 | Five days;One day;Two weeks;All summer | 短文说 It took them five days。
+T|4|写怎么做一件事|Write one sentence with Push, Pull, Cut or Lock.|用 Push、Pull、Cut 或 Lock 开头写一句话，告诉别人怎么做。|Lock the door and give me the key.|用动词原形开头|Push,Pull,Cut,Lock,the door,the paper,the bread,the gate
+L|5|听做得怎么样|quickly=快速地,quietly=安静地,well=好地,badly=糟糕地|ly 结尾的词说动作怎么做；well 是 good 对应的说法。|几个人做同一件事，做得不一样。
+> Anna sings very well. Her brother sings badly, but he sings loudly! Their dad listens quietly and smiles. | Who sings well? | 听句子，选出谁唱得好。 | Anna;Her brother;Her dad;Her mum | 第一句说 Anna sings very well。
+> The school bus was at the corner. Peter ate his breakfast quickly, and he went down the stairs. But there was nothing in his bag! | What was in Peter's bag? | 听句子，选出 Peter 的书包里有什么。 | Nothing;Breakfast;His books;His key | 最后说 there was nothing in his bag，书包是空的。
+P|5|quick 和 quickly|quickly=快速地,badly=糟糕地,well=好地|说东西什么样用 quick、good；说动作怎么做用 quickly、well。|前面是 is 和东西，还是一个动作？
+> | My grandpa drives very ____. | 选词填空，说爷爷开车开得很慢。 | slowly;slow;slower;slowest | 说的是「开」这个动作怎么做，所以用 slowly。
+> | My sister is a ____ swimmer. | 选词填空，说我姐姐是一名优秀的游泳者。 | good;well;badly;better than | 后面有 swimmer，说的是人，所以用 good。
+R|5|读安静比赛|quietly=安静地,loudly=大声地,nothing=什么都没有,win=赢|讲规则的故事，先弄清怎样算赢、怎样算输。|谁先出声，谁就输。
+> It was raining, and the children were very loud. Dad had an idea. "Let's play the quiet game. Don't talk, or you lose!" The children went to the sofa. Eva smiled, but she was quiet. Peter put his hand on his mouth. Then there was a loud bell at the door. "I am going!" shouted Dad, and he jumped up. The children laughed. "Dad, you lose!" It was the best game of the day. | Who was the first to talk? | 读短文，选出谁最先出声。 | Dad;Eva;Peter;Mum | 爸爸喊了 I am going，他先出声，所以他输了。
+> | ^Where were the children? | 读短文，选出孩子们在哪里。 | On the sofa;On the stairs;On the mat;On the balcony | 短文说 The children went to the sofa。
+S|5|说动作|Walk quietly upstairs. The baby is asleep.|quietly 分三截读：qui-et-ly

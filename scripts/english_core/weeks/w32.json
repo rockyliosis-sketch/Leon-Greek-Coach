@@ -1,0 +1,986 @@
+{
+ "week": 32,
+ "themeZh": "总复习",
+ "phonicsZh": "整句连读",
+ "words": [
+  {
+   "day": 1,
+   "en": "hear",
+   "zh": "听见",
+   "ex": "I can hear the sea from here.",
+   "exZh": "我从这里能听见大海。"
+  },
+  {
+   "day": 1,
+   "en": "feel",
+   "zh": "感觉",
+   "ex": "I feel tired after school.",
+   "exZh": "放学后我觉得累。"
+  },
+  {
+   "day": 1,
+   "en": "smell",
+   "zh": "闻；气味",
+   "ex": "The flowers smell lovely.",
+   "exZh": "这些花闻起来真香。",
+   "emoji": "👃"
+  },
+  {
+   "day": 1,
+   "en": "taste",
+   "zh": "尝；味道",
+   "ex": "Taste this soup, please.",
+   "exZh": "请尝尝这个汤。",
+   "emoji": "👅"
+  },
+  {
+   "day": 1,
+   "en": "remember",
+   "zh": "记得",
+   "ex": "I remember my first teacher.",
+   "exZh": "我记得我的第一位老师。"
+  },
+  {
+   "day": 1,
+   "en": "forget",
+   "zh": "忘记",
+   "ex": "Don't forget your umbrella!",
+   "exZh": "别忘了带伞！"
+  },
+  {
+   "day": 2,
+   "en": "began",
+   "zh": "开始了（begin 的过去式）",
+   "ex": "The film began at seven.",
+   "exZh": "电影七点开始了。"
+  },
+  {
+   "day": 2,
+   "en": "said",
+   "zh": "说了（say 的过去式）",
+   "ex": "She said goodbye to us.",
+   "exZh": "她跟我们说了再见。"
+  },
+  {
+   "day": 2,
+   "en": "told",
+   "zh": "告诉了（tell 的过去式）",
+   "ex": "Dad told me a funny story.",
+   "exZh": "爸爸给我讲了一个好笑的故事。"
+  },
+  {
+   "day": 2,
+   "en": "wrote",
+   "zh": "写了（write 的过去式）",
+   "ex": "I wrote a letter to my cousin.",
+   "exZh": "我给表哥写了一封信。"
+  },
+  {
+   "day": 2,
+   "en": "knew",
+   "zh": "知道（know 的过去式）",
+   "ex": "He knew the right answer.",
+   "exZh": "他知道正确答案。"
+  },
+  {
+   "day": 2,
+   "en": "slept",
+   "zh": "睡了（sleep 的过去式）",
+   "ex": "I slept for nine hours.",
+   "exZh": "我睡了九个小时。"
+  },
+  {
+   "day": 3,
+   "en": "found",
+   "zh": "找到了（find 的过去式）",
+   "ex": "We found a kitten in the garden.",
+   "exZh": "我们在花园里发现了一只小猫。"
+  },
+  {
+   "day": 3,
+   "en": "lost",
+   "zh": "丢了；输了（lose 的过去式）",
+   "ex": "I lost my key yesterday.",
+   "exZh": "我昨天丢了钥匙。"
+  },
+  {
+   "day": 3,
+   "en": "won",
+   "zh": "赢了（win 的过去式）",
+   "ex": "Our team won the game.",
+   "exZh": "我们队赢了比赛。"
+  },
+  {
+   "day": 3,
+   "en": "ran",
+   "zh": "跑了（run 的过去式）",
+   "ex": "The dog ran after the ball.",
+   "exZh": "狗追着球跑。"
+  },
+  {
+   "day": 3,
+   "en": "drove",
+   "zh": "开了车（drive 的过去式）",
+   "ex": "Mum drove us to the airport.",
+   "exZh": "妈妈开车送我们去机场。"
+  },
+  {
+   "day": 3,
+   "en": "sat",
+   "zh": "坐了（sit 的过去式）",
+   "ex": "We sat on the grass.",
+   "exZh": "我们坐在草地上。"
+  },
+  {
+   "day": 4,
+   "en": "with",
+   "zh": "和……一起；带有",
+   "ex": "Come with me to the shop.",
+   "exZh": "和我一起去商店。"
+  },
+  {
+   "day": 4,
+   "en": "without",
+   "zh": "没有；不带",
+   "ex": "I can't read without my glasses.",
+   "exZh": "没有眼镜我看不了书。"
+  },
+  {
+   "day": 4,
+   "en": "until",
+   "zh": "直到",
+   "ex": "We played until eight o'clock.",
+   "exZh": "我们一直玩到八点。"
+  },
+  {
+   "day": 4,
+   "en": "while",
+   "zh": "在……的时候",
+   "ex": "I listen to music while I draw.",
+   "exZh": "我一边画画一边听音乐。"
+  },
+  {
+   "day": 4,
+   "en": "if",
+   "zh": "如果",
+   "ex": "Call me if you need help.",
+   "exZh": "如果需要帮忙，就给我打电话。"
+  },
+  {
+   "day": 4,
+   "en": "or",
+   "zh": "或者；还是",
+   "ex": "Do you want tea or coffee?",
+   "exZh": "你要茶还是咖啡？"
+  },
+  {
+   "day": 5,
+   "en": "news",
+   "zh": "新闻；消息",
+   "ex": "I have got good news for you!",
+   "exZh": "我有好消息告诉你！",
+   "emoji": "📰"
+  },
+  {
+   "day": 5,
+   "en": "language",
+   "zh": "语言",
+   "ex": "Greek is a very old language.",
+   "exZh": "希腊语是一门很古老的语言。"
+  },
+  {
+   "day": 5,
+   "en": "English",
+   "zh": "英语；英国的",
+   "ex": "We learn English every day.",
+   "exZh": "我们每天学英语。"
+  },
+  {
+   "day": 5,
+   "en": "Greek",
+   "zh": "希腊语；希腊的",
+   "ex": "My friend is learning Greek.",
+   "exZh": "我的朋友在学希腊语。"
+  },
+  {
+   "day": 5,
+   "en": "nature",
+   "zh": "大自然",
+   "ex": "I love walks in nature.",
+   "exZh": "我喜欢在大自然里散步。"
+  },
+  {
+   "day": 5,
+   "en": "fantastic",
+   "zh": "极好的",
+   "ex": "Your story is fantastic!",
+   "exZh": "你的故事太棒了！"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听用什么感觉",
+   "promptEl": "What can he hear?",
+   "promptZh": "听句子，选出他能听见什么。",
+   "options": [
+    "The radio",
+    "Fresh bread",
+    "The soup",
+    "A bell"
+   ],
+   "listen": "I am in Grandma's kitchen. I can smell fresh bread. I can hear the radio. I am going to taste the soup!",
+   "terms": [
+    [
+     "hear",
+     "听见"
+    ],
+    [
+     "smell",
+     "闻"
+    ],
+    [
+     "taste",
+     "尝"
+    ],
+    [
+     "feel",
+     "感觉"
+    ]
+   ],
+   "explain": {
+    "rule": "hear 用耳朵，smell 用鼻子，taste 用嘴，feel 说身体或心里的感觉。",
+    "step": "第三句说 I can hear the radio。面包是闻到的。",
+    "trap": "先听动词，再听后面的东西。"
+   },
+   "followUp": {
+    "promptEl": "What can't the girl remember?",
+    "promptZh": "听句子，选出女孩想不起什么。",
+    "options": [
+     "Where her homework is",
+     "What her name is",
+     "When school starts",
+     "Who her teacher is"
+    ],
+    "listen": "I don't feel well today. My head is hot. I didn't forget my homework, but I can't remember where it is!",
+    "step": "最后说她想不起作业在哪里。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "smell、feel 后面的词",
+   "promptEl": "This pie smells ____!",
+   "promptZh": "选词填空，说派闻起来真香。",
+   "options": [
+    "good",
+    "well",
+    "badly",
+    "goods"
+   ],
+   "terms": [
+    [
+     "smell",
+     "闻"
+    ],
+    [
+     "feel",
+     "感觉"
+    ],
+    [
+     "taste",
+     "尝"
+    ]
+   ],
+   "explain": {
+    "rule": "feel、smell、taste、look 说「觉得、闻起来、尝起来、看起来」怎么样，后面用 good、cold 这类词，不用 well、badly。",
+    "step": "说闻起来怎么样，smells 后面用 good。",
+    "trap": "这句说的是样子，还是动作怎么做？"
+   },
+   "followUp": {
+    "promptEl": "Eva plays the piano very ____.",
+    "promptZh": "选词填空，说 Eva 钢琴弹得很好。",
+    "options": [
+     "well",
+     "good",
+     "goods",
+     "nice"
+    ],
+    "step": "说「弹」这个动作做得怎么样，所以用 well。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说感觉",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I can hear the wind, and I feel cold.",
+   "mustZh": "hear 和 here 读音一样"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "remember / forget to",
+   "promptEl": "Don't forget ____ lock the door.",
+   "promptZh": "选词填空，提醒别忘了锁门。",
+   "options": [
+    "to",
+    "for",
+    "at",
+    "of"
+   ],
+   "terms": [
+    [
+     "remember",
+     "记得"
+    ],
+    [
+     "forget",
+     "忘记"
+    ],
+    [
+     "take",
+     "带"
+    ]
+   ],
+   "explain": {
+    "rule": "提醒别人用 Remember to 或 Don't forget to，后面都用动词原形。",
+    "step": "forget 后面说要做的事，用 to 加原形。",
+    "trap": "空格后面是动词，中间少了哪个小词？"
+   },
+   "followUp": {
+    "promptEl": "Remember to ____ your medicine.",
+    "promptZh": "选词填空，提醒记得吃药。",
+    "options": [
+     "take",
+     "took",
+     "takes",
+     "taking"
+    ],
+    "step": "to 后面用动词原形，所以用 take。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听昨晚的事",
+   "promptEl": "What was the story about?",
+   "promptZh": "听句子，选出故事讲的是什么。",
+   "options": [
+    "A pirate",
+    "A monster",
+    "A robot",
+    "A lion"
+   ],
+   "listen": "Last night Grandpa told us a story about a pirate. It began at eight o'clock. My sister slept, but I listened to the end!",
+   "terms": [
+    [
+     "began",
+     "开始了"
+    ],
+    [
+     "told",
+     "告诉了"
+    ],
+    [
+     "said",
+     "说了"
+    ],
+    [
+     "slept",
+     "睡了"
+    ]
+   ],
+   "explain": {
+    "rule": "这些过去式和原形差得多，听到时先想起原形：told 是 tell，slept 是 sleep。",
+    "step": "第一句说 a story about a pirate。",
+    "trap": "几个人说的话，分清谁说的。"
+   },
+   "followUp": {
+    "promptEl": "Why can't Maria come?",
+    "promptZh": "听句子，选出 Maria 为什么不能来。",
+    "options": [
+     "Her cousin is here",
+     "She is ill",
+     "It is raining",
+     "She is at school"
+    ],
+    "listen": "Maria wrote a message to Sam. She said, \"I can't come to the park. My cousin is here.\" Sam wrote, \"Bring him too!\"",
+    "step": "Maria 说 My cousin is here。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "said 和 told",
+   "promptEl": "My teacher ____ me a secret.",
+   "promptZh": "选词填空，说老师告诉了我一个秘密。",
+   "options": [
+    "told",
+    "said",
+    "telled",
+    "say"
+   ],
+   "terms": [
+    [
+     "said",
+     "说了"
+    ],
+    [
+     "told",
+     "告诉了"
+    ],
+    [
+     "wrote",
+     "写了"
+    ]
+   ],
+   "explain": {
+    "rule": "told 后面直接跟人：told me；said 后面跟说的话，要说对谁讲，用 said to me。",
+    "step": "后面直接跟着 me，所以用 told。",
+    "trap": "空格后面是不是直接跟着人？"
+   },
+   "followUp": {
+    "promptEl": "\"I am hungry,\" ____ Peter.",
+    "promptZh": "选词填空，写出「Peter 说」。",
+    "options": [
+     "said",
+     "told",
+     "tell",
+     "says to"
+    ],
+    "step": "前面是他说的话，后面没有听话的人，所以用 said。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写昨晚睡前的事",
+   "promptEl": "Write two short sentences about last night.",
+   "promptZh": "写两句短句，说昨晚你做了什么、几点睡的。",
+   "answer": "I read a comic last night. I slept for nine hours.",
+   "mustZh": "用上 last night 和两个过去式动词",
+   "help": [
+    "Last night",
+    "I",
+    "watched",
+    "read",
+    "wrote",
+    "ate",
+    "slept",
+    "hours",
+    "went to bed"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听新学校的第一天",
+   "promptEl": "Who said hello?",
+   "promptZh": "听句子，选出谁跟他打了招呼。",
+   "options": [
+    "A boy",
+    "A teacher",
+    "A girl",
+    "His brother"
+   ],
+   "listen": "On my first day at the new school I was sad. A boy came to my desk and said hello. Now Nikos is my best friend!",
+   "terms": [
+    [
+     "knew",
+     "认识；知道"
+    ],
+    [
+     "began",
+     "开始"
+    ],
+    [
+     "said",
+     "说了"
+    ],
+    [
+     "wrote",
+     "写了"
+    ]
+   ],
+   "explain": {
+    "rule": "讲第一天的故事，常说一开始怎样、后来怎样。",
+    "step": "第二句说 A boy came to my desk and said hello。",
+    "trap": "心情从早上到下午变了。"
+   },
+   "followUp": {
+    "promptEl": "How many words did she know?",
+    "promptZh": "听句子，选出她认识几个词。",
+    "options": [
+     "Nine",
+     "Ten",
+     "One",
+     "Eight"
+    ],
+    "listen": "The lesson began at nine. The teacher wrote ten words on the board. I knew nine of them! I didn't know the word \"corner\".",
+    "step": "第三句说 I knew nine of them，十是写在黑板上的总数。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听丢了又找到",
+   "promptEl": "Where was the jacket?",
+   "promptZh": "听句子，选出夹克在哪里。",
+   "options": [
+    "In the monkey house",
+    "In the car",
+    "At the station",
+    "At home"
+   ],
+   "listen": "Sam lost his jacket at the zoo. Mum drove back, but the zoo was closed. The next day a zoo man found it in the monkey house!",
+   "terms": [
+    [
+     "lost",
+     "丢了"
+    ],
+    [
+     "found",
+     "找到了"
+    ],
+    [
+     "ran",
+     "跑了"
+    ],
+    [
+     "drove",
+     "开了车"
+    ]
+   ],
+   "explain": {
+    "rule": "lost 是丢了，found 是找到了，听东西最后在哪里。",
+    "step": "最后说 found it in the monkey house。",
+    "trap": "找到东西的人，不一定是丢东西的人。"
+   },
+   "followUp": {
+    "promptEl": "Why did Peter stop?",
+    "promptZh": "听句子，选出 Peter 为什么停下来。",
+    "options": [
+     "To help Eva",
+     "To drink water",
+     "To find his shoe",
+     "To talk to Mum"
+    ],
+    "listen": "The race was at ten o'clock. Eva ran very fast, but she hurt her foot. Peter stopped and helped her. They lost the race, but everyone clapped!",
+    "step": "第三句说 Peter stopped and helped her。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "复习过去式",
+   "promptEl": "Last Saturday our team ____ the game.",
+   "promptZh": "选词填空，说上星期六我们队赢了比赛。",
+   "options": [
+    "won",
+    "win",
+    "wins",
+    "winning"
+   ],
+   "terms": [
+    [
+     "won",
+     "赢了"
+    ],
+    [
+     "found",
+     "找到了"
+    ],
+    [
+     "sat",
+     "坐了"
+    ]
+   ],
+   "explain": {
+    "rule": "yesterday、last week 用过去式；every day 用平时的样子；now 用正在做；tomorrow 用 going to。",
+    "step": "有 Last Saturday，win 的过去式是 won。",
+    "trap": "先圈出时间词，再选动词。"
+   },
+   "followUp": {
+    "promptEl": "Look! The dog ____ after the cat now.",
+    "promptZh": "选词填空，说狗正在追猫。",
+    "options": [
+     "is running",
+     "ran",
+     "runs every",
+     "run"
+    ],
+    "step": "有 Look 和 now，说的是正在做，所以用 is running。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说找到东西",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I lost my key, but my sister found it.",
+   "mustZh": "lost 的 o 读短音，found 的 ou 张大嘴"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读走丢的小狗",
+   "promptEl": "Last Sunday our dog Coco was afraid of a loud noise and ran away. We looked in the park and in the forest. Dad drove slowly along every street. My sister made a poster with Coco's photo and our phone number. In the evening there was a call. \"I am the cook at the Blue Cafe,\" said a man. \"There is a brown dog in my kitchen, and she is eating!\" We found Coco next to a plate of sausages. She wasn't hungry!\n\nWhere was Coco?",
+   "promptZh": "读短文，选出 Coco 在哪里。",
+   "options": [
+    "In a cafe kitchen",
+    "In the park",
+    "In the forest",
+    "In Dad's car"
+   ],
+   "terms": [
+    [
+     "lost",
+     "丢了"
+    ],
+    [
+     "found",
+     "找到了"
+    ],
+    [
+     "ran",
+     "跑了"
+    ],
+    [
+     "drove",
+     "开了车"
+    ]
+   ],
+   "explain": {
+    "rule": "故事有四步：发生了什么、怎么找、谁帮忙、结果怎样。",
+    "step": "打电话的人是咖啡馆厨师，说狗在他的厨房里。",
+    "trap": "小狗去的地方，和它喜欢的东西有关。"
+   },
+   "followUp": {
+    "promptEl": "Last Sunday our dog Coco was afraid of a loud noise and ran away. We looked in the park and in the forest. Dad drove slowly along every street. My sister made a poster with Coco's photo and our phone number. In the evening there was a call. \"I am the cook at the Blue Cafe,\" said a man. \"There is a brown dog in my kitchen, and she is eating!\" We found Coco next to a plate of sausages. She wasn't hungry!\n\nWhy did Coco run away?",
+    "promptZh": "读短文，选出 Coco 为什么跑掉。",
+    "options": [
+     "There was a noise",
+     "She saw a cat",
+     "She was hungry",
+     "She lost her ball"
+    ],
+    "step": "第一句说 Coco 害怕很大的响声，跑掉了。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听两件事一起做",
+   "promptEl": "What does Dad do while Mum reads?",
+   "promptZh": "听句子，选出妈妈看新闻时爸爸做什么。",
+   "options": [
+    "He cooks",
+    "He plays",
+    "He sleeps",
+    "He eats"
+   ],
+   "listen": "Dad cooks while Mum reads the news. I play with my little brother until dinner. We eat at seven.",
+   "terms": [
+    [
+     "with",
+     "和"
+    ],
+    [
+     "without",
+     "没有"
+    ],
+    [
+     "until",
+     "直到"
+    ],
+    [
+     "while",
+     "在……时"
+    ]
+   ],
+   "explain": {
+    "rule": "while 说两件事同时做，until 说一直做到什么时候。",
+    "step": "第一句说 Dad cooks while Mum reads。",
+    "trap": "with 和 without 意思相反。"
+   },
+   "followUp": {
+    "promptEl": "What does the girl not want?",
+    "promptZh": "听句子，选出女孩不要什么。",
+    "options": [
+     "Onions",
+     "Cheese",
+     "A burger",
+     "Bread"
+    ],
+    "listen": "I would like a burger without onions, please. My friend would like a burger with cheese. We are going to wait outside.",
+    "step": "第一句说 a burger without onions，without 是不要。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "if、until、or",
+   "promptEl": "We can swim ____ it is sunny tomorrow.",
+   "promptZh": "选词填空，说如果明天天晴，我们就可以游泳。",
+   "options": [
+    "if",
+    "or",
+    "with",
+    "without"
+   ],
+   "terms": [
+    [
+     "if",
+     "如果"
+    ],
+    [
+     "until",
+     "直到"
+    ],
+    [
+     "or",
+     "还是"
+    ]
+   ],
+   "explain": {
+    "rule": "if 说条件，until 说到什么时候为止，or 让人选一个。",
+    "step": "天晴是去游泳的条件，所以用 if。",
+    "trap": "后半句是条件、时间，还是另一个选择？"
+   },
+   "followUp": {
+    "promptEl": "Wait here ____ the bus comes.",
+    "promptZh": "选词填空，叫人在这里等到车来。",
+    "options": [
+     "until",
+     "or",
+     "but",
+     "without"
+    ],
+    "step": "一直等到车来为止，所以用 until。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读夏令营的信",
+   "promptEl": "Hello, Mum and Dad! The camp is fantastic! We get up at seven and swim before breakfast. While we eat, a boy plays the guitar. In the afternoon we climb or ride horses. We are all without phones, and that is why I am writing a letter! At night we sit around the fire until ten o'clock. If you come on Sunday, please bring my warm sweater. I love you! Eva\n\nWhat can't they use at the camp?",
+   "promptZh": "读信，选出营地里不能用什么。",
+   "options": [
+    "Phones",
+    "Guitars",
+    "Horses",
+    "Letters"
+   ],
+   "terms": [
+    [
+     "fantastic",
+     "极好的"
+    ],
+    [
+     "without",
+     "没有"
+    ],
+    [
+     "until",
+     "直到"
+    ],
+    [
+     "while",
+     "在……时"
+    ],
+    [
+     "if",
+     "如果"
+    ]
+   ],
+   "explain": {
+    "rule": "信里会写每天的安排、喜欢什么、想念什么。",
+    "step": "信里说 We are all without phones，所以她写信。",
+    "trap": "有一样东西营地里不能用。"
+   },
+   "followUp": {
+    "promptEl": "Hello, Mum and Dad! The camp is fantastic! We get up at seven and swim before breakfast. While we eat, a boy plays the guitar. In the afternoon we climb or ride horses. We are all without phones, and that is why I am writing a letter! At night we sit around the fire until ten o'clock. If you come on Sunday, please bring my warm sweater. I love you! Eva\n\nWhat must Mum and Dad bring?",
+    "promptZh": "读信，选出爸妈要带什么。",
+    "options": [
+     "A sweater",
+     "A guitar",
+     "A phone",
+     "The cat"
+    ],
+    "step": "信里说 please bring my warm sweater。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写一边做什么",
+   "promptEl": "Write one sentence with while, until or if.",
+   "promptZh": "用 while、until 或 if 写一句话，说你平时的一件事。",
+   "answer": "I listen to music while I do my homework.",
+   "mustZh": "用上 while、until 或 if，写出两件事",
+   "help": [
+    "I",
+    "listen to music",
+    "read",
+    "play",
+    "while",
+    "until",
+    "if",
+    "I do my homework",
+    "it is sunny"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听新闻",
+   "promptEl": "What is the news about?",
+   "promptZh": "听新闻，选出讲的是什么。",
+   "options": [
+    "A baby elephant",
+    "A new zoo",
+    "A big ship",
+    "A football game"
+   ],
+   "listen": "Good evening! Here is the news. There is a new baby elephant at Athens Zoo today. It is heavier than a man, and it hasn't got a name.",
+   "terms": [
+    [
+     "news",
+     "新闻"
+    ],
+    [
+     "language",
+     "语言"
+    ],
+    [
+     "nature",
+     "大自然"
+    ],
+    [
+     "fantastic",
+     "极好的"
+    ]
+   ],
+   "explain": {
+    "rule": "新闻先说在哪里、什么时候，再说发生了什么。",
+    "step": "新闻说 There is a new baby elephant at Athens Zoo。",
+    "trap": "数字和地方，都可能被问到。"
+   },
+   "followUp": {
+    "promptEl": "Which language was the most difficult for Mei?",
+    "promptZh": "听句子，选出 Mei 觉得哪种语言最难。",
+    "options": [
+     "Greek",
+     "English",
+     "Music",
+     "Sport"
+    ],
+    "listen": "My friend Mei is from China. She knows three languages: the language of China, English and Greek. Greek was the most difficult for her!",
+    "step": "最后一句说 Greek was the most difficult for her。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "全部句型复习",
+   "promptEl": "My cousin ____ two languages.",
+   "promptZh": "选词填空，说我表哥懂两种语言。",
+   "options": [
+    "knows",
+    "know",
+    "knowing",
+    "is know"
+   ],
+   "terms": [
+    [
+     "language",
+     "语言"
+    ],
+    [
+     "fantastic",
+     "极好的"
+    ],
+    [
+     "news",
+     "新闻"
+    ]
+   ],
+   "explain": {
+    "rule": "做题三步：找主语，找时间词，再选动词的样子。",
+    "step": "说的是平时会的本领，My cousin 是一个人，所以加 s。",
+    "trap": "每一步都别跳过。"
+   },
+   "followUp": {
+    "promptEl": "We ____ going to see the news tonight.",
+    "promptZh": "选词填空，说我们今晚打算看新闻。",
+    "options": [
+     "are",
+     "is",
+     "do",
+     "did"
+    ],
+    "step": "后面有 going to，主语是 We，所以用 are。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读学了一年英语",
+   "promptEl": "Last year I knew only ten English words. I couldn't read a story, and I was afraid of long sentences. Every day I learned six words. Sometimes it was boring, but I didn't stop. Yesterday my uncle's friend from England came to dinner. We talked about nature, football and Greek food for an hour! \"Your English is fantastic,\" she said. Next year I am going to visit her in London. I am never going to forget that evening!\n\nHow many words did the child learn every day?",
+   "promptZh": "读短文，选出这个孩子每天学几个词。",
+   "options": [
+    "Six",
+    "Two",
+    "Ten",
+    "Twenty"
+   ],
+   "terms": [
+    [
+     "language",
+     "语言"
+    ],
+    [
+     "news",
+     "消息"
+    ],
+    [
+     "nature",
+     "大自然"
+    ],
+    [
+     "remember",
+     "记得"
+    ]
+   ],
+   "explain": {
+    "rule": "最后一篇：把一年里学过的过去、现在、将来放在一起读。",
+    "step": "短文说 Every day I learned six words。",
+    "trap": "同一个人，去年、现在、明年做的事不同。"
+   },
+   "followUp": {
+    "promptEl": "Last year I knew only ten English words. I couldn't read a story, and I was afraid of long sentences. Every day I learned six words. Sometimes it was boring, but I didn't stop. Yesterday my uncle's friend from England came to dinner. We talked about nature, football and Greek food for an hour! \"Your English is fantastic,\" she said. Next year I am going to visit her in London. I am never going to forget that evening!\n\nWhat is the child going to do next year?",
+    "promptZh": "读短文，选出这个孩子明年打算做什么。",
+    "options": [
+     "Visit London",
+     "Learn Greek",
+     "Play football",
+     "Write a book"
+    ],
+    "step": "短文说 Next year I am going to visit her in London。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说学英语",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I learn English every day, and I feel fantastic!",
+   "mustZh": "language 和 English 里的 ng 用鼻子发音"
+  }
+ ]
+}
