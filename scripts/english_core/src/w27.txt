@@ -1,0 +1,80 @@
+W|1|grass|草；草地|🌱|The horse eats green grass.|马吃绿草。
+W|1|leaf|叶子|🍃|A yellow leaf is on my shoe.|我的鞋上有一片黄叶子。
+W|1|plant|植物；种植|🪴|This plant needs more water.|这株植物需要更多水。
+W|1|flower|花|🌸|I gave my mum a red flower.|我送给妈妈一朵红花。
+W|1|grow|生长；种||Tomatoes grow in our garden.|我们的花园里长着西红柿。
+W|1|rock|岩石|🪨|The lizard is on a hot rock.|蜥蜴在一块热石头上。
+W|2|ground|地面||The apples are on the ground.|苹果掉在地上。
+W|2|top|顶部||We climbed to the top.|我们爬到了顶上。
+W|2|bottom|底部||My shoe is at the bottom of the lake.|我的鞋在湖底。
+W|2|high|高的||The kite is very high.|风筝飞得很高。
+W|2|low|低的；矮的||The cat sits on the low wall.|猫坐在矮墙上。
+W|2|deep|深的||The river is very deep here.|这里的河水很深。
+W|3|bean|豆子|🫘|I found a bean in my rice.|我在米饭里找到一颗豆子。
+W|3|pea|豌豆|🫛|A pea is small and green.|豌豆又小又绿。
+W|3|coconut|椰子|🥥|The monkey opened a coconut.|猴子打开了一个椰子。
+W|3|kiwi|猕猴桃|🥝|The kiwi is green inside.|猕猴桃里面是绿色的。
+W|3|lime|青柠||A lime is smaller than a lemon.|青柠比柠檬小。
+W|3|corn|玉米|🌽|The farmer grows corn.|农民种玉米。
+W|4|air|空气；空中||The balloon is in the air.|气球在空中。
+W|4|fire|火|🔥|We sat around the fire.|我们围着火堆坐着。
+W|4|stone|石头||I threw a stone into the river.|我往河里扔了一块石头。
+W|4|hill|小山||Our house is on a hill.|我们家在小山上。
+W|4|path|小路||This path goes to the beach.|这条小路通向海滩。
+W|4|bridge|桥|🌉|We walked over the old bridge.|我们走过那座旧桥。
+W|5|outside|在外面||It is cold outside.|外面很冷。
+W|5|inside|在里面||The puppy is inside the box.|小狗在箱子里面。
+W|5|along|沿着||We walk along the beach.|我们沿着海滩走。
+W|5|across|横过；到对面||The dog swam across the river.|狗游过了河。
+W|5|through|穿过||The train goes through the mountain.|火车穿过大山。
+W|5|away|离开；到远处||The birds flew away.|鸟飞走了。
+L|1|听花园里长什么|leaf=叶子,plant=植物,flower=花,grow=生长,grass=草|介绍花园时，会说长着什么、什么颜色、谁来照顾。|有的长得好，有的没长好。
+> Grandma has got a beautiful garden. Red and yellow flowers grow next to the door. The tomatoes grow behind the house. | Where do the tomatoes grow? | 听句子，选出西红柿长在哪里。 | Behind the house;Next to the door;In front of the wall;Under the tree | 第三句说 The tomatoes grow behind the house。门边的是花。
+> I have got two plants in my room. The first plant has got big green leaves. The second plant is ill. Its leaves are brown. | What colour are the second plant's leaves? | 听句子，选出第二株植物的叶子是什么颜色的。 | Brown;Green;Red;Yellow | 最后说 Its leaves are brown，its 指第二株。
+P|1|leaf 和 leaves|leaf=叶子,flower=花,rock=岩石|leaf 变成好几片时，把 f 变成 v 再加 es：leaves；flower、rock 直接加 s。|前面的数字是一，还是更多？
+> | There are ten ____ on the plant. | 选词填空，说植物上有十片叶子。 | leaves;leaf;leafs;a leaf | 前面是 ten，不止一片，leaf 要变成 leaves。
+> | There is only one ____ on the tree. | 选词填空，说树上只有一片叶子。 | leaf;leaves;leafs;two leaf | 前面是 one，只有一片，所以用 leaf。
+S|1|说花园|Flowers and plants grow in our garden.|grow 的 ow 读字母 O 的音
+P|1|grow 平时和过去|grew=长；种（过去）,grow=生长,plant=植物,yesterday=昨天|grow 的过去式是 grew，不加 ed；平时说一株植物，用 grows。|时间词是平时，还是以前？
+> | This plant ____ very fast in summer. | 选词填空，说这种植物夏天长得很快。 | grows;grow;growing;is grow | 说的是平时，This plant 只有一株，所以加 s。
+> | Last year we ____ tomatoes in the garden. | 选词填空，说去年我们在花园里种了西红柿。 | grew;growed;grow;grows | 说的是去年，grow 的过去式是 grew，没有 growed。
+L|2|听高低深浅|top=顶部,bottom=底部,deep=深的,ground=地面|at the top 在最上面，at the bottom 在最下面。|两样东西，一个在上、一个在下。
+> Look at this photo of the mountain. There is a small house at the top. There is a lake at the bottom. The sky is grey. | What is at the bottom? | 听句子，选出下面是什么。 | A lake;A house;A road;A forest | 第三句说 There is a lake at the bottom。小房子在山顶。
+> Don't swim there, Nikos! The water is deep. Come here, next to the low rocks. You can stand up here. | Where should Nikos swim? | 听句子，选出 Nikos 应该在哪里游。 | Next to the rocks;In the deep water;In front of the ship;At the bottom | 说话的人叫他 Come here, next to the low rocks。
+P|2|at the top of|top=顶部,bottom=底部,ground=地面|说在顶上、在底下，用 at the top of、at the bottom of；说在地面上，用 on the ground。|空格后面是 top、bottom，还是 ground？
+> | There is snow ____ the top of the mountain. | 选词填空，说山顶上有雪。 | at;in;to;from | 固定说 at the top of，所以用 at。
+> | There are lots of leaves ____ the ground. | 选词填空，说地上有许多叶子。 | on;of;to;into | 叶子在地面上，说 on the ground，所以用 on。
+T|2|写一处风景|Write one sentence about a mountain, a river or a garden.|写一句话，说一处风景里有什么、在哪里。|There is a small house at the top of the mountain.|用上 There is 或 There are，写清在哪里|There is,There are,at the top,on the ground,flowers,trees,a river
+L|2|听找东西|ground=地面,high=高的,low=低的,grass=草|high 是高，low 是低，听东西在高处还是低处。|东西掉下来以后，位置就变了。
+> My ball is in the tree! It is very high, and I can't get it. My dad climbed on a chair. Now the ball is on the grass. | Where is the ball now? | 听句子，选出球现在在哪里。 | On the grass;In the tree;On a chair;On the wall | 最后说 Now the ball is on the grass。树上是一开始的地方。
+> There is a clock high on the wall. The low cupboard is under it. Mum's phone is on the cupboard, next to a white plant. | What is next to the plant? | 听句子，选出植物旁边是什么。 | Mum's phone;The clock;A lamp;A book | 最后说 Mum's phone is on the cupboard, next to a white plant。
+L|3|听农民种什么|corn=玉米,bean=豆子,pea=豌豆,coconut=椰子|哪些种、哪些不种，分开来听。|两种豆子的名字很像，听开头的音。
+> My uncle is a farmer. He grows corn and beans. He doesn't grow peas, because rabbits eat them all! | What does the uncle not grow? | 听句子，选出叔叔不种什么。 | Peas;Corn;Beans;Tomatoes | 第三句说 He doesn't grow peas，因为兔子会吃光。
+> We made a fruit salad. Dad put in three kiwis and a mango. I added some coconut. Mum wanted lime juice on top. | What did Dad put in? | 听句子，选出爸爸放了什么。 | Kiwis and a mango;Coconut and lime;Apples and grapes;Lemon and pear | 第二句说 Dad put in three kiwis and a mango。
+P|3|a few、a little 和 lots of|bean=豆子,corn=玉米,coconut=椰子|有些词能数：beans、coconuts，用 many；有些不能数：corn、rice、water，用 much。|后面的词有没有 s？
+> | How ____ coconuts are there on the tree? | 选词填空，问树上有几个椰子。 | many;much;any;big | coconuts 加了 s，能一个一个数，所以用 many。
+> | There isn't ____ corn in the field this year. | 选词填空，说今年田里玉米不多。 | much;many;a;some | corn 不加 s，不能一个一个数，所以用 much。
+S|3|说喜欢的菜|I like beans and corn, but I don't like peas.|beans 和 peas 里的 ea 都读长音
+R|3|读一颗豆子的日记|bean=豆子,plant=植物,grow=生长,leaf=叶子|日记按星期写，植物每个星期都有变化。|第几个星期发生了什么，一一对上。
+> Week one: Sam put a white bean in a glass with wet paper. He waited. Week two: There was a small green line on the bean. Sam was very happy! Week three: The plant had two leaves. Sam moved it to the garden and gave it water every evening. Week eight: The plant was taller than Sam. There were lots of long green beans, and his family ate them for dinner. | When did the plant have two leaves? | 读日记，选出植物什么时候长出两片叶子。 | Week three;Week one;Week two;Week eight | 日记写 Week three: The plant had two leaves。
+> | ^Where did Sam move the plant? | 读日记，选出 Sam 把植物搬到哪里。 | To the garden;To the kitchen;To the school;To the window | 第三个星期 Sam moved it to the garden。
+L|4|听露营的晚上|over=越过,along=沿着,fire=火,stone=石头,path=小路,bridge=桥|指路的话里有几个地标，按顺序在心里走一遍。|最后到的地方，才是要去的地方。
+> It is night now. We are sitting around the fire. Dad is cooking fish on a hot stone. There is a bird above us. | What is Dad cooking on? | 听句子，选出爸爸在什么上面做饭。 | A stone;A plate;A lamp;A box | 第三句说 Dad is cooking fish on a hot stone。
+> Go along the path to the river. Walk over the bridge. Our camp is on the hill, next to three big trees. | Where is the camp? | 听句子，选出营地在哪里。 | On the hill;On the bridge;At the river;On the path | 最后一句说 Our camp is on the hill。桥和小路是路上经过的。
+P|4|over、under、on|over=从上面过,bridge=桥,hill=小山,air=空中|over 是从上面过去，under 是从下面过去，on 是在表面上。|想一想是在桥上走，还是从桥下过。
+> | The river is deep. We walk ____ the bridge. | 选词填空，说我们从桥上走过去。 | over;of;into;between | 水很深，从桥上面过河，所以用 over。
+> | The bridge is high. Boats can go ____ it. | 选词填空，说船能从桥下过。 | under;over;between;on | 船在水上，桥很高，从下面过去，所以用 under。
+R|4|读找路的下午|path=小路,bridge=桥,hill=小山,fire=火|迷路的故事，注意他们怎么找到回去的路。|他们看见的东西，帮他们认出了方向。
+> Peter and his cousin went for a walk in the forest. They looked at birds and flowers, and they didn't look at the path. "Where are we?" asked Peter. There were trees around them. Peter's cousin had an idea. "We can climb that hill!" From the top they saw a white bridge and a small fire next to it. "That is our camp!" They walked down the hill. Dad was cooking meat. | What did they see from the top? | 读短文，选出他们在山顶看见了什么。 | A bridge and a fire;A lake and a boat;A house and a car;A road and a bus | 短文说 they saw a white bridge and a small fire next to it。
+> | ^Who had the idea? | 读短文，选出主意是谁想的。 | The cousin;Peter;Dad;Mum | 短文说 Peter's cousin had an idea。
+T|4|写怎么走|Write one sentence with straight or to about the way to a place.|用 straight 或 to 写一句话，告诉别人怎么走到一个地方。|Go straight to the bridge and walk to the hill.|用动词原形开头，写清怎么走|Go,Walk,to,straight,the path,the bridge,the hill
+L|5|听小狗跑到哪儿|inside=在里面,outside=在外面,across=横过,through=穿过|along 沿着，across 横过，through 从中间穿过。|小狗一路换了好几个地方。
+> The puppy is not inside the house. It went through the garden and across the road. Now it is in our neighbour's kitchen! | Where is the puppy now? | 听句子，选出小狗现在在哪里。 | In a kitchen;In the garden;On the road;In the school | 最后说 Now it is in our neighbour's kitchen。
+> It was sunny outside. We walked along the river and saw lots of ducks. A big dog came, and the ducks went away. | Why did the ducks go away? | 听句子，选出鸭子为什么走了。 | A dog came;It was cold;They were hungry;A boat came | 第三句说 A big dog came, and the ducks went away。
+P|5|through、across、along|through=穿过,across=横过,along=沿着|through 从里面穿过，比如森林、窗户；across 从一边到另一边，比如马路、河；along 顺着走。|想一想是穿、横过，还是顺着？
+> | The bird came in ____ the open window. | 选词填空，说鸟从开着的窗户进来。 | through;along;between;below | 从窗户中间穿过，所以用 through。
+> | Look carefully before you walk ____ the road. | 选词填空，说过马路前要小心看。 | across;through;inside;away | 从马路这边走到那边，所以用 across。
+R|5|读河边的捡垃圾日|along=沿着,ground=地面,inside=在里面,bottle=瓶子|讲活动的短文，记住做了什么、找到什么、为什么要做。|数量有好几个，看清是哪样东西。
+> Our river was not clean. There were bottles on the ground and old shoes in the grass. On Saturday our class went there with big bags. We walked along the river for two hours. Anna picked up twenty bottles! Nikos opened a box, and there was a small frog inside. We carried it across the grass and put it in the water. It swam away. Now the river is clean and beautiful! | How many bottles did Anna pick up? | 读短文，选出 Anna 捡了多少个瓶子。 | Twenty;Two;Twelve;Ten | 短文说 Anna picked up twenty bottles。
+> | ^What was inside the box? | 读短文，选出箱子里是什么。 | A frog;A shoe;A bottle;A mouse | 短文说 there was a small frog inside。
+S|5|说走过哪里|We walked through the forest and along the river.|through 的 gh 不发音

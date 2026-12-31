@@ -1,0 +1,80 @@
+W|1|went|去了（go 的过去式）||We went to the zoo on Saturday.|我们星期六去了动物园。
+W|1|saw|看见了（see 的过去式）||I saw a rainbow yesterday.|我昨天看见了彩虹。
+W|1|ate|吃了（eat 的过去式）||The dog ate my sandwich!|狗吃了我的三明治！
+W|1|had|有；吃了（have 的过去式）||I had fish for lunch.|我午饭吃了鱼。
+W|1|took|拿了；拍了（take 的过去式）||Dad took a photo of us.|爸爸给我们拍了一张照片。
+W|1|came|来了（come 的过去式）||My aunt came to our house.|我阿姨来了我们家。
+W|2|mountain|山|⛰️|There is snow on the mountain.|山上有雪。
+W|2|river|河||The river goes into the sea.|河流流入大海。
+W|2|lake|湖||We sat next to the lake.|我们坐在湖边。
+W|2|island|岛|🏝️|My grandma lives on an island.|我奶奶住在一座岛上。
+W|2|forest|森林|🌲|It is dark in the forest.|森林里很暗。
+W|2|field|田地；田野||There are sheep in the field.|田野里有绵羊。
+W|3|swam|游了泳（swim 的过去式）||We swam in the lake.|我们在湖里游了泳。
+W|3|bought|买了（buy 的过去式）||Mum bought some grapes.|妈妈买了一些葡萄。
+W|3|got|得到了（get 的过去式）||I got a bike for my birthday.|我生日得到了一辆自行车。
+W|3|made|做了（make 的过去式）||We made a cake on Sunday.|我们星期日做了一个蛋糕。
+W|3|gave|给了（give 的过去式）||Sam gave me his ball.|Sam 把他的球给了我。
+W|3|drank|喝了（drink 的过去式）||The cat drank all the milk.|猫把牛奶全喝了。
+W|4|sail|驾船；帆|⛵|We sail to the island.|我们驾船去岛上。
+W|4|waterfall|瀑布||The waterfall is very loud.|瀑布的声音很大。
+W|4|countryside|乡村；郊外||I ride my bike in the countryside.|我在郊外骑自行车。
+W|4|camp|露营；营地|🏕️|We camp next to the river.|我们在河边露营。
+W|4|world|世界|🌍|This is a map of the world.|这是一张世界地图。
+W|4|hotel|旅馆|🏨|Our hotel is near the beach.|我们的旅馆在海滩附近。
+W|5|country|国家||Greece is a beautiful country.|希腊是一个美丽的国家。
+W|5|jungle|丛林||Many animals live in the jungle.|许多动物住在丛林里。
+W|5|bottle|瓶子|🍾|Take a bottle of water with you.|带上一瓶水。
+W|5|bowl|碗|🥣|I had a bowl of soup.|我喝了一碗汤。
+W|5|plate|盘子|🍽️|Put the plate on the table.|把盘子放在桌上。
+W|5|glass|玻璃杯；玻璃|🥛|I drank a glass of milk.|我喝了一杯牛奶。
+L|1|听周末做了什么|went=去了,saw=看见了,ate=吃了,had=吃了|went、saw、ate、had 都是已经发生的事，后面跟着地方或东西。|去的地方和看见的东西是两件事。
+> On Saturday we went to the park. We saw a clown and a big white horse. Then we ate ice cream. | What did they see? | 听句子，选出他们看见了什么。 | A clown and a horse;Two white birds;A dog and a cat;A pirate and a ship | 第二句说 We saw a clown and a big white horse。
+> My friend came to my house on Sunday. We had pasta for lunch. Dad took a photo of us in the garden. | What did they have for lunch? | 听句子，选出他们午饭吃了什么。 | Pasta;Chicken;Fish;Salad | 第二句说 We had pasta for lunch。
+P|1|不规则动词 went、saw|went=去了,saw=看见了,yesterday=昨天|有些动词的过去式不加 ed，要整个记住：go 变 went，see 变 saw，eat 变 ate。|时间词说的是昨天，还是每天？
+> | Yesterday we ____ to the cinema. | 选词填空，说昨天我们去了电影院。 | went;go;goes;going | 说的是昨天，go 的过去式是 went，不能加 ed。
+> | We ____ to the cinema every Friday. | 选词填空，说我们每个星期五去电影院。 | go;went;goes;going | 有 every Friday，说的是平时，We 不止一个人，所以用 go。
+S|1|说周末|We went to the beach and saw a big ship.|went 的 t 轻轻读出来，saw 读长音
+P|1|didn't 加原形|came=来了,took=拿了,ate=吃了|didn't 后面的动词一定用原形：不说 didn't went，要说 didn't go。|空格前面有没有 didn't？
+> | I didn't ____ my lunch today. | 选词填空，说我今天没吃午饭。 | eat;ate;eats;eating | 前面有 didn't，要用原形 eat。
+> | My uncle ____ to my party last week. | 选词填空，说上周叔叔来了我的聚会。 | came;come;comes;coming | 没有 didn't，说的是上周，所以用 came。
+L|2|听假期去了哪里|mountain=山,river=河,lake=湖,island=岛|讲假期会说住哪里、玩什么，先抓问题问的是哪一样。|去年和今年去的地方不同。
+> Last summer we went to an island. We had a boat there. This summer we want to go to the mountains. | Where did they go last summer? | 听句子，选出他们去年夏天去了哪里。 | To an island;To the mountains;To a lake;To a forest | 第一句说 Last summer we went to an island。山是今年夏天想去的。
+> Our house is near a river. There is a forest behind the house. In the morning we saw two horses in the field. | Where were the horses? | 听句子，选出马在哪里。 | In the field;In the forest;In the river;Behind the house | 最后一句说 we saw two horses in the field。
+P|2|on、in 加地方|island=岛,forest=森林,mountain=山|在岛上、山上用 on；在森林、湖、田野里面用 in。|人是在它的上面，还是被它围在里面？
+> | My grandma and grandpa live ____ a small island. | 选词填空，说我爷爷奶奶住在一座小岛上。 | on;in;of;to | 岛被水围着，人在岛的上面，所以用 on。
+> | There are lots of birds ____ the forest. | 选词填空，说森林里有许多鸟。 | in;on;of;to | 鸟在森林里面，四周都是树，所以用 in。
+T|2|写去过的地方|Write one sentence with I went to.|用 I went to 写一句话，说你去过哪里，看见了什么。|I went to a lake and I saw a duck.|用上 I went to，再写看见或做了什么|I went to,the mountains,an island,a lake,I saw,I ate,last summer
+L|2|听远足|forest=森林,field=田野,river=河,lake=湖|路上经过几个地方，按先后记：first、then、at the end。|问的是午饭在哪儿吃，不是走过哪儿。
+> First we walked in the forest. Then we went to the river, and we ate our sandwiches there. At the end we were very tired. | Where did they eat? | 听句子，选出他们在哪里吃的。 | At the river;In the forest;In the field;At home | 第二句说 we went to the river, and we ate our sandwiches there，there 就是河边。
+> We climbed the mountain on Sunday. We saw a lake below us. There was snow there, and I was cold! | What did they see below them? | 听句子，选出他们看见下面有什么。 | A lake;A beach;A river;A village | 第二句说 We saw a lake below us。雪在他们身边，不在下面。
+L|3|听谁买了什么|bought=买了,gave=给了,got=得到了,made=做了|bought 是买，gave 是给，got 是得到，听清东西从谁到谁。|送的人和收的人别弄反。
+> Yesterday was Dad's birthday. Mum bought a watch. My sister made a cake. I gave him a photo of our family. | What did the sister do? | 听句子，选出姐姐做了什么。 | She made a cake;She bought a watch;She took a photo;She gave him a book | 第三句说 My sister made a cake。手表是妈妈买的。
+> Peter got three presents. Grandma gave him a kite, and Sam gave him a ball. His mum bought him a guitar. | Who gave Peter a kite? | 听句子，选出谁给了 Peter 风筝。 | Grandma;Sam;Mum;Dad | 第二句说 Grandma gave him a kite。球是 Sam 给的。
+P|3|gave、bought、made|gave=给了,bought=买了,drank=喝了|give 变 gave，buy 变 bought，make 变 made，drink 变 drank，都不加 ed。|先想这件事发生过没有，再想它的过去式。
+> | Last week Mum ____ me a new coat. | 选词填空，说上周妈妈给我买了新外套。 | bought;buyed;buy;buys | 说的是上周，buy 的过去式是 bought，没有 buyed。
+> | The horse ____ from the river yesterday. | 选词填空，说昨天马喝了河里的水。 | drank;drinked;drink;drinks | 说的是昨天，drink 的过去式是 drank，没有 drinked。
+S|3|说礼物|Grandma gave me a book, and I made her a cake.|gave 和 made 里的 a 都读字母 A 的音
+R|3|读湖边的一天|swam=游了泳,made=做了,drank=喝了,lake=湖|短文里每个动词都是过去式，想一想它原来是哪个词。|大家各做各的，把人名和动作对上。
+> On Sunday Maria's family went to the lake. It was hot. Maria and her brother swam in the cold water. Dad made lunch: cheese sandwiches and a tomato salad. Mum was under a tree with her book. A small duck came to them. Maria gave it some bread. Then the family drank lemon juice and went home at six o'clock. | Who made lunch? | 读短文，选出谁做了午饭。 | Dad;Mum;Maria;Her brother | 短文说 Dad made lunch。妈妈在树下看书。
+> | ^What did the duck eat? | 读短文，选出鸭子吃了什么。 | Some bread;A sandwich;A tomato;Some cheese | 短文说 Maria gave it some bread，it 就是鸭子。
+L|4|听住在哪里|camp=露营,hotel=旅馆,countryside=乡村,waterfall=瀑布|出门住的地方可能是 hotel、house 或 camp，听 in 或 at 后面。|几家人住的地方不一样。
+> Anna's family was in a hotel near the sea. Peter's family camped next to a waterfall. Sam was at his grandpa's house in the countryside. | Where did Peter's family camp? | 听句子，选出 Peter 一家在哪里露营。 | Next to a waterfall;Near the sea;In the countryside;In the hotel garden | 第二句说 camped next to a waterfall。海边旅馆住的是 Anna 一家。
+> My uncle has got a boat. Last year he sailed to ten islands. He wants to sail around the world! | What does the uncle want to do? | 听句子，选出叔叔想做什么。 | Sail around the world;Buy a new boat;Live on an island;Camp in a forest | 最后一句说 He wants to sail around the world。
+P|4|过去的提问|hotel=旅馆,camp=露营,world=世界|问过去在哪里、做了什么：Where 或 What 后面加 did，再加人和动词原形。|did 后面，动词还要不要变？
+> | Where did you ____ last summer? | 选词填空，问你去年夏天在哪里露营。 | camp;camped;camps;camping | 前面有 did，动词用原形，所以用 camp。
+> | What ____ you see at the waterfall? | 选词填空，问你在瀑布那里看见了什么。 | did;do;were;was | 问的是过去看见什么，后面有原形 see，所以用 did。
+R|4|读露营日记|something=某样东西,camp=露营,waterfall=瀑布,forest=森林,afraid=害怕的|日记按天写，每一天做了不同的事。|声音吓了他一跳，看清到底是什么。
+> Friday: We came to the camp in the forest. I put my bag in the small house. We ate chicken and played games. Saturday: We walked to the waterfall. It was beautiful! I took ten photos. At night there was something at the door! I was afraid. Dad opened it. It was a hungry cat! We gave it some milk. Leon | What did Leon do on Saturday? | 读日记，选出 Leon 星期六做了什么。 | He took photos;He played games;He ate chicken;He came to the camp | 星期六去瀑布，I took ten photos。吃鸡肉、玩游戏是星期五。
+> | ^What was at the door? | 读日记，选出门口是什么。 | A cat;A horse;A man;A dog | 爸爸打开门，It was a hungry cat。
+T|4|写假期|Write one sentence about a holiday with went, saw, ate or swam.|用 went、saw、ate 或 swam 写一句话，说你的一次假期。|Last summer I swam in the sea every day.|用上一个过去式动词，写清什么时候或在哪里|last summer,I,went,saw,ate,swam,the sea,an island
+L|5|听桌上的东西|bottle=瓶子,bowl=碗,plate=盘子,glass=玻璃杯|a bottle of、a bowl of 后面是装的东西，听 of 后面。|装的东西和容器要一对一对记。
+> There is a bowl of soup for Grandpa and a plate of pasta for Maria. The bottle of water is next to the glasses. | What is on Maria's plate? | 听句子，选出 Maria 的盘子里是什么。 | Pasta;Soup;Salad;Rice | 第一句说 a plate of pasta for Maria。汤是爷爷的。
+> Sam dropped a glass in the kitchen. The plates were OK. Mum bought two new bowls yesterday, and they were blue. | What did Sam drop? | 听句子，选出 Sam 掉了什么。 | A glass;A plate;A bowl;A bottle | 第一句说 Sam dropped a glass in the kitchen。盘子没事。
+P|5|a … of|bottle=瓶子,bowl=碗,glass=玻璃杯|水、牛奶、汤不能数，要说「一瓶、一碗、一杯」：a bottle of、a bowl of、a glass of。|装汤用什么？装喝的用什么？
+> | I had a ____ of hot soup. | 选词填空，说我喝了一碗热汤。 | bowl;bowls;jungle;country | 汤用碗装，前面有 a，只有一碗，所以用 bowl。
+> | We bought two ____ of water for the trip. | 选词填空，说我们为出游买了两瓶水。 | bottles;bottle;jungles;country | 前面有 two，不止一瓶，bottle 要加 s。
+R|5|读去过很多国家的阿姨|country=国家,jungle=丛林,bottle=瓶子,world=世界|介绍一个人的经历，会写去过哪里、带回什么。|每个国家发生的事不一样。
+> Anna's aunt Sofia is a doctor. She worked in many countries around the world. In Africa she saw huge animals. In a hot jungle she drank water from a waterfall! In China she bought a small blue bowl for Anna. Now Sofia lives on a small island in Greece. She has got a map on her wall and a bottle of sand from every beach. | What did Sofia buy in China? | 读短文，选出 Sofia 在中国买了什么。 | A bowl;A map;A bottle;A plate | 短文说 In China she bought a small blue bowl for Anna。
+> | ^Where does Sofia live now? | 读短文，选出 Sofia 现在住在哪里。 | On an island;In a jungle;In Africa;In China | 短文说 Now Sofia lives on a small island in Greece。
+S|5|说喝了什么|I drank a glass of water and ate a bowl of rice.|glass of 连着读，drank 的 a 张大嘴

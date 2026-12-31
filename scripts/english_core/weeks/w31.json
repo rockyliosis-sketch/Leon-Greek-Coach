@@ -1,0 +1,990 @@
+{
+ "week": 31,
+ "themeZh": "房子内外和地址",
+ "phonicsZh": "air、ear：stairs、hair、ear",
+ "words": [
+  {
+   "day": 1,
+   "en": "address",
+   "zh": "地址",
+   "ex": "Write your address on the letter.",
+   "exZh": "把你的地址写在信上。"
+  },
+  {
+   "day": 1,
+   "en": "balcony",
+   "zh": "阳台",
+   "ex": "There are plants on our balcony.",
+   "exZh": "我们的阳台上有植物。"
+  },
+  {
+   "day": 1,
+   "en": "basement",
+   "zh": "地下室",
+   "ex": "The old toys are in the basement.",
+   "exZh": "旧玩具在地下室。"
+  },
+  {
+   "day": 1,
+   "en": "roof",
+   "zh": "屋顶",
+   "ex": "The cat is on the roof again.",
+   "exZh": "猫又在屋顶上了。"
+  },
+  {
+   "day": 1,
+   "en": "upstairs",
+   "zh": "楼上；在楼上",
+   "ex": "My bedroom is upstairs.",
+   "exZh": "我的卧室在楼上。"
+  },
+  {
+   "day": 1,
+   "en": "downstairs",
+   "zh": "楼下；在楼下",
+   "ex": "The kitchen is downstairs.",
+   "exZh": "厨房在楼下。"
+  },
+  {
+   "day": 2,
+   "en": "lift",
+   "zh": "电梯",
+   "ex": "Take the lift to the top.",
+   "exZh": "乘电梯到顶层。",
+   "emoji": "🛗"
+  },
+  {
+   "day": 2,
+   "en": "stairs",
+   "zh": "楼梯",
+   "ex": "The baby can't climb the stairs.",
+   "exZh": "宝宝不会爬楼梯。"
+  },
+  {
+   "day": 2,
+   "en": "gate",
+   "zh": "大门；栅栏门",
+   "ex": "Close the garden gate, please.",
+   "exZh": "请关上花园的门。"
+  },
+  {
+   "day": 2,
+   "en": "key",
+   "zh": "钥匙",
+   "ex": "I can't find my key.",
+   "exZh": "我找不到我的钥匙。",
+   "emoji": "🔑"
+  },
+  {
+   "day": 2,
+   "en": "shelf",
+   "zh": "架子；搁板",
+   "ex": "The clock is on the shelf.",
+   "exZh": "钟在架子上。"
+  },
+  {
+   "day": 2,
+   "en": "bell",
+   "zh": "铃；钟",
+   "ex": "The school bell is very loud.",
+   "exZh": "学校的铃声很大。",
+   "emoji": "🔔"
+  },
+  {
+   "day": 3,
+   "en": "apartment",
+   "zh": "公寓（美式说法）",
+   "ex": "They live in a small apartment.",
+   "exZh": "他们住在一套小公寓里。"
+  },
+  {
+   "day": 3,
+   "en": "bus station",
+   "zh": "长途汽车站；公交总站",
+   "ex": "We met at the bus station.",
+   "exZh": "我们在汽车总站见了面。"
+  },
+  {
+   "day": 3,
+   "en": "go shopping",
+   "zh": "去购物",
+   "ex": "We go shopping on Saturday.",
+   "exZh": "我们星期六去购物。",
+   "emoji": "🛍️"
+  },
+  {
+   "day": 3,
+   "en": "corner",
+   "zh": "角落；拐角",
+   "ex": "The shop is on the corner.",
+   "exZh": "商店在拐角处。"
+  },
+  {
+   "day": 3,
+   "en": "side",
+   "zh": "边；侧面",
+   "ex": "Walk on this side of the road.",
+   "exZh": "走在马路这一边。"
+  },
+  {
+   "day": 3,
+   "en": "frightened",
+   "zh": "受惊的；害怕的",
+   "ex": "The puppy was frightened of the noise.",
+   "exZh": "小狗被响声吓到了。"
+  },
+  {
+   "day": 4,
+   "en": "push",
+   "zh": "推",
+   "ex": "Push the door to open it.",
+   "exZh": "推门就能打开。"
+  },
+  {
+   "day": 4,
+   "en": "pull",
+   "zh": "拉",
+   "ex": "The donkey can pull the small car.",
+   "exZh": "驴能拉动那辆小车。"
+  },
+  {
+   "day": 4,
+   "en": "lock",
+   "zh": "锁；锁上",
+   "ex": "Lock the door at night.",
+   "exZh": "晚上锁好门。",
+   "emoji": "🔒"
+  },
+  {
+   "day": 4,
+   "en": "build",
+   "zh": "建造",
+   "ex": "Birds build homes in our tree.",
+   "exZh": "鸟在我们的树上筑巢。"
+  },
+  {
+   "day": 4,
+   "en": "mat",
+   "zh": "垫子",
+   "ex": "The dog sleeps on the mat.",
+   "exZh": "狗睡在垫子上。"
+  },
+  {
+   "day": 4,
+   "en": "cut",
+   "zh": "切；剪",
+   "ex": "Cut the bread with a knife.",
+   "exZh": "用刀切面包。"
+  },
+  {
+   "day": 5,
+   "en": "quickly",
+   "zh": "快速地",
+   "ex": "He ate his lunch very quickly.",
+   "exZh": "他很快地吃完了午饭。"
+  },
+  {
+   "day": 5,
+   "en": "quietly",
+   "zh": "安静地",
+   "ex": "Close the door quietly, please.",
+   "exZh": "请轻轻关门。"
+  },
+  {
+   "day": 5,
+   "en": "loudly",
+   "zh": "大声地",
+   "ex": "The boys laughed loudly.",
+   "exZh": "男孩们大声地笑。"
+  },
+  {
+   "day": 5,
+   "en": "badly",
+   "zh": "糟糕地；严重地",
+   "ex": "I sing badly, but I love music.",
+   "exZh": "我唱歌很难听，但我爱音乐。"
+  },
+  {
+   "day": 5,
+   "en": "well",
+   "zh": "好地；健康的",
+   "ex": "My sister swims very well.",
+   "exZh": "我姐姐游泳游得很好。"
+  },
+  {
+   "day": 5,
+   "en": "nothing",
+   "zh": "没有东西",
+   "ex": "There is nothing in the box.",
+   "exZh": "箱子里什么都没有。"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听房子里的位置",
+   "promptEl": "Where is Dad's bike?",
+   "promptZh": "听句子，选出爸爸的自行车在哪里。",
+   "options": [
+    "In the basement",
+    "In the kitchen",
+    "In the bedroom",
+    "On the balcony"
+   ],
+   "listen": "Our house has got two floors. The bedrooms are upstairs. The kitchen is downstairs, and Dad's bike is in the basement.",
+   "terms": [
+    [
+     "upstairs",
+     "在楼上"
+    ],
+    [
+     "downstairs",
+     "在楼下"
+    ],
+    [
+     "basement",
+     "地下室"
+    ],
+    [
+     "balcony",
+     "阳台"
+    ]
+   ],
+   "explain": {
+    "rule": "up 往上，upstairs 是楼上；down 往下，downstairs 是楼下。",
+    "step": "最后说 Dad's bike is in the basement。",
+    "trap": "听到 but，位置就换了。"
+   },
+   "followUp": {
+    "promptEl": "Where is the cat?",
+    "promptZh": "听句子，选出猫在哪里。",
+    "options": [
+     "On the roof",
+     "On the balcony",
+     "In the garden",
+     "In the hall"
+    ],
+    "listen": "Where is the cat? It isn't on the balcony. It isn't in the garden. Look up! It is asleep on the roof!",
+    "step": "最后说 It is asleep on the roof。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "upstairs 前面不加 to the",
+   "promptEl": "Your phone isn't here. Go ____ and look on your bed.",
+   "promptZh": "选词填空，叫人上楼去找。",
+   "options": [
+    "upstairs",
+    "to upstairs",
+    "in upstairs",
+    "the upstairs"
+   ],
+   "terms": [
+    [
+     "upstairs",
+     "在楼上"
+    ],
+    [
+     "roof",
+     "屋顶"
+    ],
+    [
+     "balcony",
+     "阳台"
+    ]
+   ],
+   "explain": {
+    "rule": "upstairs、downstairs、home、here 前面不加 to、in、the；roof、balcony 是东西，前面要加 on the。",
+    "step": "upstairs 前面不加小词，所以直接用 upstairs。",
+    "trap": "空格后面是方向词，还是一个地方的名字？"
+   },
+   "followUp": {
+    "promptEl": "We eat dinner ____ in summer.",
+    "promptZh": "选词填空，说夏天我们在阳台上吃晚饭。",
+    "options": [
+     "on the balcony",
+     "balcony",
+     "to balcony",
+     "the balcony on"
+    ],
+    "step": "balcony 是一个地方，前面要加 on the。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说家里楼上楼下",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "My bedroom is upstairs, and the kitchen is downstairs.",
+   "mustZh": "stairs 的 air 读得像「哎儿」"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "What's your …?",
+   "promptEl": "What's your ____? It's twelve, Park Street.",
+   "promptZh": "选词填空，问你的地址。",
+   "options": [
+    "address",
+    "name",
+    "age",
+    "basement"
+   ],
+   "terms": [
+    [
+     "address",
+     "地址"
+    ],
+    [
+     "basement",
+     "地下室"
+    ],
+    [
+     "name",
+     "名字"
+    ]
+   ],
+   "explain": {
+    "rule": "问地址、名字、年纪，常用 What's your address、What's your name、How old are you。",
+    "step": "回答是门牌和街道，问的是地址，所以用 address。",
+    "trap": "回答说的是哪一种信息？"
+   },
+   "followUp": {
+    "promptEl": "____ old is your house? It is a hundred years old.",
+    "promptZh": "选词填空，问你家房子多少年了。",
+    "options": [
+     "How",
+     "What",
+     "Who",
+     "Which"
+    ],
+    "step": "回答是 a hundred years old，问年纪用 How old。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听怎么上楼",
+   "promptEl": "How does Grandma go upstairs?",
+   "promptZh": "听句子，选出奶奶怎么上楼。",
+   "options": [
+    "By lift",
+    "By the stairs",
+    "By bus",
+    "She runs"
+   ],
+   "listen": "Grandma always takes the lift, because she is old. I run up the stairs. I am always faster than the lift!",
+   "terms": [
+    [
+     "lift",
+     "电梯"
+    ],
+    [
+     "stairs",
+     "楼梯"
+    ],
+    [
+     "key",
+     "钥匙"
+    ],
+    [
+     "shelf",
+     "架子"
+    ]
+   ],
+   "explain": {
+    "rule": "上楼有两种办法：lift 是电梯，stairs 是楼梯。",
+    "step": "第一句说 Grandma always takes the lift。跑楼梯的是孩子。",
+    "trap": "东西找到的地方，听到最后。"
+   },
+   "followUp": {
+    "promptEl": "Where is the key?",
+    "promptZh": "听对话，选出钥匙在哪里。",
+    "options": [
+     "On the shelf",
+     "In the handbag",
+     "In the gate",
+     "Under the bell"
+    ],
+    "listen": "Where is the key to the gate? It isn't in my handbag. Look on the shelf, next to the bell. Yes, it is there!",
+    "step": "最后说 Look on the shelf … it is there。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "the key to、a pair of",
+   "promptEl": "This is the key ____ the garden gate.",
+   "promptZh": "选词填空，说这是花园门的钥匙。",
+   "options": [
+    "to",
+    "at",
+    "on",
+    "by"
+   ],
+   "terms": [
+    [
+     "key",
+     "钥匙"
+    ],
+    [
+     "gate",
+     "大门"
+    ],
+    [
+     "shelf",
+     "架子"
+    ]
+   ],
+   "explain": {
+    "rule": "「开……的钥匙」说 the key to；「在架子上」说 on the shelf。",
+    "step": "说开哪里的钥匙，用 the key to。",
+    "trap": "先想两样东西是什么关系。"
+   },
+   "followUp": {
+    "promptEl": "The glasses are ____ the top shelf.",
+    "promptZh": "选词填空，说杯子在最上面的架子上。",
+    "options": [
+     "on",
+     "to",
+     "into",
+     "of"
+    ],
+    "step": "东西放在架子的面上，所以用 on。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写家在哪一层",
+   "promptEl": "Write one sentence about your house or apartment.",
+   "promptZh": "写一句话，说你家的房子什么样，有什么。",
+   "answer": "My flat has got a big balcony and two bedrooms.",
+   "mustZh": "写出你家里至少一样东西或一个房间",
+   "help": [
+    "My house",
+    "My flat",
+    "has got",
+    "there is",
+    "a balcony",
+    "a lift",
+    "stairs",
+    "upstairs"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听门铃",
+   "promptEl": "Who opened the door?",
+   "promptZh": "听句子，选出谁开了门。",
+   "options": [
+    "The child",
+    "Mum",
+    "The neighbour",
+    "Dad"
+   ],
+   "listen": "The bell was very loud. Mum was upstairs, so I opened the door. It was our neighbour with a big cake!",
+   "terms": [
+    [
+     "bell",
+     "铃"
+    ],
+    [
+     "gate",
+     "大门"
+    ],
+    [
+     "stairs",
+     "楼梯"
+    ],
+    [
+     "key",
+     "钥匙"
+    ]
+   ],
+   "explain": {
+    "rule": "事情一件接一件，听谁做了什么。",
+    "step": "第二句说 so I opened the door，I 是讲话的孩子。",
+    "trap": "开门的人和来的人要分清。"
+   },
+   "followUp": {
+    "promptEl": "Where did Peter drop the key?",
+    "promptZh": "听句子，选出 Peter 把钥匙掉在哪里。",
+    "options": [
+     "On the stairs",
+     "In the lift",
+     "At the gate",
+     "In the street"
+    ],
+    "listen": "Peter dropped his key on the stairs. A small boy picked it up and gave it to him. Peter was very happy.",
+    "step": "第一句说 Peter dropped his key on the stairs。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听去购物",
+   "promptEl": "Where is the shoe shop?",
+   "promptZh": "听句子，选出鞋店在哪里。",
+   "options": [
+    "On the corner",
+    "In the square",
+    "In the bus station",
+    "Behind the bookshop"
+   ],
+   "listen": "Let's go shopping! The new shoe shop is on the corner, next to the bus station. The bookshop is on the sunny side of the square.",
+   "terms": [
+    [
+     "go shopping",
+     "去购物"
+    ],
+    [
+     "corner",
+     "拐角"
+    ],
+    [
+     "side",
+     "边"
+    ],
+    [
+     "bus station",
+     "汽车总站"
+    ]
+   ],
+   "explain": {
+    "rule": "on the corner 是在拐角，on the other side 是在另一边。",
+    "step": "第二句说 The new shoe shop is on the corner。",
+    "trap": "去了几个地方，先后别弄乱。"
+   },
+   "followUp": {
+    "promptEl": "What was the noise?",
+    "promptZh": "听句子，选出响声是什么。",
+    "options": [
+     "The lift",
+     "The bell",
+     "The wind",
+     "A cat"
+    ],
+    "listen": "We moved to a new apartment. There was a loud noise at night, and I was frightened. It was only the lift!",
+    "step": "最后说 It was only the lift。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "人的感觉和事情的样子",
+   "promptEl": "The film was scary, and my sister was ____.",
+   "promptZh": "选词填空，说妹妹吓到了。",
+   "options": [
+    "frightened",
+    "boring",
+    "exciting",
+    "scary film"
+   ],
+   "terms": [
+    [
+     "frightened",
+     "害怕的"
+    ],
+    [
+     "side",
+     "边"
+    ],
+    [
+     "corner",
+     "拐角"
+    ]
+   ],
+   "explain": {
+    "rule": "人觉得害怕用 frightened、surprised、tired；让人有感觉的东西用 exciting、boring、scary。",
+    "step": "说的是妹妹的感觉，所以用 frightened。",
+    "trap": "主语是人，还是让人有感觉的事？"
+   },
+   "followUp": {
+    "promptEl": "We scored three goals in the game. It was very ____!",
+    "promptZh": "选词填空，说比赛很激动人心。",
+    "options": [
+     "exciting",
+     "frightened",
+     "tired",
+     "hungry"
+    ],
+    "step": "说的是比赛让人有的感觉，所以用 exciting。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说去购物",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "We go shopping at the new shop on the corner.",
+   "mustZh": "corner 的第一个 or 读长音"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读响声的秘密",
+   "promptEl": "Leon and his mother live in an old apartment building. One night there was a loud noise. Leon was frightened. \"It is in the basement,\" Mum answered. They took a lamp and went downstairs. The noise was louder and louder. Mum opened the door. There was their neighbour, Mr Black! \"I am so sorry!\" he shouted. \"I am making a bed for my daughter's teddy. It is a secret!\"\n\nWhere was the noise?",
+   "promptZh": "读短文，选出响声在哪里。",
+   "options": [
+    "In the basement",
+    "On the roof",
+    "On the balcony",
+    "In the lift"
+   ],
+   "terms": [
+    [
+     "frightened",
+     "害怕的"
+    ],
+    [
+     "basement",
+     "地下室"
+    ],
+    [
+     "stairs",
+     "楼梯"
+    ],
+    [
+     "noise",
+     "响声"
+    ]
+   ],
+   "explain": {
+    "rule": "悬疑小故事先让人害怕，最后说出真相。",
+    "step": "短文说 It is in the basement。",
+    "trap": "响声从哪里来，是什么发出的？"
+   },
+   "followUp": {
+    "promptEl": "Leon and his mother live in an old apartment building. One night there was a loud noise. Leon was frightened. \"It is in the basement,\" Mum answered. They took a lamp and went downstairs. The noise was louder and louder. Mum opened the door. There was their neighbour, Mr Black! \"I am so sorry!\" he shouted. \"I am making a bed for my daughter's teddy. It is a secret!\"\n\nWhat was Mr Black making?",
+    "promptZh": "读短文，选出 Black 先生在做什么。",
+    "options": [
+     "A teddy's bed",
+     "A big lamp",
+     "A new door",
+     "A bookcase"
+    ],
+    "step": "他说 I am making a bed for my daughter's teddy，是给玩具熊做床。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听怎么做",
+   "promptEl": "What must you do to open the door?",
+   "promptZh": "听句子，选出怎样才能打开门。",
+   "options": [
+    "Pull it",
+    "Push it",
+    "Lock it",
+    "Paint it"
+   ],
+   "listen": "This door is very heavy. Don't push it. Pull it! Now lock it, and give me the key.",
+   "terms": [
+    [
+     "push",
+     "推"
+    ],
+    [
+     "pull",
+     "拉"
+    ],
+    [
+     "cut",
+     "切"
+    ],
+    [
+     "lock",
+     "锁上"
+    ]
+   ],
+   "explain": {
+    "rule": "push 是推，pull 是拉，开头都是 p，听后面的音。",
+    "step": "句子说 Don't push it. Pull it。",
+    "trap": "叫人先做什么、后做什么，按顺序记。"
+   },
+   "followUp": {
+    "promptEl": "What do you draw?",
+    "promptZh": "听句子，选出要画什么。",
+    "options": [
+     "A house",
+     "A finger",
+     "A door",
+     "A tree"
+    ],
+    "listen": "Cut the paper into two parts. Draw a house on the first part. Then cut out the house. Be careful with your fingers!",
+    "step": "第二句说 Draw a house on the first part。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "过去式不变的 cut、put",
+   "promptEl": "Yesterday Dad ____ the cake into ten parts.",
+   "promptZh": "选词填空，说昨天爸爸把蛋糕切成十份。",
+   "options": [
+    "cut",
+    "cutted",
+    "cuts",
+    "cutting"
+   ],
+   "terms": [
+    [
+     "built",
+     "建造了（过去）"
+    ],
+    [
+     "cut",
+     "切"
+    ],
+    [
+     "build",
+     "建造"
+    ],
+    [
+     "push",
+     "推"
+    ]
+   ],
+   "explain": {
+    "rule": "cut、put 的过去式和原形一样；build 变 built；push、pull、lock 加 ed。",
+    "step": "说的是昨天，cut 的过去式还是 cut，没有 cutted。",
+    "trap": "先看时间词，再想这个词变不变。"
+   },
+   "followUp": {
+    "promptEl": "Last year they ____ a new library in our town.",
+    "promptZh": "选词填空，说去年镇上建了新图书馆。",
+    "options": [
+     "built",
+     "builded",
+     "build",
+     "builds"
+    ],
+    "step": "说的是去年，build 的过去式是 built，没有 builded。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读树屋",
+   "promptEl": "Sam's grandfather is very good at making things. Last summer they made a small house in the big tree. Grandpa cut the wood, and Sam painted it green. Sam's sister Eva pulled the wood up into the tree. It took them five days. The house has got a roof, one window and a mat on the floor. On the last day they opened the door, and a bird was inside!\n\nWho painted the wood?",
+   "promptZh": "读短文，选出谁给木头涂了颜色。",
+   "options": [
+    "Sam",
+    "Eva",
+    "Grandpa",
+    "A bird"
+   ],
+   "terms": [
+    [
+     "wood",
+     "木头"
+    ],
+    [
+     "build",
+     "建造"
+    ],
+    [
+     "cut",
+     "切割"
+    ],
+    [
+     "pull",
+     "拉"
+    ],
+    [
+     "roof",
+     "屋顶"
+    ]
+   ],
+   "explain": {
+    "rule": "做东西的故事，记住谁做了哪一步。",
+    "step": "短文说 Sam painted it green。",
+    "trap": "最后谁第一个用它，读到结尾。"
+   },
+   "followUp": {
+    "promptEl": "Sam's grandfather is very good at making things. Last summer they made a small house in the big tree. Grandpa cut the wood, and Sam painted it green. Sam's sister Eva pulled the wood up into the tree. It took them five days. The house has got a roof, one window and a mat on the floor. On the last day they opened the door, and a bird was inside!\n\nHow long did it take?",
+    "promptZh": "读短文，选出他们用了多久。",
+    "options": [
+     "Five days",
+     "One day",
+     "Two weeks",
+     "All summer"
+    ],
+    "step": "短文说 It took them five days。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写怎么做一件事",
+   "promptEl": "Write one sentence with Push, Pull, Cut or Lock.",
+   "promptZh": "用 Push、Pull、Cut 或 Lock 开头写一句话，告诉别人怎么做。",
+   "answer": "Lock the door and give me the key.",
+   "mustZh": "用动词原形开头",
+   "help": [
+    "Push",
+    "Pull",
+    "Cut",
+    "Lock",
+    "the door",
+    "the paper",
+    "the bread",
+    "the gate"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听做得怎么样",
+   "promptEl": "Who sings well?",
+   "promptZh": "听句子，选出谁唱得好。",
+   "options": [
+    "Anna",
+    "Her brother",
+    "Her dad",
+    "Her mum"
+   ],
+   "listen": "Anna sings very well. Her brother sings badly, but he sings loudly! Their dad listens quietly and smiles.",
+   "terms": [
+    [
+     "quickly",
+     "快速地"
+    ],
+    [
+     "quietly",
+     "安静地"
+    ],
+    [
+     "well",
+     "好地"
+    ],
+    [
+     "badly",
+     "糟糕地"
+    ]
+   ],
+   "explain": {
+    "rule": "ly 结尾的词说动作怎么做；well 是 good 对应的说法。",
+    "step": "第一句说 Anna sings very well。",
+    "trap": "几个人做同一件事，做得不一样。"
+   },
+   "followUp": {
+    "promptEl": "What was in Peter's bag?",
+    "promptZh": "听句子，选出 Peter 的书包里有什么。",
+    "options": [
+     "Nothing",
+     "Breakfast",
+     "His books",
+     "His key"
+    ],
+    "listen": "The school bus was at the corner. Peter ate his breakfast quickly, and he went down the stairs. But there was nothing in his bag!",
+    "step": "最后说 there was nothing in his bag，书包是空的。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "quick 和 quickly",
+   "promptEl": "My grandpa drives very ____.",
+   "promptZh": "选词填空，说爷爷开车开得很慢。",
+   "options": [
+    "slowly",
+    "slow",
+    "slower",
+    "slowest"
+   ],
+   "terms": [
+    [
+     "quickly",
+     "快速地"
+    ],
+    [
+     "badly",
+     "糟糕地"
+    ],
+    [
+     "well",
+     "好地"
+    ]
+   ],
+   "explain": {
+    "rule": "说东西什么样用 quick、good；说动作怎么做用 quickly、well。",
+    "step": "说的是「开」这个动作怎么做，所以用 slowly。",
+    "trap": "前面是 is 和东西，还是一个动作？"
+   },
+   "followUp": {
+    "promptEl": "My sister is a ____ swimmer.",
+    "promptZh": "选词填空，说我姐姐是一名优秀的游泳者。",
+    "options": [
+     "good",
+     "well",
+     "badly",
+     "better than"
+    ],
+    "step": "后面有 swimmer，说的是人，所以用 good。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读安静比赛",
+   "promptEl": "It was raining, and the children were very loud. Dad had an idea. \"Let's play the quiet game. Don't talk, or you lose!\" The children went to the sofa. Eva smiled, but she was quiet. Peter put his hand on his mouth. Then there was a loud bell at the door. \"I am going!\" shouted Dad, and he jumped up. The children laughed. \"Dad, you lose!\" It was the best game of the day.\n\nWho was the first to talk?",
+   "promptZh": "读短文，选出谁最先出声。",
+   "options": [
+    "Dad",
+    "Eva",
+    "Peter",
+    "Mum"
+   ],
+   "terms": [
+    [
+     "quietly",
+     "安静地"
+    ],
+    [
+     "loudly",
+     "大声地"
+    ],
+    [
+     "nothing",
+     "什么都没有"
+    ],
+    [
+     "win",
+     "赢"
+    ]
+   ],
+   "explain": {
+    "rule": "讲规则的故事，先弄清怎样算赢、怎样算输。",
+    "step": "爸爸喊了 I am going，他先出声，所以他输了。",
+    "trap": "谁先出声，谁就输。"
+   },
+   "followUp": {
+    "promptEl": "It was raining, and the children were very loud. Dad had an idea. \"Let's play the quiet game. Don't talk, or you lose!\" The children went to the sofa. Eva smiled, but she was quiet. Peter put his hand on his mouth. Then there was a loud bell at the door. \"I am going!\" shouted Dad, and he jumped up. The children laughed. \"Dad, you lose!\" It was the best game of the day.\n\nWhere were the children?",
+    "promptZh": "读短文，选出孩子们在哪里。",
+    "options": [
+     "On the sofa",
+     "On the stairs",
+     "On the mat",
+     "On the balcony"
+    ],
+    "step": "短文说 The children went to the sofa。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说动作",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "Walk quietly upstairs. The baby is asleep.",
+   "mustZh": "quietly 分三截读：qui-et-ly"
+  }
+ ]
+}

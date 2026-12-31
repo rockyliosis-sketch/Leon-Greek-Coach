@@ -1,0 +1,1001 @@
+{
+ "week": 28,
+ "themeZh": "电脑和屏幕",
+ "phonicsZh": "c、g 的软音：city、page、giraffe",
+ "words": [
+  {
+   "day": 1,
+   "en": "computer",
+   "zh": "电脑",
+   "ex": "My computer is on my desk.",
+   "exZh": "我的电脑在书桌上。",
+   "emoji": "🖥️"
+  },
+  {
+   "day": 1,
+   "en": "keyboard",
+   "zh": "键盘",
+   "ex": "There is juice on the keyboard!",
+   "exZh": "键盘上有果汁！",
+   "emoji": "⌨️"
+  },
+  {
+   "day": 1,
+   "en": "laptop",
+   "zh": "笔记本电脑",
+   "ex": "Mum works on her laptop.",
+   "exZh": "妈妈用笔记本电脑工作。",
+   "emoji": "💻"
+  },
+  {
+   "day": 1,
+   "en": "tablet",
+   "zh": "平板电脑",
+   "ex": "I read stories on my tablet.",
+   "exZh": "我在平板电脑上看故事。"
+  },
+  {
+   "day": 1,
+   "en": "internet",
+   "zh": "互联网",
+   "ex": "I found the answer on the internet.",
+   "exZh": "我在网上找到了答案。"
+  },
+  {
+   "day": 1,
+   "en": "website",
+   "zh": "网站",
+   "ex": "This website has got good games.",
+   "exZh": "这个网站有好玩的游戏。"
+  },
+  {
+   "day": 2,
+   "en": "email",
+   "zh": "电子邮件",
+   "ex": "I sent an email to my cousin.",
+   "exZh": "我给表哥发了一封邮件。",
+   "emoji": "📧"
+  },
+  {
+   "day": 2,
+   "en": "message",
+   "zh": "消息；短信",
+   "ex": "There is a message from Dad.",
+   "exZh": "有一条爸爸发来的消息。",
+   "emoji": "💬"
+  },
+  {
+   "day": 2,
+   "en": "text",
+   "zh": "短信；发短信",
+   "ex": "Text me when you are home.",
+   "exZh": "你到家了给我发短信。"
+  },
+  {
+   "day": 2,
+   "en": "app",
+   "zh": "应用程序",
+   "ex": "This app helps me learn words.",
+   "exZh": "这个应用帮我学单词。"
+  },
+  {
+   "day": 2,
+   "en": "video",
+   "zh": "视频",
+   "ex": "We watched a funny video.",
+   "exZh": "我们看了一个好笑的视频。"
+  },
+  {
+   "day": 2,
+   "en": "film",
+   "zh": "电影",
+   "ex": "The film was very exciting.",
+   "exZh": "这部电影很激动人心。",
+   "emoji": "🎬"
+  },
+  {
+   "day": 3,
+   "en": "robot",
+   "zh": "机器人",
+   "ex": "My robot can walk and talk.",
+   "exZh": "我的机器人会走路和说话。",
+   "emoji": "🤖"
+  },
+  {
+   "day": 3,
+   "en": "machine",
+   "zh": "机器",
+   "ex": "This machine makes ice cream.",
+   "exZh": "这台机器做冰淇淋。"
+  },
+  {
+   "day": 3,
+   "en": "screen",
+   "zh": "屏幕",
+   "ex": "Don't sit near the screen.",
+   "exZh": "别坐得离屏幕太近。"
+  },
+  {
+   "day": 3,
+   "en": "comic",
+   "zh": "漫画书",
+   "ex": "I read a comic on the bus.",
+   "exZh": "我在公共汽车上看漫画。"
+  },
+  {
+   "day": 3,
+   "en": "e-book",
+   "zh": "电子书",
+   "ex": "This e-book is about animals.",
+   "exZh": "这本电子书是讲动物的。"
+  },
+  {
+   "day": 3,
+   "en": "DVD",
+   "zh": "光盘；DVD",
+   "ex": "We have got an old DVD.",
+   "exZh": "我们有一张旧 DVD。",
+   "emoji": "📀"
+  },
+  {
+   "day": 4,
+   "en": "use",
+   "zh": "使用",
+   "ex": "Can I use your phone, please?",
+   "exZh": "我能用一下你的电话吗？"
+  },
+  {
+   "day": 4,
+   "en": "turn on",
+   "zh": "打开（电器）",
+   "ex": "Turn on the lamp, please.",
+   "exZh": "请把灯打开。"
+  },
+  {
+   "day": 4,
+   "en": "turn off",
+   "zh": "关掉（电器）",
+   "ex": "Turn off the television at nine.",
+   "exZh": "九点把电视关掉。"
+  },
+  {
+   "day": 4,
+   "en": "print",
+   "zh": "打印；印刷",
+   "ex": "I want to print this photo.",
+   "exZh": "我想打印这张照片。"
+  },
+  {
+   "day": 4,
+   "en": "touch",
+   "zh": "触摸",
+   "ex": "Don't touch the hot plate!",
+   "exZh": "别碰那个烫盘子！"
+  },
+  {
+   "day": 4,
+   "en": "type",
+   "zh": "打字",
+   "ex": "I can type with ten fingers.",
+   "exZh": "我能用十个手指打字。"
+  },
+  {
+   "day": 5,
+   "en": "would like",
+   "zh": "想要（礼貌说法）",
+   "ex": "I would like some juice, please.",
+   "exZh": "我想要一些果汁。"
+  },
+  {
+   "day": 5,
+   "en": "really",
+   "zh": "真的；非常",
+   "ex": "This game is really difficult.",
+   "exZh": "这个游戏真的很难。"
+  },
+  {
+   "day": 5,
+   "en": "link",
+   "zh": "链接",
+   "ex": "Send me the link, please.",
+   "exZh": "请把链接发给我。",
+   "emoji": "🔗"
+  },
+  {
+   "day": 5,
+   "en": "so",
+   "zh": "所以；这么",
+   "ex": "It was late, so I went home.",
+   "exZh": "时间晚了，所以我回家了。"
+  },
+  {
+   "day": 5,
+   "en": "also",
+   "zh": "也",
+   "ex": "She sings, and she also dances.",
+   "exZh": "她唱歌，也跳舞。"
+  },
+  {
+   "day": 5,
+   "en": "something",
+   "zh": "某样东西",
+   "ex": "There is something in my shoe.",
+   "exZh": "我的鞋里有东西。"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听用电脑做什么",
+   "promptEl": "What does the brother do?",
+   "promptZh": "听句子，选出哥哥做什么。",
+   "options": [
+    "He plays games",
+    "He reads stories",
+    "He writes a book",
+    "He sends photos"
+   ],
+   "listen": "Mum writes on her laptop. My brother plays games on the computer. I read stories on my tablet before bed.",
+   "terms": [
+    [
+     "computer",
+     "电脑"
+    ],
+    [
+     "tablet",
+     "平板电脑"
+    ],
+    [
+     "laptop",
+     "笔记本电脑"
+    ],
+    [
+     "website",
+     "网站"
+    ]
+   ],
+   "explain": {
+    "rule": "家里电子产品多，听清谁用哪个、用来做什么。",
+    "step": "第二句说 My brother plays games on the computer。",
+    "trap": "laptop 可以合上带走，tablet 是一块屏幕。"
+   },
+   "followUp": {
+    "promptEl": "What is on the website?",
+    "promptZh": "听句子，选出网站上有什么。",
+    "options": [
+     "Photos",
+     "Games",
+     "Songs",
+     "Maps"
+    ],
+    "listen": "Our school has got a new website. There are photos of our trip on it. My grandma looked at them on her tablet!",
+    "step": "第二句说 There are photos of our trip on it。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "on 加电子产品",
+   "promptEl": "There is a map of Athens ____ the internet.",
+   "promptZh": "选词填空，说网上有雅典地图。",
+   "options": [
+    "on",
+    "in",
+    "at",
+    "of"
+   ],
+   "terms": [
+    [
+     "internet",
+     "互联网"
+    ],
+    [
+     "tablet",
+     "平板电脑"
+    ],
+    [
+     "keyboard",
+     "键盘"
+    ]
+   ],
+   "explain": {
+    "rule": "在网上、电脑上、手机上、电视上，都用 on。",
+    "step": "在网上说 on the internet，所以用 on。",
+    "trap": "空格后面是不是屏幕或者网络？"
+   },
+   "followUp": {
+    "promptEl": "We listened ____ a song on the computer.",
+    "promptZh": "选词填空，说我们用电脑听了一首歌。",
+    "options": [
+     "to",
+     "on",
+     "at",
+     "in"
+    ],
+    "step": "前面是 listened，后面跟听的东西要用 to。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说用平板",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I read stories on my tablet in the evening.",
+   "mustZh": "tablet 的重音在前面"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "for 和 with",
+   "promptEl": "I write my homework ____ a pencil.",
+   "promptZh": "选词填空，说我用铅笔写作业。",
+   "options": [
+    "with",
+    "for",
+    "at",
+    "from"
+   ],
+   "terms": [
+    [
+     "computer",
+     "电脑"
+    ],
+    [
+     "keyboard",
+     "键盘"
+    ],
+    [
+     "laptop",
+     "笔记本电脑"
+    ]
+   ],
+   "explain": {
+    "rule": "用什么工具，用 with；给谁、为了什么，用 for。",
+    "step": "pencil 是写字的工具，所以用 with。",
+    "trap": "后面是工具，还是人？"
+   },
+   "followUp": {
+    "promptEl": "Dad bought a new keyboard ____ my mum.",
+    "promptZh": "选词填空，说爸爸给妈妈买了新键盘。",
+    "options": [
+     "for",
+     "of",
+     "at",
+     "under"
+    ],
+    "step": "是给妈妈的，所以用 for。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听谁发来的消息",
+   "promptEl": "What time does the film start?",
+   "promptZh": "听句子，选出电影几点开始。",
+   "options": [
+    "At six",
+    "At five",
+    "At eight",
+    "At ten"
+   ],
+   "listen": "I got a message from Anna. \"The film starts at six. Meet me at the cinema.\" I answered, \"OK! I am on the bus.\"",
+   "terms": [
+    [
+     "sent",
+     "发了（过去）"
+    ],
+    [
+     "email",
+     "电子邮件"
+    ],
+    [
+     "message",
+     "消息"
+    ],
+    [
+     "video",
+     "视频"
+    ],
+    [
+     "film",
+     "电影"
+    ]
+   ],
+   "explain": {
+    "rule": "消息里会说谁发的、说了什么。",
+    "step": "消息里说 The film starts at six。",
+    "trap": "发消息的人和做事的人，可能不是一个人。"
+   },
+   "followUp": {
+    "promptEl": "Where was Grandpa?",
+    "promptZh": "听句子，选出爷爷在哪里。",
+    "options": [
+     "In China",
+     "In Greece",
+     "At home",
+     "In Africa"
+    ],
+    "listen": "Grandpa sent us an email from China. There was a video in it. He was next to a panda, and he was very happy!",
+    "step": "第一句说 Grandpa sent us an email from China。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "sent、wrote 过去式",
+   "promptEl": "Yesterday I ____ an email to my aunt.",
+   "promptZh": "选词填空，说昨天我给阿姨发了邮件。",
+   "options": [
+    "sent",
+    "sended",
+    "send",
+    "sends"
+   ],
+   "terms": [
+    [
+     "sent",
+     "发了（过去）"
+    ],
+    [
+     "email",
+     "电子邮件"
+    ],
+    [
+     "message",
+     "消息"
+    ],
+    [
+     "wrote",
+     "写了"
+    ]
+   ],
+   "explain": {
+    "rule": "send 的过去式是 sent，write 的过去式是 wrote；didn't 后面还是用原形。",
+    "step": "说的是昨天，send 的过去式是 sent，没有 sended。",
+    "trap": "空格前面有没有 didn't？"
+   },
+   "followUp": {
+    "promptEl": "Dad didn't ____ me a message today.",
+    "promptZh": "选词填空，说爸爸今天没给我发消息。",
+    "options": [
+     "send",
+     "sent",
+     "sends",
+     "sending"
+    ],
+    "step": "前面有 didn't，用原形 send。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写一条短信",
+   "promptEl": "Write a short message to a friend about meeting.",
+   "promptZh": "写一句短信，告诉朋友几点、在哪里见面。",
+   "answer": "Meet me at the park at five o'clock.",
+   "mustZh": "写清时间和地点",
+   "help": [
+    "Meet me",
+    "at the park",
+    "at the cinema",
+    "at",
+    "o'clock",
+    "on Saturday",
+    "please"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听看了什么",
+   "promptEl": "What was the film about?",
+   "promptZh": "听句子，选出电影讲的是什么。",
+   "options": [
+    "A dog",
+    "A lion",
+    "A pirate",
+    "A clown"
+   ],
+   "listen": "Last night we watched a film about a brave dog. My sister cried. My dad was asleep! I enjoyed it.",
+   "terms": [
+    [
+     "film",
+     "电影"
+    ],
+    [
+     "video",
+     "视频"
+    ],
+    [
+     "app",
+     "应用程序"
+    ],
+    [
+     "text",
+     "短信"
+    ]
+   ],
+   "explain": {
+    "rule": "看完以后，每个人的感受不一样。",
+    "step": "第一句说 a film about a brave dog。",
+    "trap": "先听看的是什么，再听谁喜欢。"
+   },
+   "followUp": {
+    "promptEl": "What does the app teach?",
+    "promptZh": "听句子，选出这个应用教什么。",
+    "options": [
+     "The guitar",
+     "English",
+     "Drawing",
+     "The piano"
+    ],
+    "listen": "I have got a new app on my phone. It teaches me the guitar. I learned two songs in one week!",
+    "step": "第二句说 It teaches me the guitar。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听机器人会什么",
+   "promptEl": "What can't the robot do?",
+   "promptZh": "听句子，选出机器人不会做什么。",
+   "options": [
+    "Cook",
+    "Make tea",
+    "Clean the floor",
+    "Carry plates"
+   ],
+   "listen": "My uncle made a robot. It can carry plates, and it can clean the floor. It can't cook, but it can make tea!",
+   "terms": [
+    [
+     "robot",
+     "机器人"
+    ],
+    [
+     "machine",
+     "机器"
+    ],
+    [
+     "screen",
+     "屏幕"
+    ],
+    [
+     "comic",
+     "漫画"
+    ]
+   ],
+   "explain": {
+    "rule": "can 和 can't 分开听，机器人不是什么都会。",
+    "step": "最后一句说 It can't cook。",
+    "trap": "会做的和不会做的，常常放在一句里。"
+   },
+   "followUp": {
+    "promptEl": "What do you get from the machine?",
+    "promptZh": "听句子，选出你会从机器那里得到什么。",
+    "options": [
+     "A ticket",
+     "A comic",
+     "Some water",
+     "A map"
+    ],
+    "listen": "There is a big machine in the station. Put your money here and wait. Then take your ticket.",
+    "step": "最后说 Then take your ticket，这是一台售票机。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "a / an 看读音",
+   "promptEl": "This is ____ e-book about the sea.",
+   "promptZh": "选词填空，说这是一本关于大海的电子书。",
+   "options": [
+    "an",
+    "a",
+    "two",
+    "some"
+   ],
+   "terms": [
+    [
+     "e-book",
+     "电子书"
+    ],
+    [
+     "robot",
+     "机器人"
+    ],
+    [
+     "comic",
+     "漫画"
+    ]
+   ],
+   "explain": {
+    "rule": "用 a 还是 an，看后面那个词开头的读音：e-book、old、app 开头是元音，用 an。",
+    "step": "e-book 开头读字母 E 的音，所以用 an。",
+    "trap": "读一读空格后面的第一个词。"
+   },
+   "followUp": {
+    "promptEl": "I have got ____ new robot.",
+    "promptZh": "选词填空，说我有一个新机器人。",
+    "options": [
+     "a",
+     "an",
+     "any",
+     "two"
+    ],
+    "step": "紧跟着的是 new，开头不是元音，所以用 a。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说机器人",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "My robot can talk, but it can't climb trees.",
+   "mustZh": "robot 的 ro 读得像 row"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读机器人帮忙",
+   "promptEl": "Maria's father made a robot. Its name was Tik. It had one big green eye and a small screen on its body. On Sunday Maria was tired. \"Tik, clean my room, please!\" The robot picked up her clothes, her comics and her bag. It put everything out of the window! Maria laughed. \"Now the room is very clean!\" Her father smiled. \"You must teach it carefully,\" he answered.\n\nWhat did Tik do with Maria's clothes?",
+   "promptZh": "读短文，选出 Tik 把 Maria 的衣服怎么了。",
+   "options": [
+    "Put them outside",
+    "Put them in a box",
+    "Put them on the bed",
+    "Gave them to Dad"
+   ],
+   "terms": [
+    [
+     "Tik",
+     "机器人的名字"
+    ],
+    [
+     "robot",
+     "机器人"
+    ],
+    [
+     "machine",
+     "机器"
+    ],
+    [
+     "clean",
+     "打扫"
+    ],
+    [
+     "mistake",
+     "错误"
+    ]
+   ],
+   "explain": {
+    "rule": "科幻故事里，想一想机器人为什么做错。",
+    "step": "短文说 It put everything out of the window，都到外面去了。",
+    "trap": "它听到的话，和主人想说的不一样。"
+   },
+   "followUp": {
+    "promptEl": "Maria's father made a robot. Its name was Tik. It had one big green eye and a small screen on its body. On Sunday Maria was tired. \"Tik, clean my room, please!\" The robot picked up her clothes, her comics and her bag. It put everything out of the window! Maria laughed. \"Now the room is very clean!\" Her father smiled. \"You must teach it carefully,\" he answered.\n\nWhat colour was Tik's eye?",
+    "promptZh": "读短文，选出 Tik 的眼睛是什么颜色的。",
+    "options": [
+     "Green",
+     "Blue",
+     "Red",
+     "Black"
+    ],
+    "step": "短文说 It had one big green eye。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听怎么用机器",
+   "promptEl": "What do you do first?",
+   "promptZh": "听句子，选出第一步做什么。",
+   "options": [
+    "Turn on the computer",
+    "Wait for the machine",
+    "Open the photo",
+    "Print the photo"
+   ],
+   "listen": "First turn on the computer. Then open the photo and wait for the machine. The machine can print it for you.",
+   "terms": [
+    [
+     "turn on",
+     "打开"
+    ],
+    [
+     "turn off",
+     "关掉"
+    ],
+    [
+     "touch",
+     "触摸"
+    ],
+    [
+     "print",
+     "打印"
+    ]
+   ],
+   "explain": {
+    "rule": "步骤题要按先后记：先开，再做，最后关。",
+    "step": "第一句说 First turn on the computer。",
+    "trap": "on 是开，off 是关。"
+   },
+   "followUp": {
+    "promptEl": "What must Leon turn off?",
+    "promptZh": "听句子，选出 Leon 必须关掉什么。",
+    "options": [
+     "The tablet",
+     "The lamp",
+     "The television",
+     "The computer"
+    ],
+    "listen": "It is nine o'clock, Leon. Turn off the tablet and clean your teeth. You can read a comic in bed.",
+    "step": "第二句说 Turn off the tablet。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "turn on 和 turn off",
+   "promptEl": "I can't see my book. Can you turn ____ the lamp?",
+   "promptZh": "选词填空，请人把灯打开。",
+   "options": [
+    "on",
+    "off",
+    "up to",
+    "of"
+   ],
+   "terms": [
+    [
+     "turn on",
+     "打开"
+    ],
+    [
+     "turn off",
+     "关掉"
+    ],
+    [
+     "use",
+     "使用"
+    ]
+   ],
+   "explain": {
+    "rule": "turn on 是打开电器，turn off 是关掉电器；门和窗用 open、close。",
+    "step": "看不见书，要开灯，所以用 on。",
+    "trap": "是要用它，还是不用了？"
+   },
+   "followUp": {
+    "promptEl": "We aren't watching the television. Turn it ____, please.",
+    "promptZh": "选词填空，请人把电视关掉。",
+    "options": [
+     "off",
+     "on",
+     "of",
+     "at"
+    ],
+    "step": "没有人在看，要关掉，所以用 off。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读电脑室的规则",
+   "promptEl": "This is our computer room! Wash your hands before you touch the keyboards. You can use the computers for an hour. You mustn't eat or drink in here. You can print two pages, but ask the teacher first. Don't open emails from people you don't know. Please turn off your computer before you go home. Thank you!\n\nHow many pages can you print?",
+   "promptZh": "读规则，选出可以打印几页。",
+   "options": [
+    "Two",
+    "One",
+    "Five",
+    "Ten"
+   ],
+   "terms": [
+    [
+     "use",
+     "使用"
+    ],
+    [
+     "touch",
+     "触摸"
+    ],
+    [
+     "turn off",
+     "关掉"
+    ],
+    [
+     "print",
+     "打印"
+    ]
+   ],
+   "explain": {
+    "rule": "规则里 must 是要做的，mustn't 和 Don't 是不许做的。",
+    "step": "规则说 You can print two pages, but ask the teacher first。",
+    "trap": "有一件事要先问老师。"
+   },
+   "followUp": {
+    "promptEl": "This is our computer room! Wash your hands before you touch the keyboards. You can use the computers for an hour. You mustn't eat or drink in here. You can print two pages, but ask the teacher first. Don't open emails from people you don't know. Please turn off your computer before you go home. Thank you!\n\nWhat must you do before you go home?",
+    "promptZh": "读规则，选出回家前必须做什么。",
+    "options": [
+     "Turn off the computer",
+     "Wash the keyboard",
+     "Print a page",
+     "Send an email"
+    ],
+    "step": "规则说 Please turn off your computer before you go home。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写用电脑的规则",
+   "promptEl": "Write one sentence with You must or You mustn't about a computer or a phone.",
+   "promptZh": "用 You must 或 You mustn't 写一句话，说用电脑或手机的规则。",
+   "answer": "You must turn off your phone at night.",
+   "mustZh": "用上 You must 或 You mustn't",
+   "help": [
+    "You must",
+    "You mustn't",
+    "turn off",
+    "use",
+    "touch",
+    "your phone",
+    "the computer",
+    "at night"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听在商店里",
+   "promptEl": "What is the present for the son?",
+   "promptZh": "听对话，选出给儿子的礼物是什么。",
+   "options": [
+    "A book of comics",
+    "A computer game",
+    "A new phone",
+    "A chocolate cake"
+   ],
+   "listen": "Good morning! I would like something for my son's birthday. He likes comics. This book of comics is six euros. Great!",
+   "terms": [
+    [
+     "euro",
+     "欧元"
+    ],
+    [
+     "would like",
+     "想要"
+    ],
+    [
+     "really",
+     "真的"
+    ],
+    [
+     "so",
+     "所以"
+    ],
+    [
+     "something",
+     "某样东西"
+    ]
+   ],
+   "explain": {
+    "rule": "I would like 是礼貌地说「我想要」，后面就是要的东西。",
+    "step": "客人说儿子喜欢漫画，店员给他看一本漫画书，他说 Great。",
+    "trap": "店员问的和客人要的，分开听。"
+   },
+   "followUp": {
+    "promptEl": "Why didn't he watch the video?",
+    "promptZh": "听句子，选出他为什么没看视频。",
+    "options": [
+     "The internet was slow",
+     "The film was boring",
+     "His tablet was old",
+     "His mum was angry"
+    ],
+    "listen": "The internet was really slow yesterday, so I didn't watch the video. I played outside with my neighbour.",
+    "step": "第一句说 The internet was really slow yesterday, so …"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "so 和 because",
+   "promptEl": "My tablet was old, ____ Mum bought a new one.",
+   "promptZh": "选词填空，说平板旧了，所以妈妈买了新的。",
+   "options": [
+    "so",
+    "because",
+    "but",
+    "or"
+   ],
+   "terms": [
+    [
+     "so",
+     "所以"
+    ],
+    [
+     "also",
+     "也"
+    ],
+    [
+     "really",
+     "真的"
+    ]
+   ],
+   "explain": {
+    "rule": "because 后面是原因，so 后面是结果。",
+    "step": "后半句是结果，所以用 so。",
+    "trap": "后半句是「为什么」，还是「结果怎样」？"
+   },
+   "followUp": {
+    "promptEl": "Mum bought a new tablet ____ my old one was slow.",
+    "promptZh": "选词填空，说妈妈买了新平板，因为旧的太慢。",
+    "options": [
+     "because",
+     "so",
+     "but",
+     "or"
+    ],
+    "step": "后半句是原因，所以用 because。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读给表哥的邮件",
+   "promptEl": "Hi, Nikos! How are you? I have got something to show you. My class made a website about animals. My part is about snakes, and I also took the photos. The page about snakes is really scary! Here is the link. I would like to put your drawing of the lion on the website too. Can you send it to me this week? My email is slow, so please send it on Friday. Goodbye, Sam\n\nWhat is Sam's part about?",
+   "promptZh": "读邮件，选出 Sam 写的是什么。",
+   "options": [
+    "Snakes",
+    "Lions",
+    "Dolphins",
+    "Spiders"
+   ],
+   "terms": [
+    [
+     "also",
+     "也"
+    ],
+    [
+     "link",
+     "链接"
+    ],
+    [
+     "really",
+     "真的"
+    ],
+    [
+     "something",
+     "某样东西"
+    ]
+   ],
+   "explain": {
+    "rule": "邮件里会说自己的近况，再请对方做一件事。",
+    "step": "邮件里说 My part is about snakes。狮子是 Nikos 画的。",
+    "trap": "他想要的，和已经有的，不要弄混。"
+   },
+   "followUp": {
+    "promptEl": "Hi, Nikos! How are you? I have got something to show you. My class made a website about animals. My part is about snakes, and I also took the photos. The page about snakes is really scary! Here is the link. I would like to put your drawing of the lion on the website too. Can you send it to me this week? My email is slow, so please send it on Friday. Goodbye, Sam\n\nWhat does Sam want from Nikos?",
+    "promptZh": "读邮件，选出 Sam 想要 Nikos 的什么。",
+    "options": [
+     "A drawing",
+     "A photo",
+     "A comic",
+     "A website"
+    ],
+    "step": "邮件里说想把 your drawing of the lion 放到网站上。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "礼貌地点东西",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I would like something cold to drink, please.",
+   "mustZh": "would 的 l 不发音"
+  }
+ ]
+}

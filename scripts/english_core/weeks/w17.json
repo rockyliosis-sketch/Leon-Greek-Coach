@@ -1,0 +1,1004 @@
+{
+ "week": 17,
+ "themeZh": "买东西和食物",
+ "phonicsZh": "or：shorts、pork、store",
+ "words": [
+  {
+   "day": 1,
+   "en": "meat",
+   "zh": "肉",
+   "ex": "My dad cooks meat on Sunday.",
+   "exZh": "我爸爸星期日做肉。",
+   "emoji": "🥩"
+  },
+  {
+   "day": 1,
+   "en": "chicken",
+   "zh": "鸡肉；鸡",
+   "ex": "I like chicken and rice.",
+   "exZh": "我喜欢鸡肉和米饭。",
+   "emoji": "🍗"
+  },
+  {
+   "day": 1,
+   "en": "potato",
+   "zh": "土豆",
+   "ex": "There is a big potato in the soup.",
+   "exZh": "汤里有一个大土豆。",
+   "emoji": "🥔"
+  },
+  {
+   "day": 1,
+   "en": "tomato",
+   "zh": "西红柿",
+   "ex": "The tomato is red and wet.",
+   "exZh": "西红柿又红又湿。",
+   "emoji": "🍅"
+  },
+  {
+   "day": 1,
+   "en": "some",
+   "zh": "一些",
+   "ex": "I have got some bread.",
+   "exZh": "我有一些面包。"
+  },
+  {
+   "day": 1,
+   "en": "any",
+   "zh": "任何；一些（用于疑问和否定）",
+   "ex": "There isn't any milk.",
+   "exZh": "一点牛奶都没有了。"
+  },
+  {
+   "day": 2,
+   "en": "pasta",
+   "zh": "意大利面",
+   "ex": "We eat pasta on Friday.",
+   "exZh": "我们星期五吃意大利面。",
+   "emoji": "🍝"
+  },
+  {
+   "day": 2,
+   "en": "noodles",
+   "zh": "面条",
+   "ex": "The noodles are hot.",
+   "exZh": "面条很烫。",
+   "emoji": "🍜"
+  },
+  {
+   "day": 2,
+   "en": "salad",
+   "zh": "沙拉",
+   "ex": "Mum makes a green salad.",
+   "exZh": "妈妈做一份绿色沙拉。",
+   "emoji": "🥗"
+  },
+  {
+   "day": 2,
+   "en": "sauce",
+   "zh": "酱汁",
+   "ex": "I like red sauce on my pasta.",
+   "exZh": "我喜欢意大利面上放红色酱汁。"
+  },
+  {
+   "day": 2,
+   "en": "sandwich",
+   "zh": "三明治",
+   "ex": "I eat a cheese sandwich at school.",
+   "exZh": "我在学校吃奶酪三明治。",
+   "emoji": "🥪"
+  },
+  {
+   "day": 2,
+   "en": "burger",
+   "zh": "汉堡",
+   "ex": "Sam wants a burger for lunch.",
+   "exZh": "Sam 午餐想吃汉堡。",
+   "emoji": "🍔"
+  },
+  {
+   "day": 3,
+   "en": "lemon",
+   "zh": "柠檬",
+   "ex": "There is lemon in my tea.",
+   "exZh": "我的茶里有柠檬。",
+   "emoji": "🍋"
+  },
+  {
+   "day": 3,
+   "en": "mango",
+   "zh": "芒果",
+   "ex": "This mango is sweet.",
+   "exZh": "这个芒果很甜。",
+   "emoji": "🥭"
+  },
+  {
+   "day": 3,
+   "en": "pear",
+   "zh": "梨",
+   "ex": "I eat a pear every day.",
+   "exZh": "我每天吃一个梨。",
+   "emoji": "🍐"
+  },
+  {
+   "day": 3,
+   "en": "grape",
+   "zh": "葡萄",
+   "ex": "The baby can't eat a big grape.",
+   "exZh": "宝宝不能吃大颗的葡萄。",
+   "emoji": "🍇"
+  },
+  {
+   "day": 3,
+   "en": "pineapple",
+   "zh": "菠萝",
+   "ex": "A pineapple is yellow inside.",
+   "exZh": "菠萝里面是黄色的。",
+   "emoji": "🍍"
+  },
+  {
+   "day": 3,
+   "en": "watermelon",
+   "zh": "西瓜",
+   "ex": "We eat watermelon in summer.",
+   "exZh": "我们夏天吃西瓜。",
+   "emoji": "🍉"
+  },
+  {
+   "day": 4,
+   "en": "fruit",
+   "zh": "水果",
+   "ex": "Apples are my best fruit.",
+   "exZh": "苹果是我最爱的水果。"
+  },
+  {
+   "day": 4,
+   "en": "vegetable",
+   "zh": "蔬菜",
+   "ex": "Which vegetable do you like?",
+   "exZh": "你喜欢哪种蔬菜？"
+  },
+  {
+   "day": 4,
+   "en": "cake",
+   "zh": "蛋糕",
+   "ex": "There is a birthday cake on the table.",
+   "exZh": "桌上有一个生日蛋糕。",
+   "emoji": "🎂"
+  },
+  {
+   "day": 4,
+   "en": "chocolate",
+   "zh": "巧克力",
+   "ex": "My sister wants some chocolate.",
+   "exZh": "我妹妹想要一些巧克力。",
+   "emoji": "🍫"
+  },
+  {
+   "day": 4,
+   "en": "ice cream",
+   "zh": "冰淇淋",
+   "ex": "Ice cream is cold and sweet.",
+   "exZh": "冰淇淋又凉又甜。",
+   "emoji": "🍦"
+  },
+  {
+   "day": 4,
+   "en": "store",
+   "zh": "商店（美式说法）",
+   "ex": "The store is next to the bank.",
+   "exZh": "商店在银行旁边。"
+  },
+  {
+   "day": 5,
+   "en": "buy",
+   "zh": "买",
+   "ex": "I buy milk at the supermarket.",
+   "exZh": "我在超市买牛奶。"
+  },
+  {
+   "day": 5,
+   "en": "money",
+   "zh": "钱",
+   "ex": "I have got some money in my bag.",
+   "exZh": "我包里有一些钱。",
+   "emoji": "💶"
+  },
+  {
+   "day": 5,
+   "en": "many",
+   "zh": "许多（能数的）",
+   "ex": "How many eggs have you got?",
+   "exZh": "你有多少个鸡蛋？"
+  },
+  {
+   "day": 5,
+   "en": "much",
+   "zh": "许多（不能数的）",
+   "ex": "How much is this red hat?",
+   "exZh": "这顶红帽子多少钱？"
+  },
+  {
+   "day": 5,
+   "en": "carrot",
+   "zh": "胡萝卜",
+   "ex": "Rabbits eat a carrot every day.",
+   "exZh": "兔子每天吃一根胡萝卜。",
+   "emoji": "🥕"
+  },
+  {
+   "day": 5,
+   "en": "onion",
+   "zh": "洋葱",
+   "ex": "There is an onion in the soup.",
+   "exZh": "汤里有一个洋葱。",
+   "emoji": "🧅"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听晚餐有什么",
+   "promptEl": "What is for dinner?",
+   "promptZh": "听对话，选出晚餐有什么。",
+   "options": [
+    "Chicken",
+    "Soup",
+    "Fish",
+    "Eggs"
+   ],
+   "listen": "What is for dinner, Dad? There is chicken with potatoes. There isn't any soup today.",
+   "terms": [
+    [
+     "meat",
+     "肉"
+    ],
+    [
+     "chicken",
+     "鸡肉"
+    ],
+    [
+     "potato",
+     "土豆"
+    ],
+    [
+     "any",
+     "一点（没有）"
+    ]
+   ],
+   "explain": {
+    "rule": "听到 there isn't any 或 there aren't any，说的是「没有」。",
+    "step": "爸爸说 There is chicken with potatoes，还说今天没有汤。",
+    "trap": "有的东西有，有的没有，听清 isn't 和 aren't。"
+   },
+   "followUp": {
+    "promptEl": "What is on the table?",
+    "promptZh": "听句子，选出桌上有什么。",
+    "options": [
+     "Tomatoes",
+     "Potatoes",
+     "Meat",
+     "Bread"
+    ],
+    "listen": "Mum is in the kitchen. There are some tomatoes on the table, but there aren't any potatoes. There is meat in the cupboard.",
+    "step": "第二句说 There are some tomatoes on the table。土豆没有了，肉在橱柜里。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "some 和 any",
+   "promptEl": "There are ____ tomatoes in the salad.",
+   "promptZh": "选词填空，说沙拉里有一些西红柿。",
+   "options": [
+    "some",
+    "any",
+    "a",
+    "an"
+   ],
+   "terms": [
+    [
+     "salad",
+     "沙拉"
+    ],
+    [
+     "some",
+     "一些"
+    ],
+    [
+     "any",
+     "一些"
+    ],
+    [
+     "tomato",
+     "西红柿"
+    ]
+   ],
+   "explain": {
+    "rule": "说「有一些」用 some；说「没有」或者问「有没有」，用 any。",
+    "step": "这句说「有」，西红柿不止一个，所以用 some。",
+    "trap": "看句子里有没有 not，或者句尾是不是问号。"
+   },
+   "followUp": {
+    "promptEl": "There isn't ____ meat in my soup.",
+    "promptZh": "选词填空，说我的汤里没有肉。",
+    "options": [
+     "any",
+     "some",
+     "a",
+     "two"
+    ],
+    "step": "句子里有 isn't，说的是没有，所以用 any。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说喜欢吃什么",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I like chicken, but I don't like meat with potatoes.",
+   "mustZh": "chicken 和 kitchen 的读音要分清"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "不能数的东西",
+   "promptEl": "The meat ____ in the kitchen.",
+   "promptZh": "选词填空，说肉在厨房里。",
+   "options": [
+    "is",
+    "are",
+    "am",
+    "be"
+   ],
+   "terms": [
+    [
+     "meat",
+     "肉"
+    ],
+    [
+     "rice",
+     "米饭"
+    ],
+    [
+     "potato",
+     "土豆"
+    ]
+   ],
+   "explain": {
+    "rule": "meat、rice、milk 不能一个一个数，后面不加 s，动词用 is；potatoes 能数，不止一个时用 are。",
+    "step": "meat 不能一个一个数，当成一样东西，所以用 is。",
+    "trap": "这样东西能一个一个数吗？"
+   },
+   "followUp": {
+    "promptEl": "The potatoes ____ hot.",
+    "promptZh": "选词填空，说土豆很烫。",
+    "options": [
+     "are",
+     "is",
+     "am",
+     "be"
+    ],
+    "step": "potatoes 加了 es，不止一个，所以用 are。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听在餐馆点菜",
+   "promptEl": "What does Mum want?",
+   "promptZh": "听句子，选出妈妈想要什么。",
+   "options": [
+    "A salad",
+    "Some pasta",
+    "A burger",
+    "A sandwich"
+   ],
+   "listen": "We are in the cafe. Dad wants pasta with red sauce. Mum wants a salad. I want a burger.",
+   "terms": [
+    [
+     "pasta",
+     "意大利面"
+    ],
+    [
+     "salad",
+     "沙拉"
+    ],
+    [
+     "burger",
+     "汉堡"
+    ],
+    [
+     "sandwich",
+     "三明治"
+    ]
+   ],
+   "explain": {
+    "rule": "点菜时每个人要的不一样，把人和吃的一对一对记。",
+    "step": "第三句说 Mum wants a salad。意大利面是爸爸要的。",
+    "trap": "听到 but 时，后面常常换了一样。"
+   },
+   "followUp": {
+    "promptEl": "What does Anna want today?",
+    "promptZh": "听句子，选出 Anna 今天想要什么。",
+    "options": [
+     "A sandwich",
+     "Some noodles",
+     "A burger",
+     "A salad"
+    ],
+    "listen": "Anna likes noodles, but today she wants a cheese sandwich. Her brother wants noodles with chicken.",
+    "step": "第一句说 but today she wants a cheese sandwich。面条是哥哥要的。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "Do / Does 问喜好",
+   "promptEl": "____ you want a sandwich? Yes, I do.",
+   "promptZh": "选词填空，问你要不要三明治。",
+   "options": [
+    "Do",
+    "Does",
+    "Are",
+    "Is"
+   ],
+   "terms": [
+    [
+     "pasta",
+     "意大利面"
+    ],
+    [
+     "sandwich",
+     "三明治"
+    ],
+    [
+     "burger",
+     "汉堡"
+    ]
+   ],
+   "explain": {
+    "rule": "问平时喜不喜欢，用 Do you like；想知道对方现在要不要，用 Do you want。he、she 换成 Does。",
+    "step": "问的是 you，回答是 I do，所以用 Do。",
+    "trap": "看回答里的动词，再想问的是谁。"
+   },
+   "followUp": {
+    "promptEl": "____ Peter like burgers? No, he doesn't.",
+    "promptZh": "选词填空，问 Peter 喜不喜欢汉堡。",
+    "options": [
+     "Does",
+     "Do",
+     "Is",
+     "Are"
+    ],
+    "step": "问的是 Peter，回答是 he doesn't，所以用 Does。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写想吃的午餐",
+   "promptEl": "Write one sentence about what you want for lunch.",
+   "promptZh": "写一句话，说你午餐想吃什么。",
+   "answer": "I want a chicken sandwich for lunch.",
+   "mustZh": "用上 I want 和 for lunch",
+   "help": [
+    "I want",
+    "some pasta",
+    "a sandwich",
+    "a burger",
+    "noodles",
+    "a salad",
+    "for lunch"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听三明治里有什么",
+   "promptEl": "What is in Sam's sandwich?",
+   "promptZh": "听句子，选出 Sam 的三明治里有什么。",
+   "options": [
+    "An egg",
+    "Cheese",
+    "Chicken",
+    "An orange"
+   ],
+   "listen": "There is cheese in my sandwich. There is an egg in Sam's sandwich. We drink orange juice.",
+   "terms": [
+    [
+     "sandwich",
+     "三明治"
+    ],
+    [
+     "sauce",
+     "酱汁"
+    ],
+    [
+     "salad",
+     "沙拉"
+    ],
+    [
+     "cheese",
+     "奶酪"
+    ]
+   ],
+   "explain": {
+    "rule": "with 后面是「配着、带着」的东西，in 后面是「里面」。",
+    "step": "第二句说 There is an egg in Sam's sandwich。奶酪在说话人的三明治里。",
+    "trap": "几样吃的里放的东西不同。"
+   },
+   "followUp": {
+    "promptEl": "What is on the noodles?",
+    "promptZh": "听句子，选出面条上有什么。",
+    "options": [
+     "Sauce",
+     "Cheese",
+     "Tomatoes",
+     "Eggs"
+    ],
+    "listen": "I make a salad for my family. There are tomatoes and cheese in it. The sauce is on the noodles.",
+    "step": "最后一句说 The sauce is on the noodles。西红柿和奶酪在沙拉里。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听喜欢什么水果",
+   "promptEl": "What does the brother like?",
+   "promptZh": "听句子，选出弟弟喜欢什么。",
+   "options": [
+    "Watermelon",
+    "Pears",
+    "Grapes",
+    "Mangoes"
+   ],
+   "listen": "Maria likes pears and grapes. Her brother doesn't like pears. He likes watermelon.",
+   "terms": [
+    [
+     "mango",
+     "芒果"
+    ],
+    [
+     "pear",
+     "梨"
+    ],
+    [
+     "grape",
+     "葡萄"
+    ],
+    [
+     "watermelon",
+     "西瓜"
+    ]
+   ],
+   "explain": {
+    "rule": "水果名字一个接一个，听清是谁喜欢、谁不喜欢。",
+    "step": "最后一句说 He likes watermelon，还说他不喜欢梨。",
+    "trap": "doesn't like 是不喜欢。"
+   },
+   "followUp": {
+    "promptEl": "What does Grandma want?",
+    "promptZh": "听句子，选出奶奶想要什么。",
+    "options": [
+     "A mango",
+     "A pineapple",
+     "Some grapes",
+     "A pear"
+    ],
+    "listen": "There is a big pineapple on the table. Grandpa wants it. Grandma wants a mango, and I want some grapes.",
+    "step": "第三句说 Grandma wants a mango。菠萝是爷爷想要的。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "a / an / some 加水果",
+   "promptEl": "I eat ____ orange after lunch.",
+   "promptZh": "选词填空，说我午饭后吃一个橙子。",
+   "options": [
+    "an",
+    "a",
+    "some",
+    "two"
+   ],
+   "terms": [
+    [
+     "orange",
+     "橙子"
+    ],
+    [
+     "pear",
+     "梨"
+    ],
+    [
+     "grape",
+     "葡萄"
+    ]
+   ],
+   "explain": {
+    "rule": "一个用 a 或 an，后面的词以 a、e、i、o、u 的读音开头用 an；不止一个用 some。",
+    "step": "orange 没加 s，只有一个，又以 o 的读音开头，所以用 an。",
+    "trap": "先看有没有加 s，再看开头的读音。"
+   },
+   "followUp": {
+    "promptEl": "I eat ____ grapes after dinner.",
+    "promptZh": "选词填空，说我晚饭后吃一些葡萄。",
+    "options": [
+     "some",
+     "an",
+     "a",
+     "one"
+    ],
+    "step": "grapes 加了 s，不止一颗，所以用 some。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说水果",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I want some grapes and a sweet mango.",
+   "mustZh": "grapes 的 a 读字母 A 的音"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读集市上的水果",
+   "promptEl": "Sam and his grandma are at the market. There are red apples, yellow lemons and huge watermelons. Grandma chooses four lemons and six pears. Sam wants a watermelon, but it is huge. He chooses a small pineapple. The man at the market is kind. Sam eats a sweet grape there.\n\nWhat does Sam choose?",
+   "promptZh": "读短文，选出 Sam 选了什么。",
+   "options": [
+    "A pineapple",
+    "A watermelon",
+    "Four lemons",
+    "Six pears"
+   ],
+   "terms": [
+    [
+     "watermelon",
+     "西瓜"
+    ],
+    [
+     "pineapple",
+     "菠萝"
+    ],
+    [
+     "lemon",
+     "柠檬"
+    ],
+    [
+     "pear",
+     "梨"
+    ]
+   ],
+   "explain": {
+    "rule": "逛集市的短文，会写谁选了什么，按人名去找。",
+    "step": "短文说西瓜太大，He chooses a small pineapple。",
+    "trap": "有一样东西他们没有选，注意 not。"
+   },
+   "followUp": {
+    "promptEl": "Sam and his grandma are at the market. There are red apples, yellow lemons and huge watermelons. Grandma chooses four lemons and six pears. Sam wants a watermelon, but it is huge. He chooses a small pineapple. The man at the market is kind. Sam eats a sweet grape there.\n\nHow many lemons does Grandma choose?",
+    "promptZh": "读短文，选出奶奶选了几个柠檬。",
+    "options": [
+     "Four",
+     "Six",
+     "One",
+     "Ten"
+    ],
+    "step": "短文说 Grandma chooses four lemons and six pears，六说的是梨。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听生日的点心",
+   "promptEl": "Who makes the cake?",
+   "promptZh": "听句子，选出谁做蛋糕。",
+   "options": [
+    "Mum",
+    "Grandma",
+    "Dad",
+    "Leon"
+   ],
+   "listen": "It is Leon's birthday. Mum makes a chocolate cake. Grandma has got fruit from her garden. The ice cream is from Dad.",
+   "terms": [
+    [
+     "cake",
+     "蛋糕"
+    ],
+    [
+     "chocolate",
+     "巧克力"
+    ],
+    [
+     "ice cream",
+     "冰淇淋"
+    ],
+    [
+     "fruit",
+     "水果"
+    ]
+   ],
+   "explain": {
+    "rule": "听「谁做的」「谁吃的」，先抓人，再抓东西。",
+    "step": "第二句说 Mum makes a chocolate cake。冰淇淋是爸爸买的。",
+    "trap": "几样点心味道不一样。"
+   },
+   "followUp": {
+    "promptEl": "Who wants lemon ice cream?",
+    "promptZh": "听句子，选出谁想要柠檬冰淇淋。",
+    "options": [
+     "Peter",
+     "Anna",
+     "Maria",
+     "Sam"
+    ],
+    "listen": "The store is open. Anna wants chocolate ice cream. Peter wants lemon ice cream. Maria doesn't want ice cream. She wants an apple.",
+    "step": "第三句说 Peter wants lemon ice cream。Anna 要的是巧克力味。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "or 和 and",
+   "promptEl": "Do you want fruit ____ cake? Cake!",
+   "promptZh": "选词填空，问你要水果还是蛋糕。",
+   "options": [
+    "or",
+    "and",
+    "with",
+    "of"
+   ],
+   "terms": [
+    [
+     "fruit",
+     "水果"
+    ],
+    [
+     "vegetable",
+     "蔬菜"
+    ],
+    [
+     "cake",
+     "蛋糕"
+    ]
+   ],
+   "explain": {
+    "rule": "两样都有用 and；问「哪一样」用 or，意思是「还是」。",
+    "step": "回答只选了蛋糕，是让人选一样，所以用 or。",
+    "trap": "句子是说两样都要，还是让人选一样？"
+   },
+   "followUp": {
+    "promptEl": "I like tomatoes ____ potatoes. They are my best vegetables!",
+    "promptZh": "选词填空，说我喜欢西红柿和土豆。",
+    "options": [
+     "and",
+     "or",
+     "but",
+     "of"
+    ],
+    "step": "后一句用 They，说明两样都喜欢，所以用 and。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读健康的一天",
+   "promptEl": "Maria likes sweet food, but she knows that fruit is healthy. For breakfast she has some milk and a pear. At school she eats a chicken sandwich and a tomato. For dinner her family has vegetables with rice or fish. Maria eats chocolate on Sunday, not every day. She drinks water every day.\n\nWhen does Maria eat chocolate?",
+   "promptZh": "读短文，选出 Maria 什么时候吃巧克力。",
+   "options": [
+    "On Sunday",
+    "Every day",
+    "For breakfast",
+    "At school"
+   ],
+   "terms": [
+    [
+     "vegetable",
+     "蔬菜"
+    ],
+    [
+     "fruit",
+     "水果"
+    ],
+    [
+     "chocolate",
+     "巧克力"
+    ],
+    [
+     "healthy",
+     "健康的"
+    ]
+   ],
+   "explain": {
+    "rule": "讲吃什么的短文，常按早餐、午餐、晚餐的顺序写。",
+    "step": "短文说 Maria eats chocolate on Sunday, not every day。",
+    "trap": "看清楚哪样东西是天天吃，哪样不是。"
+   },
+   "followUp": {
+    "promptEl": "Maria likes sweet food, but she knows that fruit is healthy. For breakfast she has some milk and a pear. At school she eats a chicken sandwich and a tomato. For dinner her family has vegetables with rice or fish. Maria eats chocolate on Sunday, not every day. She drinks water every day.\n\nWhat does Maria have for breakfast?",
+    "promptZh": "读短文，选出 Maria 早餐吃什么。",
+    "options": [
+     "Milk and a pear",
+     "Rice and fish",
+     "A sandwich",
+     "Chocolate"
+    ],
+    "step": "短文说 For breakfast she has some milk and a pear。三明治是在学校吃的。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写喜欢的水果或蔬菜",
+   "promptEl": "Write one sentence about a fruit or vegetable you like.",
+   "promptZh": "写一句话，说你喜欢哪种水果或蔬菜，什么时候吃。",
+   "answer": "I like watermelon, and I eat it in summer.",
+   "mustZh": "写出一种水果或蔬菜，再说什么时候吃",
+   "help": [
+    "I like",
+    "I eat",
+    "apples",
+    "grapes",
+    "tomatoes",
+    "in summer",
+    "every day"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听买东西",
+   "promptEl": "How many carrots does the woman buy?",
+   "promptZh": "听对话，选出女人买几根胡萝卜。",
+   "options": [
+    "Six",
+    "Two",
+    "Four",
+    "Eight"
+   ],
+   "listen": "Can I help you? Yes, I want to buy six carrots and two onions. Here is the money.",
+   "terms": [
+    [
+     "euro",
+     "欧元"
+    ],
+    [
+     "buy",
+     "买"
+    ],
+    [
+     "money",
+     "钱"
+    ],
+    [
+     "carrot",
+     "胡萝卜"
+    ],
+    [
+     "onion",
+     "洋葱"
+    ]
+   ],
+   "explain": {
+    "rule": "买东西时听两样：买什么、买多少。",
+    "step": "她说 six carrots and two onions，两个说的是洋葱。",
+    "trap": "数字跟在哪样东西前面？"
+   },
+   "followUp": {
+    "promptEl": "How much is the hat?",
+    "promptZh": "听对话，选出帽子多少钱。",
+    "options": [
+     "Five euros",
+     "Ten euros",
+     "Two euros",
+     "Six euros"
+    ],
+    "listen": "How much is the green bag? It is ten euros. And the red hat? It is five euros.",
+    "step": "最后说红帽子 It is five euros。十欧元是绿色的包。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "How many / How much",
+   "promptEl": "How ____ onions are there? There are six.",
+   "promptZh": "选词填空，问有几个洋葱。",
+   "options": [
+    "many",
+    "much",
+    "old",
+    "any"
+   ],
+   "terms": [
+    [
+     "many",
+     "许多"
+    ],
+    [
+     "much",
+     "许多"
+    ],
+    [
+     "money",
+     "钱"
+    ]
+   ],
+   "explain": {
+    "rule": "能一个一个数的（词尾加了 s）用 How many；不能数的，比如 milk、money，用 How much。",
+    "step": "onions 加了 s，能一个一个数，所以用 many。",
+    "trap": "看后面的词有没有加 s。"
+   },
+   "followUp": {
+    "promptEl": "How ____ milk do you want?",
+    "promptZh": "选词填空，问你要多少牛奶。",
+    "options": [
+     "much",
+     "many",
+     "old",
+     "any"
+    ],
+    "step": "milk 不能一个一个数，所以用 much。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读一张购物单",
+   "promptEl": "Mum is busy today. Anna and her brother go to the store. They have got twenty euros. Mum wants some bread, six eggs, a chicken and three onions. The store has got bread, eggs and chicken, but there aren't any onions. Anna buys carrots for the soup. The food is twelve euros. Her brother wants ice cream, but he can't have it today.\n\nWhat does the store not have?",
+   "promptZh": "读短文，选出商店里没有什么。",
+   "options": [
+    "Onions",
+    "Eggs",
+    "Bread",
+    "Chicken"
+   ],
+   "terms": [
+    [
+     "buy",
+     "买"
+    ],
+    [
+     "money",
+     "钱"
+    ],
+    [
+     "onion",
+     "洋葱"
+    ],
+    [
+     "euro",
+     "欧元"
+    ]
+   ],
+   "explain": {
+    "rule": "故事里有数量也有价钱，看清数字后面的词。",
+    "step": "短文说 there aren't any onions，所以 Anna 买了胡萝卜。",
+    "trap": "想买的和真正买到的，不一定一样。"
+   },
+   "followUp": {
+    "promptEl": "Mum is busy today. Anna and her brother go to the store. They have got twenty euros. Mum wants some bread, six eggs, a chicken and three onions. The store has got bread, eggs and chicken, but there aren't any onions. Anna buys carrots for the soup. The food is twelve euros. Her brother wants ice cream, but he can't have it today.\n\nHow much is the food?",
+    "promptZh": "读短文，选出这些吃的多少钱。",
+    "options": [
+     "Twelve euros",
+     "Twenty euros",
+     "Six euros",
+     "Three euros"
+    ],
+    "step": "短文说 The food is twelve euros。二十欧元是他们带的钱。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "买东西时说",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "How much is this cake? I want to buy it.",
+   "mustZh": "much 的 u 读短音，this cake 连着说"
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+W|1|ask|问||I ask my teacher a question.|我问老师一个问题。
+W|1|answer|回答；答案||Please answer the phone.|请接一下电话。
+W|1|listen|听|👂|We listen to music in the car.|我们在车里听音乐。
+W|1|look|看||Look at that huge ship!|看那艘巨大的船！
+W|1|talk|说话；交谈||I talk to my grandma on Sunday.|我星期日和奶奶聊天。
+W|1|shout|大喊||Don't shout in the library.|不要在图书馆里大喊。
+W|2|laugh|大笑|😂|We laugh at the funny clown.|我们被好笑的小丑逗得大笑。
+W|2|smile|微笑|😊|My teacher has got a nice smile.|我的老师笑起来很好看。
+W|2|cry|哭|😢|Babies cry at night.|宝宝们夜里会哭。
+W|2|wave|挥手；波浪|👋|I wave to my dad at the station.|我在车站向爸爸挥手。
+W|2|clap|拍手|👏|Clap your hands!|拍拍手！
+W|2|call|打电话；叫||I call my friend after school.|我放学后给朋友打电话。
+W|3|carry|搬；提||Can you carry this bag?|你能提这个包吗？
+W|3|drop|掉落；使落下||Don't drop the eggs!|别把鸡蛋掉在地上！
+W|3|climb|爬|🧗|Cats climb trees.|猫会爬树。
+W|3|move|移动；搬动||Move the chair, please.|请把椅子挪一下。
+W|3|point|指||I point to the plane in the sky.|我指着天上的飞机。
+W|3|pick up|捡起来||Pick up your socks!|把你的袜子捡起来！
+W|4|need|需要||I need a new pencil.|我需要一支新铅笔。
+W|4|enjoy|享受；喜欢||We enjoy our music lesson.|我们喜欢上音乐课。
+W|4|count|数数||I can count to a hundred.|我能数到一百。
+W|4|change|改变；换||I change my shoes at the door.|我在门口换鞋。
+W|4|fix|修理|🔧|My uncle can fix bikes.|我叔叔会修自行车。
+W|4|invite|邀请||I invite Maria to my party.|我邀请 Maria 来我的聚会。
+W|5|put|放||Put your books in the bag.|把你的书放进包里。
+W|5|put on|穿上；戴上||Put on your coat. It is cold!|穿上外套。外面冷！
+W|5|take|拿；带||Take an umbrella with you.|带上一把雨伞。
+W|5|take off|脱下；摘下||Take off your wet boots.|把你的湿靴子脱掉。
+W|5|find|找到||I can't find my phone.|我找不到我的手机。
+W|5|look for|寻找||We look for shells on the beach.|我们在沙滩上找贝壳。
+L|1|听谁在说话|question=问题,talk=交谈,shout=大喊,listen=听,ask=问|听到动词加 ed，说的是已经做过的事。listened、talked、shouted 都是这样。|几个人做的事不同，先找人名。
+> Yesterday Maria talked to Grandma on the phone. Sam listened to music. Peter shouted in the garden. | Who listened to music? | 听句子，选出谁听了音乐。 | Sam;Maria;Peter;Grandma | 第二句说 Sam listened to music。Maria 在打电话。
+> The teacher asked a question. Anna answered it. Nikos looked at the window. | Who answered the question? | 听句子，选出谁回答了问题。 | Anna;Nikos;The teacher;Maria | 第二句说 Anna answered it，it 就是老师问的那个问题。
+P|1|规则动词加 ed|talk=交谈,listen=听,yesterday=昨天|说过去做的事，很多动词后面加 ed，不管是谁做都一样；说每天做的事，he、she 才加 s。|先看时间词，是昨天，还是每天。
+> | Yesterday I ____ to my friend on the phone. | 选词填空，说昨天我和朋友通了电话。 | talked;talk;talks;talking | 有 Yesterday，已经做过了，所以 talk 加 ed。
+> | My dad ____ to music every day. | 选词填空，说我爸爸每天听音乐。 | listens;listened;listen;listening | 有 every day，说的是平时，My dad 是一个人，所以用 listens。
+S|1|说昨天做的事|I talked to my friend, and we listened to music.|talked 结尾读 t，listened 结尾读 d
+P|1|看和听后面的小词|look=看,listen=听,question=问题|look 后面用 at，表示看某样东西；listen 和 talk 后面用 to。|先看空格前面是哪个动词。
+> | Look ____ the big map on the wall. | 选词填空，叫人看墙上的大地图。 | at;to;of;in | 前面是 Look，要用 at。
+> | Listen ____ this beautiful song. | 选词填空，叫人听这首好听的歌。 | to;at;of;in | 前面是 Listen，要用 to。
+L|2|听他们的心情|laugh=大笑,cry=哭,smile=微笑,wave=挥手|从动作能听出心情：laughed、smiled 是高兴，cried 是难过。|cried 是 cry 的过去式，y 变成了 i。
+> We were at the station. My aunt was on the train. She smiled, and I waved to her. My baby brother cried. | Who cried? | 听句子，选出谁哭了。 | The brother;The aunt;The mum;The dad | 最后一句说 My baby brother cried。阿姨在微笑。
+> The clown was very funny. The children laughed. Then he danced, and they clapped their hands. | What did the children do first? | 听句子，选出孩子们先做了什么。 | They laughed;They clapped;They danced;They cried | 第二句说 the children laughed，拍手是后来的事。
+P|2|y 变 ied、双写加 ed|cry=哭,clap=拍手,carry=搬|以 y 结尾、前面不是 a、e、o 的，把 y 变成 i 再加 ed；clap、stop、drop 这类短词，先双写最后一个字母再加 ed。|看动词最后两个字母。
+> | The baby ____ last night. | 选词填空，说宝宝昨天夜里哭了。 | cried;cryed;cry;cries | cry 以 y 结尾，y 前面是 r，所以变成 cried。
+> | We ____ our hands after the song. | 选词填空，说歌唱完后我们拍了手。 | clapped;claped;clap up;clapping | clap 是短词，先双写 p 再加 ed，所以是 clapped。
+T|2|写昨天做的事|Write one sentence about yesterday with a verb and -ed.|用一个加了 ed 的动词写一句话，说你昨天做了什么。|Yesterday I played football with my friends.|用上 yesterday 和一个加了 ed 的动词|yesterday,I,played,watched,talked,listened,helped
+L|2|听打电话|why=为什么,call=打电话,smile=微笑,laugh=大笑,invite=邀请|电话里常说谁打给谁、为什么打，抓 called 前后的人。|打电话的人和接电话的人别弄反。
+> Yesterday evening Peter called Anna. He was at home, and he was sad. Anna talked to him for an hour. He laughed again! | Who called Anna? | 听句子，选出谁给 Anna 打了电话。 | Peter;Sam;Nikos;Maria | 第一句说 Peter called Anna。
+> Grandma called us on Sunday. She invited us to lunch. Mum smiled. We like Grandma's chicken! | Why did Grandma call? | 听句子，选出奶奶为什么打电话。 | To invite them;To ask for help;To buy a chicken;To talk to Dad | 第二句说 She invited us to lunch，她是来邀请大家吃午饭的。
+L|3|听搬东西|carry=搬,drop=掉落,pick up=捡起来,move=搬动|几个动作连着发生，按先后在心里排好。|谁搬的、谁掉的、谁捡的，可能是三个人。
+> Dad carried the big box. I carried the lamp. My sister dropped a cup, and Mum picked it up. | What did the sister do? | 听句子，选出妹妹做了什么。 | She dropped a cup;She carried a box;She carried a lamp;She picked up a cup | 第三句说 My sister dropped a cup。捡起来的是妈妈。
+> The cat climbed the tree. Sam pointed to it. His dad moved the car and climbed up too. | Who pointed to the cat? | 听句子，选出谁指着猫。 | Sam;His dad;His mum;Anna | 第二句说 Sam pointed to it，it 就是猫。
+P|3|didn't 后面用原形|carry=搬,climb=爬,drop=掉落|说过去「没做」，用 didn't，后面的动词变回原形，不再加 ed。|空格前面有没有 didn't？
+> | I didn't ____ the cup. | 选词填空，说我没有把杯子掉到地上。 | drop;dropped;drops;dropping | 前面有 didn't，后面用原形，所以用 drop。
+> | Yesterday the cat ____ the tree. | 选词填空，说昨天猫爬了树。 | climbed;climb;climbs;climbing | 前面没有 didn't，说的是昨天做过的事，所以用 climbed。
+S|3|说帮忙|I carried the bags and picked up the ball.|carried 的结尾读 d，picked up 连着读
+R|3|读搬家那天|carry=搬,move=搬动,drop=掉落,climb=爬|故事按先后写，first、then、at the end 帮你排顺序。|帮忙的人有好几个，看清谁做了什么。
+> Last Saturday Nikos and his family moved to a new house. First they carried the chairs and the beds. Nikos's dad dropped a box, but there were clothes in it. Then their new friend, Mr Brown, helped them. He carried the big sofa with Dad. The cat climbed into the cupboard. At the end they were tired, but they laughed. | What was in the box? | 读短文，选出箱子里是什么。 | Clothes;Cups;Books;Shoes | 短文说 there were clothes in it，所以掉了也没关系。
+> | ^Who helped the family? | 读短文，选出谁帮了这家人。 | Mr Brown;Grandpa;The cat;The teacher | 短文说新朋友 Mr Brown helped them。
+L|4|听需要什么|need=需要,fix=修理,change=换,count=数数|need 后面就是需要的东西；原因常常在旁边那句话里。|东西坏了要修，衣服湿了要换。
+> My bike is old, and it is very slow. I need a new bike. My sister needs a new bag. Dad can fix his car. | What does the sister need? | 听句子，选出姐姐需要什么。 | A bag;A bike;A car;A book | 第三句说 My sister needs a new bag。需要自行车的是说话的人。
+> It rained this morning. Peter's socks are wet. He changed his socks at school. His shoes are dry. | What did Peter change? | 听句子，选出 Peter 换了什么。 | His socks;His shoes;His shirt;His coat | 第三句说 He changed his socks at school。鞋是干的。
+P|4|Did 提问|enjoy=喜欢,fix=修理,invite=邀请|问过去「做了没有」，用 Did 开头，后面的动词用原形，不管问的是谁。|空格是在句子最前面，还是在人的后面？
+> | ____ you enjoy the party? Yes, I did. | 选词填空，问你聚会玩得开心吗。 | Did;Were;Do;Was | 回答是 Yes, I did，后面又有原形 enjoy，所以用 Did。
+> | Did your dad ____ the lamp? | 选词填空，问你爸爸把台灯修好了吗。 | fix;fixed;fixes;fixing | 前面已经有 Did，动词用原形，所以用 fix。
+R|4|读修自行车|euro=欧元,had=有（过去）,need=需要,fix=修理,enjoy=喜欢,money=钱|故事先写出了什么问题，再写怎么解决。|他一开始想买新的，后来改了主意。
+> Sam's old bike stopped on Monday. "I need a new bike!" he shouted. But a new bike is two hundred euros. Sam counted his money. He had ten euros. His grandpa smiled. "We can fix it," he answered. They worked in the garden for three hours. They changed the seat and painted the bike red. Now Sam enjoys his new old bike! | How much money did Sam have? | 读短文，选出 Sam 有多少钱。 | Ten euros;Two euros;A hundred euros;Three euros | 短文说 He had ten euros。两百欧元是新车的价钱。
+> | ^What colour is the bike now? | 读短文，选出自行车现在是什么颜色的。 | Red;Blue;Green;Black | 短文说 painted the bike red，他们把车漆成了红色。
+T|4|写需要什么|Write one sentence with I need.|用 I need 写一句话，说你需要什么，为什么或做什么用。|I need a new pencil for school.|用上 I need，写清需要什么|I need,a new,pencil,bag,umbrella,for school,for my party
+L|5|听出门前|put on=穿上,take off=脱下,look for=寻找,find=找到|put on 是穿上，take off 是脱下，最后的小词决定意思。|找的东西和找到的地方都要听。
+> It is cold today. Put on your blue hat and take an umbrella. Take off those old shoes! Your boots are in the hall. | What does the child put on? | 听句子，选出孩子要戴上什么。 | A blue hat;Old shoes;A red scarf;A white coat | 第二句说 Put on your blue hat。旧鞋是要脱掉的。
+> Dad is looking for his phone. It isn't in his coat. It isn't on the desk. Mum finds it in the kitchen! | Where is the phone? | 听句子，选出手机在哪里。 | In the kitchen;In the coat;On the desk;In the car | 最后一句说 Mum finds it in the kitchen。外套里和书桌上都没有。
+P|5|put on、take off、look for|put on=穿上,take off=脱下,look for=寻找|同一个动词换了后面的小词，意思就变：put on 穿上，take off 脱下，look for 寻找。|想一想这个人要做的是哪个动作。
+> | It is hot here. Take ____ your jacket. | 选词填空，叫人把夹克脱掉。 | off;on;for;at | 天热要脱衣服，take off 是脱下，所以用 off。
+> | I can't find my pen. I am looking ____ it. | 选词填空，说我正在找钢笔。 | for;off;on;up | 找不到，正在寻找，look for 是寻找，所以用 for。
+R|5|读丢了的帽子|look for=寻找,find=找到,put on=戴上,take off=摘下|找东西的故事，会写找了哪些地方，最后在哪里找到。|问的是最后在哪里，不是找过的地方。
+> Grandpa looked for his hat yesterday. He looked in the cupboard and under the bed. He asked Grandma. "I don't know," she answered. Maria and Peter looked in the garden. Then Peter pointed to the dog. The dog was in its box, and the hat was under it! Grandpa laughed. He put on the hat, but it was wet. He was not angry. | Where was the hat? | 读短文，选出帽子在哪里。 | Under the dog;Under the bed;In the garden;In the cupboard | 短文说狗在它的箱子里，the hat was under it，帽子在狗身下。
+> | ^Who pointed to the dog? | 读短文，选出谁指着狗。 | Peter;Maria;Grandma;Grandpa | 短文说 Then Peter pointed to the dog。
+S|5|说出门前做的事|Put on your coat and take your umbrella.|put on 连着读，像一个词

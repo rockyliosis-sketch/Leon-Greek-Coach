@@ -1,0 +1,80 @@
+W|1|computer|电脑|🖥️|My computer is on my desk.|我的电脑在书桌上。
+W|1|keyboard|键盘|⌨️|There is juice on the keyboard!|键盘上有果汁！
+W|1|laptop|笔记本电脑|💻|Mum works on her laptop.|妈妈用笔记本电脑工作。
+W|1|tablet|平板电脑||I read stories on my tablet.|我在平板电脑上看故事。
+W|1|internet|互联网||I found the answer on the internet.|我在网上找到了答案。
+W|1|website|网站||This website has got good games.|这个网站有好玩的游戏。
+W|2|email|电子邮件|📧|I sent an email to my cousin.|我给表哥发了一封邮件。
+W|2|message|消息；短信|💬|There is a message from Dad.|有一条爸爸发来的消息。
+W|2|text|短信；发短信||Text me when you are home.|你到家了给我发短信。
+W|2|app|应用程序||This app helps me learn words.|这个应用帮我学单词。
+W|2|video|视频||We watched a funny video.|我们看了一个好笑的视频。
+W|2|film|电影|🎬|The film was very exciting.|这部电影很激动人心。
+W|3|robot|机器人|🤖|My robot can walk and talk.|我的机器人会走路和说话。
+W|3|machine|机器||This machine makes ice cream.|这台机器做冰淇淋。
+W|3|screen|屏幕||Don't sit near the screen.|别坐得离屏幕太近。
+W|3|comic|漫画书||I read a comic on the bus.|我在公共汽车上看漫画。
+W|3|e-book|电子书||This e-book is about animals.|这本电子书是讲动物的。
+W|3|DVD|光盘；DVD|📀|We have got an old DVD.|我们有一张旧 DVD。
+W|4|use|使用||Can I use your phone, please?|我能用一下你的电话吗？
+W|4|turn on|打开（电器）||Turn on the lamp, please.|请把灯打开。
+W|4|turn off|关掉（电器）||Turn off the television at nine.|九点把电视关掉。
+W|4|print|打印；印刷||I want to print this photo.|我想打印这张照片。
+W|4|touch|触摸||Don't touch the hot plate!|别碰那个烫盘子！
+W|4|type|打字||I can type with ten fingers.|我能用十个手指打字。
+W|5|would like|想要（礼貌说法）||I would like some juice, please.|我想要一些果汁。
+W|5|really|真的；非常||This game is really difficult.|这个游戏真的很难。
+W|5|link|链接|🔗|Send me the link, please.|请把链接发给我。
+W|5|so|所以；这么||It was late, so I went home.|时间晚了，所以我回家了。
+W|5|also|也||She sings, and she also dances.|她唱歌，也跳舞。
+W|5|something|某样东西||There is something in my shoe.|我的鞋里有东西。
+L|1|听用电脑做什么|computer=电脑,tablet=平板电脑,laptop=笔记本电脑,website=网站|家里电子产品多，听清谁用哪个、用来做什么。|laptop 可以合上带走，tablet 是一块屏幕。
+> Mum writes on her laptop. My brother plays games on the computer. I read stories on my tablet before bed. | What does the brother do? | 听句子，选出哥哥做什么。 | He plays games;He reads stories;He writes a book;He sends photos | 第二句说 My brother plays games on the computer。
+> Our school has got a new website. There are photos of our trip on it. My grandma looked at them on her tablet! | What is on the website? | 听句子，选出网站上有什么。 | Photos;Games;Songs;Maps | 第二句说 There are photos of our trip on it。
+P|1|on 加电子产品|internet=互联网,tablet=平板电脑,keyboard=键盘|在网上、电脑上、手机上、电视上，都用 on。|空格后面是不是屏幕或者网络？
+> | There is a map of Athens ____ the internet. | 选词填空，说网上有雅典地图。 | on;in;at;of | 在网上说 on the internet，所以用 on。
+> | We listened ____ a song on the computer. | 选词填空，说我们用电脑听了一首歌。 | to;on;at;in | 前面是 listened，后面跟听的东西要用 to。
+S|1|说用平板|I read stories on my tablet in the evening.|tablet 的重音在前面
+P|1|for 和 with|computer=电脑,keyboard=键盘,laptop=笔记本电脑|用什么工具，用 with；给谁、为了什么，用 for。|后面是工具，还是人？
+> | I write my homework ____ a pencil. | 选词填空，说我用铅笔写作业。 | with;for;at;from | pencil 是写字的工具，所以用 with。
+> | Dad bought a new keyboard ____ my mum. | 选词填空，说爸爸给妈妈买了新键盘。 | for;of;at;under | 是给妈妈的，所以用 for。
+L|2|听谁发来的消息|sent=发了（过去）,email=电子邮件,message=消息,video=视频,film=电影|消息里会说谁发的、说了什么。|发消息的人和做事的人，可能不是一个人。
+> I got a message from Anna. "The film starts at six. Meet me at the cinema." I answered, "OK! I am on the bus." | What time does the film start? | 听句子，选出电影几点开始。 | At six;At five;At eight;At ten | 消息里说 The film starts at six。
+> Grandpa sent us an email from China. There was a video in it. He was next to a panda, and he was very happy! | Where was Grandpa? | 听句子，选出爷爷在哪里。 | In China;In Greece;At home;In Africa | 第一句说 Grandpa sent us an email from China。
+P|2|sent、wrote 过去式|sent=发了（过去）,email=电子邮件,message=消息,wrote=写了|send 的过去式是 sent，write 的过去式是 wrote；didn't 后面还是用原形。|空格前面有没有 didn't？
+> | Yesterday I ____ an email to my aunt. | 选词填空，说昨天我给阿姨发了邮件。 | sent;sended;send;sends | 说的是昨天，send 的过去式是 sent，没有 sended。
+> | Dad didn't ____ me a message today. | 选词填空，说爸爸今天没给我发消息。 | send;sent;sends;sending | 前面有 didn't，用原形 send。
+T|2|写一条短信|Write a short message to a friend about meeting.|写一句短信，告诉朋友几点、在哪里见面。|Meet me at the park at five o'clock.|写清时间和地点|Meet me,at the park,at the cinema,at,o'clock,on Saturday,please
+L|2|听看了什么|film=电影,video=视频,app=应用程序,text=短信|看完以后，每个人的感受不一样。|先听看的是什么，再听谁喜欢。
+> Last night we watched a film about a brave dog. My sister cried. My dad was asleep! I enjoyed it. | What was the film about? | 听句子，选出电影讲的是什么。 | A dog;A lion;A pirate;A clown | 第一句说 a film about a brave dog。
+> I have got a new app on my phone. It teaches me the guitar. I learned two songs in one week! | What does the app teach? | 听句子，选出这个应用教什么。 | The guitar;English;Drawing;The piano | 第二句说 It teaches me the guitar。
+L|3|听机器人会什么|robot=机器人,machine=机器,screen=屏幕,comic=漫画|can 和 can't 分开听，机器人不是什么都会。|会做的和不会做的，常常放在一句里。
+> My uncle made a robot. It can carry plates, and it can clean the floor. It can't cook, but it can make tea! | What can't the robot do? | 听句子，选出机器人不会做什么。 | Cook;Make tea;Clean the floor;Carry plates | 最后一句说 It can't cook。
+> There is a big machine in the station. Put your money here and wait. Then take your ticket. | What do you get from the machine? | 听句子，选出你会从机器那里得到什么。 | A ticket;A comic;Some water;A map | 最后说 Then take your ticket，这是一台售票机。
+P|3|a / an 看读音|e-book=电子书,robot=机器人,comic=漫画|用 a 还是 an，看后面那个词开头的读音：e-book、old、app 开头是元音，用 an。|读一读空格后面的第一个词。
+> | This is ____ e-book about the sea. | 选词填空，说这是一本关于大海的电子书。 | an;a;two;some | e-book 开头读字母 E 的音，所以用 an。
+> | I have got ____ new robot. | 选词填空，说我有一个新机器人。 | a;an;any;two | 紧跟着的是 new，开头不是元音，所以用 a。
+S|3|说机器人|My robot can talk, but it can't climb trees.|robot 的 ro 读得像 row
+R|3|读机器人帮忙|Tik=机器人的名字,robot=机器人,machine=机器,clean=打扫,mistake=错误|科幻故事里，想一想机器人为什么做错。|它听到的话，和主人想说的不一样。
+> Maria's father made a robot. Its name was Tik. It had one big green eye and a small screen on its body. On Sunday Maria was tired. "Tik, clean my room, please!" The robot picked up her clothes, her comics and her bag. It put everything out of the window! Maria laughed. "Now the room is very clean!" Her father smiled. "You must teach it carefully," he answered. | What did Tik do with Maria's clothes? | 读短文，选出 Tik 把 Maria 的衣服怎么了。 | Put them outside;Put them in a box;Put them on the bed;Gave them to Dad | 短文说 It put everything out of the window，都到外面去了。
+> | ^What colour was Tik's eye? | 读短文，选出 Tik 的眼睛是什么颜色的。 | Green;Blue;Red;Black | 短文说 It had one big green eye。
+L|4|听怎么用机器|turn on=打开,turn off=关掉,touch=触摸,print=打印|步骤题要按先后记：先开，再做，最后关。|on 是开，off 是关。
+> First turn on the computer. Then open the photo and wait for the machine. The machine can print it for you. | What do you do first? | 听句子，选出第一步做什么。 | Turn on the computer;Wait for the machine;Open the photo;Print the photo | 第一句说 First turn on the computer。
+> It is nine o'clock, Leon. Turn off the tablet and clean your teeth. You can read a comic in bed. | What must Leon turn off? | 听句子，选出 Leon 必须关掉什么。 | The tablet;The lamp;The television;The computer | 第二句说 Turn off the tablet。
+P|4|turn on 和 turn off|turn on=打开,turn off=关掉,use=使用|turn on 是打开电器，turn off 是关掉电器；门和窗用 open、close。|是要用它，还是不用了？
+> | I can't see my book. Can you turn ____ the lamp? | 选词填空，请人把灯打开。 | on;off;up to;of | 看不见书，要开灯，所以用 on。
+> | We aren't watching the television. Turn it ____, please. | 选词填空，请人把电视关掉。 | off;on;of;at | 没有人在看，要关掉，所以用 off。
+R|4|读电脑室的规则|use=使用,touch=触摸,turn off=关掉,print=打印|规则里 must 是要做的，mustn't 和 Don't 是不许做的。|有一件事要先问老师。
+> This is our computer room! Wash your hands before you touch the keyboards. You can use the computers for an hour. You mustn't eat or drink in here. You can print two pages, but ask the teacher first. Don't open emails from people you don't know. Please turn off your computer before you go home. Thank you! | How many pages can you print? | 读规则，选出可以打印几页。 | Two;One;Five;Ten | 规则说 You can print two pages, but ask the teacher first。
+> | ^What must you do before you go home? | 读规则，选出回家前必须做什么。 | Turn off the computer;Wash the keyboard;Print a page;Send an email | 规则说 Please turn off your computer before you go home。
+T|4|写用电脑的规则|Write one sentence with You must or You mustn't about a computer or a phone.|用 You must 或 You mustn't 写一句话，说用电脑或手机的规则。|You must turn off your phone at night.|用上 You must 或 You mustn't|You must,You mustn't,turn off,use,touch,your phone,the computer,at night
+L|5|听在商店里|euro=欧元,would like=想要,really=真的,so=所以,something=某样东西|I would like 是礼貌地说「我想要」，后面就是要的东西。|店员问的和客人要的，分开听。
+> Good morning! I would like something for my son's birthday. He likes comics. This book of comics is six euros. Great! | What is the present for the son? | 听对话，选出给儿子的礼物是什么。 | A book of comics;A computer game;A new phone;A chocolate cake | 客人说儿子喜欢漫画，店员给他看一本漫画书，他说 Great。
+> The internet was really slow yesterday, so I didn't watch the video. I played outside with my neighbour. | Why didn't he watch the video? | 听句子，选出他为什么没看视频。 | The internet was slow;The film was boring;His tablet was old;His mum was angry | 第一句说 The internet was really slow yesterday, so …
+P|5|so 和 because|so=所以,also=也,really=真的|because 后面是原因，so 后面是结果。|后半句是「为什么」，还是「结果怎样」？
+> | My tablet was old, ____ Mum bought a new one. | 选词填空，说平板旧了，所以妈妈买了新的。 | so;because;but;or | 后半句是结果，所以用 so。
+> | Mum bought a new tablet ____ my old one was slow. | 选词填空，说妈妈买了新平板，因为旧的太慢。 | because;so;but;or | 后半句是原因，所以用 because。
+R|5|读给表哥的邮件|also=也,link=链接,really=真的,something=某样东西|邮件里会说自己的近况，再请对方做一件事。|他想要的，和已经有的，不要弄混。
+> Hi, Nikos! How are you? I have got something to show you. My class made a website about animals. My part is about snakes, and I also took the photos. The page about snakes is really scary! Here is the link. I would like to put your drawing of the lion on the website too. Can you send it to me this week? My email is slow, so please send it on Friday. Goodbye, Sam | What is Sam's part about? | 读邮件，选出 Sam 写的是什么。 | Snakes;Lions;Dolphins;Spiders | 邮件里说 My part is about snakes。狮子是 Nikos 画的。
+> | ^What does Sam want from Nikos? | 读邮件，选出 Sam 想要 Nikos 的什么。 | A drawing;A photo;A comic;A website | 邮件里说想把 your drawing of the lion 放到网站上。
+S|5|礼貌地点东西|I would like something cold to drink, please.|would 的 l 不发音

@@ -1,0 +1,80 @@
+W|1|doctor|医生|🧑‍⚕️|The doctor is in the hospital.|医生在医院里。
+W|1|nurse|护士||The nurse helps the doctor.|护士帮助医生。
+W|1|dentist|牙医||I go to the dentist in March.|我三月去看牙医。
+W|1|farmer|农民|🧑‍🌾|The farmer has got ten cows.|农民有十头奶牛。
+W|1|cook|厨师；做饭|🧑‍🍳|The cook makes hot soup.|厨师做热汤。
+W|1|clown|小丑|🤡|The clown has got a red nose.|小丑有一个红鼻子。
+W|2|pirate|海盗|🏴‍☠️|The pirate has got a big ship.|海盗有一艘大船。
+W|2|pop star|流行歌星||The pop star sings ten songs.|流行歌星唱十首歌。
+W|2|player|球员；玩家||He is a good football player.|他是一名优秀的足球运动员。
+W|2|work|工作||Mum and Dad work in a bank.|妈妈和爸爸在银行工作。
+W|2|job|工作；职业||My dad likes his job.|我爸爸喜欢他的工作。
+W|2|want|想要||I want a new bike.|我想要一辆新自行车。
+W|3|man|男人|👨|The man in the car is my uncle.|车里的男人是我叔叔。
+W|3|woman|女人|👩|The woman in the shop is kind.|商店里的女人很和善。
+W|3|person|人||A teacher is a person at school.|老师是在学校里的人。
+W|3|child|孩子|🧒|The child is playing with a ball.|那个孩子在玩球。
+W|3|parent|父亲或母亲||One parent waits at the school door.|一位家长在学校门口等着。
+W|3|grown-up|大人||My brother is a grown-up now.|我哥哥现在是大人了。
+W|4|teach|教||I teach my sister the alphabet.|我教妹妹字母表。
+W|4|choose|选择||Choose a book from the box.|从箱子里选一本书。
+W|4|try|尝试||Try this soup. It is hot!|尝尝这个汤。它很烫！
+W|4|learn|学习||We learn English at school.|我们在学校学英语。
+W|4|know|知道；认识||I know your brother.|我认识你哥哥。
+W|4|understand|理解；懂||I understand this song.|我听得懂这首歌。
+W|5|clever|聪明的||Your dog is clever.|你的狗很聪明。
+W|5|famous|有名的||She is a famous pop star.|她是一位有名的流行歌星。
+W|5|brave|勇敢的||The brave girl helps the cat.|勇敢的女孩帮助那只猫。
+W|5|careful|小心的||Be careful! The road is wet.|小心！路是湿的。
+W|5|busy|忙碌的||Mum is busy in the kitchen.|妈妈在厨房里忙着。
+W|5|farm|农场||There are sheep on the farm.|农场上有绵羊。
+L|1|听家人做什么工作|doctor=医生,nurse=护士,farmer=农民,cook=厨师,job=职业|说职业用 is a 加职业名，听清是谁 is a 什么。|几个人职业不同，先抓住问的人。
+> My mum is a doctor. My dad is a cook. My uncle lives in a village. He is a farmer. | What is the dad's job? | 听句子，选出爸爸的职业。 | A cook;A doctor;A farmer;A nurse | 第二句说 My dad is a cook。医生是妈妈。
+> Anna's aunt is in the hospital every day. She is a nurse. Anna's grandpa is a dentist, and her brother is a clown! | What is the aunt's job? | 听句子，选出阿姨的职业。 | A nurse;A dentist;A clown;A doctor | 第二句说 She is a nurse，she 就是前一句的阿姨。
+P|1|职业前面用 a / an|dentist=牙医,cook=厨师,farmer=农民|说一个人的职业，前面要加 a；紧跟着的词以 a、e、i、o、u 的读音开头时用 an。|先看紧跟在空格后面的词怎么开头。
+> | My aunt is ____ dentist. | 选词填空，说我阿姨是牙医。 | a;an;two;are | 一个人的职业，dentist 不是 a、e、i、o、u 开头，所以用 a。
+> | My grandpa is ____ old farmer. | 选词填空，说我爷爷是一位老农民。 | an;a;two;are | 紧跟着的是 old，以 o 的读音开头，所以用 an。
+S|1|说家人的工作|My mum is a doctor, and my dad is a cook.|doctor 结尾的 or 读得很轻
+P|1|What does she do?|nurse=护士,clown=小丑,parents=爸妈|问职业说 What does she do?：he、she 用 does，you、they 用 do；最后的 do 都不变。|先看问的是谁。
+> | What ____ your mum do? She is a nurse. | 选词填空，问你妈妈是做什么工作的。 | does;do;is;are | 问的是 your mum，一个人，所以用 does。
+> | What ____ your parents do? They are doctors. | 选词填空，问你爸妈是做什么工作的。 | do;does;is;are | 问的是 your parents，两个人，所以用 do。
+L|2|听在哪里工作|work=工作,job=职业,teach=教,player=球员|work 后面用 in 或 at 说地方，把人和地方配对。|职业没直接说时，从地方也能猜出来。
+> My dad works at the train station. My mum teaches in a small school. My aunt works in a cafe. | Where does the mum work? | 听句子，选出妈妈在哪里工作。 | In a school;In a cafe;At the station;In a hospital | 第二句说 My mum teaches in a small school。
+> Peter's brother is a football player. His sister works in a library. She likes her job. She reads every day! | Where does the sister work? | 听句子，选出姐姐在哪里工作。 | In a library;In a bookshop;In a school;In a cinema | 第二句说 His sister works in a library。
+P|2|want to be|pirate=海盗,pop star=流行歌星,job=职业|说「将来想当什么」，用 want to be 加职业；he、she 用 wants to be。|想一想主语是谁，want 要不要变。
+> | My brother ____ to be a pop star. | 选词填空，说我哥哥想当流行歌星。 | wants;want;wanting;is want | 主语 My brother 是一个人，所以用 wants。
+> | I want ____ a pirate! | 选词填空，说我想当海盗。 | to be;be;am;to am | want 后面说想当什么，要用 to be。
+T|2|写想做的工作|Write one sentence with I want to be.|用 I want to be 写一句话，说你将来想做什么工作。|I want to be a football player.|用上 I want to be 和一个职业|I want to be,a,doctor,teacher,cook,pop star,player,farmer
+L|2|听将来想当什么|pop star=流行歌星,pirate=海盗,player=球员,want=想要|听 wants to be 后面的词，才是他想当的。|先说的不一定是他想当的，注意 but。
+> Sam can sing, but he doesn't want to be a pop star. He wants to be a doctor. His friend Nikos wants to be a clown. | What does Sam want to be? | 听句子，选出 Sam 想当什么。 | A doctor;A pop star;A clown;A teacher | 第二句说 He wants to be a doctor。第一句说他不想当歌星。
+> Maria is in the school play. She is a pirate in the play, but she wants to be a teacher. Anna wants to be a dentist. | What does Maria want to be? | 听句子，选出 Maria 想当什么。 | A teacher;A pirate;A dentist;A nurse | 第二句说 she wants to be a teacher。海盗只是演的角色。
+L|3|听照片里的人|man=男人,woman=女人,child=孩子,grown-up=大人|描述人时，先说是谁，再用 with 或 in 说样子和衣服。|man 和 woman 听起来像，注意前面有没有 wo。
+> This is a photo of the park. The man with the dog is my dad. The woman in the red coat is my teacher. The child on the bike is Sam. | Who is the teacher? | 听句子，选出老师是哪一位。 | The woman in red;The man with a dog;The child on a bike;The man in red | 第三句说 The woman in the red coat is my teacher。
+> There is a red car in the street. The man is the driver. The woman has got a map. The child is sleeping. | What has the woman got? | 听句子，选出女人有什么。 | A map;A dog;A phone;A bag | 第三句说 The woman has got a map。
+P|3|man 和 men、child 和 children|man=男人,woman=女人,child=孩子,person=人|有些词变成「好几个」时不加 s：man 变 men，woman 变 women，child 变 children，person 变 people。|先看前面的数字是一个，还是更多。
+> | There are two ____ in the cafe. | 选词填空，说咖啡馆里有两个男人。 | men;man;mans;a man | 前面是 two，不止一个，man 要变成 men。
+> | There is one ____ in the playground. | 选词填空，说操场上有一个孩子。 | child;children;childs;a child | 前面是 one，只有一个，所以用 child。
+S|3|说车里的人|The man and the woman are waiting for a child.|woman 的 wo 读得像「五」，child 的 i 读「爱」
+R|3|读车站里的人|man=男人,woman=女人,child=孩子,people=人们,very=非常,why=为什么|描写几个人的短文，看衣服、东西和动作就能分清是谁。|先找到那个人，再往后读一句。
+> It is eight o'clock, and there are ten people at the station. A man in a grey jacket is reading. A woman with a big bag is running to the train. A small child has got a red ball. His mum and dad are waiting next to him. A clown gets off the train, and the child is very happy! | What is the man doing? | 读短文，选出那个男人正在做什么。 | Reading;Running;Waiting;Singing | 第二句说 A man in a grey jacket is reading。跑的是女人。
+> | ^Why is the child happy? | 读短文，选出孩子为什么高兴。 | A clown is there;His ball is red;The train is late;It is his birthday | 最后一句说小丑下了火车，孩子就很高兴。
+L|4|听在学什么|learn=学习,know=知道,understand=理解,try=尝试,English=英语,word=单词|learn 是正在学，know 是已经知道，understand 是懂意思。|听 can't、doesn't，它们会把意思反过来。
+> I am learning English. I know a hundred words now. My brother is learning the guitar. He tries every day. | What is the brother learning? | 听句子，选出哥哥在学什么。 | The guitar;English;The piano;Tennis | 第三句说 My brother is learning the guitar。学英语的是说话的人。
+> Anna wants to learn tennis. She tries, but the ball goes into the tree! Her mum teaches her every Sunday. | Who teaches Anna? | 听句子，选出谁教 Anna。 | Her mum;Her dad;Her brother;Her friend | 最后一句说 Her mum teaches her every Sunday。
+P|4|want to 加动词|want=想要,learn=学习,choose=选择|want 后面直接跟东西；要说「想做某件事」，后面用 to 加动词原形。|空格后面是一样东西，还是一个动作？
+> | I want ____ swimming. | 选词填空，说我想学游泳。 | to learn;learn;learning;learns | 后面是动作「学」，所以用 to 加原形：to learn。
+> | She wants ____ a gift for her mum. | 选词填空，说她想给妈妈选一件礼物。 | to choose;choose;chooses;choosing | 后面是动作「选」，所以用 to 加原形：to choose。
+R|4|读 Leon 学做汤|learn=学习,try=尝试,choose=选择,understand=理解,word=单词,again=再一次|学做事的故事，会写先做什么、再做什么、结果怎样。|第一次和第二次的结果不一样。
+> Leon wants to learn to cook. On Saturday his grandma teaches him. Leon chooses fish soup. He reads the page, but he doesn't understand the words. Grandma helps him. The first soup is cold. Leon tries again. The second soup is hot and thick! His family eats it for dinner. | Who teaches Leon to cook? | 读短文，选出谁教 Leon 做饭。 | His grandma;His mum;His teacher;His aunt | 第二句说 his grandma teaches him。
+> | ^What is the second soup like? | 读短文，选出第二锅汤怎么样。 | Hot and thick;Cold and wet;Sweet and cold;Thin and cold | 短文说 The second soup is hot and thick。凉的是第一锅。
+T|4|写想学什么|Write one sentence with I want to learn.|用 I want to learn 写一句话，说你想学什么。|I want to learn the piano.|用上 I want to learn 和一样想学的东西|I want to learn,the guitar,the piano,tennis,football
+L|5|听他们是什么样的人|clever=聪明的,famous=有名的,brave=勇敢的,busy=忙碌的|形容人的词跟在 is 后面，把人名和这个词连起来。|几个人各有特点，先找人名。
+> I like my friends. Maria is clever. She knows a hundred animals. Peter is brave. He can swim in the cold sea. | Who is brave? | 听句子，选出谁勇敢。 | Peter;Maria;Sam;Anna | 第四句说 Peter is brave。聪明的是 Maria。
+> My uncle is a farmer. He is always busy. My aunt is a pop star. She is famous in our city. | What is the aunt like? | 听句子，选出阿姨是什么样的人。 | Famous;Busy;Careful;Sad | 最后一句说 She is famous in our city。忙的是叔叔。
+P|5|be careful / be 加形容词|careful=小心的,busy=忙碌的,brave=勇敢的|提醒别人时用 Be 开头，后面跟形容词；说一个人现在什么样，用 am、is、are。|这句是在提醒别人，还是在说一个人的样子？
+> | ____ careful! The floor is wet. | 选词填空，提醒别人小心，地板是湿的。 | Be;Is;Are;Do | 是在提醒别人，没有主语，所以用 Be 开头。
+> | The nurses ____ busy today. | 选词填空，说护士们今天很忙。 | are;is;be;do | 主语 The nurses 不止一个人，所以用 are。
+R|5|读农场的一天|farm=农场,busy=忙碌的,careful=小心的,clever=聪明的,because=因为,which=哪一个|短文里写了几种动物和几个人，把谁做什么连起来读。|有一只动物很特别，留意 clever 那一句。
+> Nikos is at his uncle's farm. The farmer's day starts at five o'clock! First they help the cows. Nikos is careful, because the cows are big. After breakfast his uncle drives the tractor, and Nikos walks with the dog. The dog is clever. It runs around the sheep, and the sheep go into the garden. In the evening they eat a big dinner. | What does the uncle drive? | 读短文，选出叔叔开什么。 | A tractor;A lorry;A bus;A car | 短文说 his uncle drives the tractor。
+> | ^Which animal is clever? | 读短文，选出哪种动物很聪明。 | The dog;The cow;The sheep;The horse | 短文说 The dog is clever，它会赶绵羊。
+S|5|说小心|Be careful! The farmer is driving the tractor.|careful 的重音在 care

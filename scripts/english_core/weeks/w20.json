@@ -1,0 +1,991 @@
+{
+ "week": 20,
+ "themeZh": "假期",
+ "phonicsZh": "oo：pool、food、moon；book、look",
+ "words": [
+  {
+   "day": 1,
+   "en": "went",
+   "zh": "去了（go 的过去式）",
+   "ex": "We went to the zoo on Saturday.",
+   "exZh": "我们星期六去了动物园。"
+  },
+  {
+   "day": 1,
+   "en": "saw",
+   "zh": "看见了（see 的过去式）",
+   "ex": "I saw a rainbow yesterday.",
+   "exZh": "我昨天看见了彩虹。"
+  },
+  {
+   "day": 1,
+   "en": "ate",
+   "zh": "吃了（eat 的过去式）",
+   "ex": "The dog ate my sandwich!",
+   "exZh": "狗吃了我的三明治！"
+  },
+  {
+   "day": 1,
+   "en": "had",
+   "zh": "有；吃了（have 的过去式）",
+   "ex": "I had fish for lunch.",
+   "exZh": "我午饭吃了鱼。"
+  },
+  {
+   "day": 1,
+   "en": "took",
+   "zh": "拿了；拍了（take 的过去式）",
+   "ex": "Dad took a photo of us.",
+   "exZh": "爸爸给我们拍了一张照片。"
+  },
+  {
+   "day": 1,
+   "en": "came",
+   "zh": "来了（come 的过去式）",
+   "ex": "My aunt came to our house.",
+   "exZh": "我阿姨来了我们家。"
+  },
+  {
+   "day": 2,
+   "en": "mountain",
+   "zh": "山",
+   "ex": "There is snow on the mountain.",
+   "exZh": "山上有雪。",
+   "emoji": "⛰️"
+  },
+  {
+   "day": 2,
+   "en": "river",
+   "zh": "河",
+   "ex": "The river goes into the sea.",
+   "exZh": "河流流入大海。"
+  },
+  {
+   "day": 2,
+   "en": "lake",
+   "zh": "湖",
+   "ex": "We sat next to the lake.",
+   "exZh": "我们坐在湖边。"
+  },
+  {
+   "day": 2,
+   "en": "island",
+   "zh": "岛",
+   "ex": "My grandma lives on an island.",
+   "exZh": "我奶奶住在一座岛上。",
+   "emoji": "🏝️"
+  },
+  {
+   "day": 2,
+   "en": "forest",
+   "zh": "森林",
+   "ex": "It is dark in the forest.",
+   "exZh": "森林里很暗。",
+   "emoji": "🌲"
+  },
+  {
+   "day": 2,
+   "en": "field",
+   "zh": "田地；田野",
+   "ex": "There are sheep in the field.",
+   "exZh": "田野里有绵羊。"
+  },
+  {
+   "day": 3,
+   "en": "swam",
+   "zh": "游了泳（swim 的过去式）",
+   "ex": "We swam in the lake.",
+   "exZh": "我们在湖里游了泳。"
+  },
+  {
+   "day": 3,
+   "en": "bought",
+   "zh": "买了（buy 的过去式）",
+   "ex": "Mum bought some grapes.",
+   "exZh": "妈妈买了一些葡萄。"
+  },
+  {
+   "day": 3,
+   "en": "got",
+   "zh": "得到了（get 的过去式）",
+   "ex": "I got a bike for my birthday.",
+   "exZh": "我生日得到了一辆自行车。"
+  },
+  {
+   "day": 3,
+   "en": "made",
+   "zh": "做了（make 的过去式）",
+   "ex": "We made a cake on Sunday.",
+   "exZh": "我们星期日做了一个蛋糕。"
+  },
+  {
+   "day": 3,
+   "en": "gave",
+   "zh": "给了（give 的过去式）",
+   "ex": "Sam gave me his ball.",
+   "exZh": "Sam 把他的球给了我。"
+  },
+  {
+   "day": 3,
+   "en": "drank",
+   "zh": "喝了（drink 的过去式）",
+   "ex": "The cat drank all the milk.",
+   "exZh": "猫把牛奶全喝了。"
+  },
+  {
+   "day": 4,
+   "en": "sail",
+   "zh": "驾船；帆",
+   "ex": "We sail to the island.",
+   "exZh": "我们驾船去岛上。",
+   "emoji": "⛵"
+  },
+  {
+   "day": 4,
+   "en": "waterfall",
+   "zh": "瀑布",
+   "ex": "The waterfall is very loud.",
+   "exZh": "瀑布的声音很大。"
+  },
+  {
+   "day": 4,
+   "en": "countryside",
+   "zh": "乡村；郊外",
+   "ex": "I ride my bike in the countryside.",
+   "exZh": "我在郊外骑自行车。"
+  },
+  {
+   "day": 4,
+   "en": "camp",
+   "zh": "露营；营地",
+   "ex": "We camp next to the river.",
+   "exZh": "我们在河边露营。",
+   "emoji": "🏕️"
+  },
+  {
+   "day": 4,
+   "en": "world",
+   "zh": "世界",
+   "ex": "This is a map of the world.",
+   "exZh": "这是一张世界地图。",
+   "emoji": "🌍"
+  },
+  {
+   "day": 4,
+   "en": "hotel",
+   "zh": "旅馆",
+   "ex": "Our hotel is near the beach.",
+   "exZh": "我们的旅馆在海滩附近。",
+   "emoji": "🏨"
+  },
+  {
+   "day": 5,
+   "en": "country",
+   "zh": "国家",
+   "ex": "Greece is a beautiful country.",
+   "exZh": "希腊是一个美丽的国家。"
+  },
+  {
+   "day": 5,
+   "en": "jungle",
+   "zh": "丛林",
+   "ex": "Many animals live in the jungle.",
+   "exZh": "许多动物住在丛林里。"
+  },
+  {
+   "day": 5,
+   "en": "bottle",
+   "zh": "瓶子",
+   "ex": "Take a bottle of water with you.",
+   "exZh": "带上一瓶水。",
+   "emoji": "🍾"
+  },
+  {
+   "day": 5,
+   "en": "bowl",
+   "zh": "碗",
+   "ex": "I had a bowl of soup.",
+   "exZh": "我喝了一碗汤。",
+   "emoji": "🥣"
+  },
+  {
+   "day": 5,
+   "en": "plate",
+   "zh": "盘子",
+   "ex": "Put the plate on the table.",
+   "exZh": "把盘子放在桌上。",
+   "emoji": "🍽️"
+  },
+  {
+   "day": 5,
+   "en": "glass",
+   "zh": "玻璃杯；玻璃",
+   "ex": "I drank a glass of milk.",
+   "exZh": "我喝了一杯牛奶。",
+   "emoji": "🥛"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听周末做了什么",
+   "promptEl": "What did they see?",
+   "promptZh": "听句子，选出他们看见了什么。",
+   "options": [
+    "A clown and a horse",
+    "Two white birds",
+    "A dog and a cat",
+    "A pirate and a ship"
+   ],
+   "listen": "On Saturday we went to the park. We saw a clown and a big white horse. Then we ate ice cream.",
+   "terms": [
+    [
+     "went",
+     "去了"
+    ],
+    [
+     "saw",
+     "看见了"
+    ],
+    [
+     "ate",
+     "吃了"
+    ],
+    [
+     "had",
+     "吃了"
+    ]
+   ],
+   "explain": {
+    "rule": "went、saw、ate、had 都是已经发生的事，后面跟着地方或东西。",
+    "step": "第二句说 We saw a clown and a big white horse。",
+    "trap": "去的地方和看见的东西是两件事。"
+   },
+   "followUp": {
+    "promptEl": "What did they have for lunch?",
+    "promptZh": "听句子，选出他们午饭吃了什么。",
+    "options": [
+     "Pasta",
+     "Chicken",
+     "Fish",
+     "Salad"
+    ],
+    "listen": "My friend came to my house on Sunday. We had pasta for lunch. Dad took a photo of us in the garden.",
+    "step": "第二句说 We had pasta for lunch。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "不规则动词 went、saw",
+   "promptEl": "Yesterday we ____ to the cinema.",
+   "promptZh": "选词填空，说昨天我们去了电影院。",
+   "options": [
+    "went",
+    "go",
+    "goes",
+    "going"
+   ],
+   "terms": [
+    [
+     "went",
+     "去了"
+    ],
+    [
+     "saw",
+     "看见了"
+    ],
+    [
+     "yesterday",
+     "昨天"
+    ]
+   ],
+   "explain": {
+    "rule": "有些动词的过去式不加 ed，要整个记住：go 变 went，see 变 saw，eat 变 ate。",
+    "step": "说的是昨天，go 的过去式是 went，不能加 ed。",
+    "trap": "时间词说的是昨天，还是每天？"
+   },
+   "followUp": {
+    "promptEl": "We ____ to the cinema every Friday.",
+    "promptZh": "选词填空，说我们每个星期五去电影院。",
+    "options": [
+     "go",
+     "went",
+     "goes",
+     "going"
+    ],
+    "step": "有 every Friday，说的是平时，We 不止一个人，所以用 go。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说周末",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "We went to the beach and saw a big ship.",
+   "mustZh": "went 的 t 轻轻读出来，saw 读长音"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "didn't 加原形",
+   "promptEl": "I didn't ____ my lunch today.",
+   "promptZh": "选词填空，说我今天没吃午饭。",
+   "options": [
+    "eat",
+    "ate",
+    "eats",
+    "eating"
+   ],
+   "terms": [
+    [
+     "came",
+     "来了"
+    ],
+    [
+     "took",
+     "拿了"
+    ],
+    [
+     "ate",
+     "吃了"
+    ]
+   ],
+   "explain": {
+    "rule": "didn't 后面的动词一定用原形：不说 didn't went，要说 didn't go。",
+    "step": "前面有 didn't，要用原形 eat。",
+    "trap": "空格前面有没有 didn't？"
+   },
+   "followUp": {
+    "promptEl": "My uncle ____ to my party last week.",
+    "promptZh": "选词填空，说上周叔叔来了我的聚会。",
+    "options": [
+     "came",
+     "come",
+     "comes",
+     "coming"
+    ],
+    "step": "没有 didn't，说的是上周，所以用 came。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听假期去了哪里",
+   "promptEl": "Where did they go last summer?",
+   "promptZh": "听句子，选出他们去年夏天去了哪里。",
+   "options": [
+    "To an island",
+    "To the mountains",
+    "To a lake",
+    "To a forest"
+   ],
+   "listen": "Last summer we went to an island. We had a boat there. This summer we want to go to the mountains.",
+   "terms": [
+    [
+     "mountain",
+     "山"
+    ],
+    [
+     "river",
+     "河"
+    ],
+    [
+     "lake",
+     "湖"
+    ],
+    [
+     "island",
+     "岛"
+    ]
+   ],
+   "explain": {
+    "rule": "讲假期会说住哪里、玩什么，先抓问题问的是哪一样。",
+    "step": "第一句说 Last summer we went to an island。山是今年夏天想去的。",
+    "trap": "去年和今年去的地方不同。"
+   },
+   "followUp": {
+    "promptEl": "Where were the horses?",
+    "promptZh": "听句子，选出马在哪里。",
+    "options": [
+     "In the field",
+     "In the forest",
+     "In the river",
+     "Behind the house"
+    ],
+    "listen": "Our house is near a river. There is a forest behind the house. In the morning we saw two horses in the field.",
+    "step": "最后一句说 we saw two horses in the field。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "on、in 加地方",
+   "promptEl": "My grandma and grandpa live ____ a small island.",
+   "promptZh": "选词填空，说我爷爷奶奶住在一座小岛上。",
+   "options": [
+    "on",
+    "in",
+    "of",
+    "to"
+   ],
+   "terms": [
+    [
+     "island",
+     "岛"
+    ],
+    [
+     "forest",
+     "森林"
+    ],
+    [
+     "mountain",
+     "山"
+    ]
+   ],
+   "explain": {
+    "rule": "在岛上、山上用 on；在森林、湖、田野里面用 in。",
+    "step": "岛被水围着，人在岛的上面，所以用 on。",
+    "trap": "人是在它的上面，还是被它围在里面？"
+   },
+   "followUp": {
+    "promptEl": "There are lots of birds ____ the forest.",
+    "promptZh": "选词填空，说森林里有许多鸟。",
+    "options": [
+     "in",
+     "on",
+     "of",
+     "to"
+    ],
+    "step": "鸟在森林里面，四周都是树，所以用 in。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写去过的地方",
+   "promptEl": "Write one sentence with I went to.",
+   "promptZh": "用 I went to 写一句话，说你去过哪里，看见了什么。",
+   "answer": "I went to a lake and I saw a duck.",
+   "mustZh": "用上 I went to，再写看见或做了什么",
+   "help": [
+    "I went to",
+    "the mountains",
+    "an island",
+    "a lake",
+    "I saw",
+    "I ate",
+    "last summer"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听远足",
+   "promptEl": "Where did they eat?",
+   "promptZh": "听句子，选出他们在哪里吃的。",
+   "options": [
+    "At the river",
+    "In the forest",
+    "In the field",
+    "At home"
+   ],
+   "listen": "First we walked in the forest. Then we went to the river, and we ate our sandwiches there. At the end we were very tired.",
+   "terms": [
+    [
+     "forest",
+     "森林"
+    ],
+    [
+     "field",
+     "田野"
+    ],
+    [
+     "river",
+     "河"
+    ],
+    [
+     "lake",
+     "湖"
+    ]
+   ],
+   "explain": {
+    "rule": "路上经过几个地方，按先后记：first、then、at the end。",
+    "step": "第二句说 we went to the river, and we ate our sandwiches there，there 就是河边。",
+    "trap": "问的是午饭在哪儿吃，不是走过哪儿。"
+   },
+   "followUp": {
+    "promptEl": "What did they see below them?",
+    "promptZh": "听句子，选出他们看见下面有什么。",
+    "options": [
+     "A lake",
+     "A beach",
+     "A river",
+     "A village"
+    ],
+    "listen": "We climbed the mountain on Sunday. We saw a lake below us. There was snow there, and I was cold!",
+    "step": "第二句说 We saw a lake below us。雪在他们身边，不在下面。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听谁买了什么",
+   "promptEl": "What did the sister do?",
+   "promptZh": "听句子，选出姐姐做了什么。",
+   "options": [
+    "She made a cake",
+    "She bought a watch",
+    "She took a photo",
+    "She gave him a book"
+   ],
+   "listen": "Yesterday was Dad's birthday. Mum bought a watch. My sister made a cake. I gave him a photo of our family.",
+   "terms": [
+    [
+     "bought",
+     "买了"
+    ],
+    [
+     "gave",
+     "给了"
+    ],
+    [
+     "got",
+     "得到了"
+    ],
+    [
+     "made",
+     "做了"
+    ]
+   ],
+   "explain": {
+    "rule": "bought 是买，gave 是给，got 是得到，听清东西从谁到谁。",
+    "step": "第三句说 My sister made a cake。手表是妈妈买的。",
+    "trap": "送的人和收的人别弄反。"
+   },
+   "followUp": {
+    "promptEl": "Who gave Peter a kite?",
+    "promptZh": "听句子，选出谁给了 Peter 风筝。",
+    "options": [
+     "Grandma",
+     "Sam",
+     "Mum",
+     "Dad"
+    ],
+    "listen": "Peter got three presents. Grandma gave him a kite, and Sam gave him a ball. His mum bought him a guitar.",
+    "step": "第二句说 Grandma gave him a kite。球是 Sam 给的。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "gave、bought、made",
+   "promptEl": "Last week Mum ____ me a new coat.",
+   "promptZh": "选词填空，说上周妈妈给我买了新外套。",
+   "options": [
+    "bought",
+    "buyed",
+    "buy",
+    "buys"
+   ],
+   "terms": [
+    [
+     "gave",
+     "给了"
+    ],
+    [
+     "bought",
+     "买了"
+    ],
+    [
+     "drank",
+     "喝了"
+    ]
+   ],
+   "explain": {
+    "rule": "give 变 gave，buy 变 bought，make 变 made，drink 变 drank，都不加 ed。",
+    "step": "说的是上周，buy 的过去式是 bought，没有 buyed。",
+    "trap": "先想这件事发生过没有，再想它的过去式。"
+   },
+   "followUp": {
+    "promptEl": "The horse ____ from the river yesterday.",
+    "promptZh": "选词填空，说昨天马喝了河里的水。",
+    "options": [
+     "drank",
+     "drinked",
+     "drink",
+     "drinks"
+    ],
+    "step": "说的是昨天，drink 的过去式是 drank，没有 drinked。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说礼物",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "Grandma gave me a book, and I made her a cake.",
+   "mustZh": "gave 和 made 里的 a 都读字母 A 的音"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读湖边的一天",
+   "promptEl": "On Sunday Maria's family went to the lake. It was hot. Maria and her brother swam in the cold water. Dad made lunch: cheese sandwiches and a tomato salad. Mum was under a tree with her book. A small duck came to them. Maria gave it some bread. Then the family drank lemon juice and went home at six o'clock.\n\nWho made lunch?",
+   "promptZh": "读短文，选出谁做了午饭。",
+   "options": [
+    "Dad",
+    "Mum",
+    "Maria",
+    "Her brother"
+   ],
+   "terms": [
+    [
+     "swam",
+     "游了泳"
+    ],
+    [
+     "made",
+     "做了"
+    ],
+    [
+     "drank",
+     "喝了"
+    ],
+    [
+     "lake",
+     "湖"
+    ]
+   ],
+   "explain": {
+    "rule": "短文里每个动词都是过去式，想一想它原来是哪个词。",
+    "step": "短文说 Dad made lunch。妈妈在树下看书。",
+    "trap": "大家各做各的，把人名和动作对上。"
+   },
+   "followUp": {
+    "promptEl": "On Sunday Maria's family went to the lake. It was hot. Maria and her brother swam in the cold water. Dad made lunch: cheese sandwiches and a tomato salad. Mum was under a tree with her book. A small duck came to them. Maria gave it some bread. Then the family drank lemon juice and went home at six o'clock.\n\nWhat did the duck eat?",
+    "promptZh": "读短文，选出鸭子吃了什么。",
+    "options": [
+     "Some bread",
+     "A sandwich",
+     "A tomato",
+     "Some cheese"
+    ],
+    "step": "短文说 Maria gave it some bread，it 就是鸭子。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听住在哪里",
+   "promptEl": "Where did Peter's family camp?",
+   "promptZh": "听句子，选出 Peter 一家在哪里露营。",
+   "options": [
+    "Next to a waterfall",
+    "Near the sea",
+    "In the countryside",
+    "In the hotel garden"
+   ],
+   "listen": "Anna's family was in a hotel near the sea. Peter's family camped next to a waterfall. Sam was at his grandpa's house in the countryside.",
+   "terms": [
+    [
+     "camp",
+     "露营"
+    ],
+    [
+     "hotel",
+     "旅馆"
+    ],
+    [
+     "countryside",
+     "乡村"
+    ],
+    [
+     "waterfall",
+     "瀑布"
+    ]
+   ],
+   "explain": {
+    "rule": "出门住的地方可能是 hotel、house 或 camp，听 in 或 at 后面。",
+    "step": "第二句说 camped next to a waterfall。海边旅馆住的是 Anna 一家。",
+    "trap": "几家人住的地方不一样。"
+   },
+   "followUp": {
+    "promptEl": "What does the uncle want to do?",
+    "promptZh": "听句子，选出叔叔想做什么。",
+    "options": [
+     "Sail around the world",
+     "Buy a new boat",
+     "Live on an island",
+     "Camp in a forest"
+    ],
+    "listen": "My uncle has got a boat. Last year he sailed to ten islands. He wants to sail around the world!",
+    "step": "最后一句说 He wants to sail around the world。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "过去的提问",
+   "promptEl": "Where did you ____ last summer?",
+   "promptZh": "选词填空，问你去年夏天在哪里露营。",
+   "options": [
+    "camp",
+    "camped",
+    "camps",
+    "camping"
+   ],
+   "terms": [
+    [
+     "hotel",
+     "旅馆"
+    ],
+    [
+     "camp",
+     "露营"
+    ],
+    [
+     "world",
+     "世界"
+    ]
+   ],
+   "explain": {
+    "rule": "问过去在哪里、做了什么：Where 或 What 后面加 did，再加人和动词原形。",
+    "step": "前面有 did，动词用原形，所以用 camp。",
+    "trap": "did 后面，动词还要不要变？"
+   },
+   "followUp": {
+    "promptEl": "What ____ you see at the waterfall?",
+    "promptZh": "选词填空，问你在瀑布那里看见了什么。",
+    "options": [
+     "did",
+     "do",
+     "were",
+     "was"
+    ],
+    "step": "问的是过去看见什么，后面有原形 see，所以用 did。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读露营日记",
+   "promptEl": "Friday: We came to the camp in the forest. I put my bag in the small house. We ate chicken and played games. Saturday: We walked to the waterfall. It was beautiful! I took ten photos. At night there was something at the door! I was afraid. Dad opened it. It was a hungry cat! We gave it some milk. Leon\n\nWhat did Leon do on Saturday?",
+   "promptZh": "读日记，选出 Leon 星期六做了什么。",
+   "options": [
+    "He took photos",
+    "He played games",
+    "He ate chicken",
+    "He came to the camp"
+   ],
+   "terms": [
+    [
+     "something",
+     "某样东西"
+    ],
+    [
+     "camp",
+     "露营"
+    ],
+    [
+     "waterfall",
+     "瀑布"
+    ],
+    [
+     "forest",
+     "森林"
+    ],
+    [
+     "afraid",
+     "害怕的"
+    ]
+   ],
+   "explain": {
+    "rule": "日记按天写，每一天做了不同的事。",
+    "step": "星期六去瀑布，I took ten photos。吃鸡肉、玩游戏是星期五。",
+    "trap": "声音吓了他一跳，看清到底是什么。"
+   },
+   "followUp": {
+    "promptEl": "Friday: We came to the camp in the forest. I put my bag in the small house. We ate chicken and played games. Saturday: We walked to the waterfall. It was beautiful! I took ten photos. At night there was something at the door! I was afraid. Dad opened it. It was a hungry cat! We gave it some milk. Leon\n\nWhat was at the door?",
+    "promptZh": "读日记，选出门口是什么。",
+    "options": [
+     "A cat",
+     "A horse",
+     "A man",
+     "A dog"
+    ],
+    "step": "爸爸打开门，It was a hungry cat。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写假期",
+   "promptEl": "Write one sentence about a holiday with went, saw, ate or swam.",
+   "promptZh": "用 went、saw、ate 或 swam 写一句话，说你的一次假期。",
+   "answer": "Last summer I swam in the sea every day.",
+   "mustZh": "用上一个过去式动词，写清什么时候或在哪里",
+   "help": [
+    "last summer",
+    "I",
+    "went",
+    "saw",
+    "ate",
+    "swam",
+    "the sea",
+    "an island"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听桌上的东西",
+   "promptEl": "What is on Maria's plate?",
+   "promptZh": "听句子，选出 Maria 的盘子里是什么。",
+   "options": [
+    "Pasta",
+    "Soup",
+    "Salad",
+    "Rice"
+   ],
+   "listen": "There is a bowl of soup for Grandpa and a plate of pasta for Maria. The bottle of water is next to the glasses.",
+   "terms": [
+    [
+     "bottle",
+     "瓶子"
+    ],
+    [
+     "bowl",
+     "碗"
+    ],
+    [
+     "plate",
+     "盘子"
+    ],
+    [
+     "glass",
+     "玻璃杯"
+    ]
+   ],
+   "explain": {
+    "rule": "a bottle of、a bowl of 后面是装的东西，听 of 后面。",
+    "step": "第一句说 a plate of pasta for Maria。汤是爷爷的。",
+    "trap": "装的东西和容器要一对一对记。"
+   },
+   "followUp": {
+    "promptEl": "What did Sam drop?",
+    "promptZh": "听句子，选出 Sam 掉了什么。",
+    "options": [
+     "A glass",
+     "A plate",
+     "A bowl",
+     "A bottle"
+    ],
+    "listen": "Sam dropped a glass in the kitchen. The plates were OK. Mum bought two new bowls yesterday, and they were blue.",
+    "step": "第一句说 Sam dropped a glass in the kitchen。盘子没事。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "a … of",
+   "promptEl": "I had a ____ of hot soup.",
+   "promptZh": "选词填空，说我喝了一碗热汤。",
+   "options": [
+    "bowl",
+    "bowls",
+    "jungle",
+    "country"
+   ],
+   "terms": [
+    [
+     "bottle",
+     "瓶子"
+    ],
+    [
+     "bowl",
+     "碗"
+    ],
+    [
+     "glass",
+     "玻璃杯"
+    ]
+   ],
+   "explain": {
+    "rule": "水、牛奶、汤不能数，要说「一瓶、一碗、一杯」：a bottle of、a bowl of、a glass of。",
+    "step": "汤用碗装，前面有 a，只有一碗，所以用 bowl。",
+    "trap": "装汤用什么？装喝的用什么？"
+   },
+   "followUp": {
+    "promptEl": "We bought two ____ of water for the trip.",
+    "promptZh": "选词填空，说我们为出游买了两瓶水。",
+    "options": [
+     "bottles",
+     "bottle",
+     "jungles",
+     "country"
+    ],
+    "step": "前面有 two，不止一瓶，bottle 要加 s。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读去过很多国家的阿姨",
+   "promptEl": "Anna's aunt Sofia is a doctor. She worked in many countries around the world. In Africa she saw huge animals. In a hot jungle she drank water from a waterfall! In China she bought a small blue bowl for Anna. Now Sofia lives on a small island in Greece. She has got a map on her wall and a bottle of sand from every beach.\n\nWhat did Sofia buy in China?",
+   "promptZh": "读短文，选出 Sofia 在中国买了什么。",
+   "options": [
+    "A bowl",
+    "A map",
+    "A bottle",
+    "A plate"
+   ],
+   "terms": [
+    [
+     "country",
+     "国家"
+    ],
+    [
+     "jungle",
+     "丛林"
+    ],
+    [
+     "bottle",
+     "瓶子"
+    ],
+    [
+     "world",
+     "世界"
+    ]
+   ],
+   "explain": {
+    "rule": "介绍一个人的经历，会写去过哪里、带回什么。",
+    "step": "短文说 In China she bought a small blue bowl for Anna。",
+    "trap": "每个国家发生的事不一样。"
+   },
+   "followUp": {
+    "promptEl": "Anna's aunt Sofia is a doctor. She worked in many countries around the world. In Africa she saw huge animals. In a hot jungle she drank water from a waterfall! In China she bought a small blue bowl for Anna. Now Sofia lives on a small island in Greece. She has got a map on her wall and a bottle of sand from every beach.\n\nWhere does Sofia live now?",
+    "promptZh": "读短文，选出 Sofia 现在住在哪里。",
+    "options": [
+     "On an island",
+     "In a jungle",
+     "In Africa",
+     "In China"
+    ],
+    "step": "短文说 Now Sofia lives on a small island in Greece。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说喝了什么",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I drank a glass of water and ate a bowl of rice.",
+   "mustZh": "glass of 连着读，drank 的 a 张大嘴"
+  }
+ ]
+}

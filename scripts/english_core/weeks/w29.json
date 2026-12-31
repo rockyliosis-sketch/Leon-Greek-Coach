@@ -1,0 +1,996 @@
+{
+ "week": 29,
+ "themeZh": "玩具和聚会",
+ "phonicsZh": "all、al：ball、tall、walk",
+ "words": [
+  {
+   "day": 1,
+   "en": "toy",
+   "zh": "玩具",
+   "ex": "This toy is for the baby.",
+   "exZh": "这个玩具是给宝宝的。",
+   "emoji": "🧸"
+  },
+  {
+   "day": 1,
+   "en": "doll",
+   "zh": "娃娃",
+   "ex": "My sister's doll has got red hair.",
+   "exZh": "妹妹的娃娃有红头发。",
+   "emoji": "🪆"
+  },
+  {
+   "day": 1,
+   "en": "teddy",
+   "zh": "泰迪熊；玩具熊",
+   "ex": "I sleep with my old teddy.",
+   "exZh": "我和旧玩具熊一起睡。"
+  },
+  {
+   "day": 1,
+   "en": "board game",
+   "zh": "棋盘游戏",
+   "ex": "We played a board game after dinner.",
+   "exZh": "晚饭后我们玩了棋盘游戏。",
+   "emoji": "🎲"
+  },
+  {
+   "day": 1,
+   "en": "monster",
+   "zh": "怪物",
+   "ex": "The monster in the story is friendly.",
+   "exZh": "故事里的怪物很友好。",
+   "emoji": "👹"
+  },
+  {
+   "day": 1,
+   "en": "alien",
+   "zh": "外星人",
+   "ex": "The alien has got three eyes.",
+   "exZh": "外星人有三只眼睛。",
+   "emoji": "👽"
+  },
+  {
+   "day": 2,
+   "en": "circus",
+   "zh": "马戏团",
+   "ex": "There are clowns at the circus.",
+   "exZh": "马戏团里有小丑。",
+   "emoji": "🎪"
+  },
+  {
+   "day": 2,
+   "en": "band",
+   "zh": "乐队",
+   "ex": "My cousin plays in a band.",
+   "exZh": "我表哥在乐队里演奏。"
+  },
+  {
+   "day": 2,
+   "en": "treasure",
+   "zh": "宝藏",
+   "ex": "The pirate is looking for treasure.",
+   "exZh": "海盗在寻找宝藏。"
+  },
+  {
+   "day": 2,
+   "en": "model",
+   "zh": "模型",
+   "ex": "I made a model of a ship.",
+   "exZh": "我做了一个轮船模型。"
+  },
+  {
+   "day": 2,
+   "en": "mask",
+   "zh": "面具",
+   "ex": "He wore a scary mask.",
+   "exZh": "他戴了一个吓人的面具。",
+   "emoji": "🎭"
+  },
+  {
+   "day": 2,
+   "en": "prize",
+   "zh": "奖品",
+   "ex": "The prize is a new bike.",
+   "exZh": "奖品是一辆新自行车。",
+   "emoji": "🏆"
+  },
+  {
+   "day": 3,
+   "en": "dress up",
+   "zh": "打扮；化装",
+   "ex": "We dress up for the party.",
+   "exZh": "我们为聚会化装打扮。"
+  },
+  {
+   "day": 3,
+   "en": "hooray",
+   "zh": "好哇（欢呼）",
+   "ex": "Hooray! It is the holidays!",
+   "exZh": "好哇！放假了！"
+  },
+  {
+   "day": 3,
+   "en": "dream",
+   "zh": "梦；做梦",
+   "ex": "I had a funny dream last night.",
+   "exZh": "我昨晚做了个好笑的梦。",
+   "emoji": "💭"
+  },
+  {
+   "day": 3,
+   "en": "noise",
+   "zh": "响声；噪音",
+   "ex": "What is that noise outside?",
+   "exZh": "外面是什么响声？"
+  },
+  {
+   "day": 3,
+   "en": "give",
+   "zh": "给",
+   "ex": "Give the ball to your brother.",
+   "exZh": "把球给你弟弟。"
+  },
+  {
+   "day": 3,
+   "en": "secret",
+   "zh": "秘密",
+   "ex": "This is our secret.",
+   "exZh": "这是我们的秘密。",
+   "emoji": "🤫"
+  },
+  {
+   "day": 4,
+   "en": "win",
+   "zh": "赢",
+   "ex": "I want to win this game.",
+   "exZh": "我想赢这场比赛。"
+  },
+  {
+   "day": 4,
+   "en": "lose",
+   "zh": "输；丢失",
+   "ex": "Don't lose your ticket!",
+   "exZh": "别把票弄丢了！"
+  },
+  {
+   "day": 4,
+   "en": "score",
+   "zh": "得分；进球",
+   "ex": "Can you score from here?",
+   "exZh": "你能从这里进球吗？"
+  },
+  {
+   "day": 4,
+   "en": "goal",
+   "zh": "球门；进球",
+   "ex": "What a great goal!",
+   "exZh": "多精彩的进球！",
+   "emoji": "🥅"
+  },
+  {
+   "day": 4,
+   "en": "race",
+   "zh": "赛跑；比赛",
+   "ex": "My dog is the fastest in the race.",
+   "exZh": "我的狗在比赛里跑得最快。"
+  },
+  {
+   "day": 4,
+   "en": "turn",
+   "zh": "轮到的机会；转弯",
+   "ex": "It is your turn now.",
+   "exZh": "现在轮到你了。"
+  },
+  {
+   "day": 5,
+   "en": "circle",
+   "zh": "圆圈",
+   "ex": "Draw a circle on the paper.",
+   "exZh": "在纸上画一个圆圈。",
+   "emoji": "⭕"
+  },
+  {
+   "day": 5,
+   "en": "shape",
+   "zh": "形状",
+   "ex": "A box has got a different shape.",
+   "exZh": "盒子是另一种形状。"
+  },
+  {
+   "day": 5,
+   "en": "round",
+   "zh": "圆的",
+   "ex": "The moon is round tonight.",
+   "exZh": "今晚的月亮是圆的。"
+  },
+  {
+   "day": 5,
+   "en": "double",
+   "zh": "两倍的；双的",
+   "ex": "I would like a double burger.",
+   "exZh": "我想要一个双层汉堡。"
+  },
+  {
+   "day": 5,
+   "en": "pair",
+   "zh": "一双；一对",
+   "ex": "I need a new pair of shoes.",
+   "exZh": "我需要一双新鞋。"
+  },
+  {
+   "day": 5,
+   "en": "thing",
+   "zh": "东西；事情",
+   "ex": "What is that thing on your head?",
+   "exZh": "你头上那是什么东西？"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听谁的玩具",
+   "promptEl": "Whose toy was the alien?",
+   "promptZh": "听句子，选出外星人玩具以前是谁的。",
+   "options": [
+    "Dad's",
+    "Mum's",
+    "The sister's",
+    "The boy's"
+   ],
+   "listen": "Look at our old toys! The teddy is mine. My sister's doll has got a blue dress. This alien was Dad's toy!",
+   "terms": [
+    [
+     "toy",
+     "玩具"
+    ],
+    [
+     "doll",
+     "娃娃"
+    ],
+    [
+     "teddy",
+     "玩具熊"
+    ],
+    [
+     "alien",
+     "外星人"
+    ]
+   ],
+   "explain": {
+    "rule": "玩具一样样说，听清是谁的、长什么样。",
+    "step": "最后说 This alien was Dad's toy。",
+    "trap": "有的喜欢，有的害怕。"
+   },
+   "followUp": {
+    "promptEl": "How many arms has the monster got?",
+    "promptZh": "听句子，选出怪物有几只胳膊。",
+    "options": [
+     "Four",
+     "One",
+     "Two",
+     "Three"
+    ],
+    "listen": "Sam is making a monster for the school play. It has got a green body, four arms and one very big foot!",
+    "step": "第二句说 four arms and one very big foot，一只说的是脚。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "one 和 ones",
+   "promptEl": "I don't like the red teddy. I like the brown ____.",
+   "promptZh": "选词填空，说我喜欢棕色的那个。",
+   "options": [
+    "one",
+    "ones",
+    "it",
+    "teddies"
+   ],
+   "terms": [
+    [
+     "toy",
+     "玩具"
+    ],
+    [
+     "doll",
+     "娃娃"
+    ],
+    [
+     "teddy",
+     "玩具熊"
+    ]
+   ],
+   "explain": {
+    "rule": "不想重复说东西的名字，一个用 one 代替，几个用 ones 代替。",
+    "step": "代替的是 teddy，只有一个，所以用 one。",
+    "trap": "代替的东西是一个，还是好几个？"
+   },
+   "followUp": {
+    "promptEl": "These toys are old. The new ____ are in the box.",
+    "promptZh": "选词填空，说新的那些在箱子里。",
+    "options": [
+     "ones",
+     "one",
+     "it",
+     "them"
+    ],
+    "step": "代替的是 toys，后面是 are，所以用 ones。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说怪物",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "The monster has got three eyes and a long green tail.",
+   "mustZh": "monster 的 o 读得像「啊」的短音"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "Let's 加原形",
+   "promptEl": "Let's ____ a board game!",
+   "promptZh": "选词填空，提议一起玩棋盘游戏。",
+   "options": [
+    "play",
+    "plays",
+    "playing",
+    "to play"
+   ],
+   "terms": [
+    [
+     "board game",
+     "棋盘游戏"
+    ],
+    [
+     "monster",
+     "怪物"
+    ],
+    [
+     "play",
+     "玩"
+    ]
+   ],
+   "explain": {
+    "rule": "提议大家一起做，用 Let's 加动词原形；Let's not 是「咱们别」。",
+    "step": "Let's 后面用原形，所以用 play。",
+    "trap": "空格前面是不是 Let's？"
+   },
+   "followUp": {
+    "promptEl": "It is raining. Let's ____ go to the beach.",
+    "promptZh": "选词填空，提议别去海滩。",
+    "options": [
+     "not",
+     "don't",
+     "no",
+     "isn't"
+    ],
+    "step": "Let's 的否定是 Let's not，所以用 not。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听马戏团",
+   "promptEl": "What was the best part?",
+   "promptZh": "听句子，选出最精彩的是什么。",
+   "options": [
+    "The horse",
+    "The clowns",
+    "The band",
+    "The mask"
+   ],
+   "listen": "We went to the circus on Saturday. A band played music, and the clowns danced. The best part was the horse!",
+   "terms": [
+    [
+     "circus",
+     "马戏团"
+    ],
+    [
+     "band",
+     "乐队"
+    ],
+    [
+     "mask",
+     "面具"
+    ],
+    [
+     "prize",
+     "奖品"
+    ]
+   ],
+   "explain": {
+    "rule": "表演一个接一个，记住谁做了什么。",
+    "step": "最后一句说 The best part was the horse。",
+    "trap": "最喜欢的那个，常常放在最后说。"
+   },
+   "followUp": {
+    "promptEl": "What was Anna's model?",
+    "promptZh": "听句子，选出 Anna 做的模型是什么。",
+    "options": [
+     "A train",
+     "A house",
+     "A plane",
+     "A ship"
+    ],
+    "listen": "There was a game at school. Peter's model was a house. Anna's model was a train. Anna got the prize!",
+    "step": "第三句说 Anna's model was a train。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "the best 和 better",
+   "promptEl": "This is ____ band in Greece!",
+   "promptZh": "选词填空，说这是希腊最好的乐队。",
+   "options": [
+    "the best",
+    "better",
+    "good",
+    "better than"
+   ],
+   "terms": [
+    [
+     "prize",
+     "奖品"
+    ],
+    [
+     "model",
+     "模型"
+    ],
+    [
+     "band",
+     "乐队"
+    ]
+   ],
+   "explain": {
+    "rule": "和一个比用 better than，和所有的比用 the best。",
+    "step": "和希腊所有乐队比，所以用 the best。",
+    "trap": "比的是两个，还是全部？"
+   },
+   "followUp": {
+    "promptEl": "Your mask is ____ my mask.",
+    "promptZh": "选词填空，说你的面具比我的好。",
+    "options": [
+     "better than",
+     "the best",
+     "good",
+     "best"
+    ],
+    "step": "两个面具比，所以用 better than。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写最喜欢的玩具",
+   "promptEl": "Write one sentence about your best toy or game.",
+   "promptZh": "写一句话，说你最喜欢的玩具或游戏，为什么喜欢。",
+   "answer": "My best toy is a robot because it can talk.",
+   "mustZh": "写出玩具或游戏，再用 because 说原因",
+   "help": [
+    "My best toy is",
+    "My best game is",
+    "because",
+    "it is",
+    "fun",
+    "it can",
+    "exciting"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听寻宝",
+   "promptEl": "Where is the treasure?",
+   "promptZh": "听句子，选出宝藏在哪里。",
+   "options": [
+    "Under a stone",
+    "Under the tree",
+    "In the river",
+    "In a box"
+   ],
+   "listen": "Look at the map. Start at the old tree. Walk straight to the river. The treasure is under a white stone!",
+   "terms": [
+    [
+     "treasure",
+     "宝藏"
+    ],
+    [
+     "model",
+     "模型"
+    ],
+    [
+     "map",
+     "地图"
+    ],
+    [
+     "mask",
+     "面具"
+    ]
+   ],
+   "explain": {
+    "rule": "寻宝的话里有好几个地点，按顺序听。",
+    "step": "最后说 The treasure is under a white stone。",
+    "trap": "宝藏在哪里，常常最后才说。"
+   },
+   "followUp": {
+    "promptEl": "Who was the monkey?",
+    "promptZh": "听句子，选出谁扮猴子。",
+    "options": [
+     "Nikos",
+     "Sam",
+     "Maria",
+     "Peter"
+    ],
+    "listen": "The children had masks at the party. Maria was a tiger. Nikos was a monkey, and Sam was a pirate with a black hat.",
+    "step": "第三句说 Nikos was a monkey。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听化装和梦",
+   "promptEl": "Where did he go in the dream?",
+   "promptZh": "听句子，选出他梦里去了哪里。",
+   "options": [
+    "To the moon",
+    "To a forest",
+    "To a circus",
+    "To an island"
+   ],
+   "listen": "I had a dream last night. I was a bird, and I had blue wings. I went to the moon and ate cheese!",
+   "terms": [
+    [
+     "dress up",
+     "化装"
+    ],
+    [
+     "dream",
+     "梦"
+    ],
+    [
+     "noise",
+     "响声"
+    ],
+    [
+     "secret",
+     "秘密"
+    ]
+   ],
+   "explain": {
+    "rule": "讲梦的时候，奇怪的事都可能发生，照听到的选。",
+    "step": "最后说 I went to the moon。",
+    "trap": "别用平时的想法去猜。"
+   },
+   "followUp": {
+    "promptEl": "What was the noise?",
+    "promptZh": "听句子，选出响声是什么。",
+    "options": [
+     "Grandpa",
+     "A monster",
+     "The cat",
+     "The wind"
+    ],
+    "listen": "Listen! There is a noise in the kitchen. Is it a monster? No, it is only Grandpa. He is looking for cake!",
+    "step": "句子说 it is only Grandpa，他在找蛋糕。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "give 加人加东西",
+   "promptEl": "Give the present ____ your teacher.",
+   "promptZh": "选词填空，叫人把礼物给老师。",
+   "options": [
+    "to",
+    "for",
+    "at",
+    "of"
+   ],
+   "terms": [
+    [
+     "give",
+     "给"
+    ],
+    [
+     "secret",
+     "秘密"
+    ],
+    [
+     "present",
+     "礼物"
+    ]
+   ],
+   "explain": {
+    "rule": "give 后面先说给谁，再说给什么：give me the ball；先说东西时，人前面要加 to。",
+    "step": "先说了东西 the present，人在后面，要加 to。",
+    "trap": "人在前面，还是东西在前面？"
+   },
+   "followUp": {
+    "promptEl": "My uncle gave ____ a new toy.",
+    "promptZh": "选词填空，说叔叔给了我一个新玩具。",
+    "options": [
+     "me",
+     "I",
+     "my",
+     "mine"
+    ],
+    "step": "gave 后面跟人，I 要变成 me。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说化装",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "Hooray! Let's dress up for the party!",
+   "mustZh": "hooray 的重音在后面"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读化装聚会",
+   "promptEl": "It was Anna's birthday, and all her friends dressed up. Maria was a doll. Peter was a pirate, and Sam had a lion mask. At five o'clock there was a loud noise at the door. A tall green alien came in! It didn't talk. It danced, it ate three sandwiches, and it gave Anna a big present. \"Who are you?\" asked Anna. The alien took off its mask. It was her grandfather!\n\nWho was the alien?",
+   "promptZh": "读短文，选出外星人是谁。",
+   "options": [
+    "Anna's grandfather",
+    "Anna's father",
+    "Peter",
+    "Sam"
+   ],
+   "terms": [
+    [
+     "dress up",
+     "化装"
+    ],
+    [
+     "mask",
+     "面具"
+    ],
+    [
+     "noise",
+     "响声"
+    ],
+    [
+     "secret",
+     "秘密"
+    ]
+   ],
+   "explain": {
+    "rule": "故事最后常常有个惊喜，想一想那个人是谁。",
+    "step": "最后面具摘下来，It was her grandfather。",
+    "trap": "外星人不说话，这是一条线索。"
+   },
+   "followUp": {
+    "promptEl": "It was Anna's birthday, and all her friends dressed up. Maria was a doll. Peter was a pirate, and Sam had a lion mask. At five o'clock there was a loud noise at the door. A tall green alien came in! It didn't talk. It danced, it ate three sandwiches, and it gave Anna a big present. \"Who are you?\" asked Anna. The alien took off its mask. It was her grandfather!\n\nWhat was Maria?",
+    "promptZh": "读短文，选出 Maria 扮成什么。",
+    "options": [
+     "A doll",
+     "A pirate",
+     "A lion",
+     "An alien"
+    ],
+    "step": "短文说 Maria was a doll。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听比赛结果",
+   "promptEl": "How many goals did the blue team score?",
+   "promptZh": "听句子，选出蓝队进了几个球。",
+   "options": [
+    "Two",
+    "Four",
+    "Six",
+    "Three"
+   ],
+   "listen": "The red team played the blue team. The red team scored four goals. The blue team scored two goals. Well done, red team!",
+   "terms": [
+    [
+     "win",
+     "赢"
+    ],
+    [
+     "lose",
+     "输"
+    ],
+    [
+     "score",
+     "进球"
+    ],
+    [
+     "race",
+     "赛跑"
+    ]
+   ],
+   "explain": {
+    "rule": "win 是赢，过去式 won；lose 是输，过去式 lost。",
+    "step": "第三句说 The blue team scored two goals。",
+    "trap": "比分要跟队伍对上。"
+   },
+   "followUp": {
+    "promptEl": "Who was first in the race?",
+    "promptZh": "听句子，选出谁跑第一。",
+    "options": [
+     "Eva",
+     "Nikos",
+     "Sam",
+     "Maria"
+    ],
+    "listen": "There was a race in the park. Nikos was second. His cousin Eva was first. She got a big prize, and he was happy for her.",
+    "step": "第三句说 His cousin Eva was first。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "Whose turn / 谁先谁后",
+   "promptEl": "It is ____ turn. You had two turns!",
+   "promptZh": "选词填空，说轮到我了。",
+   "options": [
+    "my",
+    "mine",
+    "me",
+    "I"
+   ],
+   "terms": [
+    [
+     "turn",
+     "轮到"
+    ],
+    [
+     "win",
+     "赢"
+    ],
+    [
+     "goal",
+     "进球"
+    ]
+   ],
+   "explain": {
+    "rule": "问「轮到谁」用 Whose turn is it；说「轮到我」用 It is my turn。",
+    "step": "后面跟着 turn，要说「我的」，所以用 my。",
+    "trap": "空格后面有 turn，前面要说「谁的」。"
+   },
+   "followUp": {
+    "promptEl": "____ turn is it now? It is Peter's.",
+    "promptZh": "选词填空，问现在轮到谁。",
+    "options": [
+     "Whose",
+     "Who",
+     "What",
+     "Which"
+    ],
+    "step": "回答是 Peter's，问的是谁的，所以用 Whose。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读蜗牛和兔子",
+   "promptEl": "The rabbit laughed at the snail. \"You are so slow!\" \"Let's have a race,\" answered the snail. They started at the old tree. The rabbit was very fast. At the hill he looked behind him. No snail! \"I can sleep now!\" The sun was warm, and he was asleep for three hours. The snail didn't stop. When the rabbit opened his eyes, the snail was at the bridge. It was the end of the race!\n\nWhy did the rabbit lose?",
+   "promptZh": "读故事，选出兔子为什么输了。",
+   "options": [
+    "He was asleep",
+    "He was ill",
+    "He was weak",
+    "He was hungry"
+   ],
+   "terms": [
+    [
+     "race",
+     "赛跑"
+    ],
+    [
+     "win",
+     "赢"
+    ],
+    [
+     "slow",
+     "慢的"
+    ],
+    [
+     "asleep",
+     "睡着的"
+    ]
+   ],
+   "explain": {
+    "rule": "老故事告诉我们一个道理，读完想想为什么结果是这样。",
+    "step": "兔子觉得自己快，睡了三个小时，蜗牛一直没停。",
+    "trap": "快的那个，中间做了什么？"
+   },
+   "followUp": {
+    "promptEl": "The rabbit laughed at the snail. \"You are so slow!\" \"Let's have a race,\" answered the snail. They started at the old tree. The rabbit was very fast. At the hill he looked behind him. No snail! \"I can sleep now!\" The sun was warm, and he was asleep for three hours. The snail didn't stop. When the rabbit opened his eyes, the snail was at the bridge. It was the end of the race!\n\nWhere did the race start?",
+    "promptZh": "读故事，选出比赛从哪里开始。",
+    "options": [
+     "At the old tree",
+     "At the bridge",
+     "At the river",
+     "At the farm"
+    ],
+    "step": "故事说 They started at the old tree。桥是终点。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写一场比赛",
+   "promptEl": "Write one sentence about a game or a race.",
+   "promptZh": "写一句话，说一场比赛里谁赢了或进了几个球。",
+   "answer": "Our team scored three goals on Sunday.",
+   "mustZh": "用一个过去式动词，写清谁、什么结果",
+   "help": [
+    "Our team",
+    "My friend",
+    "scored",
+    "played",
+    "was first",
+    "goals",
+    "in the race",
+    "on Sunday"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听画形状",
+   "promptEl": "What animal is it?",
+   "promptZh": "听句子，选出画的是什么动物。",
+   "options": [
+    "A rabbit",
+    "A snake",
+    "A fish",
+    "A bird"
+   ],
+   "listen": "Draw a big circle. Add two small circles for the eyes. Add two long ears on top. Now draw a small round nose.",
+   "terms": [
+    [
+     "euro",
+     "欧元"
+    ],
+    [
+     "circle",
+     "圆圈"
+    ],
+    [
+     "shape",
+     "形状"
+    ],
+    [
+     "round",
+     "圆的"
+    ],
+    [
+     "double",
+     "两倍的"
+    ]
+   ],
+   "explain": {
+    "rule": "照着说的在心里画一遍，画完就知道是什么了。",
+    "step": "圆脸、两只长耳朵，是兔子。",
+    "trap": "先画大的，再画小的。"
+   },
+   "followUp": {
+    "promptEl": "How much is the board game?",
+    "promptZh": "听句子，选出棋盘游戏多少钱。",
+    "options": [
+     "Ten euros",
+     "Five euros",
+     "Two euros",
+     "Twenty euros"
+    ],
+    "listen": "I have got ten euros. The mask is five euros. The board game is double that! I can buy it, but then I have no money.",
+    "step": "面具五欧元，棋盘游戏是它的两倍，所以是十欧元。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "a pair of",
+   "promptEl": "I bought a ____ of blue socks.",
+   "promptZh": "选词填空，说我买了一双蓝袜子。",
+   "options": [
+    "pair",
+    "pairs",
+    "thing",
+    "circle"
+   ],
+   "terms": [
+    [
+     "pair",
+     "一双"
+    ],
+    [
+     "round",
+     "圆的"
+    ],
+    [
+     "thing",
+     "东西"
+    ]
+   ],
+   "explain": {
+    "rule": "shoes、socks、trousers、glasses 都是成双的，说「一双、一条、一副」用 a pair of。",
+    "step": "袜子成双，前面有 a，只有一双，所以用 pair。",
+    "trap": "数的是几双，还是几样东西？"
+   },
+   "followUp": {
+    "promptEl": "There are two ____ of glasses on the desk.",
+    "promptZh": "选词填空，说桌上有两副眼镜。",
+    "options": [
+     "pairs",
+     "pair",
+     "things",
+     "pairs is"
+    ],
+    "step": "前面有 two，不止一副，所以加 s 用 pairs。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读猜谜语",
+   "promptEl": "Here are two questions from Sam. Question one: This thing is round. It is yellow or white. You can see it in the sky at night, but you can't touch it. Sometimes it looks like a banana! Question two: They are a pair. They live in the hall. They go outside with you, and they come home with you. In the rain they get wet. They go on your feet, but they are not socks!\n\nWhat is the answer to question one?",
+   "promptZh": "读谜语，选出第一个谜底。",
+   "options": [
+    "The moon",
+    "The sun",
+    "A ball",
+    "A lamp"
+   ],
+   "terms": [
+    [
+     "feet",
+     "脚（两只以上）"
+    ],
+    [
+     "shape",
+     "形状"
+    ],
+    [
+     "round",
+     "圆的"
+    ],
+    [
+     "thing",
+     "东西"
+    ],
+    [
+     "pair",
+     "一双"
+    ]
+   ],
+   "explain": {
+    "rule": "谜语一句一句给线索，每读一句就去掉不可能的。",
+    "step": "夜里在天上、有时像香蕉，是月亮。",
+    "trap": "四条线索都符合才是答案。"
+   },
+   "followUp": {
+    "promptEl": "Here are two questions from Sam. Question one: This thing is round. It is yellow or white. You can see it in the sky at night, but you can't touch it. Sometimes it looks like a banana! Question two: They are a pair. They live in the hall. They go outside with you, and they come home with you. In the rain they get wet. They go on your feet, but they are not socks!\n\nWhat is the answer to question two?",
+    "promptZh": "读谜语，选出第二个谜底。",
+    "options": [
+     "Shoes",
+     "Umbrellas",
+     "Dogs",
+     "Hats"
+    ],
+    "step": "成双、放在门厅、穿在脚上，又不是袜子，是鞋。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说形状",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "A ball is round, and the moon is round too.",
+   "mustZh": "round 的 ou 张大嘴读"
+  }
+ ]
+}

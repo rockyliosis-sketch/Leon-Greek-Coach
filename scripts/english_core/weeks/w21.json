@@ -1,0 +1,1021 @@
+{
+ "week": 21,
+ "themeZh": "比一比",
+ "phonicsZh": "ou、ow：mouse、loud、cow",
+ "words": [
+  {
+   "day": 1,
+   "en": "than",
+   "zh": "比",
+   "ex": "A horse is bigger than a dog.",
+   "exZh": "马比狗大。"
+  },
+  {
+   "day": 1,
+   "en": "better",
+   "zh": "更好的",
+   "ex": "My new bike is better than my old bike.",
+   "exZh": "我的新自行车比旧的好。"
+  },
+  {
+   "day": 1,
+   "en": "worse",
+   "zh": "更糟的",
+   "ex": "The weather is worse than yesterday.",
+   "exZh": "天气比昨天更糟。"
+  },
+  {
+   "day": 1,
+   "en": "worst",
+   "zh": "最糟的",
+   "ex": "This is the worst soup in the world!",
+   "exZh": "这是世界上最难喝的汤！"
+  },
+  {
+   "day": 1,
+   "en": "more",
+   "zh": "更多；更",
+   "ex": "I want more rice, please.",
+   "exZh": "我还要一些米饭。"
+  },
+  {
+   "day": 1,
+   "en": "most",
+   "zh": "最；大多数",
+   "ex": "This is the most beautiful beach in Greece.",
+   "exZh": "这是希腊最美的沙滩。"
+  },
+  {
+   "day": 2,
+   "en": "strong",
+   "zh": "强壮的",
+   "ex": "My uncle is very strong.",
+   "exZh": "我叔叔很强壮。",
+   "emoji": "💪"
+  },
+  {
+   "day": 2,
+   "en": "weak",
+   "zh": "虚弱的；弱的",
+   "ex": "The baby bird is weak.",
+   "exZh": "小鸟很虚弱。"
+  },
+  {
+   "day": 2,
+   "en": "fat",
+   "zh": "胖的",
+   "ex": "Our cat is fat and happy.",
+   "exZh": "我们的猫又胖又快乐。"
+  },
+  {
+   "day": 2,
+   "en": "loud",
+   "zh": "大声的",
+   "ex": "The music is very loud.",
+   "exZh": "音乐声很大。"
+  },
+  {
+   "day": 2,
+   "en": "quiet",
+   "zh": "安静的",
+   "ex": "The library is a quiet place.",
+   "exZh": "图书馆是一个安静的地方。",
+   "emoji": "🤫"
+  },
+  {
+   "day": 2,
+   "en": "heavy",
+   "zh": "重的",
+   "ex": "This bag is heavy.",
+   "exZh": "这个包很重。"
+  },
+  {
+   "day": 3,
+   "en": "easy",
+   "zh": "容易的",
+   "ex": "This homework is easy.",
+   "exZh": "这份作业很容易。"
+  },
+  {
+   "day": 3,
+   "en": "difficult",
+   "zh": "难的",
+   "ex": "The last question was difficult.",
+   "exZh": "最后一道题很难。"
+  },
+  {
+   "day": 3,
+   "en": "different",
+   "zh": "不同的",
+   "ex": "My socks are different colours.",
+   "exZh": "我的两只袜子颜色不同。"
+  },
+  {
+   "day": 3,
+   "en": "same",
+   "zh": "相同的",
+   "ex": "We have got the same bag.",
+   "exZh": "我们有一样的包。"
+  },
+  {
+   "day": 3,
+   "en": "dangerous",
+   "zh": "危险的",
+   "ex": "It is dangerous to run on the road.",
+   "exZh": "在马路上跑很危险。",
+   "emoji": "⚠️"
+  },
+  {
+   "day": 3,
+   "en": "safe",
+   "zh": "安全的",
+   "ex": "The cat is safe in the tree.",
+   "exZh": "猫在树上很安全。"
+  },
+  {
+   "day": 4,
+   "en": "elephant",
+   "zh": "大象",
+   "ex": "An elephant has got big ears.",
+   "exZh": "大象有大耳朵。",
+   "emoji": "🐘"
+  },
+  {
+   "day": 4,
+   "en": "giraffe",
+   "zh": "长颈鹿",
+   "ex": "The giraffe has got a long neck.",
+   "exZh": "长颈鹿有长长的脖子。",
+   "emoji": "🦒"
+  },
+  {
+   "day": 4,
+   "en": "lion",
+   "zh": "狮子",
+   "ex": "The lion is asleep under a tree.",
+   "exZh": "狮子在树下睡着了。",
+   "emoji": "🦁"
+  },
+  {
+   "day": 4,
+   "en": "tiger",
+   "zh": "老虎",
+   "ex": "The tiger is orange and black.",
+   "exZh": "老虎是橙黑相间的。",
+   "emoji": "🐯"
+  },
+  {
+   "day": 4,
+   "en": "monkey",
+   "zh": "猴子",
+   "ex": "The monkey is eating a banana.",
+   "exZh": "猴子在吃香蕉。",
+   "emoji": "🐒"
+  },
+  {
+   "day": 4,
+   "en": "hippo",
+   "zh": "河马",
+   "ex": "The hippo is in the river.",
+   "exZh": "河马在河里。",
+   "emoji": "🦛"
+  },
+  {
+   "day": 5,
+   "en": "mouse",
+   "zh": "老鼠",
+   "ex": "There is a mouse behind the cupboard.",
+   "exZh": "橱柜后面有一只老鼠。",
+   "emoji": "🐭"
+  },
+  {
+   "day": 5,
+   "en": "bear",
+   "zh": "熊",
+   "ex": "The brown bear likes fish.",
+   "exZh": "棕熊喜欢鱼。",
+   "emoji": "🐻"
+  },
+  {
+   "day": 5,
+   "en": "zebra",
+   "zh": "斑马",
+   "ex": "A zebra is black and white.",
+   "exZh": "斑马是黑白相间的。",
+   "emoji": "🦓"
+  },
+  {
+   "day": 5,
+   "en": "crocodile",
+   "zh": "鳄鱼",
+   "ex": "The crocodile has got a big mouth.",
+   "exZh": "鳄鱼有一张大嘴。",
+   "emoji": "🐊"
+  },
+  {
+   "day": 5,
+   "en": "snake",
+   "zh": "蛇",
+   "ex": "There is a long green snake here.",
+   "exZh": "这里有一条绿色的长蛇。",
+   "emoji": "🐍"
+  },
+  {
+   "day": 5,
+   "en": "kangaroo",
+   "zh": "袋鼠",
+   "ex": "A kangaroo can jump very high.",
+   "exZh": "袋鼠能跳得很高。",
+   "emoji": "🦘"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听谁更高",
+   "promptEl": "Who is taller than Peter?",
+   "promptZh": "听句子，选出谁比 Peter 高。",
+   "options": [
+    "Nikos",
+    "Sam",
+    "Maria",
+    "Anna"
+   ],
+   "listen": "Peter is taller than Sam. Nikos is taller than Peter. Sam is the best at football.",
+   "terms": [
+    [
+     "than",
+     "比"
+    ],
+    [
+     "better",
+     "更好的"
+    ],
+    [
+     "more",
+     "更多"
+    ]
+   ],
+   "explain": {
+    "rule": "A is taller than B 意思是 A 比 B 高，than 后面的是被比下去的。",
+    "step": "第二句说 Nikos is taller than Peter。Sam 比 Peter 矮。",
+    "trap": "than 前后的人别弄反。"
+   },
+   "followUp": {
+    "promptEl": "Who is older than ten?",
+    "promptZh": "听句子，选出谁比十岁大。",
+    "options": [
+     "The sister",
+     "The brother",
+     "The baby",
+     "The friend"
+    ],
+    "listen": "My sister is older than me. My brother is younger than me. I am ten. My sister is a better singer than my mum!",
+    "step": "说话的人十岁，第一句说 My sister is older than me。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "比较级加 er",
+   "promptEl": "My dad is ____ than my mum.",
+   "promptZh": "选词填空，说我爸爸比我妈妈高。",
+   "options": [
+    "taller",
+    "tall",
+    "tallest",
+    "the tallest"
+   ],
+   "terms": [
+    [
+     "than",
+     "比"
+    ],
+    [
+     "taller",
+     "更高的"
+    ],
+    [
+     "old",
+     "老的"
+    ]
+   ],
+   "explain": {
+    "rule": "比较两个：短词后面加 er，再用 than；三个以上比出「最」，前面加 the，词尾加 est。",
+    "step": "后面有 than，是两个人比，所以用 taller。",
+    "trap": "句子里有没有 than？"
+   },
+   "followUp": {
+    "promptEl": "This is the ____ house in the street.",
+    "promptZh": "选词填空，说这是街上最旧的房子。",
+    "options": [
+     "oldest",
+     "old",
+     "older",
+     "older than"
+    ],
+    "step": "前面有 the，和整条街的房子比，所以用 oldest。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说谁更高",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I am taller than my sister, but my dad is the tallest.",
+   "mustZh": "than 读得很轻"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "better、worse",
+   "promptEl": "My new camera is ____ than my old camera.",
+   "promptZh": "选词填空，说我的新照相机比旧的好。",
+   "options": [
+    "better",
+    "gooder",
+    "good",
+    "best"
+   ],
+   "terms": [
+    [
+     "better",
+     "更好的"
+    ],
+    [
+     "worse",
+     "更糟的"
+    ],
+    [
+     "worst",
+     "最糟的"
+    ]
+   ],
+   "explain": {
+    "rule": "good 和 bad 比较时不加 er：good 变 better、best，bad 变 worse、worst。",
+    "step": "后面有 than，good 的比较级是 better，没有 gooder。",
+    "trap": "先看是两样比，还是说「最」。"
+   },
+   "followUp": {
+    "promptEl": "It was the ____ day of my holiday. It rained and rained!",
+    "promptZh": "选词填空，说那是我假期里最糟的一天。",
+    "options": [
+     "worst",
+     "worse",
+     "better",
+     "best than"
+    ],
+    "step": "前面有 the，雨下个不停，是最糟的，所以用 worst。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听谁最强壮",
+   "promptEl": "Which box is the heaviest?",
+   "promptZh": "听句子，选出哪个箱子最重。",
+   "options": [
+    "The green box",
+    "The red box",
+    "The blue box",
+    "The black box"
+   ],
+   "listen": "The red box is heavy. The blue box is heavier than the red box. The green box is the heaviest!",
+   "terms": [
+    [
+     "which",
+     "哪一个"
+    ],
+    [
+     "strong",
+     "强壮的"
+    ],
+    [
+     "weak",
+     "虚弱的"
+    ],
+    [
+     "heavy",
+     "重的"
+    ],
+    [
+     "loud",
+     "大声的"
+    ]
+   ],
+   "explain": {
+    "rule": "est 是「最」，er 是「更」，听词尾。",
+    "step": "最后一句说 The green box is the heaviest。",
+    "trap": "几样东西比来比去，先记住第一句。"
+   },
+   "followUp": {
+    "promptEl": "Who is the strongest?",
+    "promptZh": "听句子，选出谁最强壮。",
+    "options": [
+     "The uncle",
+     "Dad",
+     "Grandpa",
+     "The brother"
+    ],
+    "listen": "Dad is strong, but Grandpa is stronger than Dad. My uncle is the strongest man in the village. He can carry a cow!",
+    "step": "第二句说 My uncle is the strongest man in the village。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "双写和 y 变 i",
+   "promptEl": "An elephant is ____ than a horse.",
+   "promptZh": "选词填空，说大象比马重。",
+   "options": [
+    "heavier",
+    "heavyer",
+    "heavy",
+    "heaviest"
+   ],
+   "terms": [
+    [
+     "elephant",
+     "大象"
+    ],
+    [
+     "fat",
+     "胖的"
+    ],
+    [
+     "heavy",
+     "重的"
+    ],
+    [
+     "loud",
+     "大声的"
+    ]
+   ],
+   "explain": {
+    "rule": "big、fat、hot 这类短词，先双写最后一个字母再加 er；heavy、happy 以 y 结尾，把 y 变成 i 再加 er。",
+    "step": "heavy 以 y 结尾，把 y 变成 i 再加 er，所以是 heavier。",
+    "trap": "看词尾是什么字母。"
+   },
+   "followUp": {
+    "promptEl": "Summer is ____ than spring in Greece.",
+    "promptZh": "选词填空，说希腊夏天比春天热。",
+    "options": [
+     "hotter",
+     "hoter",
+     "hot",
+     "hottest"
+    ],
+    "step": "hot 是短词，先双写 t 再加 er，所以是 hotter。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "比较家里两个人",
+   "promptEl": "Write one sentence with than about your family.",
+   "promptZh": "用 than 写一句话，比较家里的两个人。",
+   "answer": "My mum is younger than my dad.",
+   "mustZh": "用上 is 和 than，比较两个人",
+   "help": [
+    "My mum",
+    "my dad",
+    "my brother",
+    "I am",
+    "taller",
+    "older",
+    "younger",
+    "stronger",
+    "than"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听安静和吵闹",
+   "promptEl": "Which place is the loudest?",
+   "promptZh": "听句子，选出哪里最吵。",
+   "options": [
+    "The cafe",
+    "The park",
+    "The library",
+    "The school"
+   ],
+   "listen": "The park is louder than the library. The cafe is the loudest place in my street. I read in the library. It is quiet there.",
+   "terms": [
+    [
+     "which",
+     "哪一个"
+    ],
+    [
+     "quiet",
+     "安静的"
+    ],
+    [
+     "loud",
+     "大声的"
+    ],
+    [
+     "weak",
+     "虚弱的"
+    ]
+   ],
+   "explain": {
+    "rule": "比较时，把两样东西各是什么样分开记。",
+    "step": "第二句说 The cafe is the loudest place in my street。",
+    "trap": "quiet 和 quite 不一样，quiet 是安静。"
+   },
+   "followUp": {
+    "promptEl": "What is louder than the dog?",
+    "promptZh": "听句子，选出什么比狗吵。",
+    "options": [
+     "The birds",
+     "The cat",
+     "The music",
+     "The baby"
+    ],
+    "listen": "My cat is quieter than my dog. The birds are louder than the dog in the morning! I can't sleep.",
+    "step": "第二句说 The birds are louder than the dog。猫比狗安静。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听题目难不难",
+   "promptEl": "What is the most difficult book?",
+   "promptZh": "听句子，选出哪本书最难。",
+   "options": [
+    "The green book",
+    "The red book",
+    "The blue book",
+    "The white book"
+   ],
+   "listen": "We have got three books today. The red book is easy for me. The blue book is easier than the red book. The most difficult book is green.",
+   "terms": [
+    [
+     "easy",
+     "容易的"
+    ],
+    [
+     "difficult",
+     "难的"
+    ],
+    [
+     "different",
+     "不同的"
+    ],
+    [
+     "same",
+     "相同的"
+    ]
+   ],
+   "explain": {
+    "rule": "difficult 是难的，different 是不同的，开头一样，要听后半截。",
+    "step": "最后一句说 The most difficult book is green。",
+    "trap": "哪本容易、哪本难，分开记。"
+   },
+   "followUp": {
+    "promptEl": "What is the same?",
+    "promptZh": "听句子，选出她们什么是一样的。",
+    "options": [
+     "Their hair",
+     "Their eyes",
+     "Their hats",
+     "Their shoes"
+    ],
+    "listen": "Anna and Maria are sisters. They have got the same hair, but their eyes are different. Anna's eyes are blue.",
+    "step": "第二句说 They have got the same hair。眼睛颜色不同。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "more 和 the most",
+   "promptEl": "A lion is ____ than a cat.",
+   "promptZh": "选词填空，说狮子比猫危险。",
+   "options": [
+    "more dangerous",
+    "dangerouser",
+    "most dangerous",
+    "dangerous"
+   ],
+   "terms": [
+    [
+     "lion",
+     "狮子"
+    ],
+    [
+     "dangerous",
+     "危险的"
+    ],
+    [
+     "difficult",
+     "难的"
+    ],
+    [
+     "more",
+     "更"
+    ]
+   ],
+   "explain": {
+    "rule": "长的词比较时不加 er、est，前面加 more 或 the most：more dangerous，the most dangerous。",
+    "step": "后面有 than，dangerous 是长词，前面加 more。",
+    "trap": "先看这个词长不长，再看有没有 than。"
+   },
+   "followUp": {
+    "promptEl": "This is ____ page in the book.",
+    "promptZh": "选词填空，说这是书里最难的一页。",
+    "options": [
+     "the most difficult",
+     "difficulter",
+     "more difficult",
+     "the difficult more"
+    ],
+    "step": "和整本书的每一页比，说「最」，difficult 是长词，前面加 the most。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说难和容易",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "Tennis is easier than hockey, but hockey is more exciting.",
+   "mustZh": "easier 读三截：ea-si-er"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读两条路",
+   "promptEl": "There are two different ways to Peter's school. The first way is shorter, but there is a big road with lots of lorries. It is more dangerous. The second way is in the park. It is longer, but it is safer and more beautiful. Peter walks with his small sister. He always takes the second way.\n\nWhy is the first way dangerous?",
+   "promptZh": "读短文，选出第一条路为什么危险。",
+   "options": [
+    "There are lorries",
+    "There is a river",
+    "There is ice",
+    "It is very long"
+   ],
+   "terms": [
+    [
+     "why",
+     "为什么"
+    ],
+    [
+     "which",
+     "哪一个"
+    ],
+    [
+     "dangerous",
+     "危险的"
+    ],
+    [
+     "safe",
+     "安全的"
+    ],
+    [
+     "different",
+     "不同的"
+    ],
+    [
+     "easy",
+     "容易的"
+    ]
+   ],
+   "explain": {
+    "rule": "两条路放在一起比，把每条路的好处和坏处分开记。",
+    "step": "短文说第一条路上有 a big road with lots of lorries。",
+    "trap": "短的那条，不一定是他选的那条。"
+   },
+   "followUp": {
+    "promptEl": "There are two different ways to Peter's school. The first way is shorter, but there is a big road with lots of lorries. It is more dangerous. The second way is in the park. It is longer, but it is safer and more beautiful. Peter walks with his small sister. He always takes the second way.\n\nWhich way does Peter take?",
+    "promptZh": "读短文，选出 Peter 走哪条路。",
+    "options": [
+     "In the park",
+     "On the big road",
+     "Next to the river",
+     "Behind the shops"
+    ],
+    "step": "最后一句说他总走第二条路，第二条路在公园里。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听动物园",
+   "promptEl": "What is the tiger doing?",
+   "promptZh": "听句子，选出老虎在做什么。",
+   "options": [
+    "Sleeping",
+    "Eating",
+    "Playing",
+    "Swimming"
+   ],
+   "listen": "We are at the zoo. The giraffe is eating from a tall tree. The monkeys are playing with a ball. The tiger is sleeping.",
+   "terms": [
+    [
+     "elephant",
+     "大象"
+    ],
+    [
+     "giraffe",
+     "长颈鹿"
+    ],
+    [
+     "monkey",
+     "猴子"
+    ],
+    [
+     "tiger",
+     "老虎"
+    ]
+   ],
+   "explain": {
+    "rule": "听动物时，先记住动物，再听它在哪里、在做什么。",
+    "step": "最后一句说 The tiger is sleeping。玩球的是猴子。",
+    "trap": "几种动物做的事不一样。"
+   },
+   "followUp": {
+    "promptEl": "What does Mum like?",
+    "promptZh": "听句子，选出妈妈喜欢什么动物。",
+    "options": [
+     "Lions",
+     "Hippos",
+     "Elephants",
+     "Tigers"
+    ],
+    "listen": "My best animal is the hippo. My brother likes elephants, and my mum likes lions. Dad is afraid of tigers!",
+    "step": "第二句说 my mum likes lions。大象是弟弟喜欢的。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "as … as 和 than",
+   "promptEl": "A giraffe is ____ than a lion.",
+   "promptZh": "选词填空，说长颈鹿比狮子高。",
+   "options": [
+    "taller",
+    "tall",
+    "tallest",
+    "as tall"
+   ],
+   "terms": [
+    [
+     "giraffe",
+     "长颈鹿"
+    ],
+    [
+     "lion",
+     "狮子"
+    ],
+    [
+     "hippo",
+     "河马"
+    ]
+   ],
+   "explain": {
+    "rule": "than 说谁比谁更怎样，前面的词要加 er；as … as 说「一样」，中间的词不变。",
+    "step": "后面是 than，所以 tall 要加 er。",
+    "trap": "空格后面是 than，还是 as？"
+   },
+   "followUp": {
+    "promptEl": "My brother is as ____ as my mum.",
+    "promptZh": "选词填空，说我哥哥和我妈妈一样高。",
+    "options": [
+     "tall",
+     "taller",
+     "tallest",
+     "more tall"
+    ],
+    "step": "夹在两个 as 中间，说一样高，词不变，所以用 tall。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读动物比一比",
+   "promptEl": "Which animal is the biggest at the zoo? The elephant! It is the heaviest animal there, and it eats every hour. The giraffe is the tallest. It can see into the window of a house. The hippo is fat, but it can run faster than a man. The lion sleeps for twenty hours a day. That is more than a cat!\n\nWhich animal is the tallest?",
+   "promptZh": "读短文，选出哪种动物最高。",
+   "options": [
+    "The giraffe",
+    "The elephant",
+    "The hippo",
+    "The lion"
+   ],
+   "terms": [
+    [
+     "which",
+     "哪一个"
+    ],
+    [
+     "elephant",
+     "大象"
+    ],
+    [
+     "giraffe",
+     "长颈鹿"
+    ],
+    [
+     "hippo",
+     "河马"
+    ],
+    [
+     "lion",
+     "狮子"
+    ]
+   ],
+   "explain": {
+    "rule": "科普短文里会用「最」，把动物和它的「最」配起来。",
+    "step": "短文说 The giraffe is the tallest。大象是最重的。",
+    "trap": "heaviest 是最重，tallest 是最高。"
+   },
+   "followUp": {
+    "promptEl": "Which animal is the biggest at the zoo? The elephant! It is the heaviest animal there, and it eats every hour. The giraffe is the tallest. It can see into the window of a house. The hippo is fat, but it can run faster than a man. The lion sleeps for twenty hours a day. That is more than a cat!\n\nWhat can the hippo do?",
+    "promptZh": "读短文，选出河马能做什么。",
+    "options": [
+     "Run faster than a man",
+     "See into a window",
+     "Sleep for twenty hours",
+     "Climb a tall tree"
+    ],
+    "step": "短文说 it can run faster than a man。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "比较两种动物",
+   "promptEl": "Write one sentence with than about two animals.",
+   "promptZh": "用 than 写一句话，比较两种动物。",
+   "answer": "An elephant is bigger than a lion.",
+   "mustZh": "用上 than 和两种动物",
+   "help": [
+    "An elephant",
+    "a lion",
+    "a monkey",
+    "a giraffe",
+    "is bigger",
+    "is taller",
+    "is faster",
+    "than"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听猜动物",
+   "promptEl": "What is it?",
+   "promptZh": "听句子，猜猜是什么动物。",
+   "options": [
+    "A snake",
+    "A zebra",
+    "A mouse",
+    "A kangaroo"
+   ],
+   "listen": "This animal is long. It hasn't got legs, and it hasn't got ears. Some people are afraid of it.",
+   "terms": [
+    [
+     "zebra",
+     "斑马"
+    ],
+    [
+     "crocodile",
+     "鳄鱼"
+    ],
+    [
+     "snake",
+     "蛇"
+    ],
+    [
+     "kangaroo",
+     "袋鼠"
+    ]
+   ],
+   "explain": {
+    "rule": "猜动物时，把每个特点记下来，全都符合的才是答案。",
+    "step": "很长、没有腿也没有耳朵，只有蛇符合。",
+    "trap": "只听一句可能会猜错，听完再选。"
+   },
+   "followUp": {
+    "promptEl": "What is it?",
+    "promptZh": "听句子，猜猜是什么动物。",
+    "options": [
+     "A zebra",
+     "A mouse",
+     "A bear",
+     "A crocodile"
+    ],
+    "listen": "This animal is black and white. It is as big as a horse, and it lives in Africa. It runs very fast.",
+    "step": "黑白相间、像马那么大，是斑马。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "the 加 est",
+   "promptEl": "The mouse is ____ animal in the house.",
+   "promptZh": "选词填空，说老鼠是这房子里最小的动物。",
+   "options": [
+    "the smallest",
+    "smaller",
+    "small",
+    "smaller than"
+   ],
+   "terms": [
+    [
+     "mouse",
+     "老鼠"
+    ],
+    [
+     "bear",
+     "熊"
+    ],
+    [
+     "kangaroo",
+     "袋鼠"
+    ]
+   ],
+   "explain": {
+    "rule": "和一群里所有的比，用 the 加「最」的样子；只和一个比，用 er 加 than。",
+    "step": "和房子里所有动物比，说「最」，所以用 the smallest。",
+    "trap": "看看是和几个比。"
+   },
+   "followUp": {
+    "promptEl": "A bear is ____ a kangaroo.",
+    "promptZh": "选词填空，说熊比袋鼠强壮。",
+    "options": [
+     "stronger than",
+     "strongest",
+     "the strongest",
+     "strong"
+    ],
+    "step": "只和一种动物比，所以用 stronger than。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读狮子和老鼠",
+   "promptEl": "A big lion was asleep under a tree. A small mouse climbed on his face! The lion was angry, but the mouse shouted, \"Don't eat me! One day I can help you.\" The lion laughed, and the mouse was safe. The next week the lion was in a net. He shouted. The mouse came and opened the net with its teeth. \"You are small,\" the lion answered, \"but you are my best friend.\"\n\nWhere was the lion the next week?",
+   "promptZh": "读故事，选出第二个星期狮子在哪里。",
+   "options": [
+    "In a net",
+    "Under a tree",
+    "At the zoo",
+    "In the river"
+   ],
+   "terms": [
+    [
+     "asleep",
+     "睡着的"
+    ],
+    [
+     "net",
+     "网"
+    ],
+    [
+     "teeth",
+     "牙齿"
+    ],
+    [
+     "lion",
+     "狮子"
+    ],
+    [
+     "mouse",
+     "老鼠"
+    ],
+    [
+     "strong",
+     "强壮的"
+    ]
+   ],
+   "explain": {
+    "rule": "古老的故事常常讲一个道理，读到结尾想一想。",
+    "step": "故事说 The next week the lion was in a net。",
+    "trap": "前半段和后半段，帮忙的人换了。"
+   },
+   "followUp": {
+    "promptEl": "A big lion was asleep under a tree. A small mouse climbed on his face! The lion was angry, but the mouse shouted, \"Don't eat me! One day I can help you.\" The lion laughed, and the mouse was safe. The next week the lion was in a net. He shouted. The mouse came and opened the net with its teeth. \"You are small,\" the lion answered, \"but you are my best friend.\"\n\nHow did the mouse help the lion?",
+    "promptZh": "读故事，选出老鼠怎么帮了狮子。",
+    "options": [
+     "It opened the net",
+     "It gave him food",
+     "It called a man",
+     "It carried him"
+    ],
+    "step": "故事说 opened the net with its teeth，老鼠用牙咬开了网。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说最高的动物",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "The giraffe is the tallest animal in the zoo.",
+   "mustZh": "tallest 的 est 要读出来"
+  }
+ ]
+}

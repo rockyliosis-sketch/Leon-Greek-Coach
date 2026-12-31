@@ -1,0 +1,1007 @@
+{
+ "week": 27,
+ "themeZh": "大自然和农场",
+ "phonicsZh": "ew、ue：grew、blue、new",
+ "words": [
+  {
+   "day": 1,
+   "en": "grass",
+   "zh": "草；草地",
+   "ex": "The horse eats green grass.",
+   "exZh": "马吃绿草。",
+   "emoji": "🌱"
+  },
+  {
+   "day": 1,
+   "en": "leaf",
+   "zh": "叶子",
+   "ex": "A yellow leaf is on my shoe.",
+   "exZh": "我的鞋上有一片黄叶子。",
+   "emoji": "🍃"
+  },
+  {
+   "day": 1,
+   "en": "plant",
+   "zh": "植物；种植",
+   "ex": "This plant needs more water.",
+   "exZh": "这株植物需要更多水。",
+   "emoji": "🪴"
+  },
+  {
+   "day": 1,
+   "en": "flower",
+   "zh": "花",
+   "ex": "I gave my mum a red flower.",
+   "exZh": "我送给妈妈一朵红花。",
+   "emoji": "🌸"
+  },
+  {
+   "day": 1,
+   "en": "grow",
+   "zh": "生长；种",
+   "ex": "Tomatoes grow in our garden.",
+   "exZh": "我们的花园里长着西红柿。"
+  },
+  {
+   "day": 1,
+   "en": "rock",
+   "zh": "岩石",
+   "ex": "The lizard is on a hot rock.",
+   "exZh": "蜥蜴在一块热石头上。",
+   "emoji": "🪨"
+  },
+  {
+   "day": 2,
+   "en": "ground",
+   "zh": "地面",
+   "ex": "The apples are on the ground.",
+   "exZh": "苹果掉在地上。"
+  },
+  {
+   "day": 2,
+   "en": "top",
+   "zh": "顶部",
+   "ex": "We climbed to the top.",
+   "exZh": "我们爬到了顶上。"
+  },
+  {
+   "day": 2,
+   "en": "bottom",
+   "zh": "底部",
+   "ex": "My shoe is at the bottom of the lake.",
+   "exZh": "我的鞋在湖底。"
+  },
+  {
+   "day": 2,
+   "en": "high",
+   "zh": "高的",
+   "ex": "The kite is very high.",
+   "exZh": "风筝飞得很高。"
+  },
+  {
+   "day": 2,
+   "en": "low",
+   "zh": "低的；矮的",
+   "ex": "The cat sits on the low wall.",
+   "exZh": "猫坐在矮墙上。"
+  },
+  {
+   "day": 2,
+   "en": "deep",
+   "zh": "深的",
+   "ex": "The river is very deep here.",
+   "exZh": "这里的河水很深。"
+  },
+  {
+   "day": 3,
+   "en": "bean",
+   "zh": "豆子",
+   "ex": "I found a bean in my rice.",
+   "exZh": "我在米饭里找到一颗豆子。",
+   "emoji": "🫘"
+  },
+  {
+   "day": 3,
+   "en": "pea",
+   "zh": "豌豆",
+   "ex": "A pea is small and green.",
+   "exZh": "豌豆又小又绿。",
+   "emoji": "🫛"
+  },
+  {
+   "day": 3,
+   "en": "coconut",
+   "zh": "椰子",
+   "ex": "The monkey opened a coconut.",
+   "exZh": "猴子打开了一个椰子。",
+   "emoji": "🥥"
+  },
+  {
+   "day": 3,
+   "en": "kiwi",
+   "zh": "猕猴桃",
+   "ex": "The kiwi is green inside.",
+   "exZh": "猕猴桃里面是绿色的。",
+   "emoji": "🥝"
+  },
+  {
+   "day": 3,
+   "en": "lime",
+   "zh": "青柠",
+   "ex": "A lime is smaller than a lemon.",
+   "exZh": "青柠比柠檬小。"
+  },
+  {
+   "day": 3,
+   "en": "corn",
+   "zh": "玉米",
+   "ex": "The farmer grows corn.",
+   "exZh": "农民种玉米。",
+   "emoji": "🌽"
+  },
+  {
+   "day": 4,
+   "en": "air",
+   "zh": "空气；空中",
+   "ex": "The balloon is in the air.",
+   "exZh": "气球在空中。"
+  },
+  {
+   "day": 4,
+   "en": "fire",
+   "zh": "火",
+   "ex": "We sat around the fire.",
+   "exZh": "我们围着火堆坐着。",
+   "emoji": "🔥"
+  },
+  {
+   "day": 4,
+   "en": "stone",
+   "zh": "石头",
+   "ex": "I threw a stone into the river.",
+   "exZh": "我往河里扔了一块石头。"
+  },
+  {
+   "day": 4,
+   "en": "hill",
+   "zh": "小山",
+   "ex": "Our house is on a hill.",
+   "exZh": "我们家在小山上。"
+  },
+  {
+   "day": 4,
+   "en": "path",
+   "zh": "小路",
+   "ex": "This path goes to the beach.",
+   "exZh": "这条小路通向海滩。"
+  },
+  {
+   "day": 4,
+   "en": "bridge",
+   "zh": "桥",
+   "ex": "We walked over the old bridge.",
+   "exZh": "我们走过那座旧桥。",
+   "emoji": "🌉"
+  },
+  {
+   "day": 5,
+   "en": "outside",
+   "zh": "在外面",
+   "ex": "It is cold outside.",
+   "exZh": "外面很冷。"
+  },
+  {
+   "day": 5,
+   "en": "inside",
+   "zh": "在里面",
+   "ex": "The puppy is inside the box.",
+   "exZh": "小狗在箱子里面。"
+  },
+  {
+   "day": 5,
+   "en": "along",
+   "zh": "沿着",
+   "ex": "We walk along the beach.",
+   "exZh": "我们沿着海滩走。"
+  },
+  {
+   "day": 5,
+   "en": "across",
+   "zh": "横过；到对面",
+   "ex": "The dog swam across the river.",
+   "exZh": "狗游过了河。"
+  },
+  {
+   "day": 5,
+   "en": "through",
+   "zh": "穿过",
+   "ex": "The train goes through the mountain.",
+   "exZh": "火车穿过大山。"
+  },
+  {
+   "day": 5,
+   "en": "away",
+   "zh": "离开；到远处",
+   "ex": "The birds flew away.",
+   "exZh": "鸟飞走了。"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听花园里长什么",
+   "promptEl": "Where do the tomatoes grow?",
+   "promptZh": "听句子，选出西红柿长在哪里。",
+   "options": [
+    "Behind the house",
+    "Next to the door",
+    "In front of the wall",
+    "Under the tree"
+   ],
+   "listen": "Grandma has got a beautiful garden. Red and yellow flowers grow next to the door. The tomatoes grow behind the house.",
+   "terms": [
+    [
+     "leaf",
+     "叶子"
+    ],
+    [
+     "plant",
+     "植物"
+    ],
+    [
+     "flower",
+     "花"
+    ],
+    [
+     "grow",
+     "生长"
+    ],
+    [
+     "grass",
+     "草"
+    ]
+   ],
+   "explain": {
+    "rule": "介绍花园时，会说长着什么、什么颜色、谁来照顾。",
+    "step": "第三句说 The tomatoes grow behind the house。门边的是花。",
+    "trap": "有的长得好，有的没长好。"
+   },
+   "followUp": {
+    "promptEl": "What colour are the second plant's leaves?",
+    "promptZh": "听句子，选出第二株植物的叶子是什么颜色的。",
+    "options": [
+     "Brown",
+     "Green",
+     "Red",
+     "Yellow"
+    ],
+    "listen": "I have got two plants in my room. The first plant has got big green leaves. The second plant is ill. Its leaves are brown.",
+    "step": "最后说 Its leaves are brown，its 指第二株。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "leaf 和 leaves",
+   "promptEl": "There are ten ____ on the plant.",
+   "promptZh": "选词填空，说植物上有十片叶子。",
+   "options": [
+    "leaves",
+    "leaf",
+    "leafs",
+    "a leaf"
+   ],
+   "terms": [
+    [
+     "leaf",
+     "叶子"
+    ],
+    [
+     "flower",
+     "花"
+    ],
+    [
+     "rock",
+     "岩石"
+    ]
+   ],
+   "explain": {
+    "rule": "leaf 变成好几片时，把 f 变成 v 再加 es：leaves；flower、rock 直接加 s。",
+    "step": "前面是 ten，不止一片，leaf 要变成 leaves。",
+    "trap": "前面的数字是一，还是更多？"
+   },
+   "followUp": {
+    "promptEl": "There is only one ____ on the tree.",
+    "promptZh": "选词填空，说树上只有一片叶子。",
+    "options": [
+     "leaf",
+     "leaves",
+     "leafs",
+     "two leaf"
+    ],
+    "step": "前面是 one，只有一片，所以用 leaf。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说花园",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "Flowers and plants grow in our garden.",
+   "mustZh": "grow 的 ow 读字母 O 的音"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "grow 平时和过去",
+   "promptEl": "This plant ____ very fast in summer.",
+   "promptZh": "选词填空，说这种植物夏天长得很快。",
+   "options": [
+    "grows",
+    "grow",
+    "growing",
+    "is grow"
+   ],
+   "terms": [
+    [
+     "grew",
+     "长；种（过去）"
+    ],
+    [
+     "grow",
+     "生长"
+    ],
+    [
+     "plant",
+     "植物"
+    ],
+    [
+     "yesterday",
+     "昨天"
+    ]
+   ],
+   "explain": {
+    "rule": "grow 的过去式是 grew，不加 ed；平时说一株植物，用 grows。",
+    "step": "说的是平时，This plant 只有一株，所以加 s。",
+    "trap": "时间词是平时，还是以前？"
+   },
+   "followUp": {
+    "promptEl": "Last year we ____ tomatoes in the garden.",
+    "promptZh": "选词填空，说去年我们在花园里种了西红柿。",
+    "options": [
+     "grew",
+     "growed",
+     "grow",
+     "grows"
+    ],
+    "step": "说的是去年，grow 的过去式是 grew，没有 growed。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听高低深浅",
+   "promptEl": "What is at the bottom?",
+   "promptZh": "听句子，选出下面是什么。",
+   "options": [
+    "A lake",
+    "A house",
+    "A road",
+    "A forest"
+   ],
+   "listen": "Look at this photo of the mountain. There is a small house at the top. There is a lake at the bottom. The sky is grey.",
+   "terms": [
+    [
+     "top",
+     "顶部"
+    ],
+    [
+     "bottom",
+     "底部"
+    ],
+    [
+     "deep",
+     "深的"
+    ],
+    [
+     "ground",
+     "地面"
+    ]
+   ],
+   "explain": {
+    "rule": "at the top 在最上面，at the bottom 在最下面。",
+    "step": "第三句说 There is a lake at the bottom。小房子在山顶。",
+    "trap": "两样东西，一个在上、一个在下。"
+   },
+   "followUp": {
+    "promptEl": "Where should Nikos swim?",
+    "promptZh": "听句子，选出 Nikos 应该在哪里游。",
+    "options": [
+     "Next to the rocks",
+     "In the deep water",
+     "In front of the ship",
+     "At the bottom"
+    ],
+    "listen": "Don't swim there, Nikos! The water is deep. Come here, next to the low rocks. You can stand up here.",
+    "step": "说话的人叫他 Come here, next to the low rocks。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "at the top of",
+   "promptEl": "There is snow ____ the top of the mountain.",
+   "promptZh": "选词填空，说山顶上有雪。",
+   "options": [
+    "at",
+    "in",
+    "to",
+    "from"
+   ],
+   "terms": [
+    [
+     "top",
+     "顶部"
+    ],
+    [
+     "bottom",
+     "底部"
+    ],
+    [
+     "ground",
+     "地面"
+    ]
+   ],
+   "explain": {
+    "rule": "说在顶上、在底下，用 at the top of、at the bottom of；说在地面上，用 on the ground。",
+    "step": "固定说 at the top of，所以用 at。",
+    "trap": "空格后面是 top、bottom，还是 ground？"
+   },
+   "followUp": {
+    "promptEl": "There are lots of leaves ____ the ground.",
+    "promptZh": "选词填空，说地上有许多叶子。",
+    "options": [
+     "on",
+     "of",
+     "to",
+     "into"
+    ],
+    "step": "叶子在地面上，说 on the ground，所以用 on。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写一处风景",
+   "promptEl": "Write one sentence about a mountain, a river or a garden.",
+   "promptZh": "写一句话，说一处风景里有什么、在哪里。",
+   "answer": "There is a small house at the top of the mountain.",
+   "mustZh": "用上 There is 或 There are，写清在哪里",
+   "help": [
+    "There is",
+    "There are",
+    "at the top",
+    "on the ground",
+    "flowers",
+    "trees",
+    "a river"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听找东西",
+   "promptEl": "Where is the ball now?",
+   "promptZh": "听句子，选出球现在在哪里。",
+   "options": [
+    "On the grass",
+    "In the tree",
+    "On a chair",
+    "On the wall"
+   ],
+   "listen": "My ball is in the tree! It is very high, and I can't get it. My dad climbed on a chair. Now the ball is on the grass.",
+   "terms": [
+    [
+     "ground",
+     "地面"
+    ],
+    [
+     "high",
+     "高的"
+    ],
+    [
+     "low",
+     "低的"
+    ],
+    [
+     "grass",
+     "草"
+    ]
+   ],
+   "explain": {
+    "rule": "high 是高，low 是低，听东西在高处还是低处。",
+    "step": "最后说 Now the ball is on the grass。树上是一开始的地方。",
+    "trap": "东西掉下来以后，位置就变了。"
+   },
+   "followUp": {
+    "promptEl": "What is next to the plant?",
+    "promptZh": "听句子，选出植物旁边是什么。",
+    "options": [
+     "Mum's phone",
+     "The clock",
+     "A lamp",
+     "A book"
+    ],
+    "listen": "There is a clock high on the wall. The low cupboard is under it. Mum's phone is on the cupboard, next to a white plant.",
+    "step": "最后说 Mum's phone is on the cupboard, next to a white plant。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听农民种什么",
+   "promptEl": "What does the uncle not grow?",
+   "promptZh": "听句子，选出叔叔不种什么。",
+   "options": [
+    "Peas",
+    "Corn",
+    "Beans",
+    "Tomatoes"
+   ],
+   "listen": "My uncle is a farmer. He grows corn and beans. He doesn't grow peas, because rabbits eat them all!",
+   "terms": [
+    [
+     "corn",
+     "玉米"
+    ],
+    [
+     "bean",
+     "豆子"
+    ],
+    [
+     "pea",
+     "豌豆"
+    ],
+    [
+     "coconut",
+     "椰子"
+    ]
+   ],
+   "explain": {
+    "rule": "哪些种、哪些不种，分开来听。",
+    "step": "第三句说 He doesn't grow peas，因为兔子会吃光。",
+    "trap": "两种豆子的名字很像，听开头的音。"
+   },
+   "followUp": {
+    "promptEl": "What did Dad put in?",
+    "promptZh": "听句子，选出爸爸放了什么。",
+    "options": [
+     "Kiwis and a mango",
+     "Coconut and lime",
+     "Apples and grapes",
+     "Lemon and pear"
+    ],
+    "listen": "We made a fruit salad. Dad put in three kiwis and a mango. I added some coconut. Mum wanted lime juice on top.",
+    "step": "第二句说 Dad put in three kiwis and a mango。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "a few、a little 和 lots of",
+   "promptEl": "How ____ coconuts are there on the tree?",
+   "promptZh": "选词填空，问树上有几个椰子。",
+   "options": [
+    "many",
+    "much",
+    "any",
+    "big"
+   ],
+   "terms": [
+    [
+     "bean",
+     "豆子"
+    ],
+    [
+     "corn",
+     "玉米"
+    ],
+    [
+     "coconut",
+     "椰子"
+    ]
+   ],
+   "explain": {
+    "rule": "有些词能数：beans、coconuts，用 many；有些不能数：corn、rice、water，用 much。",
+    "step": "coconuts 加了 s，能一个一个数，所以用 many。",
+    "trap": "后面的词有没有 s？"
+   },
+   "followUp": {
+    "promptEl": "There isn't ____ corn in the field this year.",
+    "promptZh": "选词填空，说今年田里玉米不多。",
+    "options": [
+     "much",
+     "many",
+     "a",
+     "some"
+    ],
+    "step": "corn 不加 s，不能一个一个数，所以用 much。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说喜欢的菜",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I like beans and corn, but I don't like peas.",
+   "mustZh": "beans 和 peas 里的 ea 都读长音"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读一颗豆子的日记",
+   "promptEl": "Week one: Sam put a white bean in a glass with wet paper. He waited. Week two: There was a small green line on the bean. Sam was very happy! Week three: The plant had two leaves. Sam moved it to the garden and gave it water every evening. Week eight: The plant was taller than Sam. There were lots of long green beans, and his family ate them for dinner.\n\nWhen did the plant have two leaves?",
+   "promptZh": "读日记，选出植物什么时候长出两片叶子。",
+   "options": [
+    "Week three",
+    "Week one",
+    "Week two",
+    "Week eight"
+   ],
+   "terms": [
+    [
+     "bean",
+     "豆子"
+    ],
+    [
+     "plant",
+     "植物"
+    ],
+    [
+     "grow",
+     "生长"
+    ],
+    [
+     "leaf",
+     "叶子"
+    ]
+   ],
+   "explain": {
+    "rule": "日记按星期写，植物每个星期都有变化。",
+    "step": "日记写 Week three: The plant had two leaves。",
+    "trap": "第几个星期发生了什么，一一对上。"
+   },
+   "followUp": {
+    "promptEl": "Week one: Sam put a white bean in a glass with wet paper. He waited. Week two: There was a small green line on the bean. Sam was very happy! Week three: The plant had two leaves. Sam moved it to the garden and gave it water every evening. Week eight: The plant was taller than Sam. There were lots of long green beans, and his family ate them for dinner.\n\nWhere did Sam move the plant?",
+    "promptZh": "读日记，选出 Sam 把植物搬到哪里。",
+    "options": [
+     "To the garden",
+     "To the kitchen",
+     "To the school",
+     "To the window"
+    ],
+    "step": "第三个星期 Sam moved it to the garden。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听露营的晚上",
+   "promptEl": "What is Dad cooking on?",
+   "promptZh": "听句子，选出爸爸在什么上面做饭。",
+   "options": [
+    "A stone",
+    "A plate",
+    "A lamp",
+    "A box"
+   ],
+   "listen": "It is night now. We are sitting around the fire. Dad is cooking fish on a hot stone. There is a bird above us.",
+   "terms": [
+    [
+     "over",
+     "越过"
+    ],
+    [
+     "along",
+     "沿着"
+    ],
+    [
+     "fire",
+     "火"
+    ],
+    [
+     "stone",
+     "石头"
+    ],
+    [
+     "path",
+     "小路"
+    ],
+    [
+     "bridge",
+     "桥"
+    ]
+   ],
+   "explain": {
+    "rule": "指路的话里有几个地标，按顺序在心里走一遍。",
+    "step": "第三句说 Dad is cooking fish on a hot stone。",
+    "trap": "最后到的地方，才是要去的地方。"
+   },
+   "followUp": {
+    "promptEl": "Where is the camp?",
+    "promptZh": "听句子，选出营地在哪里。",
+    "options": [
+     "On the hill",
+     "On the bridge",
+     "At the river",
+     "On the path"
+    ],
+    "listen": "Go along the path to the river. Walk over the bridge. Our camp is on the hill, next to three big trees.",
+    "step": "最后一句说 Our camp is on the hill。桥和小路是路上经过的。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "over、under、on",
+   "promptEl": "The river is deep. We walk ____ the bridge.",
+   "promptZh": "选词填空，说我们从桥上走过去。",
+   "options": [
+    "over",
+    "of",
+    "into",
+    "between"
+   ],
+   "terms": [
+    [
+     "over",
+     "从上面过"
+    ],
+    [
+     "bridge",
+     "桥"
+    ],
+    [
+     "hill",
+     "小山"
+    ],
+    [
+     "air",
+     "空中"
+    ]
+   ],
+   "explain": {
+    "rule": "over 是从上面过去，under 是从下面过去，on 是在表面上。",
+    "step": "水很深，从桥上面过河，所以用 over。",
+    "trap": "想一想是在桥上走，还是从桥下过。"
+   },
+   "followUp": {
+    "promptEl": "The bridge is high. Boats can go ____ it.",
+    "promptZh": "选词填空，说船能从桥下过。",
+    "options": [
+     "under",
+     "over",
+     "between",
+     "on"
+    ],
+    "step": "船在水上，桥很高，从下面过去，所以用 under。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读找路的下午",
+   "promptEl": "Peter and his cousin went for a walk in the forest. They looked at birds and flowers, and they didn't look at the path. \"Where are we?\" asked Peter. There were trees around them. Peter's cousin had an idea. \"We can climb that hill!\" From the top they saw a white bridge and a small fire next to it. \"That is our camp!\" They walked down the hill. Dad was cooking meat.\n\nWhat did they see from the top?",
+   "promptZh": "读短文，选出他们在山顶看见了什么。",
+   "options": [
+    "A bridge and a fire",
+    "A lake and a boat",
+    "A house and a car",
+    "A road and a bus"
+   ],
+   "terms": [
+    [
+     "path",
+     "小路"
+    ],
+    [
+     "bridge",
+     "桥"
+    ],
+    [
+     "hill",
+     "小山"
+    ],
+    [
+     "fire",
+     "火"
+    ]
+   ],
+   "explain": {
+    "rule": "迷路的故事，注意他们怎么找到回去的路。",
+    "step": "短文说 they saw a white bridge and a small fire next to it。",
+    "trap": "他们看见的东西，帮他们认出了方向。"
+   },
+   "followUp": {
+    "promptEl": "Peter and his cousin went for a walk in the forest. They looked at birds and flowers, and they didn't look at the path. \"Where are we?\" asked Peter. There were trees around them. Peter's cousin had an idea. \"We can climb that hill!\" From the top they saw a white bridge and a small fire next to it. \"That is our camp!\" They walked down the hill. Dad was cooking meat.\n\nWho had the idea?",
+    "promptZh": "读短文，选出主意是谁想的。",
+    "options": [
+     "The cousin",
+     "Peter",
+     "Dad",
+     "Mum"
+    ],
+    "step": "短文说 Peter's cousin had an idea。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写怎么走",
+   "promptEl": "Write one sentence with straight or to about the way to a place.",
+   "promptZh": "用 straight 或 to 写一句话，告诉别人怎么走到一个地方。",
+   "answer": "Go straight to the bridge and walk to the hill.",
+   "mustZh": "用动词原形开头，写清怎么走",
+   "help": [
+    "Go",
+    "Walk",
+    "to",
+    "straight",
+    "the path",
+    "the bridge",
+    "the hill"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听小狗跑到哪儿",
+   "promptEl": "Where is the puppy now?",
+   "promptZh": "听句子，选出小狗现在在哪里。",
+   "options": [
+    "In a kitchen",
+    "In the garden",
+    "On the road",
+    "In the school"
+   ],
+   "listen": "The puppy is not inside the house. It went through the garden and across the road. Now it is in our neighbour's kitchen!",
+   "terms": [
+    [
+     "inside",
+     "在里面"
+    ],
+    [
+     "outside",
+     "在外面"
+    ],
+    [
+     "across",
+     "横过"
+    ],
+    [
+     "through",
+     "穿过"
+    ]
+   ],
+   "explain": {
+    "rule": "along 沿着，across 横过，through 从中间穿过。",
+    "step": "最后说 Now it is in our neighbour's kitchen。",
+    "trap": "小狗一路换了好几个地方。"
+   },
+   "followUp": {
+    "promptEl": "Why did the ducks go away?",
+    "promptZh": "听句子，选出鸭子为什么走了。",
+    "options": [
+     "A dog came",
+     "It was cold",
+     "They were hungry",
+     "A boat came"
+    ],
+    "listen": "It was sunny outside. We walked along the river and saw lots of ducks. A big dog came, and the ducks went away.",
+    "step": "第三句说 A big dog came, and the ducks went away。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "through、across、along",
+   "promptEl": "The bird came in ____ the open window.",
+   "promptZh": "选词填空，说鸟从开着的窗户进来。",
+   "options": [
+    "through",
+    "along",
+    "between",
+    "below"
+   ],
+   "terms": [
+    [
+     "through",
+     "穿过"
+    ],
+    [
+     "across",
+     "横过"
+    ],
+    [
+     "along",
+     "沿着"
+    ]
+   ],
+   "explain": {
+    "rule": "through 从里面穿过，比如森林、窗户；across 从一边到另一边，比如马路、河；along 顺着走。",
+    "step": "从窗户中间穿过，所以用 through。",
+    "trap": "想一想是穿、横过，还是顺着？"
+   },
+   "followUp": {
+    "promptEl": "Look carefully before you walk ____ the road.",
+    "promptZh": "选词填空，说过马路前要小心看。",
+    "options": [
+     "across",
+     "through",
+     "inside",
+     "away"
+    ],
+    "step": "从马路这边走到那边，所以用 across。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读河边的捡垃圾日",
+   "promptEl": "Our river was not clean. There were bottles on the ground and old shoes in the grass. On Saturday our class went there with big bags. We walked along the river for two hours. Anna picked up twenty bottles! Nikos opened a box, and there was a small frog inside. We carried it across the grass and put it in the water. It swam away. Now the river is clean and beautiful!\n\nHow many bottles did Anna pick up?",
+   "promptZh": "读短文，选出 Anna 捡了多少个瓶子。",
+   "options": [
+    "Twenty",
+    "Two",
+    "Twelve",
+    "Ten"
+   ],
+   "terms": [
+    [
+     "along",
+     "沿着"
+    ],
+    [
+     "ground",
+     "地面"
+    ],
+    [
+     "inside",
+     "在里面"
+    ],
+    [
+     "bottle",
+     "瓶子"
+    ]
+   ],
+   "explain": {
+    "rule": "讲活动的短文，记住做了什么、找到什么、为什么要做。",
+    "step": "短文说 Anna picked up twenty bottles。",
+    "trap": "数量有好几个，看清是哪样东西。"
+   },
+   "followUp": {
+    "promptEl": "Our river was not clean. There were bottles on the ground and old shoes in the grass. On Saturday our class went there with big bags. We walked along the river for two hours. Anna picked up twenty bottles! Nikos opened a box, and there was a small frog inside. We carried it across the grass and put it in the water. It swam away. Now the river is clean and beautiful!\n\nWhat was inside the box?",
+    "promptZh": "读短文，选出箱子里是什么。",
+    "options": [
+     "A frog",
+     "A shoe",
+     "A bottle",
+     "A mouse"
+    ],
+    "step": "短文说 there was a small frog inside。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说走过哪里",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "We walked through the forest and along the river.",
+   "mustZh": "through 的 gh 不发音"
+  }
+ ]
+}

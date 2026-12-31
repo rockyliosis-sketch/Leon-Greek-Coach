@@ -10,7 +10,7 @@ import { hashStr, SECOND_CHECK_GAP_DAYS, type RemedyQuestion } from './remedy';
  * 有学校英语的日子也不缩短。
  */
 
-export interface CoreWord { id: string; en: string; zh: string; ex: string; exZh: string; emoji?: string; week: number; day: number }
+export interface CoreWord { id: string; en: string; zh: string; ex: string; exZh: string; /** 连词成句时也算对的语序 */ alt?: string[]; emoji?: string; week: number; day: number }
 export type CoreKind = 'listen' | 'pattern' | 'read' | 'write' | 'speak' | 'order' | 'dict';
 export interface CoreItem extends RemedyQuestion {
   kind: CoreKind;
@@ -70,8 +70,10 @@ export const CORE_MODULE = 'english_core';
 export const DAYS_PER_WEEK = 6;
 export const GAPS = [1, 4, 12, 35, 90];
 export const MAX_REVIEW = 20;
-/** 积压超过这么多就先不学新课 */
-export const BACKLOG_STOP = 40;
+/** 旧词积压越多，学一课新的之前要先复习越多天：超过 40 个复习 1 天，90 个 2 天，180 个 4 天。
+ * 复习日的词比平时多，不会因此变轻松；最多 4 天，不会一直不学新课 */
+const BACKLOG_DAYS: Array<[number, number]> = [[180, 4], [90, 2], [40, 1]];
+const REVIEW_DAY_MAX = 40;
 /** 重考前至少隔几个别的词 */
 export const RETRY_SPACING = 3;
 /** 一天最多几个单词能靠报错放行；再多的照样要背，不会卡死：照着拼一遍总能过 */
@@ -110,9 +112,12 @@ const DIGITS: Record<string, string> = { '1': 'one', '2': 'two', '3': 'three', '
 /** 大小写、标点、弯引号、数字写法都不算错 */
 export const sentenceWords = (s: string): string[] =>
   (s.replace(/[’‘´`]/g, "'").toLowerCase().match(/[a-z0-9']+/g) || []).map((w) => w.replace(/^'+|'+$/g, '')).filter(Boolean).map((w) => DIGITS[w] || w);
-export const sameEnglishSentence = (a: string, b: string): boolean => sentenceWords(a).join(' ') === sentenceWords(b).join(' ');
+const sameWords = (a: string, b: string): boolean => sentenceWords(a).join(' ') === sentenceWords(b).join(' ');
+/** T-shirt、e-book 这类带连字符的词，写成 T shirt、ebook 也算对 */
+export const sameEnglishSentence = (a: string, b: string): boolean =>
+  sameWords(a, b) || (b.includes('-') && sameWords(a.replace(/-/g, ''), b.replace(/-/g, '')));
 /** 他没学过怎么拼的人名、地名：听写时直接给出来 */
-export const namesIn = (s: string): string[] => [...new Set(s.match(/\b(Leon|Sam|Nikos|Maria|Anna|Peter|Greece|Athens|China)\b/g) || [])];
+export const namesIn = (s: string): string[] => [...new Set(s.match(/\b(Leon|Sam|Nikos|Maria|Anna|Peter|Greece|Athens|China|March)\b/g) || [])];
 
 /** 逐个对齐（字母或单词）：漏一个只标那一个（显示 _），后面写对的不跟着变红 */
 export function diffCells(typed: string[], exp: string[]): Array<{ ch: string; ok: boolean }> {
@@ -157,7 +162,7 @@ function sentenceItem(w: CoreWord, kind: 'order' | 'dict'): CoreItem {
     id: `es-${kind}-${w.id.slice(3)}`, kind, week: w.week, day: w.day, subject: 'agglika', tier: 'base',
     topicZh: kind === 'order' ? '连词成句' : '听写句子', keyTerms: [{ el: w.en, zh: w.zh }], qType: 'short_en',
     promptEl: '', promptZh: kind === 'order' ? w.exZh : '听句子，把整句写出来。',
-    options: kind === 'order' ? mixed : [], answerIndex: -1, expectedAnswer: w.ex, acceptableAnswers: [w.ex], listen: w.ex,
+    options: kind === 'order' ? mixed : [], answerIndex: -1, expectedAnswer: w.ex, acceptableAnswers: [w.ex, ...(kind === 'order' ? w.alt || [] : [])], listen: w.ex,
     explanation: { coreRuleZh: w.exZh, stepByStepZh: '', trapTipZh: '' },
   };
 }
@@ -213,16 +218,16 @@ export function planCore(st: EnglishCoreState, bank: CoreBank, today: string, op
   const week = weekOf(st.lesson);
   const day = dayOf(st.lesson);
   const outOfLessons = week > maxWeek(bank);
-  // 积压多了先复习一天，但不连着两天不学新课
-  const last = Object.keys(st.days).filter((d) => d < today).sort().pop();
-  const catchUp = dueCards.length > BACKLOG_STOP && !(last && st.days[last].type === 'review');
+  const past = Object.keys(st.days).filter((d) => d < today).sort().reverse().map((d) => st.days[d].type);
+  const reviewed = past.findIndex((x) => x !== 'review') < 0 ? past.length : past.findIndex((x) => x !== 'review');
+  const catchUp = reviewed < (BACKLOG_DAYS.find(([n]) => dueCards.length > n)?.[1] || 0);
   const type: CoreDay['type'] = outOfLessons || catchUp ? 'review' : day === DAYS_PER_WEEK ? 'check' : 'lesson';
 
   const newWords = type === 'lesson' ? bank.words.filter((w) => w.week === week && w.day === day) : type === 'check' ? bank.words.filter((w) => w.week === week) : [];
   const isNew = new Set(newWords.map((w) => w.id));
 
   // 单词全排在前面：这是必做的部分，默写只给中文和读音
-  const reviewMax = type === 'review' ? 30 : type === 'check' ? 10 : opt.short ? 14 : MAX_REVIEW;
+  const reviewMax = type === 'review' ? REVIEW_DAY_MAX : type === 'check' ? 10 : opt.short ? 14 : MAX_REVIEW;
   for (const [id] of dueCards.filter(([x]) => !isNew.has(x)).slice(0, reviewMax)) add({ id, k: 'review', face: 'spell' });
   if (type === 'lesson') {
     for (const w of newWords) add({ id: w.id, k: 'new', face: 'mean' });
@@ -440,6 +445,13 @@ export function compactCore(st: EnglishCoreState): EnglishCoreState {
   const latest = keep[keep.length - 1] || '';
   const cards = Object.fromEntries(Object.entries(st.cards || {}).map(([id, { w, ...c }]) => [id, w && w >= latest ? { ...c, w } : c]));
   // 以前几天的单词格只占地方：复习时间都在 cards 里，逐题记录在 answer_log
-  const slim = (d: string): CoreDay => (d === latest ? st.days[d] : { ...st.days[d], slots: st.days[d].slots.filter((s) => !s.face) });
+  // 做过了的格子不用再记是几点做的；只有正在改错的那一格要用
+  const light = (s: CoreSlot): CoreSlot => {
+    if (s.r === 'wrong' || s.at === undefined) return s;
+    const c = { ...s };
+    delete c.at;
+    return c;
+  };
+  const slim = (d: string): CoreDay => ({ ...st.days[d], slots: st.days[d].slots.filter((s) => d === latest || !s.face).map(light) });
   return { ...st, cards, due: (st.due || []).slice(-80), days: Object.fromEntries(keep.map((d) => [d, slim(d)])) };
 }

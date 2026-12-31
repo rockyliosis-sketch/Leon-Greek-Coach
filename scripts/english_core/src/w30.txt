@@ -1,0 +1,80 @@
+W|1|T-shirt|T 恤|👕|My T-shirt is too small now.|我的 T 恤现在太小了。
+W|1|jeans|牛仔裤||These jeans are my cousin's.|这条牛仔裤是我表哥的。
+W|1|sweater|毛衣（美式说法）||Grandma made this warm sweater.|奶奶做了这件暖和的毛衣。
+W|1|glasses|眼镜|👓|I can't read without my glasses.|我不戴眼镜没法看书。
+W|1|handbag|手提包|👜|Mum's handbag is on the chair.|妈妈的手提包在椅子上。
+W|1|shorts|短裤|🩳|I wear shorts in summer.|我夏天穿短裤。
+W|2|purple|紫色的|🟣|The grapes are purple.|葡萄是紫色的。
+W|2|dirty|脏的||My boots are dirty again.|我的靴子又脏了。
+W|2|cool|酷的；凉爽的|😎|Your new bike is really cool!|你的新自行车真酷！
+W|2|favourite|最喜欢的||Purple is my favourite colour.|紫色是我最喜欢的颜色。
+W|2|brilliant|极好的||That was a brilliant idea!|那真是个绝妙的主意！
+W|2|lovely|可爱的；美好的||We had a lovely day at the lake.|我们在湖边度过了美好的一天。
+W|3|sausage|香肠|🌭|The dog took a sausage from my plate.|狗从我盘子里叼走一根香肠。
+W|3|meatballs|肉丸||I would like pasta with meatballs.|我想要肉丸意大利面。
+W|3|fries|薯条（美式说法）|🍟|Can I have some fries, please?|我能要一些薯条吗？
+W|3|pancake|薄煎饼|🥞|I had a pancake with lemon.|我吃了一张柠檬煎饼。
+W|3|pizza|比萨饼|🍕|We make pizza on Friday night.|我们星期五晚上做比萨。
+W|3|biscuit|饼干|🍪|The puppy wants my biscuit.|小狗想要我的饼干。
+W|4|milkshake|奶昔|🥤|I drank a banana milkshake.|我喝了一杯香蕉奶昔。
+W|4|lemonade|柠檬汽水||The lemonade is very cold.|柠檬汽水很凉。
+W|4|coffee|咖啡|☕|My parents drink coffee in the morning.|我爸妈早上喝咖啡。
+W|4|pie|馅饼；派|🥧|Grandpa's apple pie is the best.|爷爷的苹果派最好吃。
+W|4|sugar|糖||Don't put sugar in my tea.|别往我的茶里放糖。
+W|4|salt|盐|🧂|There is too much salt in the soup.|汤里盐太多了。
+W|5|chips|薯条（英式说法）||I like fish and chips.|我喜欢炸鱼薯条。
+W|5|half|一半||I ate half of the pizza.|我吃了一半比萨。
+W|5|full|满的；饱的||The bottle is full of water.|瓶子里装满了水。
+W|5|empty|空的||My glass is empty.|我的杯子空了。
+W|5|delicious|美味的|😋|This cake is delicious!|这个蛋糕真好吃！
+W|5|fresh|新鲜的||The bread is fresh this morning.|今天早上的面包很新鲜。
+L|1|听穿什么找人|T-shirt=T 恤,jeans=牛仔裤,glasses=眼镜,sweater=毛衣|按衣服找人时，几样都对上才是他。|几个人都穿牛仔裤，要听别的特点。
+> Look at my class photo. Eva is wearing a white T-shirt and jeans. Sam is wearing jeans too, but he has got a green sweater. | What is Sam wearing? | 听句子，选出 Sam 穿着什么。 | A green sweater;A white T-shirt;A red jacket;A blue shirt | 第三句说 Sam 也穿牛仔裤，但穿的是 a green sweater。
+> Grandma can't find her glasses. They aren't in her handbag, and they aren't on the table. Oh, Grandma! They are on your head! | Where are the glasses? | 听句子，选出眼镜在哪里。 | On her head;In her handbag;On the table;On the floor | 最后说 They are on your head。
+P|1|成双的衣物用 are|jeans=牛仔裤,shorts=短裤,glasses=眼镜|jeans、shorts、trousers、glasses 只有一件也当「好几个」，用 are、these、them。|这个词结尾有没有 s，是不是成双的？
+> | Where ____ my glasses? | 选词填空，问我的眼镜在哪里。 | are;is;am;does | glasses 是成双的，要用 are。
+> | Your sweater ____ on the bed. | 选词填空，说你的毛衣在床上。 | is;are;am;do | sweater 只有一件，也不是成双的，所以用 is。
+S|1|说穿的衣服|I am wearing jeans and a blue T-shirt.|jeans 的 ea 读长音
+P|1|too 和 enough|T-shirt=T 恤,small=小的,shorts=短裤|too 放在形容词前面，意思是「太……了」，常常不太好；very 只是「很」。|后一句说的是好事，还是麻烦？
+> | I can't wear this T-shirt. It is ____ small. | 选词填空，说这件 T 恤太小，穿不了。 | too;to;two;much | 穿不了，说明「太」小了，所以用 too。
+> | I love these shorts! They are ____ nice. | 选词填空，说这条短裤很好看。 | very;much;many;to | 说很喜欢，是「很」好看，所以用 very。
+L|2|听最喜欢的|favourite=最喜欢的,purple=紫色的,dirty=脏的,cool=酷的|favourite 后面的东西，就是最喜欢的那个。|喜欢的和最喜欢的不一样。
+> I like red and green, but my favourite colour is purple. My bike is purple, and my bag is purple too! | What is the girl's favourite colour? | 听句子，选出女孩最喜欢的颜色。 | Purple;Red;Green;Blue | 第一句说 my favourite colour is purple。
+> Peter played football in the rain. His shoes were dirty, and his face was dirty too. But his team was the best, so it was a brilliant day! | How was the day for Peter? | 听句子，选出 Peter 觉得这天怎么样。 | Brilliant;Boring;Terrible;Quiet | 最后说 it was a brilliant day，因为他的队表现最好。
+P|2|What's your favourite …?|favourite=最喜欢的,lovely=美好的,brilliant=极好的|favourite 前面要说「谁的」：my、your、his、her，或者人加 's。|空格后面跟着 favourite，前面缺「谁的」。
+> | What is ____ favourite sport? I like tennis. | 选词填空，问你最喜欢什么运动。 | your;you;yours;you are | 后面有 favourite sport，要说「你的」，所以用 your。
+> | Chicken is ____ favourite food. | 选词填空，说鸡肉是我弟弟最喜欢的食物。 | my brother's;my brother;my brothers;brother my | 要说「我弟弟的」，所以加 's。
+T|2|写最喜欢的东西|Write one sentence with favourite.|用 favourite 写一句话，说你最喜欢的一样东西。|My favourite food is pasta with cheese.|用上 My favourite 和 is|My favourite,food,colour,sport,animal,song,is
+L|2|听洗衣日|dirty=脏的,clean=干净的,lovely=可爱的,shorts=短裤|脏的要洗，干净的能穿，把衣服分成两堆。|问的是哪一堆？
+> Mum is washing the dirty clothes. My jeans are dirty, and Dad's shirt is dirty. My blue shorts are clean. | What is clean? | 听句子，选出什么是干净的。 | The shorts;The jeans;The shirt;The socks | 第三句说 My blue shorts are clean。
+> What a lovely sweater, Maria! Thank you. My aunt gave it to me. The purple flowers are my favourite part. | Who gave Maria the sweater? | 听对话，选出毛衣是谁给 Maria 的。 | Her aunt;Her mum;Her friend;Her cousin | Maria 说 My aunt gave it to me。
+L|3|听点快餐|sausage=香肠,meatballs=肉丸,fries=薯条,pancake=煎饼|几个人点餐，听 I would like 后面的东西。|有人改了主意。
+> Good evening! I would like a pizza, please. My son would like meatballs with fries. And some water, please. | What would the son like? | 听对话，选出儿子想要什么。 | Meatballs and fries;Pizza and water;Sausages and rice;Pancakes and tea | 第三句说 My son would like meatballs with fries。
+> Dad made pancakes this morning. I had two with lemon. My sister had three with chocolate, and the dog had one from the floor! | How many pancakes did the sister have? | 听句子，选出姐姐吃了几张煎饼。 | Three;Two;One;Four | 第三句说 My sister had three with chocolate。
+P|3|would like 和 like|pizza=比萨饼,biscuit=饼干,sausage=香肠|I like pizza 说平时喜欢；I would like a pizza 说现在想要。Would you like 是礼貌地问要不要。|说的是平时，还是现在？
+> | Would you ____ a biscuit? Yes, please! | 选词填空，礼貌地问要不要饼干。 | like;likes;want to;liking | Would you 后面用原形 like。
+> | My brother ____ sausages. He eats them every week. | 选词填空，说我弟弟喜欢香肠。 | likes;would like a;like;liking | 后一句说每星期都吃，是平时的喜好，所以用 likes。
+S|3|点餐|I would like some meatballs and fries, please.|would like 连着读
+R|3|读一张菜单|pizza=比萨饼,sausage=香肠,pancake=煎饼,euro=欧元|菜单上名字后面就是价钱，一样一样对上。|套餐里包括什么，看 with 后面。
+> THE HAPPY MONKEY CAFE. Pizza with tomato and cheese: eight euros. Sausages with fries: six euros. Meatballs with rice: seven euros. For children under ten: small pizza and a juice for five euros! Pancakes with fruit or chocolate: three euros. We are open every day from ten in the morning, but on Monday we are closed. Our cook's favourite: meatballs! | How much are the sausages with fries? | 读菜单，选出香肠配薯条多少钱。 | Six euros;Eight euros;Seven euros;Three euros | 菜单写 Sausages with fries: six euros。
+> | ^When is the cafe closed? | 读菜单，选出咖啡馆哪天不开门。 | On Monday;On Sunday;Every morning;On Friday | 菜单写 on Monday we are closed。
+L|4|听喝什么|milkshake=奶昔,lemonade=柠檬汽水,coffee=咖啡,sugar=糖|with 是加了，without 是不加。|几个人喝的不同，按人名记。
+> It is hot today! Anna wants a chocolate milkshake. Her dad wants cold coffee with no sugar. I want lemonade with ice. | What does Anna's dad want? | 听句子，选出 Anna 的爸爸想喝什么。 | Coffee;Lemonade;A milkshake;Tea | 第三句说 Her dad wants cold coffee with no sugar。
+> Oh no! I made a pie for Grandpa, but I put in salt, not sugar! Grandpa ate some. He smiled and drank lots of water. | What was in the pie? | 听句子，选出派里误放了什么。 | Salt;Sugar;Coffee;Milk | 第二句说 I put in salt, not sugar，把盐当成了糖。
+P|4|too much / too many|sugar=糖,salt=盐,biscuit=饼干|「太多」：能数的用 too many，不能数的用 too much。|后面的东西能一个一个数吗？
+> | There is too ____ salt in this soup! | 选词填空，说汤里盐太多。 | much;many;lots;very | salt 不能一个一个数，所以用 much。
+> | You ate too ____ biscuits. | 选词填空，说你吃了太多饼干。 | many;much;lots;very | biscuits 加了 s，能一个一个数，所以用 many。
+R|4|读做苹果派|cooker=炉灶,empty=空的,pie=派,sugar=糖,fresh=新鲜的,half=一半|做菜的步骤按顺序写，数量紧跟在动词后面。|哪样东西放得多，哪样放得少？
+> Leon and his grandfather made an apple pie on Sunday. First they washed six apples. Then they added three cups of sugar and some lemon juice. Grandpa turned on the cooker. After an hour the pie was hot and lovely! The family ate half of the pie with ice cream. On Monday the plate was empty. "It wasn't me!" laughed Grandpa. | How many apples did they use? | 读短文，选出他们用了几个苹果。 | Six;Three;One;Two | 短文说 First they washed six apples。三说的是糖。
+> | ^What did the family eat with the pie? | 读短文，选出家人配着派吃了什么。 | Ice cream;Milk;Chocolate;Cheese | 短文说 ate half of the pie with ice cream。
+T|4|写想喝什么|Write one sentence with I would like.|用 I would like 写一句话，礼貌地说你想吃什么或喝什么。|I would like a chocolate milkshake, please.|用上 I would like 和 please|I would like,a milkshake,some lemonade,a pie,with,please,no sugar
+L|5|听杯子和盘子|full=满的,empty=空的,half=一半,delicious=美味的|full 是满，empty 是空，half 是一半。|东西吃完了，盘子就空了。
+> Whose plate is this? It is empty! It is mine. The chips were delicious. My sister's plate is full. | How is the sister's plate? | 听句子，选出姐姐的盘子怎么样。 | Full;Empty;Dirty;Small | 最后说 My sister's plate is full。
+> We went to the market early, so the bread was fresh. We bought half a watermelon and some fresh fish for dinner. | What did they buy for dinner? | 听句子，选出他们买了什么做晚餐。 | Fresh fish;Fresh chicken;Some chips;Two pizzas | 第二句说 some fresh fish for dinner。
+P|5|full of|full=满的,empty=空的,fresh=新鲜的|「装满了什么」说 full of；empty 后面不用跟东西。|空格后面有没有装着的东西？
+> | The box is full ____ old toys. | 选词填空，说箱子里装满旧玩具。 | of;with;from;to | 固定说 full of，所以用 of。
+> | There isn't any milk. The bottle is ____. | 选词填空，说瓶子是空的。 | empty;full;fresh;half of | 前一句说没有牛奶了，所以是 empty。
+R|5|读外星人吃午饭|delicious=美味的,empty=空的,full=饱的,favourite=最喜欢的|有趣的故事里，外星人不懂我们的习惯，想想他弄错了什么。|他吃了一样不能吃的东西。
+> Zig is an alien. He came to my school yesterday, and I took him to lunch. Zig looked at my fish and chips. He didn't eat them. He ate the paper plate! "Delicious!" he shouted. Then he drank the salt and put lemonade on his head. "Is my hair cool now?" he asked. We laughed and laughed. Before he went home, he gave me a purple stone. It is my favourite thing in the world. | What did Zig eat? | 读故事，选出 Zig 吃了什么。 | The plate;The fish;The chips;The stone | 故事说 He ate the paper plate，他没吃鱼和薯条。
+> | ^What did Zig give the child? | 读故事，选出 Zig 给了孩子什么。 | A purple stone;A paper hat;A green plate;A small bag | 故事说 he gave me a purple stone。
+S|5|夸好吃|The fresh fish and chips were delicious!|delicious 的重音在中间

@@ -92,7 +92,7 @@ const quietBtn: React.CSSProperties = {
 
 // 前后误带的符号不算错（例：hair\\）；中间的空格多一个少一个也不算
 const normSpell = (s: string) =>
-  s.replace(/[’‘´`]/g, "'").toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '').replace(/\s+/g, ' ');
+  s.replace(/[’‘´`]/g, "'").toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '').replace(/[\s-]+/g, ' ');
 const sameSpell = (a: string, b: string) => normSpell(a) === normSpell(b);
 
 const sameSentence = (a: string, b: string) => {

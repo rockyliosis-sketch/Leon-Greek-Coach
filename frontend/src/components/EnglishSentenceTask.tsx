@@ -42,7 +42,7 @@ export const EnglishSentenceTask: React.FC<EnglishSentenceTaskProps> = ({ item, 
     if (!isOrder && sentenceWords(text).length < Math.ceil(sentenceWords(item.expectedAnswer).length / 2)) {
       return setWarn('要写整句。听不清可以多听几遍。');
     }
-    const ok = sameEnglishSentence(typed, item.expectedAnswer);
+    const ok = item.acceptableAnswers.some((x) => sameEnglishSentence(typed, x));
     setWarn('');
     if (!ok) {
       setLast(typed);

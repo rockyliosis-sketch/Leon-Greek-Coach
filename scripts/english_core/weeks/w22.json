@@ -1,0 +1,1014 @@
+{
+ "week": 22,
+ "themeZh": "身体不舒服",
+ "phonicsZh": "igh：night、right、light",
+ "words": [
+  {
+   "day": 1,
+   "en": "ill",
+   "zh": "生病的",
+   "ex": "Sam is ill today.",
+   "exZh": "Sam 今天生病了。",
+   "emoji": "🤒"
+  },
+  {
+   "day": 1,
+   "en": "headache",
+   "zh": "头疼",
+   "ex": "I have got a headache.",
+   "exZh": "我头疼。",
+   "emoji": "🤕"
+  },
+  {
+   "day": 1,
+   "en": "toothache",
+   "zh": "牙疼",
+   "ex": "She has got a bad toothache.",
+   "exZh": "她牙疼得厉害。"
+  },
+  {
+   "day": 1,
+   "en": "stomach-ache",
+   "zh": "肚子疼",
+   "ex": "I ate ten cakes. I have a stomach-ache!",
+   "exZh": "我吃了十块蛋糕，肚子疼！"
+  },
+  {
+   "day": 1,
+   "en": "earache",
+   "zh": "耳朵疼",
+   "ex": "The baby has got an earache.",
+   "exZh": "宝宝耳朵疼。"
+  },
+  {
+   "day": 1,
+   "en": "cough",
+   "zh": "咳嗽",
+   "ex": "Grandpa has got a cough.",
+   "exZh": "爷爷咳嗽了。"
+  },
+  {
+   "day": 2,
+   "en": "stomach",
+   "zh": "肚子；胃",
+   "ex": "My stomach is full of soup.",
+   "exZh": "我肚子里全是汤。"
+  },
+  {
+   "day": 2,
+   "en": "shoulder",
+   "zh": "肩膀",
+   "ex": "The bird is on his shoulder.",
+   "exZh": "鸟停在他的肩膀上。"
+  },
+  {
+   "day": 2,
+   "en": "neck",
+   "zh": "脖子",
+   "ex": "A giraffe has got a long neck.",
+   "exZh": "长颈鹿有长脖子。"
+  },
+  {
+   "day": 2,
+   "en": "tooth",
+   "zh": "牙齿",
+   "ex": "My sister lost a tooth yesterday.",
+   "exZh": "我妹妹昨天掉了一颗牙。",
+   "emoji": "🦷"
+  },
+  {
+   "day": 2,
+   "en": "hurt",
+   "zh": "疼；弄伤",
+   "ex": "My legs hurt after the game.",
+   "exZh": "比赛后我的腿疼。"
+  },
+  {
+   "day": 2,
+   "en": "sick",
+   "zh": "恶心的；生病的",
+   "ex": "I feel sick on the boat.",
+   "exZh": "我在船上觉得恶心。"
+  },
+  {
+   "day": 3,
+   "en": "must",
+   "zh": "必须",
+   "ex": "You must wash your hands.",
+   "exZh": "你必须洗手。"
+  },
+  {
+   "day": 3,
+   "en": "should",
+   "zh": "应该",
+   "ex": "You should go to bed early.",
+   "exZh": "你应该早点睡觉。"
+  },
+  {
+   "day": 3,
+   "en": "medicine",
+   "zh": "药",
+   "ex": "Take your medicine after dinner.",
+   "exZh": "晚饭后吃药。",
+   "emoji": "💊"
+  },
+  {
+   "day": 3,
+   "en": "rest",
+   "zh": "休息",
+   "ex": "You need to rest today.",
+   "exZh": "你今天需要休息。"
+  },
+  {
+   "day": 3,
+   "en": "carefully",
+   "zh": "小心地",
+   "ex": "Carry the glasses carefully.",
+   "exZh": "小心地端着玻璃杯。"
+  },
+  {
+   "day": 3,
+   "en": "slowly",
+   "zh": "慢慢地",
+   "ex": "Grandma walks slowly.",
+   "exZh": "奶奶慢慢地走。"
+  },
+  {
+   "day": 4,
+   "en": "fall",
+   "zh": "摔倒；掉下",
+   "ex": "Don't fall on the ice!",
+   "exZh": "别在冰上摔倒！"
+  },
+  {
+   "day": 4,
+   "en": "break",
+   "zh": "打碎；弄断",
+   "ex": "Don't break the mirror!",
+   "exZh": "别打碎镜子！"
+  },
+  {
+   "day": 4,
+   "en": "terrible",
+   "zh": "糟糕的",
+   "ex": "The weather is terrible today.",
+   "exZh": "今天天气糟糕极了。"
+  },
+  {
+   "day": 4,
+   "en": "fine",
+   "zh": "很好的",
+   "ex": "I was ill, but I am fine now.",
+   "exZh": "我之前病了，现在好了。"
+  },
+  {
+   "day": 4,
+   "en": "awake",
+   "zh": "醒着的",
+   "ex": "The baby is awake again.",
+   "exZh": "宝宝又醒了。"
+  },
+  {
+   "day": 4,
+   "en": "asleep",
+   "zh": "睡着的",
+   "ex": "Dad is asleep on the sofa.",
+   "exZh": "爸爸在沙发上睡着了。",
+   "emoji": "😴"
+  },
+  {
+   "day": 5,
+   "en": "sorry",
+   "zh": "对不起",
+   "ex": "I am sorry I am late.",
+   "exZh": "对不起，我迟到了。"
+  },
+  {
+   "day": 5,
+   "en": "please",
+   "zh": "请",
+   "ex": "Can you help me, please?",
+   "exZh": "请帮帮我好吗？"
+  },
+  {
+   "day": 5,
+   "en": "worry",
+   "zh": "担心",
+   "ex": "Don't worry. The dog is safe.",
+   "exZh": "别担心。狗很安全。"
+  },
+  {
+   "day": 5,
+   "en": "matter",
+   "zh": "事情；要紧",
+   "ex": "What is the matter with your arm?",
+   "exZh": "你的胳膊怎么了？"
+  },
+  {
+   "day": 5,
+   "en": "why",
+   "zh": "为什么",
+   "ex": "Why are you sad?",
+   "exZh": "你为什么难过？",
+   "emoji": "❓"
+  },
+  {
+   "day": 5,
+   "en": "because",
+   "zh": "因为",
+   "ex": "I am happy because it is Friday.",
+   "exZh": "我很高兴，因为今天星期五。"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听谁哪里不舒服",
+   "promptEl": "What has Peter got?",
+   "promptZh": "听句子，选出 Peter 怎么了。",
+   "options": [
+    "A toothache",
+    "A headache",
+    "A cough",
+    "An earache"
+   ],
+   "listen": "Three children are not at school today. Maria has got a headache. Peter has got a toothache. Nikos has got a cough.",
+   "terms": [
+    [
+     "headache",
+     "头疼"
+    ],
+    [
+     "toothache",
+     "牙疼"
+    ],
+    [
+     "earache",
+     "耳朵疼"
+    ],
+    [
+     "cough",
+     "咳嗽"
+    ]
+   ],
+   "explain": {
+    "rule": "ache 是「疼」，前面的词说哪里疼：head 头、tooth 牙、ear 耳朵。",
+    "step": "第三句说 Peter has got a toothache。头疼的是 Maria。",
+    "trap": "开头那一截最重要。"
+   },
+   "followUp": {
+    "promptEl": "What has the sister got?",
+    "promptZh": "听句子，选出姐姐怎么了。",
+    "options": [
+     "A stomach-ache",
+     "An earache",
+     "A cough",
+     "A headache"
+    ],
+    "listen": "My sister ate lots of ice cream. Now she has got a stomach-ache. I am not ill, but Dad has got an earache.",
+    "step": "第二句说 she has got a stomach-ache，因为她吃了太多冰淇淋。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "have / has got a …",
+   "promptEl": "Grandpa ____ got a cough today.",
+   "promptZh": "选词填空，说爷爷今天咳嗽。",
+   "options": [
+    "has",
+    "have",
+    "is",
+    "does"
+   ],
+   "terms": [
+    [
+     "headache",
+     "头疼"
+    ],
+    [
+     "cough",
+     "咳嗽"
+    ],
+    [
+     "earache",
+     "耳朵疼"
+    ]
+   ],
+   "explain": {
+    "rule": "说「我头疼」用 I have got a headache；he、she 用 has got。ear 开头的词前面用 an。",
+    "step": "Grandpa 是一个人，后面有 got，所以用 has。",
+    "trap": "先看主语，再看后面的词怎么开头。"
+   },
+   "followUp": {
+    "promptEl": "The baby has got ____ earache.",
+    "promptZh": "选词填空，说宝宝耳朵疼。",
+    "options": [
+     "an",
+     "a",
+     "two",
+     "any"
+    ],
+    "step": "earache 以 e 的读音开头，所以用 an。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说不舒服",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I have got a headache, and my brother has got a cough.",
+   "mustZh": "headache 的 ch 读 k，cough 结尾读 f"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "ill、toothache 哪个用 be",
+   "promptEl": "My teacher ____ ill today.",
+   "promptZh": "选词填空，说我的老师今天生病了。",
+   "options": [
+    "is",
+    "has",
+    "does",
+    "have"
+   ],
+   "terms": [
+    [
+     "ill",
+     "生病的"
+    ],
+    [
+     "toothache",
+     "牙疼"
+    ],
+    [
+     "stomach-ache",
+     "肚子疼"
+    ]
+   ],
+   "explain": {
+    "rule": "ill 是「怎么样」，用 am、is、are；toothache、cough 是「得了什么」，用 have got、has got。",
+    "step": "ill 说的是怎么样，My teacher 是一个人，所以用 is。",
+    "trap": "空格后面是样子，还是一种病痛？"
+   },
+   "followUp": {
+    "promptEl": "I ____ got a stomach-ache.",
+    "promptZh": "选词填空，说我肚子疼。",
+    "options": [
+     "have",
+     "am",
+     "has",
+     "do"
+    ],
+    "step": "stomach-ache 是得了什么，后面有 got，主语是 I，所以用 have。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听哪里疼",
+   "promptEl": "What hurts?",
+   "promptZh": "听句子，选出哪里疼。",
+   "options": [
+    "The shoulder",
+    "The leg",
+    "The neck",
+    "The hand"
+   ],
+   "listen": "I played basketball yesterday. My legs are OK, but my shoulder hurts. I can't throw a ball today.",
+   "terms": [
+    [
+     "shoulder",
+     "肩膀"
+    ],
+    [
+     "neck",
+     "脖子"
+    ],
+    [
+     "hurt",
+     "疼"
+    ],
+    [
+     "tooth",
+     "牙齿"
+    ]
+   ],
+   "explain": {
+    "rule": "My leg hurts 是「我的腿疼」，hurts 前面就是疼的地方。",
+    "step": "第二句说 my shoulder hurts，腿没有事。",
+    "trap": "身体部位说了好几个，只有一个疼。"
+   },
+   "followUp": {
+    "promptEl": "What is in the hand?",
+    "promptZh": "听句子，选出手里是什么。",
+    "options": [
+     "A tooth",
+     "Some water",
+     "A red ball",
+     "An apple"
+    ],
+    "listen": "Look, Mum! My tooth is in my hand. It doesn't hurt, but my mouth is red. Can I have some water?",
+    "step": "第一句说 My tooth is in my hand，牙掉下来了。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "hurt 还是 hurts",
+   "promptEl": "My neck ____ today.",
+   "promptZh": "选词填空，说我今天脖子疼。",
+   "options": [
+    "hurts",
+    "hurt",
+    "hurting",
+    "is hurt"
+   ],
+   "terms": [
+    [
+     "hurt",
+     "疼"
+    ],
+    [
+     "shoulder",
+     "肩膀"
+    ],
+    [
+     "neck",
+     "脖子"
+    ]
+   ],
+   "explain": {
+    "rule": "一个地方疼用 hurts；两个或更多地方疼用 hurt。",
+    "step": "neck 只有一个，所以用 hurts。",
+    "trap": "看前面的身体部位有没有加 s。"
+   },
+   "followUp": {
+    "promptEl": "My shoulders ____ after swimming.",
+    "promptZh": "选词填空，说游泳后我两边肩膀疼。",
+    "options": [
+     "hurt",
+     "hurts",
+     "hurting",
+     "is hurt"
+    ],
+    "step": "shoulders 加了 s，不止一个，所以用 hurt。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写哪里不舒服",
+   "promptEl": "Write one sentence with I have got or hurts.",
+   "promptZh": "用 I have got 或 hurts 写一句话，说哪里不舒服。",
+   "answer": "I have got a headache, and my neck hurts.",
+   "mustZh": "用上 I have got 或 hurts，写出哪里不舒服",
+   "help": [
+    "I have got",
+    "a headache",
+    "a cough",
+    "my leg",
+    "my shoulder",
+    "hurts",
+    "today"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听看牙医",
+   "promptEl": "When did it start?",
+   "promptZh": "听对话，选出什么时候开始疼的。",
+   "options": [
+    "On Sunday",
+    "On Monday",
+    "On Friday",
+    "On Tuesday"
+   ],
+   "listen": "Hello, Anna. What is the matter? My tooth hurts. It started on Sunday. Do you eat lots of sweets? Yes, I do!",
+   "terms": [
+    [
+     "matter",
+     "怎么了"
+    ],
+    [
+     "why",
+     "为什么"
+    ],
+    [
+     "tooth",
+     "牙齿"
+    ],
+    [
+     "sick",
+     "恶心的"
+    ],
+    [
+     "hurt",
+     "疼"
+    ],
+    [
+     "stomach",
+     "肚子"
+    ]
+   ],
+   "explain": {
+    "rule": "看病的对话，先说哪里疼，再说为什么。",
+    "step": "Anna 说 It started on Sunday。",
+    "trap": "开始疼的时间也会说到。"
+   },
+   "followUp": {
+    "promptEl": "Why was Peter sick?",
+    "promptZh": "听句子，选出 Peter 为什么恶心。",
+    "options": [
+     "He ate two burgers",
+     "He was very cold",
+     "He ate ten cakes",
+     "He was very late"
+    ],
+    "listen": "Peter was sick on the bus this morning. He had two burgers and a milk drink for breakfast! His stomach is better now.",
+    "step": "第二句说他早餐吃了 two burgers，吃得太多了。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听医生怎么说",
+   "promptEl": "What must Sam not do?",
+   "promptZh": "听句子，选出 Sam 不能做什么。",
+   "options": [
+    "Swim",
+    "Rest",
+    "Take medicine",
+    "Go to bed"
+   ],
+   "listen": "The doctor looked at Sam's ear. \"Take this medicine every morning. You should rest today. You mustn't swim this week.\"",
+   "terms": [
+    [
+     "medicine",
+     "药"
+    ],
+    [
+     "rest",
+     "休息"
+    ],
+    [
+     "must",
+     "必须"
+    ],
+    [
+     "should",
+     "应该"
+    ]
+   ],
+   "explain": {
+    "rule": "must 是必须做，should 是最好做，mustn't 是不许做。",
+    "step": "医生说 You mustn't swim this week，因为耳朵不能进水。",
+    "trap": "can't 和 mustn't 后面是不能做的事。"
+   },
+   "followUp": {
+    "promptEl": "What should Grandma drink?",
+    "promptZh": "听句子，选出奶奶应该喝什么。",
+    "options": [
+     "Hot tea",
+     "Cold milk",
+     "Orange juice",
+     "Water with ice"
+    ],
+    "listen": "Grandma has got a cold. She should drink hot tea with lemon, and she should sleep. Grandpa makes the soup.",
+    "step": "第二句说 She should drink hot tea with lemon。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "must、should 加原形",
+   "promptEl": "Maria must ____ her medicine.",
+   "promptZh": "选词填空，说 Maria 必须吃药。",
+   "options": [
+    "take",
+    "takes",
+    "taking",
+    "to take"
+   ],
+   "terms": [
+    [
+     "must",
+     "必须"
+    ],
+    [
+     "should",
+     "应该"
+    ],
+    [
+     "slowly",
+     "慢慢地"
+    ]
+   ],
+   "explain": {
+    "rule": "must、should 和 can 一样，后面用动词原形，he、she 也不加 s。",
+    "step": "前面有 must，后面用原形，所以用 take。",
+    "trap": "空格前面是不是 must 或 should？"
+   },
+   "followUp": {
+    "promptEl": "You ____ run on the ice. It is dangerous!",
+    "promptZh": "选词填空，说不许在冰上跑，很危险。",
+    "options": [
+     "mustn't",
+     "must",
+     "should",
+     "are"
+    ],
+    "step": "后一句说很危险，是不许做，所以用 mustn't。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说应该做的事",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "You should rest and take your medicine.",
+   "mustZh": "should 的 l 不发音"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读 Leon 生病了",
+   "promptEl": "On Monday Leon was ill. His head was hot, and he had a cough. His mum took him to the doctor. The doctor listened to him carefully. \"You must rest for three days. Take this medicine after breakfast, and drink lots of water. Don't go to school.\" Leon was sad, because there was a football game on Wednesday. On Friday he was better, and he was back at school.\n\nHow long must Leon rest?",
+   "promptZh": "读短文，选出 Leon 必须休息多久。",
+   "options": [
+    "Three days",
+    "One day",
+    "Five days",
+    "A week"
+   ],
+   "terms": [
+    [
+     "because",
+     "因为"
+    ],
+    [
+     "why",
+     "为什么"
+    ],
+    [
+     "medicine",
+     "药"
+    ],
+    [
+     "rest",
+     "休息"
+    ],
+    [
+     "ill",
+     "生病的"
+    ],
+    [
+     "carefully",
+     "小心地"
+    ]
+   ],
+   "explain": {
+    "rule": "看病的短文，会写哪里不舒服、医生说什么、后来怎样。",
+    "step": "医生说 You must rest for three days。",
+    "trap": "医生说了三件事，看清哪件是不许做的。"
+   },
+   "followUp": {
+    "promptEl": "On Monday Leon was ill. His head was hot, and he had a cough. His mum took him to the doctor. The doctor listened to him carefully. \"You must rest for three days. Take this medicine after breakfast, and drink lots of water. Don't go to school.\" Leon was sad, because there was a football game on Wednesday. On Friday he was better, and he was back at school.\n\nWhy was Leon sad?",
+    "promptZh": "读短文，选出 Leon 为什么难过。",
+    "options": [
+     "He can't play football",
+     "He has a toothache",
+     "His mum is angry",
+     "He dropped his book"
+    ],
+    "step": "星期三有足球比赛，他要休息，不能去。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听出了什么事",
+   "promptEl": "What fell on the floor?",
+   "promptZh": "听句子，选出什么掉到了地上。",
+   "options": [
+    "A plate",
+    "A cat",
+    "A lamp",
+    "A book"
+   ],
+   "listen": "It was a terrible morning! I dropped my cup. The cat jumped on the table, and Mum's plate fell on the floor.",
+   "terms": [
+    [
+     "fell",
+     "掉下（过去）"
+    ],
+    [
+     "fall",
+     "摔倒"
+    ],
+    [
+     "break",
+     "打碎"
+    ],
+    [
+     "awake",
+     "醒着的"
+    ],
+    [
+     "asleep",
+     "睡着的"
+    ]
+   ],
+   "explain": {
+    "rule": "出事的句子里，先听谁，再听发生了什么。fell 是 fall 的过去式，broke 是 break 的过去式。",
+    "step": "第三句说 Mum's plate fell on the floor。",
+    "trap": "东西是谁弄坏的，听清楚。"
+   },
+   "followUp": {
+    "promptEl": "Who is awake?",
+    "promptZh": "听句子，选出谁醒着，不睡觉。",
+    "options": [
+     "The baby",
+     "Dad",
+     "The dog",
+     "Grandpa"
+    ],
+    "listen": "It is ten o'clock at night. Dad is asleep on the sofa. The baby is awake, and Mum is singing to her.",
+    "step": "第三句说 The baby is awake。爸爸睡着了。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "Don't 加原形",
+   "promptEl": "____ break the window with your ball!",
+   "promptZh": "选词填空，叫人别用球打碎窗户。",
+   "options": [
+    "Don't",
+    "Doesn't",
+    "Not",
+    "Isn't"
+   ],
+   "terms": [
+    [
+     "fall",
+     "摔倒"
+    ],
+    [
+     "break",
+     "打碎"
+    ],
+    [
+     "carefully",
+     "小心地"
+    ]
+   ],
+   "explain": {
+    "rule": "叫人别做某事，用 Don't 加动词原形；叫人去做，直接用动词原形开头。",
+    "step": "叫人别做某事，用 Don't 开头。",
+    "trap": "句子是叫人做，还是叫人别做？"
+   },
+   "followUp": {
+    "promptEl": "____ slowly. Grandma is tired.",
+    "promptZh": "选词填空，叫人慢慢走，奶奶累了。",
+    "options": [
+     "Walk",
+     "Walks",
+     "Walking",
+     "To walk"
+    ],
+    "step": "直接叫人做一件事，用动词原形开头，所以用 Walk。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读滑倒的小丑",
+   "promptEl": "Yesterday a clown was in the square on a very small bike. The road was wet. The clown fell, and his hat went into the river! The children stopped laughing. \"Are you hurt?\" asked a girl. The clown was quiet. Then he jumped up and took a balloon from his shoe. \"I am fine!\" he shouted. The children clapped. A dog came back with his hat in its mouth.\n\nWhere did the clown's hat go?",
+   "promptZh": "读故事，选出小丑的帽子去了哪里。",
+   "options": [
+    "Into the river",
+    "Into a tree",
+    "Under a car",
+    "Into a shop"
+   ],
+   "terms": [
+    [
+     "fell",
+     "摔倒（过去）"
+    ],
+    [
+     "fall",
+     "摔倒"
+    ],
+    [
+     "hurt",
+     "受伤"
+    ],
+    [
+     "fine",
+     "很好的"
+    ],
+    [
+     "terrible",
+     "糟糕的"
+    ]
+   ],
+   "explain": {
+    "rule": "故事里有坏事也有好事，看清最后的结果。",
+    "step": "故事说 his hat went into the river。",
+    "trap": "看起来很糟的事，不一定真的很糟。"
+   },
+   "followUp": {
+    "promptEl": "Yesterday a clown was in the square on a very small bike. The road was wet. The clown fell, and his hat went into the river! The children stopped laughing. \"Are you hurt?\" asked a girl. The clown was quiet. Then he jumped up and took a balloon from his shoe. \"I am fine!\" he shouted. The children clapped. A dog came back with his hat in its mouth.\n\nWho had the hat at the end?",
+    "promptZh": "读故事，选出最后谁拿着帽子。",
+    "options": [
+     "A dog",
+     "A girl",
+     "A man",
+     "A bird"
+    ],
+    "step": "最后一句说 A dog came back with his hat in its mouth。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写给生病朋友的建议",
+   "promptEl": "Write one sentence with You should or You must to a friend who is ill.",
+   "promptZh": "朋友生病了，用 You should 或 You must 写一句话，告诉他怎么做。",
+   "answer": "You should drink hot tea and rest.",
+   "mustZh": "用上 You should 或 You must，后面用动词原形",
+   "help": [
+    "You should",
+    "You must",
+    "rest",
+    "drink",
+    "take",
+    "go to bed",
+    "medicine",
+    "water"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听为什么",
+   "promptEl": "Why is Peter late?",
+   "promptZh": "听对话，选出 Peter 为什么迟到。",
+   "options": [
+    "He can't find his shoes",
+    "His dad is at the shop",
+    "He is ill today",
+    "He is asleep now"
+   ],
+   "listen": "Why is Peter late? Because he can't find his shoes. Don't worry, the bus is late too!",
+   "terms": [
+    [
+     "because",
+     "因为"
+    ],
+    [
+     "why",
+     "为什么"
+    ],
+    [
+     "worry",
+     "担心"
+    ],
+    [
+     "matter",
+     "事情"
+    ]
+   ],
+   "explain": {
+    "rule": "because 后面就是原因。",
+    "step": "回答说 Because he can't find his shoes。",
+    "trap": "听到 why 以后，准备听 because。"
+   },
+   "followUp": {
+    "promptEl": "Why is Maria sad?",
+    "promptZh": "听对话，选出 Maria 为什么难过。",
+    "options": [
+     "Her friend moved",
+     "She has a cough",
+     "She is very tired",
+     "Her dog is ill"
+    ],
+    "listen": "What is the matter, Maria? I am sad because my best friend moved to a new city. I am sorry, Maria. We can call her!",
+    "step": "Maria 说 because my best friend moved to a new city。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "because、but、and",
+   "promptEl": "I am tired ____ I went to bed late.",
+   "promptZh": "选词填空，说我很累，因为我睡得晚。",
+   "options": [
+    "because",
+    "but",
+    "why",
+    "or"
+   ],
+   "terms": [
+    [
+     "because",
+     "因为"
+    ],
+    [
+     "sorry",
+     "对不起"
+    ],
+    [
+     "why",
+     "为什么"
+    ]
+   ],
+   "explain": {
+    "rule": "because 后面说原因，but 后面说相反的事，and 把两件事连起来。",
+    "step": "后半句说的是累的原因，所以用 because。",
+    "trap": "后半句是不是在回答「为什么」？"
+   },
+   "followUp": {
+    "promptEl": "I am tired, ____ I want to play.",
+    "promptZh": "选词填空，说我很累，但是我还想玩。",
+    "options": [
+     "but",
+     "because",
+     "why",
+     "or"
+    ],
+    "step": "累和想玩意思相反，所以用 but。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读道歉的信",
+   "promptEl": "Dear Anna, I am very sorry. Yesterday I dropped your blue glasses. I didn't see them because it was night. Please don't be angry. My dad can fix them on Saturday. He is very good at this. For two days you can wear my old glasses. They are ugly, but they are safe! Your friend, Sam\n\nWhat did Sam drop?",
+   "promptZh": "读信，选出 Sam 摔了什么。",
+   "options": [
+    "Anna's glasses",
+    "His old glasses",
+    "A blue cup",
+    "Dad's phone"
+   ],
+   "terms": [
+    [
+     "glasses",
+     "眼镜"
+    ],
+    [
+     "dear",
+     "亲爱的"
+    ],
+    [
+     "sorry",
+     "对不起"
+    ],
+    [
+     "because",
+     "因为"
+    ],
+    [
+     "worry",
+     "担心"
+    ],
+    [
+     "break",
+     "打碎"
+    ]
+   ],
+   "explain": {
+    "rule": "道歉信会写做错了什么、为什么、要怎么补上。",
+    "step": "信里说 I dropped your blue glasses，他把 Anna 的蓝眼镜摔坏了。",
+    "trap": "信里有两个人的东西，看清是谁的。"
+   },
+   "followUp": {
+    "promptEl": "Dear Anna, I am very sorry. Yesterday I dropped your blue glasses. I didn't see them because it was night. Please don't be angry. My dad can fix them on Saturday. He is very good at this. For two days you can wear my old glasses. They are ugly, but they are safe! Your friend, Sam\n\nWho can fix them?",
+    "promptZh": "读信，选出谁能修好。",
+    "options": [
+     "Sam's dad",
+     "Anna's dad",
+     "Sam",
+     "The teacher"
+    ],
+    "step": "信里说 My dad can fix them on Saturday，写信的人是 Sam。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "道歉",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I am sorry I am late. Please don't worry.",
+   "mustZh": "sorry 的 o 读短音，worry 的 o 读得像「呃」"
+  }
+ ]
+}

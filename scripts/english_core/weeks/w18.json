@@ -1,0 +1,988 @@
+{
+ "week": 18,
+ "themeZh": "过去的一天（一）",
+ "phonicsZh": "er、ir、ur：person、thirsty、hurt",
+ "words": [
+  {
+   "day": 1,
+   "en": "was",
+   "zh": "是；在（is、am 的过去式）",
+   "ex": "I was at home yesterday.",
+   "exZh": "我昨天在家。"
+  },
+  {
+   "day": 1,
+   "en": "were",
+   "zh": "是；在（are 的过去式）",
+   "ex": "We were at the beach on Sunday.",
+   "exZh": "我们星期日在海滩。"
+  },
+  {
+   "day": 1,
+   "en": "good",
+   "zh": "好的",
+   "ex": "This soup is good.",
+   "exZh": "这个汤很好喝。",
+   "emoji": "👍"
+  },
+  {
+   "day": 1,
+   "en": "nice",
+   "zh": "不错的；友好的",
+   "ex": "Our new teacher is nice.",
+   "exZh": "我们的新老师人很好。"
+  },
+  {
+   "day": 1,
+   "en": "beautiful",
+   "zh": "美丽的",
+   "ex": "The sea is beautiful in the morning.",
+   "exZh": "早上的大海很美。"
+  },
+  {
+   "day": 1,
+   "en": "very",
+   "zh": "非常",
+   "ex": "The mountain is very big.",
+   "exZh": "这座山非常大。"
+  },
+  {
+   "day": 2,
+   "en": "angry",
+   "zh": "生气的",
+   "ex": "Dad is angry with the dog.",
+   "exZh": "爸爸在生狗的气。",
+   "emoji": "😠"
+  },
+  {
+   "day": 2,
+   "en": "afraid",
+   "zh": "害怕的",
+   "ex": "My sister is afraid of the dark.",
+   "exZh": "我妹妹怕黑。",
+   "emoji": "😨"
+  },
+  {
+   "day": 2,
+   "en": "tired",
+   "zh": "累的",
+   "ex": "I am tired after football.",
+   "exZh": "踢完足球我很累。",
+   "emoji": "🥱"
+  },
+  {
+   "day": 2,
+   "en": "hungry",
+   "zh": "饿的",
+   "ex": "I am hungry. When is lunch?",
+   "exZh": "我饿了。什么时候吃午饭？"
+  },
+  {
+   "day": 2,
+   "en": "thirsty",
+   "zh": "口渴的",
+   "ex": "The dog is thirsty. Give it water.",
+   "exZh": "狗渴了。给它水喝。"
+  },
+  {
+   "day": 2,
+   "en": "boring",
+   "zh": "无聊的",
+   "ex": "This game is boring.",
+   "exZh": "这个游戏很无聊。"
+  },
+  {
+   "day": 3,
+   "en": "exciting",
+   "zh": "令人兴奋的",
+   "ex": "The football game was exciting.",
+   "exZh": "那场足球赛很激动人心。"
+  },
+  {
+   "day": 3,
+   "en": "scary",
+   "zh": "吓人的",
+   "ex": "The pirate song is scary.",
+   "exZh": "那首海盗歌很吓人。"
+  },
+  {
+   "day": 3,
+   "en": "surprised",
+   "zh": "惊讶的",
+   "ex": "Mum was surprised on her birthday.",
+   "exZh": "妈妈生日那天很惊喜。",
+   "emoji": "😮"
+  },
+  {
+   "day": 3,
+   "en": "great",
+   "zh": "很棒的",
+   "ex": "We were a great team.",
+   "exZh": "我们是一支很棒的队伍。"
+  },
+  {
+   "day": 3,
+   "en": "funny",
+   "zh": "好笑的",
+   "ex": "The clown was funny.",
+   "exZh": "小丑很好笑。"
+  },
+  {
+   "day": 3,
+   "en": "silly",
+   "zh": "傻乎乎的",
+   "ex": "My brother has got a silly hat.",
+   "exZh": "我哥哥有一顶傻乎乎的帽子。"
+  },
+  {
+   "day": 4,
+   "en": "here",
+   "zh": "这里",
+   "ex": "Come here, please.",
+   "exZh": "请过来这里。"
+  },
+  {
+   "day": 4,
+   "en": "there",
+   "zh": "那里",
+   "ex": "My shoes are there, under the bed.",
+   "exZh": "我的鞋在那里，床下面。"
+  },
+  {
+   "day": 4,
+   "en": "again",
+   "zh": "再一次",
+   "ex": "Sing that song again.",
+   "exZh": "把那首歌再唱一遍。"
+  },
+  {
+   "day": 4,
+   "en": "ugly",
+   "zh": "丑的",
+   "ex": "The old lorry is ugly.",
+   "exZh": "那辆旧卡车很丑。"
+  },
+  {
+   "day": 4,
+   "en": "too",
+   "zh": "也；太",
+   "ex": "I like tennis too.",
+   "exZh": "我也喜欢网球。"
+  },
+  {
+   "day": 4,
+   "en": "but",
+   "zh": "但是",
+   "ex": "It is sunny but cold.",
+   "exZh": "天气晴朗，但是很冷。"
+  },
+  {
+   "day": 5,
+   "en": "party",
+   "zh": "聚会",
+   "ex": "My party is on Saturday.",
+   "exZh": "我的聚会在星期六。",
+   "emoji": "🎉"
+  },
+  {
+   "day": 5,
+   "en": "present",
+   "zh": "礼物",
+   "ex": "This present is for my mum.",
+   "exZh": "这份礼物是给妈妈的。",
+   "emoji": "🎁"
+  },
+  {
+   "day": 5,
+   "en": "balloon",
+   "zh": "气球",
+   "ex": "The red balloon is in the tree.",
+   "exZh": "红气球在树上。",
+   "emoji": "🎈"
+  },
+  {
+   "day": 5,
+   "en": "picnic",
+   "zh": "野餐",
+   "ex": "We have a picnic in the park.",
+   "exZh": "我们在公园里野餐。",
+   "emoji": "🧺"
+  },
+  {
+   "day": 5,
+   "en": "friendly",
+   "zh": "友好的",
+   "ex": "Our dog is friendly.",
+   "exZh": "我们家的狗很友好。"
+  },
+  {
+   "day": 5,
+   "en": "lots of",
+   "zh": "许多",
+   "ex": "There are lots of children here.",
+   "exZh": "这里有许多孩子。"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听昨天在哪里",
+   "promptEl": "Where were they yesterday?",
+   "promptZh": "听句子，选出他们昨天在哪里。",
+   "options": [
+    "At the zoo",
+    "At home",
+    "At school",
+    "At the beach"
+   ],
+   "listen": "Yesterday we were at the zoo. Today we are at home. It is raining, but Grandma is here.",
+   "terms": [
+    [
+     "yesterday",
+     "昨天"
+    ],
+    [
+     "beautiful",
+     "美丽的"
+    ],
+    [
+     "nice",
+     "不错的"
+    ]
+   ],
+   "explain": {
+    "rule": "听到 was、were，说的是以前；听到 is、are，说的是现在。",
+    "step": "第一句说 Yesterday we were at the zoo。今天才在家。",
+    "trap": "昨天和今天的地方不一样。"
+   },
+   "followUp": {
+    "promptEl": "Where was Sam on Monday?",
+    "promptZh": "听句子，选出 Sam 星期一在哪里。",
+    "options": [
+     "In Athens",
+     "At school",
+     "At the cinema",
+     "At home"
+    ],
+    "listen": "Sam was in Athens on Monday. It was sunny and beautiful there. Today he is at school.",
+    "step": "第一句说 Sam was in Athens on Monday。今天才在学校。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "was 还是 were",
+   "promptEl": "My aunt ____ very nice to me yesterday.",
+   "promptZh": "选词填空，说阿姨昨天对我很好。",
+   "options": [
+    "was",
+    "were",
+    "are",
+    "am"
+   ],
+   "terms": [
+    [
+     "flower",
+     "花"
+    ],
+    [
+     "was",
+     "是（过去）"
+    ],
+    [
+     "were",
+     "是（过去）"
+    ],
+    [
+     "nice",
+     "不错的"
+    ]
+   ],
+   "explain": {
+    "rule": "说过去：I、he、she 或一样东西用 was；you、we、they 或好几样用 were。",
+    "step": "My aunt 是一个人，说的是昨天，所以用 was。",
+    "trap": "先数一数主语是几个。"
+   },
+   "followUp": {
+    "promptEl": "The flowers ____ beautiful last week.",
+    "promptZh": "选词填空，说上周那些花很美。",
+    "options": [
+     "were",
+     "was",
+     "is",
+     "am"
+    ],
+    "step": "The flowers 不止一朵，说的是上周，所以用 were。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说昨天的天气",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "It was sunny yesterday, and the sea was beautiful.",
+   "mustZh": "was 读得很轻，beautiful 的重音在前面"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "现在还是过去",
+   "promptEl": "The weather ____ good now.",
+   "promptZh": "选词填空，说现在天气很好。",
+   "options": [
+    "is",
+    "was",
+    "were",
+    "are"
+   ],
+   "terms": [
+    [
+     "yesterday",
+     "昨天"
+    ],
+    [
+     "today",
+     "今天"
+    ],
+    [
+     "good",
+     "好的"
+    ]
+   ],
+   "explain": {
+    "rule": "看时间词：yesterday、last week 是过去，用 was、were；now、today 是现在，用 am、is、are。",
+    "step": "有 now，说的是现在，天气是一样东西，所以用 is。",
+    "trap": "找到句子里的时间词。"
+   },
+   "followUp": {
+    "promptEl": "The weather ____ good last Sunday.",
+    "promptZh": "选词填空，说上个星期日天气很好。",
+    "options": [
+     "was",
+     "is",
+     "were",
+     "are"
+    ],
+    "step": "有 last Sunday，已经过去，天气是一样东西，所以用 was。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听他们怎么了",
+   "promptEl": "Who was hungry?",
+   "promptZh": "听句子，选出谁饿了。",
+   "options": [
+    "Sam",
+    "Peter",
+    "Nikos",
+    "Mum"
+   ],
+   "listen": "After the game Peter was tired. Sam was hungry, and Nikos was thirsty. Their mum was happy!",
+   "terms": [
+    [
+     "angry",
+     "生气的"
+    ],
+    [
+     "tired",
+     "累的"
+    ],
+    [
+     "hungry",
+     "饿的"
+    ],
+    [
+     "thirsty",
+     "口渴的"
+    ]
+   ],
+   "explain": {
+    "rule": "hungry 和 angry 听起来像，hungry 开头有 h。",
+    "step": "第二句说 Sam was hungry。口渴的是 Nikos。",
+    "trap": "几个人感觉不同，先找人名。"
+   },
+   "followUp": {
+    "promptEl": "Who is angry?",
+    "promptZh": "听句子，选出谁生气了。",
+    "options": [
+     "Dad",
+     "The baby",
+     "The sister",
+     "Mum"
+    ],
+    "listen": "The cat is on the table! Dad is angry. The baby is tired. My sister is afraid of the cat.",
+    "step": "第二句说 Dad is angry。害怕的是妹妹。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "wasn't / weren't",
+   "promptEl": "I ____ afraid of the dog yesterday.",
+   "promptZh": "选词填空，说昨天我不怕那只狗。",
+   "options": [
+    "wasn't",
+    "weren't",
+    "don't",
+    "doesn't"
+   ],
+   "terms": [
+    [
+     "afraid",
+     "害怕的"
+    ],
+    [
+     "tired",
+     "累的"
+    ],
+    [
+     "boring",
+     "无聊的"
+    ]
+   ],
+   "explain": {
+    "rule": "说过去「不是、不在」：一个用 wasn't，好几个用 weren't；don't、doesn't 不和 tired 这类词直接连用。",
+    "step": "主语是 I，说的是昨天，afraid 是形容词，所以用 wasn't。",
+    "trap": "空格后面是动作，还是形容词？"
+   },
+   "followUp": {
+    "promptEl": "The games ____ boring last Friday.",
+    "promptZh": "选词填空，说上星期五的游戏不无聊。",
+    "options": [
+     "weren't",
+     "wasn't",
+     "don't",
+     "isn't"
+    ],
+    "step": "The games 不止一个，说的是上星期五，所以用 weren't。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写昨天的心情",
+   "promptEl": "Write one sentence with I was about yesterday.",
+   "promptZh": "用 I was 写一句话，说你昨天怎么样或者在哪里。",
+   "answer": "I was tired yesterday after school.",
+   "mustZh": "用上 I was 和 yesterday",
+   "help": [
+    "I was",
+    "yesterday",
+    "tired",
+    "hungry",
+    "happy",
+    "at home",
+    "at school"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听为什么哭",
+   "promptEl": "How is the baby?",
+   "promptZh": "听句子，选出宝宝怎么了。",
+   "options": [
+    "She is tired",
+    "She is hungry",
+    "She is thirsty",
+    "She is afraid"
+   ],
+   "listen": "The baby is sad. Is she hungry? No, she isn't. Is she tired? Yes! It is ten o'clock at night.",
+   "terms": [
+    [
+     "tired",
+     "累的"
+    ],
+    [
+     "hungry",
+     "饿的"
+    ],
+    [
+     "thirsty",
+     "口渴的"
+    ],
+    [
+     "afraid",
+     "害怕的"
+    ]
+   ],
+   "explain": {
+    "rule": "猜原因时，听前后两句话，常常一句说感觉，一句说为什么。",
+    "step": "问饿不饿时回答 No，问累不累时回答 Yes。",
+    "trap": "先听到的感觉，后来可能变了。"
+   },
+   "followUp": {
+    "promptEl": "How is the horse?",
+    "promptZh": "听句子，选出马怎么了。",
+    "options": [
+     "Thirsty",
+     "Hungry",
+     "Afraid",
+     "Angry"
+    ],
+    "listen": "It is hot today. The horse runs to the water and drinks and drinks!",
+    "step": "天很热，马跑去喝水，说明它渴了。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听电影怎么样",
+   "promptEl": "What was it like for the brother?",
+   "promptZh": "听句子，选出弟弟觉得怎么样。",
+   "options": [
+    "Scary",
+    "Exciting",
+    "Funny",
+    "Boring"
+   ],
+   "listen": "We were at the cinema on Friday. It was exciting for me. My brother was afraid. It was scary for him.",
+   "terms": [
+    [
+     "exciting",
+     "令人兴奋的"
+    ],
+    [
+     "scary",
+     "吓人的"
+    ],
+    [
+     "funny",
+     "好笑的"
+    ],
+    [
+     "boring",
+     "无聊的"
+    ]
+   ],
+   "explain": {
+    "rule": "同一样东西，每个人觉得不一样，听清是谁说的。",
+    "step": "最后说 It was scary for him，him 就是弟弟。",
+    "trap": "先抓人名，再听他用了哪个词。"
+   },
+   "followUp": {
+    "promptEl": "What was boring?",
+    "promptZh": "听句子，选出什么很无聊。",
+    "options": [
+     "The train",
+     "The clown",
+     "The hat",
+     "The funfair"
+    ],
+    "listen": "The funfair was great. The clown was very funny. Dad's hat was silly! But the train was boring.",
+    "step": "最后一句说 But the train was boring。小丑很好笑。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "Was / Were 提问",
+   "promptEl": "____ the party great? Yes, it was.",
+   "promptZh": "选词填空，问聚会好不好玩。",
+   "options": [
+    "Was",
+    "Were",
+    "Do",
+    "Are"
+   ],
+   "terms": [
+    [
+     "great",
+     "很棒的"
+    ],
+    [
+     "surprised",
+     "惊讶的"
+    ],
+    [
+     "exciting",
+     "令人兴奋的"
+    ],
+    [
+     "party",
+     "聚会"
+    ]
+   ],
+   "explain": {
+    "rule": "问过去：把 was 或 were 放到最前面。一个用 Was，you 和好几个用 Were。",
+    "step": "问的是 the party，一样东西，回答是 it was，所以用 Was。",
+    "trap": "回答里的词能帮你。"
+   },
+   "followUp": {
+    "promptEl": "____ your parents surprised? Yes, they were.",
+    "promptZh": "选词填空，问你爸妈惊不惊讶。",
+    "options": [
+     "Were",
+     "Was",
+     "Do",
+     "Is"
+    ],
+    "step": "问的是两个人，回答是 they were，所以用 Were。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说好笑的事",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "The clown was funny, and we were very happy.",
+   "mustZh": "funny 和 happy 结尾都读「衣」"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读一场比赛",
+   "promptEl": "Last Saturday Leon was at a football game with his dad. There were a hundred people there. First the game was boring, and Leon was sad. But at the end it was very exciting! The last ball was from a small girl in the red team. The people were surprised. It was a great day, but at night Leon was tired.\n\nHow was the game at the end?",
+   "promptZh": "读短文，选出比赛最后怎么样。",
+   "options": [
+    "Exciting",
+    "Boring",
+    "Silly",
+    "Scary"
+   ],
+   "terms": [
+    [
+     "exciting",
+     "令人兴奋的"
+    ],
+    [
+     "surprised",
+     "惊讶的"
+    ],
+    [
+     "great",
+     "很棒的"
+    ],
+    [
+     "tired",
+     "累的"
+    ]
+   ],
+   "explain": {
+    "rule": "讲比赛的短文，前半和后半的心情常常不同。",
+    "step": "短文说 at the end it was very exciting。无聊是开始的时候。",
+    "trap": "看清 first 和 at the end 说的是什么时候。"
+   },
+   "followUp": {
+    "promptEl": "Last Saturday Leon was at a football game with his dad. There were a hundred people there. First the game was boring, and Leon was sad. But at the end it was very exciting! The last ball was from a small girl in the red team. The people were surprised. It was a great day, but at night Leon was tired.\n\nWho was the last ball from?",
+    "promptZh": "读短文，选出最后一球是谁踢的。",
+    "options": [
+     "A small girl",
+     "Leon",
+     "Leon's dad",
+     "A tall boy"
+    ],
+    "step": "短文说 The last ball was from a small girl in the red team。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听也和再一次",
+   "promptEl": "Who likes noodles too?",
+   "promptZh": "听句子，选出谁也喜欢面条。",
+   "options": [
+    "Dad",
+    "Mum",
+    "Grandma",
+    "Sam"
+   ],
+   "listen": "I like noodles, and my dad likes noodles too. My mum doesn't like noodles. She likes rice.",
+   "terms": [
+    [
+     "again",
+     "再一次"
+    ],
+    [
+     "too",
+     "也"
+    ],
+    [
+     "here",
+     "这里"
+    ],
+    [
+     "very",
+     "非常"
+    ]
+   ],
+   "explain": {
+    "rule": "too 放在句尾，意思是「也」，说明两个人一样。",
+    "step": "第一句说 my dad likes noodles too。妈妈不喜欢。",
+    "trap": "听清 too 前面说的是谁。"
+   },
+   "followUp": {
+    "promptEl": "When was Peter late again?",
+    "promptZh": "听句子，选出 Peter 哪天又迟到了。",
+    "options": [
+     "On Wednesday",
+     "On Monday",
+     "On Friday",
+     "On Sunday"
+    ],
+    "listen": "Peter was late on Monday. He was late again on Wednesday. Today he is here at eight o'clock.",
+    "step": "第二句说 He was late again on Wednesday。星期一是第一次。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "and、but、too",
+   "promptEl": "The house is old ____ beautiful. My sister doesn't like old houses, but she likes it.",
+   "promptZh": "选词填空，说房子虽然旧，但是很美。",
+   "options": [
+    "but",
+    "too",
+    "very",
+    "of"
+   ],
+   "terms": [
+    [
+     "but",
+     "但是"
+    ],
+    [
+     "too",
+     "也"
+    ],
+    [
+     "very",
+     "非常"
+    ]
+   ],
+   "explain": {
+    "rule": "前后意思一样用 and；前后意思相反用 but；句尾说「也」用 too。",
+    "step": "旧和美放在一起有转折，后一句也说明了，所以用 but。",
+    "trap": "前后两半是一个方向，还是相反？"
+   },
+   "followUp": {
+    "promptEl": "Anna can swim. Her brother can swim ____.",
+    "promptZh": "选词填空，说她弟弟也会游泳。",
+    "options": [
+     "too",
+     "but",
+     "and",
+     "very"
+    ],
+    "step": "两个人都会，空格在句尾说「也」，所以用 too。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读搬家后的信",
+   "promptEl": "Hi, Sam! I am in our new flat now. It is very nice here. My bedroom is big, and there is a park in front of the building. My old bedroom was small, but there was a big garden there. I was sad on Monday. Today I am happy again. I have got a new friend, Maria. She likes hockey too! Nikos\n\nWhat was Nikos's old bedroom like?",
+   "promptZh": "读信，选出 Nikos 以前的卧室怎么样。",
+   "options": [
+    "Small",
+    "Big",
+    "Ugly",
+    "New"
+   ],
+   "terms": [
+    [
+     "here",
+     "这里"
+    ],
+    [
+     "there",
+     "那里"
+    ],
+    [
+     "too",
+     "也"
+    ],
+    [
+     "very",
+     "非常"
+    ]
+   ],
+   "explain": {
+    "rule": "信里拿新地方和旧地方作比较，here 是新地方，there 是旧地方。",
+    "step": "信里说 My old bedroom was small。大的是现在的卧室。",
+    "trap": "was 说的是以前的家，is 说的是现在的家。"
+   },
+   "followUp": {
+    "promptEl": "Hi, Sam! I am in our new flat now. It is very nice here. My bedroom is big, and there is a park in front of the building. My old bedroom was small, but there was a big garden there. I was sad on Monday. Today I am happy again. I have got a new friend, Maria. She likes hockey too! Nikos\n\nWhat does Maria like?",
+    "promptZh": "读信，选出 Maria 喜欢什么。",
+    "options": [
+     "Hockey",
+     "Football",
+     "Tennis",
+     "Swimming"
+    ],
+    "step": "最后说 She likes hockey too。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写有转折的句子",
+   "promptEl": "Write one sentence with but.",
+   "promptZh": "用 but 写一句话，说两件相反的事。",
+   "answer": "I like tennis, but I don't like hockey.",
+   "mustZh": "用上 but，前后意思要相反",
+   "help": [
+    "I like",
+    "but",
+    "I don't like",
+    "it is",
+    "sunny",
+    "cold",
+    "old"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听聚会上的东西",
+   "promptEl": "How many presents were there?",
+   "promptZh": "听句子，选出有几份礼物。",
+   "options": [
+    "Six",
+    "Ten",
+    "Two",
+    "Eight"
+   ],
+   "listen": "Anna's party was great. There were ten red balloons and a big cake. There were six presents on the table.",
+   "terms": [
+    [
+     "party",
+     "聚会"
+    ],
+    [
+     "present",
+     "礼物"
+    ],
+    [
+     "balloon",
+     "气球"
+    ],
+    [
+     "lots of",
+     "许多"
+    ]
+   ],
+   "explain": {
+    "rule": "聚会上东西多，把数量、颜色和东西配对。",
+    "step": "最后一句说 There were six presents。十个的是气球。",
+    "trap": "问的是气球还是礼物，听清楚。"
+   },
+   "followUp": {
+    "promptEl": "What was not at the picnic?",
+    "promptZh": "听句子，选出野餐时没有什么。",
+    "options": [
+     "Juice",
+     "Sandwiches",
+     "Children",
+     "Trees"
+    ],
+    "listen": "The picnic was in the park. There were lots of sandwiches, but there wasn't any juice. We were thirsty!",
+    "step": "第二句说 there wasn't any juice，所以大家口渴。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "There was / There were",
+   "promptEl": "There ____ lots of balloons at the party.",
+   "promptZh": "选词填空，说聚会上有许多气球。",
+   "options": [
+    "were",
+    "was",
+    "is",
+    "are"
+   ],
+   "terms": [
+    [
+     "picnic",
+     "野餐"
+    ],
+    [
+     "balloon",
+     "气球"
+    ],
+    [
+     "lots of",
+     "许多"
+    ]
+   ],
+   "explain": {
+    "rule": "说过去「有」：一个用 There was，两个或更多用 There were。",
+    "step": "lots of balloons 有许多，聚会已经结束，应该用 were。",
+    "trap": "看后面的词是一个，还是许多。"
+   },
+   "followUp": {
+    "promptEl": "There ____ a present on my bed yesterday.",
+    "promptZh": "选词填空，说昨天我床上有一份礼物。",
+    "options": [
+     "was",
+     "were",
+     "is",
+     "are"
+    ],
+    "step": "a present 只有一份，说的是昨天，所以用 was。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读下雨的野餐",
+   "promptEl": "It was Maria's birthday yesterday. Her picnic was in the park at one o'clock. There were sandwiches, fruit and lots of balloons. But at two o'clock there was rain! The food was wet, and Maria was sad. A friendly woman was at the cafe door. \"Come here!\" It was warm and dry in the cafe. The party was great, and the best present was a small cat.\n\nWhere were the children after two o'clock?",
+   "promptZh": "读短文，选出两点以后孩子们在哪里。",
+   "options": [
+    "In the cafe",
+    "In the park",
+    "At home",
+    "At school"
+   ],
+   "terms": [
+    [
+     "picnic",
+     "野餐"
+    ],
+    [
+     "friendly",
+     "友好的"
+    ],
+    [
+     "present",
+     "礼物"
+    ],
+    [
+     "balloon",
+     "气球"
+    ]
+   ],
+   "explain": {
+    "rule": "故事里有件事和计划不一样，想一想后来怎么办了。",
+    "step": "下雨后，一位友好的女士叫他们进咖啡馆，里面又暖又干。",
+    "trap": "天气变了，地方也跟着变了。"
+   },
+   "followUp": {
+    "promptEl": "It was Maria's birthday yesterday. Her picnic was in the park at one o'clock. There were sandwiches, fruit and lots of balloons. But at two o'clock there was rain! The food was wet, and Maria was sad. A friendly woman was at the cafe door. \"Come here!\" It was warm and dry in the cafe. The party was great, and the best present was a small cat.\n\nWhat was the best present?",
+    "promptZh": "读短文，选出最好的礼物是什么。",
+    "options": [
+     "A small cat",
+     "A balloon",
+     "A big cake",
+     "A book"
+    ],
+    "step": "最后一句说 the best present was a small cat。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说聚会",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "There were lots of balloons at my party.",
+   "mustZh": "were 读得轻，lots of 连着读"
+  }
+ ]
+}

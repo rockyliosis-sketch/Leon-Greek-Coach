@@ -1,0 +1,1013 @@
+{
+ "week": 13,
+ "themeZh": "爱好和运动",
+ "phonicsZh": "ee、ea：read、team、street",
+ "words": [
+  {
+   "day": 1,
+   "en": "play",
+   "zh": "玩；打（球）",
+   "ex": "We play in the garden after school.",
+   "exZh": "放学后我们在花园里玩。"
+  },
+  {
+   "day": 1,
+   "en": "football",
+   "zh": "足球",
+   "ex": "My brother plays football on Saturday.",
+   "exZh": "我哥哥星期六踢足球。",
+   "emoji": "⚽"
+  },
+  {
+   "day": 1,
+   "en": "tennis",
+   "zh": "网球",
+   "ex": "Mum plays tennis with my aunt.",
+   "exZh": "妈妈和我阿姨打网球。",
+   "emoji": "🎾"
+  },
+  {
+   "day": 1,
+   "en": "basketball",
+   "zh": "篮球",
+   "ex": "Tall boys like basketball.",
+   "exZh": "高个子男孩喜欢篮球。",
+   "emoji": "🏀"
+  },
+  {
+   "day": 1,
+   "en": "hockey",
+   "zh": "曲棍球",
+   "ex": "They play hockey in winter.",
+   "exZh": "他们冬天打曲棍球。",
+   "emoji": "🏑"
+  },
+  {
+   "day": 1,
+   "en": "badminton",
+   "zh": "羽毛球",
+   "ex": "I play badminton with my dad.",
+   "exZh": "我和爸爸打羽毛球。",
+   "emoji": "🏸"
+  },
+  {
+   "day": 2,
+   "en": "sport",
+   "zh": "运动",
+   "ex": "Tennis is my best sport.",
+   "exZh": "网球是我最拿手的运动。"
+  },
+  {
+   "day": 2,
+   "en": "game",
+   "zh": "游戏；比赛",
+   "ex": "This is a new game.",
+   "exZh": "这是一个新游戏。"
+  },
+  {
+   "day": 2,
+   "en": "ball",
+   "zh": "球",
+   "ex": "The red ball is under the car.",
+   "exZh": "红色的球在车下面。"
+  },
+  {
+   "day": 2,
+   "en": "kick",
+   "zh": "踢",
+   "ex": "Kick the ball to me!",
+   "exZh": "把球踢给我！"
+  },
+  {
+   "day": 2,
+   "en": "throw",
+   "zh": "扔；投",
+   "ex": "I throw the ball to my dog.",
+   "exZh": "我把球扔给我的狗。"
+  },
+  {
+   "day": 2,
+   "en": "team",
+   "zh": "队；球队",
+   "ex": "There are eleven boys in my team.",
+   "exZh": "我的球队里有十一个男孩。"
+  },
+  {
+   "day": 3,
+   "en": "bounce",
+   "zh": "弹；拍（球）",
+   "ex": "The ball can bounce on the floor.",
+   "exZh": "球能在地板上弹起来。"
+  },
+  {
+   "day": 3,
+   "en": "skate",
+   "zh": "滑冰；溜冰",
+   "ex": "We skate on the ice in winter.",
+   "exZh": "冬天我们在冰上滑冰。",
+   "emoji": "⛸️"
+  },
+  {
+   "day": 3,
+   "en": "skip",
+   "zh": "跳绳",
+   "ex": "The girls skip in the garden.",
+   "exZh": "女孩们在花园里跳绳。"
+  },
+  {
+   "day": 3,
+   "en": "dance",
+   "zh": "跳舞",
+   "ex": "My sister and I dance at home.",
+   "exZh": "姐姐和我在家跳舞。",
+   "emoji": "💃"
+  },
+  {
+   "day": 3,
+   "en": "paint",
+   "zh": "用颜料画",
+   "ex": "I paint a yellow sun.",
+   "exZh": "我画一个黄色的太阳。"
+  },
+  {
+   "day": 3,
+   "en": "draw",
+   "zh": "画（线条画）",
+   "ex": "I draw a cat with my pencil.",
+   "exZh": "我用铅笔画一只猫。"
+  },
+  {
+   "day": 4,
+   "en": "music",
+   "zh": "音乐",
+   "ex": "We have music on Tuesday.",
+   "exZh": "我们星期二有音乐课。",
+   "emoji": "🎵"
+  },
+  {
+   "day": 4,
+   "en": "song",
+   "zh": "歌曲",
+   "ex": "This song is sad.",
+   "exZh": "这首歌很悲伤。"
+  },
+  {
+   "day": 4,
+   "en": "guitar",
+   "zh": "吉他",
+   "ex": "My uncle has got a guitar.",
+   "exZh": "我叔叔有一把吉他。",
+   "emoji": "🎸"
+  },
+  {
+   "day": 4,
+   "en": "piano",
+   "zh": "钢琴",
+   "ex": "There is a piano in the hall.",
+   "exZh": "门厅里有一架钢琴。",
+   "emoji": "🎹"
+  },
+  {
+   "day": 4,
+   "en": "hobby",
+   "zh": "爱好",
+   "ex": "My hobby is tennis.",
+   "exZh": "我的爱好是网球。"
+  },
+  {
+   "day": 4,
+   "en": "fun",
+   "zh": "有趣的事；乐趣",
+   "ex": "Football is fun!",
+   "exZh": "踢足球真好玩！"
+  },
+  {
+   "day": 5,
+   "en": "picture",
+   "zh": "图画；图片",
+   "ex": "There is a picture on the wall.",
+   "exZh": "墙上有一幅图画。",
+   "emoji": "🖼️"
+  },
+  {
+   "day": 5,
+   "en": "camera",
+   "zh": "照相机",
+   "ex": "Dad has got an old camera.",
+   "exZh": "爸爸有一台旧照相机。",
+   "emoji": "📷"
+  },
+  {
+   "day": 5,
+   "en": "photo",
+   "zh": "照片",
+   "ex": "This is a photo of my family.",
+   "exZh": "这是一张我家人的照片。"
+  },
+  {
+   "day": 5,
+   "en": "bike",
+   "zh": "自行车",
+   "ex": "My new bike is blue.",
+   "exZh": "我的新自行车是蓝色的。",
+   "emoji": "🚲"
+  },
+  {
+   "day": 5,
+   "en": "ride",
+   "zh": "骑",
+   "ex": "I ride a horse in summer.",
+   "exZh": "我夏天骑马。"
+  },
+  {
+   "day": 5,
+   "en": "kite",
+   "zh": "风筝",
+   "ex": "We fly a kite on the beach.",
+   "exZh": "我们在沙滩上放风筝。",
+   "emoji": "🪁"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听谁打什么球",
+   "promptEl": "What does the sister play?",
+   "promptZh": "听句子，选出姐姐打什么球。",
+   "options": [
+    "Tennis",
+    "Football",
+    "Basketball",
+    "Hockey"
+   ],
+   "listen": "My family likes games with a ball. I play football. My sister plays tennis, and my dad plays basketball.",
+   "terms": [
+    [
+     "play",
+     "打（球）"
+    ],
+    [
+     "football",
+     "足球"
+    ],
+    [
+     "tennis",
+     "网球"
+    ],
+    [
+     "basketball",
+     "篮球"
+    ],
+    [
+     "game",
+     "游戏"
+    ],
+    [
+     "ball",
+     "球"
+    ]
+   ],
+   "explain": {
+    "rule": "play 后面直接跟球类的名字，听清是谁 plays 什么。",
+    "step": "第三句说 My sister plays tennis。打篮球的是爸爸。",
+    "trap": "几个人玩的不一样，先抓住问的人名。"
+   },
+   "followUp": {
+    "promptEl": "What does Anna play?",
+    "promptZh": "听句子，选出 Anna 打什么球。",
+    "options": [
+     "Badminton",
+     "Hockey",
+     "Football",
+     "Tennis"
+    ],
+    "listen": "Nikos plays hockey on Monday. Anna plays badminton with her mum. Sam doesn't like tennis. He plays football.",
+    "step": "第二句说 Anna plays badminton with her mum。曲棍球是 Nikos 打的。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "play 还是 plays",
+   "promptEl": "My dad ____ badminton on Sunday.",
+   "promptZh": "选词填空，说我爸爸星期日打羽毛球。",
+   "options": [
+    "plays",
+    "play",
+    "playing",
+    "is play"
+   ],
+   "terms": [
+    [
+     "play",
+     "打（球）"
+    ],
+    [
+     "football",
+     "足球"
+    ],
+    [
+     "badminton",
+     "羽毛球"
+    ]
+   ],
+   "explain": {
+    "rule": "I、you、we、they 用 play；he、she 或一个人用 plays。",
+    "step": "主语 My dad 是一个人，相当于 he，所以用 plays。",
+    "trap": "先看是一个别人，还是「我」或好几个人。"
+   },
+   "followUp": {
+    "promptEl": "Sam and Peter ____ football after school.",
+    "promptZh": "选词填空，说 Sam 和 Peter 放学后踢足球。",
+    "options": [
+     "play",
+     "plays",
+     "playing",
+     "is play"
+    ],
+    "step": "Sam and Peter 是两个人，相当于 they，所以用 play。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说喜欢的球类",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I play football, but my sister plays tennis.",
+   "mustZh": "plays 的 s 要读出来"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "don't / doesn't",
+   "promptEl": "Maria ____ play hockey.",
+   "promptZh": "选词填空，说 Maria 不打曲棍球。",
+   "options": [
+    "doesn't",
+    "don't",
+    "isn't",
+    "aren't"
+   ],
+   "terms": [
+    [
+     "play",
+     "打（球）"
+    ],
+    [
+     "hockey",
+     "曲棍球"
+    ],
+    [
+     "tennis",
+     "网球"
+    ]
+   ],
+   "explain": {
+    "rule": "说「不做」：I、we、they 用 don't，he、she 用 doesn't，后面的动词都用原形。",
+    "step": "Maria 是一个人，后面有原形 play，所以用 doesn't。",
+    "trap": "先看主语，再看空格后面的动词是不是原形。"
+   },
+   "followUp": {
+    "promptEl": "We ____ play tennis in winter.",
+    "promptZh": "选词填空，说我们冬天不打网球。",
+    "options": [
+     "don't",
+     "doesn't",
+     "isn't",
+     "aren't"
+    ],
+    "step": "We 不止一个人，后面有原形 play，所以用 don't。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听比赛里做什么",
+   "promptEl": "Who kicks the ball?",
+   "promptZh": "听句子，选出谁踢球。",
+   "options": [
+    "Peter",
+    "Maria",
+    "Sam",
+    "Anna"
+   ],
+   "listen": "It is a new game! Peter kicks the ball. Maria catches it. Now Maria throws the ball to Sam.",
+   "terms": [
+    [
+     "kick",
+     "踢"
+    ],
+    [
+     "throw",
+     "扔"
+    ],
+    [
+     "ball",
+     "球"
+    ],
+    [
+     "team",
+     "队"
+    ]
+   ],
+   "explain": {
+    "rule": "kick 用脚，throw 用手。听到动作时想一想动作的样子。",
+    "step": "第二句说 Peter kicks the ball。Maria 是接球和扔球。",
+    "trap": "几个人动作不同，先找人名。"
+   },
+   "followUp": {
+    "promptEl": "Who throws the ball?",
+    "promptZh": "听句子，选出谁扔球。",
+    "options": [
+     "Anna",
+     "Nikos",
+     "Peter",
+     "Sam"
+    ],
+    "listen": "My team is red. Anna throws the ball to Nikos. Nikos kicks it, and Peter runs after it.",
+    "step": "第二句说 Anna throws the ball to Nikos。踢球的是 Nikos。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "let's 和 can",
+   "promptEl": "Sam can ____ the ball to the tree.",
+   "promptZh": "选词填空，说 Sam 能把球踢到树那儿。",
+   "options": [
+    "kick",
+    "kicks",
+    "kicking",
+    "to kick"
+   ],
+   "terms": [
+    [
+     "game",
+     "比赛"
+    ],
+    [
+     "kick",
+     "踢"
+    ],
+    [
+     "throw",
+     "扔"
+    ]
+   ],
+   "explain": {
+    "rule": "can 后面的动词永远用原形，不管主语是谁。",
+    "step": "前面有 can，所以动词用原形 kick。",
+    "trap": "空格前面有没有 can？"
+   },
+   "followUp": {
+    "promptEl": "My baby sister can't ____ the ball.",
+    "promptZh": "选词填空，说我的小妹妹不会扔球。",
+    "options": [
+     "throw",
+     "throws",
+     "throwing",
+     "to throw"
+    ],
+    "step": "can't 和 can 一样，后面用原形 throw。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写会做的运动",
+   "promptEl": "Write one sentence with I can or I can't about a sport.",
+   "promptZh": "用 I can 或 I can't 写一句话，说你会不会一样运动。",
+   "answer": "I can play basketball, but I can't play tennis.",
+   "mustZh": "用上 I can 或 I can't，写出一样运动",
+   "help": [
+    "I can",
+    "I can't",
+    "play",
+    "football",
+    "tennis",
+    "swim",
+    "run"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听球队的信息",
+   "promptEl": "How many girls are in the team?",
+   "promptZh": "听句子，选出队里有几个女孩。",
+   "options": [
+    "Ten",
+    "Four",
+    "Eleven",
+    "Six"
+   ],
+   "listen": "I like my team. There are ten girls in it. Our shirts are yellow. We have a game on Friday.",
+   "terms": [
+    [
+     "team",
+     "队"
+    ],
+    [
+     "sport",
+     "运动"
+    ],
+    [
+     "game",
+     "比赛"
+    ]
+   ],
+   "explain": {
+    "rule": "数字、颜色、星期混在一起时，看题目问的是哪一样。",
+    "step": "第二句说 There are ten girls in it。",
+    "trap": "题目问人数，就听数字；问时间，就听星期。"
+   },
+   "followUp": {
+    "promptEl": "When is the game?",
+    "promptZh": "听句子，选出比赛在哪天。",
+    "options": [
+     "On Sunday",
+     "On Friday",
+     "On Monday",
+     "On Tuesday"
+    ],
+    "listen": "There are eleven boys in my brother's team. They wear green shirts. The game is on Sunday at five o'clock.",
+    "step": "第三句说 The game is on Sunday at five o'clock。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听课间在做什么",
+   "promptEl": "What is Anna doing?",
+   "promptZh": "听句子，选出 Anna 正在做什么。",
+   "options": [
+    "Drawing",
+    "Dancing",
+    "Skating",
+    "Bouncing a ball"
+   ],
+   "listen": "The children are happy today. Anna is drawing a big horse. Sam is dancing with Maria. Peter is bouncing a ball.",
+   "terms": [
+    [
+     "skate",
+     "滑冰"
+    ],
+    [
+     "skip",
+     "跳绳"
+    ],
+    [
+     "dance",
+     "跳舞"
+    ],
+    [
+     "draw",
+     "画"
+    ],
+    [
+     "children",
+     "孩子们"
+    ]
+   ],
+   "explain": {
+    "rule": "听到 is 加动词 ing，说的是现在正在做的事。",
+    "step": "第二句说 Anna is drawing a big horse。跳舞的是 Sam 和 Maria。",
+    "trap": "每个孩子做的事不一样。"
+   },
+   "followUp": {
+    "promptEl": "What is Nikos doing?",
+    "promptZh": "听句子，选出 Nikos 正在做什么。",
+    "options": [
+     "Skating",
+     "Painting",
+     "Sleeping",
+     "Drawing"
+    ],
+    "listen": "It is cold and there is ice. Nikos is skating with his dad. His mum is painting at home. His sister is sleeping.",
+    "step": "第二句说 Nikos is skating with his dad。画画的是妈妈。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "like 加 ing",
+   "promptEl": "My sister likes ____ at home.",
+   "promptZh": "选词填空，说我姐姐喜欢在家跳舞。",
+   "options": [
+    "dancing",
+    "dance",
+    "dances",
+    "is dance"
+   ],
+   "terms": [
+    [
+     "dance",
+     "跳舞"
+    ],
+    [
+     "paint",
+     "用颜料画"
+    ],
+    [
+     "skate",
+     "滑冰"
+    ]
+   ],
+   "explain": {
+    "rule": "说「喜欢做某件事」，like 后面的动词加 ing，像 I like dancing。",
+    "step": "前面有 likes，后面的动词加 ing，所以用 dancing。",
+    "trap": "空格前面有没有 like 或 likes？"
+   },
+   "followUp": {
+    "promptEl": "My sister ____ every day after lunch.",
+    "promptZh": "选词填空，说我姐姐每天午饭后画画。",
+    "options": [
+     "paints",
+     "painting",
+     "paint",
+     "is paint"
+    ],
+    "step": "这里没有 like，说每天做的事，主语是一个人，所以用 paints。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说喜欢做的事",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I like drawing, but I don't like dancing.",
+   "mustZh": "like 后面的动词带 ing，两处都要读出来"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读公园里的朋友",
+   "promptEl": "It is Saturday, and four friends are in the garden. Maria is skipping. Peter is bouncing a ball. Sam is under a tree. He is drawing a bird. Nikos doesn't like drawing. He likes skating, but there isn't ice today, so he plays with Peter.\n\nWhat is Sam doing?",
+   "promptZh": "读短文，选出 Sam 正在做什么。",
+   "options": [
+    "Drawing a bird",
+    "Skipping",
+    "Bouncing a ball",
+    "Skating"
+   ],
+   "terms": [
+    [
+     "skate",
+     "滑冰"
+    ],
+    [
+     "skip",
+     "跳绳"
+    ],
+    [
+     "draw",
+     "画"
+    ],
+    [
+     "bounce",
+     "拍（球）"
+    ],
+    [
+     "skipping",
+     "正在跳绳"
+    ],
+    [
+     "so",
+     "所以"
+    ]
+   ],
+   "explain": {
+    "rule": "几个人各做各的事，读的时候把人名和动作连起来。",
+    "step": "Sam 在树下，下一句说 He is drawing a bird。",
+    "trap": "有人喜欢，有人不喜欢，看清 doesn't。"
+   },
+   "followUp": {
+    "promptEl": "It is Saturday, and four friends are in the garden. Maria is skipping. Peter is bouncing a ball. Sam is under a tree. He is drawing a bird. Nikos doesn't like drawing. He likes skating, but there isn't ice today, so he plays with Peter.\n\nWhat does Nikos like?",
+    "promptZh": "读短文，选出 Nikos 喜欢什么。",
+    "options": [
+     "Skating",
+     "Drawing",
+     "Skipping",
+     "Dancing"
+    ],
+    "step": "短文说 He likes skating，还说他不喜欢画画。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听谁会什么乐器",
+   "promptEl": "Who can play the guitar?",
+   "promptZh": "听句子，选出谁会弹吉他。",
+   "options": [
+    "Dad",
+    "Mum",
+    "The boy",
+    "Grandma"
+   ],
+   "listen": "We like music in our house. Mum can play the piano. Dad can play the guitar. I can't play, but I can sing.",
+   "terms": [
+    [
+     "guitar",
+     "吉他"
+    ],
+    [
+     "piano",
+     "钢琴"
+    ],
+    [
+     "song",
+     "歌曲"
+    ],
+    [
+     "music",
+     "音乐"
+    ]
+   ],
+   "explain": {
+    "rule": "听「会不会」，抓 can 和 can't，差一点意思就相反。",
+    "step": "第三句说 Dad can play the guitar。妈妈会的是钢琴。",
+    "trap": "几个人里有人会、有人不会。"
+   },
+   "followUp": {
+    "promptEl": "What can Sam do?",
+    "promptZh": "听句子，选出 Sam 会什么。",
+    "options": [
+     "Sing",
+     "Play the piano",
+     "Play the guitar",
+     "Dance"
+    ],
+    "listen": "Sam and Anna like songs. Sam can sing, but he can't play the piano. Anna can play the piano, but she can't sing.",
+    "step": "第二句说 Sam can sing，还说他不会弹钢琴。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "Can / Does 提问",
+   "promptEl": "____ your uncle play the guitar? Yes, he can.",
+   "promptZh": "选词填空，问你叔叔会弹吉他吗。",
+   "options": [
+    "Can",
+    "Does",
+    "Is",
+    "Do"
+   ],
+   "terms": [
+    [
+     "guitar",
+     "吉他"
+    ],
+    [
+     "piano",
+     "钢琴"
+    ],
+    [
+     "music",
+     "音乐"
+    ]
+   ],
+   "explain": {
+    "rule": "问「会不会」用 Can，回答 Yes, he can；问「喜不喜欢、平时做不做」用 Do 或 Does，回答 Yes, he does。",
+    "step": "回答是 Yes, he can，所以问句用 Can。",
+    "trap": "先看回答里最后一个词，问句开头就和它配对。"
+   },
+   "followUp": {
+    "promptEl": "____ Maria like music? Yes, she does.",
+    "promptZh": "选词填空，问 Maria 喜欢音乐吗。",
+    "options": [
+     "Does",
+     "Can",
+     "Is",
+     "Do"
+    ],
+    "step": "回答是 Yes, she does，Maria 又是一个人，所以用 Does。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读 Anna 的爱好",
+   "promptEl": "My name is Anna, and my hobby is music. I play the guitar on Monday and Thursday. My teacher is kind, and her songs are fun. My brother Peter doesn't play the guitar. His hobby is football. He is in a team with ten boys. On Friday I sing, and Peter plays the piano.\n\nWhat is Anna's hobby?",
+   "promptZh": "读短文，选出 Anna 的爱好是什么。",
+   "options": [
+    "Music",
+    "Football",
+    "Dancing",
+    "Drawing"
+   ],
+   "terms": [
+    [
+     "hobby",
+     "爱好"
+    ],
+    [
+     "guitar",
+     "吉他"
+    ],
+    [
+     "music",
+     "音乐"
+    ],
+    [
+     "fun",
+     "乐趣"
+    ]
+   ],
+   "explain": {
+    "rule": "介绍爱好的短文，常写喜欢什么、什么时候做、和谁一起。",
+    "step": "第一句就说 my hobby is music。足球是 Peter 的爱好。",
+    "trap": "Anna 和哥哥的爱好不同，别看混了。"
+   },
+   "followUp": {
+    "promptEl": "My name is Anna, and my hobby is music. I play the guitar on Monday and Thursday. My teacher is kind, and her songs are fun. My brother Peter doesn't play the guitar. His hobby is football. He is in a team with ten boys. On Friday I sing, and Peter plays the piano.\n\nWhen does Anna play the guitar?",
+    "promptZh": "读短文，选出 Anna 哪天弹吉他。",
+    "options": [
+     "On Monday",
+     "On Friday",
+     "On Tuesday",
+     "On Sunday"
+    ],
+    "step": "第二句说 I play the guitar on Monday and Thursday。星期五她唱歌。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写自己的爱好",
+   "promptEl": "Write one sentence about your hobby.",
+   "promptZh": "写一句话，说你的爱好是什么，或者你喜欢做什么。",
+   "answer": "My hobby is football, and I play it on Saturday.",
+   "mustZh": "用上 My hobby is 或 I like 加动词 ing",
+   "help": [
+    "My hobby is",
+    "I like",
+    "playing",
+    "drawing",
+    "dancing",
+    "football",
+    "music"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听照片里有什么",
+   "promptEl": "What colour is the kite?",
+   "promptZh": "听句子，选出风筝是什么颜色的。",
+   "options": [
+    "Blue",
+    "Red",
+    "Yellow",
+    "Black"
+   ],
+   "listen": "This is a new photo. I am riding my red bike. My brother has got a blue kite. Mum has got the camera.",
+   "terms": [
+    [
+     "photo",
+     "照片"
+    ],
+    [
+     "camera",
+     "照相机"
+    ],
+    [
+     "bike",
+     "自行车"
+    ],
+    [
+     "kite",
+     "风筝"
+    ]
+   ],
+   "explain": {
+    "rule": "讲照片时，会先说有谁，再说在做什么、东西什么颜色。",
+    "step": "第三句说 My brother has got a blue kite。红色的是自行车。",
+    "trap": "颜色有好几个，看清问的是哪样东西。"
+   },
+   "followUp": {
+    "promptEl": "What is next to the horse?",
+    "promptZh": "听句子，选出马旁边是什么。",
+    "options": [
+     "A dog",
+     "A bike",
+     "A boy",
+     "A kite"
+    ],
+    "listen": "This is Grandpa's old photo. He is a young boy. He is on a horse. There is a black dog next to the horse.",
+    "step": "最后一句说 There is a black dog next to the horse。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "What … doing? 提问",
+   "promptEl": "What ____ Peter doing? He is riding his bike.",
+   "promptZh": "选词填空，问 Peter 正在做什么。",
+   "options": [
+    "is",
+    "are",
+    "do",
+    "does"
+   ],
+   "terms": [
+    [
+     "ride",
+     "骑"
+    ],
+    [
+     "picture",
+     "图画"
+    ],
+    [
+     "kite",
+     "风筝"
+    ]
+   ],
+   "explain": {
+    "rule": "问「正在做什么」，用 What 加 is 或 are，再加人和 doing；一个人用 is，几个人用 are。",
+    "step": "Peter 是一个人，后面有 doing，所以用 is。",
+    "trap": "看被问的是一个人，还是好几个人。"
+   },
+   "followUp": {
+    "promptEl": "What ____ the boys doing? They are flying a kite.",
+    "promptZh": "选词填空，问男孩们正在做什么。",
+    "options": [
+     "are",
+     "is",
+     "do",
+     "does"
+    ],
+    "step": "the boys 不止一个人，后面有 doing，所以用 are。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读放风筝的星期日",
+   "promptEl": "It is a windy Sunday. Leon and his sister ride their bikes to the beach. Leon has got a green kite, and his sister has got Dad's camera. The kite is in the sky. Leon runs and runs! His sister takes a photo. It is a funny picture: the kite is on Leon's head!\n\nWho has got the camera?",
+   "promptZh": "读短文，选出照相机在谁那里。",
+   "options": [
+    "Leon's sister",
+    "Leon's dad",
+    "Leon's mum",
+    "Leon"
+   ],
+   "terms": [
+    [
+     "bike",
+     "自行车"
+    ],
+    [
+     "kite",
+     "风筝"
+    ],
+    [
+     "camera",
+     "照相机"
+    ],
+    [
+     "photo",
+     "照片"
+    ],
+    [
+     "take",
+     "拍（照）"
+    ],
+    [
+     "funny",
+     "好笑的"
+    ]
+   ],
+   "explain": {
+    "rule": "故事按先后写，注意 now 说的是现在，before 说的是之前。",
+    "step": "短文说 his sister has got Dad's camera。照相机是爸爸的，现在在姐姐手里。",
+    "trap": "几样东西分别是谁的，看清楚。"
+   },
+   "followUp": {
+    "promptEl": "It is a windy Sunday. Leon and his sister ride their bikes to the beach. Leon has got a green kite, and his sister has got Dad's camera. The kite is in the sky. Leon runs and runs! His sister takes a photo. It is a funny picture: the kite is on Leon's head!\n\nWhere is the kite in the photo?",
+    "promptZh": "读短文，选出照片里风筝在哪里。",
+    "options": [
+     "On Leon's head",
+     "In the sky",
+     "On the bike",
+     "In a tree"
+    ],
+    "step": "最后一句说 the kite is on Leon's head。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说骑车和放风筝",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I ride my bike and fly my kite.",
+   "mustZh": "ride、bike、kite 里的 i 都读「爱」"
+  }
+ ]
+}

@@ -1,0 +1,1022 @@
+{
+ "week": 16,
+ "themeZh": "工作和人",
+ "phonicsZh": "ar：farm、park、smart",
+ "words": [
+  {
+   "day": 1,
+   "en": "doctor",
+   "zh": "医生",
+   "ex": "The doctor is in the hospital.",
+   "exZh": "医生在医院里。",
+   "emoji": "🧑‍⚕️"
+  },
+  {
+   "day": 1,
+   "en": "nurse",
+   "zh": "护士",
+   "ex": "The nurse helps the doctor.",
+   "exZh": "护士帮助医生。"
+  },
+  {
+   "day": 1,
+   "en": "dentist",
+   "zh": "牙医",
+   "ex": "I go to the dentist in March.",
+   "exZh": "我三月去看牙医。"
+  },
+  {
+   "day": 1,
+   "en": "farmer",
+   "zh": "农民",
+   "ex": "The farmer has got ten cows.",
+   "exZh": "农民有十头奶牛。",
+   "emoji": "🧑‍🌾"
+  },
+  {
+   "day": 1,
+   "en": "cook",
+   "zh": "厨师；做饭",
+   "ex": "The cook makes hot soup.",
+   "exZh": "厨师做热汤。",
+   "emoji": "🧑‍🍳"
+  },
+  {
+   "day": 1,
+   "en": "clown",
+   "zh": "小丑",
+   "ex": "The clown has got a red nose.",
+   "exZh": "小丑有一个红鼻子。",
+   "emoji": "🤡"
+  },
+  {
+   "day": 2,
+   "en": "pirate",
+   "zh": "海盗",
+   "ex": "The pirate has got a big ship.",
+   "exZh": "海盗有一艘大船。",
+   "emoji": "🏴‍☠️"
+  },
+  {
+   "day": 2,
+   "en": "pop star",
+   "zh": "流行歌星",
+   "ex": "The pop star sings ten songs.",
+   "exZh": "流行歌星唱十首歌。"
+  },
+  {
+   "day": 2,
+   "en": "player",
+   "zh": "球员；玩家",
+   "ex": "He is a good football player.",
+   "exZh": "他是一名优秀的足球运动员。"
+  },
+  {
+   "day": 2,
+   "en": "work",
+   "zh": "工作",
+   "ex": "Mum and Dad work in a bank.",
+   "exZh": "妈妈和爸爸在银行工作。"
+  },
+  {
+   "day": 2,
+   "en": "job",
+   "zh": "工作；职业",
+   "ex": "My dad likes his job.",
+   "exZh": "我爸爸喜欢他的工作。"
+  },
+  {
+   "day": 2,
+   "en": "want",
+   "zh": "想要",
+   "ex": "I want a new bike.",
+   "exZh": "我想要一辆新自行车。"
+  },
+  {
+   "day": 3,
+   "en": "man",
+   "zh": "男人",
+   "ex": "The man in the car is my uncle.",
+   "exZh": "车里的男人是我叔叔。",
+   "emoji": "👨"
+  },
+  {
+   "day": 3,
+   "en": "woman",
+   "zh": "女人",
+   "ex": "The woman in the shop is kind.",
+   "exZh": "商店里的女人很和善。",
+   "emoji": "👩"
+  },
+  {
+   "day": 3,
+   "en": "person",
+   "zh": "人",
+   "ex": "A teacher is a person at school.",
+   "exZh": "老师是在学校里的人。"
+  },
+  {
+   "day": 3,
+   "en": "child",
+   "zh": "孩子",
+   "ex": "The child is playing with a ball.",
+   "exZh": "那个孩子在玩球。",
+   "emoji": "🧒"
+  },
+  {
+   "day": 3,
+   "en": "parent",
+   "zh": "父亲或母亲",
+   "ex": "One parent waits at the school door.",
+   "exZh": "一位家长在学校门口等着。"
+  },
+  {
+   "day": 3,
+   "en": "grown-up",
+   "zh": "大人",
+   "ex": "My brother is a grown-up now.",
+   "exZh": "我哥哥现在是大人了。"
+  },
+  {
+   "day": 4,
+   "en": "teach",
+   "zh": "教",
+   "ex": "I teach my sister the alphabet.",
+   "exZh": "我教妹妹字母表。"
+  },
+  {
+   "day": 4,
+   "en": "choose",
+   "zh": "选择",
+   "ex": "Choose a book from the box.",
+   "exZh": "从箱子里选一本书。"
+  },
+  {
+   "day": 4,
+   "en": "try",
+   "zh": "尝试",
+   "ex": "Try this soup. It is hot!",
+   "exZh": "尝尝这个汤。它很烫！"
+  },
+  {
+   "day": 4,
+   "en": "learn",
+   "zh": "学习",
+   "ex": "We learn English at school.",
+   "exZh": "我们在学校学英语。"
+  },
+  {
+   "day": 4,
+   "en": "know",
+   "zh": "知道；认识",
+   "ex": "I know your brother.",
+   "exZh": "我认识你哥哥。"
+  },
+  {
+   "day": 4,
+   "en": "understand",
+   "zh": "理解；懂",
+   "ex": "I understand this song.",
+   "exZh": "我听得懂这首歌。"
+  },
+  {
+   "day": 5,
+   "en": "clever",
+   "zh": "聪明的",
+   "ex": "Your dog is clever.",
+   "exZh": "你的狗很聪明。"
+  },
+  {
+   "day": 5,
+   "en": "famous",
+   "zh": "有名的",
+   "ex": "She is a famous pop star.",
+   "exZh": "她是一位有名的流行歌星。"
+  },
+  {
+   "day": 5,
+   "en": "brave",
+   "zh": "勇敢的",
+   "ex": "The brave girl helps the cat.",
+   "exZh": "勇敢的女孩帮助那只猫。"
+  },
+  {
+   "day": 5,
+   "en": "careful",
+   "zh": "小心的",
+   "ex": "Be careful! The road is wet.",
+   "exZh": "小心！路是湿的。"
+  },
+  {
+   "day": 5,
+   "en": "busy",
+   "zh": "忙碌的",
+   "ex": "Mum is busy in the kitchen.",
+   "exZh": "妈妈在厨房里忙着。"
+  },
+  {
+   "day": 5,
+   "en": "farm",
+   "zh": "农场",
+   "ex": "There are sheep on the farm.",
+   "exZh": "农场上有绵羊。"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听家人做什么工作",
+   "promptEl": "What is the dad's job?",
+   "promptZh": "听句子，选出爸爸的职业。",
+   "options": [
+    "A cook",
+    "A doctor",
+    "A farmer",
+    "A nurse"
+   ],
+   "listen": "My mum is a doctor. My dad is a cook. My uncle lives in a village. He is a farmer.",
+   "terms": [
+    [
+     "doctor",
+     "医生"
+    ],
+    [
+     "nurse",
+     "护士"
+    ],
+    [
+     "farmer",
+     "农民"
+    ],
+    [
+     "cook",
+     "厨师"
+    ],
+    [
+     "job",
+     "职业"
+    ]
+   ],
+   "explain": {
+    "rule": "说职业用 is a 加职业名，听清是谁 is a 什么。",
+    "step": "第二句说 My dad is a cook。医生是妈妈。",
+    "trap": "几个人职业不同，先抓住问的人。"
+   },
+   "followUp": {
+    "promptEl": "What is the aunt's job?",
+    "promptZh": "听句子，选出阿姨的职业。",
+    "options": [
+     "A nurse",
+     "A dentist",
+     "A clown",
+     "A doctor"
+    ],
+    "listen": "Anna's aunt is in the hospital every day. She is a nurse. Anna's grandpa is a dentist, and her brother is a clown!",
+    "step": "第二句说 She is a nurse，she 就是前一句的阿姨。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "职业前面用 a / an",
+   "promptEl": "My aunt is ____ dentist.",
+   "promptZh": "选词填空，说我阿姨是牙医。",
+   "options": [
+    "a",
+    "an",
+    "two",
+    "are"
+   ],
+   "terms": [
+    [
+     "dentist",
+     "牙医"
+    ],
+    [
+     "cook",
+     "厨师"
+    ],
+    [
+     "farmer",
+     "农民"
+    ]
+   ],
+   "explain": {
+    "rule": "说一个人的职业，前面要加 a；紧跟着的词以 a、e、i、o、u 的读音开头时用 an。",
+    "step": "一个人的职业，dentist 不是 a、e、i、o、u 开头，所以用 a。",
+    "trap": "先看紧跟在空格后面的词怎么开头。"
+   },
+   "followUp": {
+    "promptEl": "My grandpa is ____ old farmer.",
+    "promptZh": "选词填空，说我爷爷是一位老农民。",
+    "options": [
+     "an",
+     "a",
+     "two",
+     "are"
+    ],
+    "step": "紧跟着的是 old，以 o 的读音开头，所以用 an。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说家人的工作",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "My mum is a doctor, and my dad is a cook.",
+   "mustZh": "doctor 结尾的 or 读得很轻"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "What does she do?",
+   "promptEl": "What ____ your mum do? She is a nurse.",
+   "promptZh": "选词填空，问你妈妈是做什么工作的。",
+   "options": [
+    "does",
+    "do",
+    "is",
+    "are"
+   ],
+   "terms": [
+    [
+     "nurse",
+     "护士"
+    ],
+    [
+     "clown",
+     "小丑"
+    ],
+    [
+     "parents",
+     "爸妈"
+    ]
+   ],
+   "explain": {
+    "rule": "问职业说 What does she do?：he、she 用 does，you、they 用 do；最后的 do 都不变。",
+    "step": "问的是 your mum，一个人，所以用 does。",
+    "trap": "先看问的是谁。"
+   },
+   "followUp": {
+    "promptEl": "What ____ your parents do? They are doctors.",
+    "promptZh": "选词填空，问你爸妈是做什么工作的。",
+    "options": [
+     "do",
+     "does",
+     "is",
+     "are"
+    ],
+    "step": "问的是 your parents，两个人，所以用 do。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听在哪里工作",
+   "promptEl": "Where does the mum work?",
+   "promptZh": "听句子，选出妈妈在哪里工作。",
+   "options": [
+    "In a school",
+    "In a cafe",
+    "At the station",
+    "In a hospital"
+   ],
+   "listen": "My dad works at the train station. My mum teaches in a small school. My aunt works in a cafe.",
+   "terms": [
+    [
+     "work",
+     "工作"
+    ],
+    [
+     "job",
+     "职业"
+    ],
+    [
+     "teach",
+     "教"
+    ],
+    [
+     "player",
+     "球员"
+    ]
+   ],
+   "explain": {
+    "rule": "work 后面用 in 或 at 说地方，把人和地方配对。",
+    "step": "第二句说 My mum teaches in a small school。",
+    "trap": "职业没直接说时，从地方也能猜出来。"
+   },
+   "followUp": {
+    "promptEl": "Where does the sister work?",
+    "promptZh": "听句子，选出姐姐在哪里工作。",
+    "options": [
+     "In a library",
+     "In a bookshop",
+     "In a school",
+     "In a cinema"
+    ],
+    "listen": "Peter's brother is a football player. His sister works in a library. She likes her job. She reads every day!",
+    "step": "第二句说 His sister works in a library。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "want to be",
+   "promptEl": "My brother ____ to be a pop star.",
+   "promptZh": "选词填空，说我哥哥想当流行歌星。",
+   "options": [
+    "wants",
+    "want",
+    "wanting",
+    "is want"
+   ],
+   "terms": [
+    [
+     "pirate",
+     "海盗"
+    ],
+    [
+     "pop star",
+     "流行歌星"
+    ],
+    [
+     "job",
+     "职业"
+    ]
+   ],
+   "explain": {
+    "rule": "说「将来想当什么」，用 want to be 加职业；he、she 用 wants to be。",
+    "step": "主语 My brother 是一个人，所以用 wants。",
+    "trap": "想一想主语是谁，want 要不要变。"
+   },
+   "followUp": {
+    "promptEl": "I want ____ a pirate!",
+    "promptZh": "选词填空，说我想当海盗。",
+    "options": [
+     "to be",
+     "be",
+     "am",
+     "to am"
+    ],
+    "step": "want 后面说想当什么，要用 to be。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写想做的工作",
+   "promptEl": "Write one sentence with I want to be.",
+   "promptZh": "用 I want to be 写一句话，说你将来想做什么工作。",
+   "answer": "I want to be a football player.",
+   "mustZh": "用上 I want to be 和一个职业",
+   "help": [
+    "I want to be",
+    "a",
+    "doctor",
+    "teacher",
+    "cook",
+    "pop star",
+    "player",
+    "farmer"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听将来想当什么",
+   "promptEl": "What does Sam want to be?",
+   "promptZh": "听句子，选出 Sam 想当什么。",
+   "options": [
+    "A doctor",
+    "A pop star",
+    "A clown",
+    "A teacher"
+   ],
+   "listen": "Sam can sing, but he doesn't want to be a pop star. He wants to be a doctor. His friend Nikos wants to be a clown.",
+   "terms": [
+    [
+     "pop star",
+     "流行歌星"
+    ],
+    [
+     "pirate",
+     "海盗"
+    ],
+    [
+     "player",
+     "球员"
+    ],
+    [
+     "want",
+     "想要"
+    ]
+   ],
+   "explain": {
+    "rule": "听 wants to be 后面的词，才是他想当的。",
+    "step": "第二句说 He wants to be a doctor。第一句说他不想当歌星。",
+    "trap": "先说的不一定是他想当的，注意 but。"
+   },
+   "followUp": {
+    "promptEl": "What does Maria want to be?",
+    "promptZh": "听句子，选出 Maria 想当什么。",
+    "options": [
+     "A teacher",
+     "A pirate",
+     "A dentist",
+     "A nurse"
+    ],
+    "listen": "Maria is in the school play. She is a pirate in the play, but she wants to be a teacher. Anna wants to be a dentist.",
+    "step": "第二句说 she wants to be a teacher。海盗只是演的角色。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听照片里的人",
+   "promptEl": "Who is the teacher?",
+   "promptZh": "听句子，选出老师是哪一位。",
+   "options": [
+    "The woman in red",
+    "The man with a dog",
+    "The child on a bike",
+    "The man in red"
+   ],
+   "listen": "This is a photo of the park. The man with the dog is my dad. The woman in the red coat is my teacher. The child on the bike is Sam.",
+   "terms": [
+    [
+     "man",
+     "男人"
+    ],
+    [
+     "woman",
+     "女人"
+    ],
+    [
+     "child",
+     "孩子"
+    ],
+    [
+     "grown-up",
+     "大人"
+    ]
+   ],
+   "explain": {
+    "rule": "描述人时，先说是谁，再用 with 或 in 说样子和衣服。",
+    "step": "第三句说 The woman in the red coat is my teacher。",
+    "trap": "man 和 woman 听起来像，注意前面有没有 wo。"
+   },
+   "followUp": {
+    "promptEl": "What has the woman got?",
+    "promptZh": "听句子，选出女人有什么。",
+    "options": [
+     "A map",
+     "A dog",
+     "A phone",
+     "A bag"
+    ],
+    "listen": "There is a red car in the street. The man is the driver. The woman has got a map. The child is sleeping.",
+    "step": "第三句说 The woman has got a map。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "man 和 men、child 和 children",
+   "promptEl": "There are two ____ in the cafe.",
+   "promptZh": "选词填空，说咖啡馆里有两个男人。",
+   "options": [
+    "men",
+    "man",
+    "mans",
+    "a man"
+   ],
+   "terms": [
+    [
+     "man",
+     "男人"
+    ],
+    [
+     "woman",
+     "女人"
+    ],
+    [
+     "child",
+     "孩子"
+    ],
+    [
+     "person",
+     "人"
+    ]
+   ],
+   "explain": {
+    "rule": "有些词变成「好几个」时不加 s：man 变 men，woman 变 women，child 变 children，person 变 people。",
+    "step": "前面是 two，不止一个，man 要变成 men。",
+    "trap": "先看前面的数字是一个，还是更多。"
+   },
+   "followUp": {
+    "promptEl": "There is one ____ in the playground.",
+    "promptZh": "选词填空，说操场上有一个孩子。",
+    "options": [
+     "child",
+     "children",
+     "childs",
+     "a child"
+    ],
+    "step": "前面是 one，只有一个，所以用 child。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说车里的人",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "The man and the woman are waiting for a child.",
+   "mustZh": "woman 的 wo 读得像「五」，child 的 i 读「爱」"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读车站里的人",
+   "promptEl": "It is eight o'clock, and there are ten people at the station. A man in a grey jacket is reading. A woman with a big bag is running to the train. A small child has got a red ball. His mum and dad are waiting next to him. A clown gets off the train, and the child is very happy!\n\nWhat is the man doing?",
+   "promptZh": "读短文，选出那个男人正在做什么。",
+   "options": [
+    "Reading",
+    "Running",
+    "Waiting",
+    "Singing"
+   ],
+   "terms": [
+    [
+     "man",
+     "男人"
+    ],
+    [
+     "woman",
+     "女人"
+    ],
+    [
+     "child",
+     "孩子"
+    ],
+    [
+     "people",
+     "人们"
+    ],
+    [
+     "very",
+     "非常"
+    ],
+    [
+     "why",
+     "为什么"
+    ]
+   ],
+   "explain": {
+    "rule": "描写几个人的短文，看衣服、东西和动作就能分清是谁。",
+    "step": "第二句说 A man in a grey jacket is reading。跑的是女人。",
+    "trap": "先找到那个人，再往后读一句。"
+   },
+   "followUp": {
+    "promptEl": "It is eight o'clock, and there are ten people at the station. A man in a grey jacket is reading. A woman with a big bag is running to the train. A small child has got a red ball. His mum and dad are waiting next to him. A clown gets off the train, and the child is very happy!\n\nWhy is the child happy?",
+    "promptZh": "读短文，选出孩子为什么高兴。",
+    "options": [
+     "A clown is there",
+     "His ball is red",
+     "The train is late",
+     "It is his birthday"
+    ],
+    "step": "最后一句说小丑下了火车，孩子就很高兴。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听在学什么",
+   "promptEl": "What is the brother learning?",
+   "promptZh": "听句子，选出哥哥在学什么。",
+   "options": [
+    "The guitar",
+    "English",
+    "The piano",
+    "Tennis"
+   ],
+   "listen": "I am learning English. I know a hundred words now. My brother is learning the guitar. He tries every day.",
+   "terms": [
+    [
+     "learn",
+     "学习"
+    ],
+    [
+     "know",
+     "知道"
+    ],
+    [
+     "understand",
+     "理解"
+    ],
+    [
+     "try",
+     "尝试"
+    ],
+    [
+     "English",
+     "英语"
+    ],
+    [
+     "word",
+     "单词"
+    ]
+   ],
+   "explain": {
+    "rule": "learn 是正在学，know 是已经知道，understand 是懂意思。",
+    "step": "第三句说 My brother is learning the guitar。学英语的是说话的人。",
+    "trap": "听 can't、doesn't，它们会把意思反过来。"
+   },
+   "followUp": {
+    "promptEl": "Who teaches Anna?",
+    "promptZh": "听句子，选出谁教 Anna。",
+    "options": [
+     "Her mum",
+     "Her dad",
+     "Her brother",
+     "Her friend"
+    ],
+    "listen": "Anna wants to learn tennis. She tries, but the ball goes into the tree! Her mum teaches her every Sunday.",
+    "step": "最后一句说 Her mum teaches her every Sunday。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "want to 加动词",
+   "promptEl": "I want ____ swimming.",
+   "promptZh": "选词填空，说我想学游泳。",
+   "options": [
+    "to learn",
+    "learn",
+    "learning",
+    "learns"
+   ],
+   "terms": [
+    [
+     "want",
+     "想要"
+    ],
+    [
+     "learn",
+     "学习"
+    ],
+    [
+     "choose",
+     "选择"
+    ]
+   ],
+   "explain": {
+    "rule": "want 后面直接跟东西；要说「想做某件事」，后面用 to 加动词原形。",
+    "step": "后面是动作「学」，所以用 to 加原形：to learn。",
+    "trap": "空格后面是一样东西，还是一个动作？"
+   },
+   "followUp": {
+    "promptEl": "She wants ____ a gift for her mum.",
+    "promptZh": "选词填空，说她想给妈妈选一件礼物。",
+    "options": [
+     "to choose",
+     "choose",
+     "chooses",
+     "choosing"
+    ],
+    "step": "后面是动作「选」，所以用 to 加原形：to choose。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读 Leon 学做汤",
+   "promptEl": "Leon wants to learn to cook. On Saturday his grandma teaches him. Leon chooses fish soup. He reads the page, but he doesn't understand the words. Grandma helps him. The first soup is cold. Leon tries again. The second soup is hot and thick! His family eats it for dinner.\n\nWho teaches Leon to cook?",
+   "promptZh": "读短文，选出谁教 Leon 做饭。",
+   "options": [
+    "His grandma",
+    "His mum",
+    "His teacher",
+    "His aunt"
+   ],
+   "terms": [
+    [
+     "learn",
+     "学习"
+    ],
+    [
+     "try",
+     "尝试"
+    ],
+    [
+     "choose",
+     "选择"
+    ],
+    [
+     "understand",
+     "理解"
+    ],
+    [
+     "word",
+     "单词"
+    ],
+    [
+     "again",
+     "再一次"
+    ]
+   ],
+   "explain": {
+    "rule": "学做事的故事，会写先做什么、再做什么、结果怎样。",
+    "step": "第二句说 his grandma teaches him。",
+    "trap": "第一次和第二次的结果不一样。"
+   },
+   "followUp": {
+    "promptEl": "Leon wants to learn to cook. On Saturday his grandma teaches him. Leon chooses fish soup. He reads the page, but he doesn't understand the words. Grandma helps him. The first soup is cold. Leon tries again. The second soup is hot and thick! His family eats it for dinner.\n\nWhat is the second soup like?",
+    "promptZh": "读短文，选出第二锅汤怎么样。",
+    "options": [
+     "Hot and thick",
+     "Cold and wet",
+     "Sweet and cold",
+     "Thin and cold"
+    ],
+    "step": "短文说 The second soup is hot and thick。凉的是第一锅。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写想学什么",
+   "promptEl": "Write one sentence with I want to learn.",
+   "promptZh": "用 I want to learn 写一句话，说你想学什么。",
+   "answer": "I want to learn the piano.",
+   "mustZh": "用上 I want to learn 和一样想学的东西",
+   "help": [
+    "I want to learn",
+    "the guitar",
+    "the piano",
+    "tennis",
+    "football"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听他们是什么样的人",
+   "promptEl": "Who is brave?",
+   "promptZh": "听句子，选出谁勇敢。",
+   "options": [
+    "Peter",
+    "Maria",
+    "Sam",
+    "Anna"
+   ],
+   "listen": "I like my friends. Maria is clever. She knows a hundred animals. Peter is brave. He can swim in the cold sea.",
+   "terms": [
+    [
+     "clever",
+     "聪明的"
+    ],
+    [
+     "famous",
+     "有名的"
+    ],
+    [
+     "brave",
+     "勇敢的"
+    ],
+    [
+     "busy",
+     "忙碌的"
+    ]
+   ],
+   "explain": {
+    "rule": "形容人的词跟在 is 后面，把人名和这个词连起来。",
+    "step": "第四句说 Peter is brave。聪明的是 Maria。",
+    "trap": "几个人各有特点，先找人名。"
+   },
+   "followUp": {
+    "promptEl": "What is the aunt like?",
+    "promptZh": "听句子，选出阿姨是什么样的人。",
+    "options": [
+     "Famous",
+     "Busy",
+     "Careful",
+     "Sad"
+    ],
+    "listen": "My uncle is a farmer. He is always busy. My aunt is a pop star. She is famous in our city.",
+    "step": "最后一句说 She is famous in our city。忙的是叔叔。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "be careful / be 加形容词",
+   "promptEl": "____ careful! The floor is wet.",
+   "promptZh": "选词填空，提醒别人小心，地板是湿的。",
+   "options": [
+    "Be",
+    "Is",
+    "Are",
+    "Do"
+   ],
+   "terms": [
+    [
+     "careful",
+     "小心的"
+    ],
+    [
+     "busy",
+     "忙碌的"
+    ],
+    [
+     "brave",
+     "勇敢的"
+    ]
+   ],
+   "explain": {
+    "rule": "提醒别人时用 Be 开头，后面跟形容词；说一个人现在什么样，用 am、is、are。",
+    "step": "是在提醒别人，没有主语，所以用 Be 开头。",
+    "trap": "这句是在提醒别人，还是在说一个人的样子？"
+   },
+   "followUp": {
+    "promptEl": "The nurses ____ busy today.",
+    "promptZh": "选词填空，说护士们今天很忙。",
+    "options": [
+     "are",
+     "is",
+     "be",
+     "do"
+    ],
+    "step": "主语 The nurses 不止一个人，所以用 are。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读农场的一天",
+   "promptEl": "Nikos is at his uncle's farm. The farmer's day starts at five o'clock! First they help the cows. Nikos is careful, because the cows are big. After breakfast his uncle drives the tractor, and Nikos walks with the dog. The dog is clever. It runs around the sheep, and the sheep go into the garden. In the evening they eat a big dinner.\n\nWhat does the uncle drive?",
+   "promptZh": "读短文，选出叔叔开什么。",
+   "options": [
+    "A tractor",
+    "A lorry",
+    "A bus",
+    "A car"
+   ],
+   "terms": [
+    [
+     "farm",
+     "农场"
+    ],
+    [
+     "busy",
+     "忙碌的"
+    ],
+    [
+     "careful",
+     "小心的"
+    ],
+    [
+     "clever",
+     "聪明的"
+    ],
+    [
+     "because",
+     "因为"
+    ],
+    [
+     "which",
+     "哪一个"
+    ]
+   ],
+   "explain": {
+    "rule": "短文里写了几种动物和几个人，把谁做什么连起来读。",
+    "step": "短文说 his uncle drives the tractor。",
+    "trap": "有一只动物很特别，留意 clever 那一句。"
+   },
+   "followUp": {
+    "promptEl": "Nikos is at his uncle's farm. The farmer's day starts at five o'clock! First they help the cows. Nikos is careful, because the cows are big. After breakfast his uncle drives the tractor, and Nikos walks with the dog. The dog is clever. It runs around the sheep, and the sheep go into the garden. In the evening they eat a big dinner.\n\nWhich animal is clever?",
+    "promptZh": "读短文，选出哪种动物很聪明。",
+    "options": [
+     "The dog",
+     "The cow",
+     "The sheep",
+     "The horse"
+    ],
+    "step": "短文说 The dog is clever，它会赶绵羊。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说小心",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "Be careful! The farmer is driving the tractor.",
+   "mustZh": "careful 的重音在 care"
+  }
+ ]
+}

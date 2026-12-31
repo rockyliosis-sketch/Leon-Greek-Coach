@@ -1,0 +1,983 @@
+{
+ "week": 23,
+ "themeZh": "计划和旅行",
+ "phonicsZh": "不发音的字母 kn、wr：know、wrong",
+ "words": [
+  {
+   "day": 1,
+   "en": "plan",
+   "zh": "计划",
+   "ex": "We have a plan for Saturday.",
+   "exZh": "我们星期六有个计划。"
+  },
+  {
+   "day": 1,
+   "en": "visit",
+   "zh": "拜访；参观",
+   "ex": "We visit my aunt every summer.",
+   "exZh": "我们每年夏天去看阿姨。"
+  },
+  {
+   "day": 1,
+   "en": "bring",
+   "zh": "带来",
+   "ex": "Bring your ball to the park.",
+   "exZh": "把你的球带到公园来。"
+  },
+  {
+   "day": 1,
+   "en": "show",
+   "zh": "给……看；展示",
+   "ex": "Show me your new camera.",
+   "exZh": "给我看看你的新照相机。"
+  },
+  {
+   "day": 1,
+   "en": "send",
+   "zh": "寄；发送",
+   "ex": "I send photos to my grandma.",
+   "exZh": "我给奶奶发照片。"
+  },
+  {
+   "day": 1,
+   "en": "meet",
+   "zh": "见面",
+   "ex": "We meet at the bus stop.",
+   "exZh": "我们在公共汽车站见面。"
+  },
+  {
+   "day": 2,
+   "en": "suitcase",
+   "zh": "行李箱",
+   "ex": "My suitcase is very heavy.",
+   "exZh": "我的行李箱很重。",
+   "emoji": "🧳"
+  },
+  {
+   "day": 2,
+   "en": "passport",
+   "zh": "护照",
+   "ex": "Put your passport in your bag.",
+   "exZh": "把护照放进包里。"
+  },
+  {
+   "day": 2,
+   "en": "blanket",
+   "zh": "毯子",
+   "ex": "The blanket is thick and warm.",
+   "exZh": "这条毯子又厚又暖和。"
+  },
+  {
+   "day": 2,
+   "en": "pillow",
+   "zh": "枕头",
+   "ex": "My head is on the pillow.",
+   "exZh": "我的头枕在枕头上。"
+  },
+  {
+   "day": 2,
+   "en": "swimsuit",
+   "zh": "泳衣",
+   "ex": "My swimsuit is still wet.",
+   "exZh": "我的泳衣还是湿的。",
+   "emoji": "🩱"
+  },
+  {
+   "day": 2,
+   "en": "helmet",
+   "zh": "头盔",
+   "ex": "Wear a helmet on your bike.",
+   "exZh": "骑车要戴头盔。",
+   "emoji": "🪖"
+  },
+  {
+   "day": 3,
+   "en": "pool",
+   "zh": "水池；泳池",
+   "ex": "The hotel has got a pool.",
+   "exZh": "旅馆有一个泳池。"
+  },
+  {
+   "day": 3,
+   "en": "ice skates",
+   "zh": "冰鞋",
+   "ex": "My ice skates are too small.",
+   "exZh": "我的冰鞋太小了。",
+   "emoji": "⛸️"
+  },
+  {
+   "day": 3,
+   "en": "roller skates",
+   "zh": "旱冰鞋",
+   "ex": "I got roller skates for my birthday.",
+   "exZh": "我生日得到了一双旱冰鞋。",
+   "emoji": "🛼"
+  },
+  {
+   "day": 3,
+   "en": "skateboard",
+   "zh": "滑板",
+   "ex": "He jumps on his skateboard.",
+   "exZh": "他跳上滑板。",
+   "emoji": "🛹"
+  },
+  {
+   "day": 3,
+   "en": "fishing",
+   "zh": "钓鱼",
+   "ex": "Grandpa and I go fishing.",
+   "exZh": "爷爷和我去钓鱼。",
+   "emoji": "🎣"
+  },
+  {
+   "day": 3,
+   "en": "net",
+   "zh": "网",
+   "ex": "The ball is in the net.",
+   "exZh": "球进网了。"
+  },
+  {
+   "day": 4,
+   "en": "idea",
+   "zh": "主意",
+   "ex": "That is a great idea!",
+   "exZh": "真是个好主意！",
+   "emoji": "💡"
+  },
+  {
+   "day": 4,
+   "en": "maybe",
+   "zh": "也许",
+   "ex": "Maybe it is under the bed.",
+   "exZh": "它也许在床下面。"
+  },
+  {
+   "day": 4,
+   "en": "soon",
+   "zh": "很快；不久",
+   "ex": "The bus is coming soon.",
+   "exZh": "公共汽车很快就来。"
+  },
+  {
+   "day": 4,
+   "en": "then",
+   "zh": "然后",
+   "ex": "We ate, and then we danced.",
+   "exZh": "我们吃了东西，然后跳了舞。"
+  },
+  {
+   "day": 4,
+   "en": "tonight",
+   "zh": "今晚",
+   "ex": "We are going to the cinema tonight.",
+   "exZh": "我们今晚去电影院。"
+  },
+  {
+   "day": 4,
+   "en": "together",
+   "zh": "一起",
+   "ex": "We do our homework together.",
+   "exZh": "我们一起做作业。"
+  },
+  {
+   "day": 5,
+   "en": "goodbye",
+   "zh": "再见",
+   "ex": "Say goodbye to your teacher.",
+   "exZh": "跟老师说再见。"
+  },
+  {
+   "day": 5,
+   "en": "excuse me",
+   "zh": "打扰一下；劳驾",
+   "ex": "Excuse me, where is the station?",
+   "exZh": "打扰一下，车站在哪里？"
+  },
+  {
+   "day": 5,
+   "en": "all right",
+   "zh": "好的；没事",
+   "ex": "All right, we can go now.",
+   "exZh": "好的，我们可以走了。"
+  },
+  {
+   "day": 5,
+   "en": "come on",
+   "zh": "快点；加油",
+   "ex": "Come on! The train is here!",
+   "exZh": "快点！火车来了！"
+  },
+  {
+   "day": 5,
+   "en": "well done",
+   "zh": "做得好",
+   "ex": "Well done! You got the ball.",
+   "exZh": "做得好！你拿到球了。"
+  },
+  {
+   "day": 5,
+   "en": "of course",
+   "zh": "当然",
+   "ex": "Of course you can come.",
+   "exZh": "你当然可以来。"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听周末的计划",
+   "promptEl": "What are they going to do on Saturday?",
+   "promptZh": "听句子，选出星期六打算做什么。",
+   "options": [
+    "Visit Grandpa",
+    "Meet friends",
+    "Play football",
+    "Go to the zoo"
+   ],
+   "listen": "We have got a plan for the weekend. On Saturday we are going to visit Grandpa. On Sunday I am going to meet my friends.",
+   "terms": [
+    [
+     "plan",
+     "计划"
+    ],
+    [
+     "visit",
+     "拜访"
+    ],
+    [
+     "meet",
+     "见面"
+    ],
+    [
+     "bring",
+     "带来"
+    ]
+   ],
+   "explain": {
+    "rule": "be going to 说的是打算做的事，听 going to 后面的动词。",
+    "step": "第二句说 On Saturday we are going to visit Grandpa。见朋友是星期日。",
+    "trap": "已经做过的和打算做的，分开听。"
+   },
+   "followUp": {
+    "promptEl": "What is Sam going to bring?",
+    "promptZh": "听句子，选出 Sam 打算带什么。",
+    "options": [
+     "His guitar",
+     "A cake",
+     "A present",
+     "Some juice"
+    ],
+    "listen": "Anna is going to have a party. Maria is going to bring a cake. Sam is going to bring his guitar.",
+    "step": "第三句说 Sam is going to bring his guitar。蛋糕是 Maria 带。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "be going to",
+   "promptEl": "We ____ going to visit the zoo tomorrow.",
+   "promptZh": "选词填空，说我们打算明天去动物园。",
+   "options": [
+    "are",
+    "is",
+    "am",
+    "do"
+   ],
+   "terms": [
+    [
+     "plan",
+     "计划"
+    ],
+    [
+     "visit",
+     "拜访"
+    ],
+    [
+     "send",
+     "寄"
+    ]
+   ],
+   "explain": {
+    "rule": "说「打算做」，用 am、is、are 加 going to，再加动词原形；am、is、are 要跟主语配。",
+    "step": "主语是 We，不止一个人，所以用 are。",
+    "trap": "先看主语是谁，选对 am、is、are。"
+   },
+   "followUp": {
+    "promptEl": "My sister ____ going to send a photo to Grandma.",
+    "promptZh": "选词填空，说我姐姐打算给奶奶寄一张照片。",
+    "options": [
+     "is",
+     "are",
+     "am",
+     "does"
+    ],
+    "step": "主语 My sister 是一个人，所以用 is。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说明天的打算",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I am going to visit my grandma tomorrow.",
+   "mustZh": "going to 连着读，to 读得很轻"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "going to 后面用原形",
+   "promptEl": "Peter is going to ____ his kite.",
+   "promptZh": "选词填空，说 Peter 打算带上他的风筝。",
+   "options": [
+    "bring",
+    "brings",
+    "bringing",
+    "bringed"
+   ],
+   "terms": [
+    [
+     "bring",
+     "带来"
+    ],
+    [
+     "show",
+     "给……看"
+    ],
+    [
+     "meet",
+     "见面"
+    ]
+   ],
+   "explain": {
+    "rule": "going to 后面的动词永远用原形，不加 s、ed、ing。",
+    "step": "前面有 going to，所以用原形 bring。",
+    "trap": "空格前面有没有 going to？"
+   },
+   "followUp": {
+    "promptEl": "Peter ____ his kite to school every Friday.",
+    "promptZh": "选词填空，说 Peter 每个星期五带风筝去学校。",
+    "options": [
+     "brings",
+     "bring",
+     "bringing",
+     "to bring"
+    ],
+    "step": "没有 going to，有 every Friday，说的是平时，Peter 是一个人，所以用 brings。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听收拾行李",
+   "promptEl": "What can't the girl find?",
+   "promptZh": "听句子，选出女孩找不到什么。",
+   "options": [
+    "Her hat",
+    "Her swimsuit",
+    "Her towel",
+    "Her suitcase"
+   ],
+   "listen": "My suitcase is on the bed. My swimsuit and my towels are in it. But where is my hat? I can't find it!",
+   "terms": [
+    [
+     "suitcase",
+     "行李箱"
+    ],
+    [
+     "passport",
+     "护照"
+    ],
+    [
+     "swimsuit",
+     "泳衣"
+    ],
+    [
+     "blanket",
+     "毯子"
+    ]
+   ],
+   "explain": {
+    "rule": "收拾行李时，听东西放在哪里，或者还缺什么。",
+    "step": "最后说 But where is my hat? I can't find it。",
+    "trap": "已经放好的和还没找到的，分清楚。"
+   },
+   "followUp": {
+    "promptEl": "Who has got the tickets?",
+    "promptZh": "听句子，选出票在谁那里。",
+    "options": [
+     "Mum",
+     "Dad",
+     "The brother",
+     "The boy"
+    ],
+    "listen": "Dad has got the passports. Mum has got the tickets. My brother is carrying a blanket, and I have got the camera.",
+    "step": "第二句说 Mum has got the tickets。护照在爸爸那里。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "be going to 提问和否定",
+   "promptEl": "____ you going to wear a helmet? Yes, I am.",
+   "promptZh": "选词填空，问你打算戴头盔吗。",
+   "options": [
+    "Are",
+    "Is",
+    "Do",
+    "Did"
+   ],
+   "terms": [
+    [
+     "helmet",
+     "头盔"
+    ],
+    [
+     "suitcase",
+     "行李箱"
+    ],
+    [
+     "pillow",
+     "枕头"
+    ]
+   ],
+   "explain": {
+    "rule": "提问把 am、is、are 放最前面；说「不打算」，在 am、is、are 后面加 not。",
+    "step": "后面有 going to，问的是 you，所以用 Are。",
+    "trap": "看主语，再看句子是问还是说不。"
+   },
+   "followUp": {
+    "promptEl": "Sam ____ going to take a pillow. His bag is too small.",
+    "promptZh": "选词填空，说 Sam 不打算带枕头。",
+    "options": [
+     "isn't",
+     "doesn't",
+     "aren't",
+     "didn't"
+    ],
+    "step": "后面有 going to，Sam 是一个人，说不打算，所以用 isn't。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写周末的打算",
+   "promptEl": "Write one sentence with going to about the weekend.",
+   "promptZh": "用 going to 写一句话，说你周末打算做什么。",
+   "answer": "I am going to visit my aunt on Sunday.",
+   "mustZh": "用上 I am going to，后面用动词原形",
+   "help": [
+    "I am going to",
+    "visit",
+    "meet",
+    "play",
+    "swim",
+    "make",
+    "on Saturday"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听睡在哪里",
+   "promptEl": "How many pillows does the sister want?",
+   "promptZh": "听句子，选出姐姐想要几个枕头。",
+   "options": [
+    "Two",
+    "One",
+    "Three",
+    "Four"
+   ],
+   "listen": "We are going to camp in the forest. I am going to take a warm blanket and a small pillow. My sister wants two pillows!",
+   "terms": [
+    [
+     "blanket",
+     "毯子"
+    ],
+    [
+     "pillow",
+     "枕头"
+    ],
+    [
+     "helmet",
+     "头盔"
+    ],
+    [
+     "camp",
+     "露营"
+    ]
+   ],
+   "explain": {
+    "rule": "东西是谁的、什么颜色，配对着听。",
+    "step": "最后一句说 My sister wants two pillows。",
+    "trap": "两样东西颜色可能一样。"
+   },
+   "followUp": {
+    "promptEl": "What colour is the sister's helmet?",
+    "promptZh": "听句子，选出姐姐的头盔是什么颜色的。",
+    "options": [
+     "Green",
+     "Red",
+     "Black",
+     "Blue"
+    ],
+    "listen": "Nikos has got a new bike and a red helmet. His sister's helmet is green. Their dad's helmet is black and very old.",
+    "step": "第二句说 His sister's helmet is green。红的是 Nikos 的。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听运动用品",
+   "promptEl": "What is Peter going to do?",
+   "promptZh": "听句子，选出 Peter 打算做什么。",
+   "options": [
+    "Go fishing",
+    "Go skating",
+    "Play hockey",
+    "Climb a mountain"
+   ],
+   "listen": "It is winter. Maria is going to take her ice skates to the lake. Peter doesn't like skating. He is going to go fishing with his uncle.",
+   "terms": [
+    [
+     "pool",
+     "泳池"
+    ],
+    [
+     "ice skates",
+     "冰鞋"
+    ],
+    [
+     "skateboard",
+     "滑板"
+    ],
+    [
+     "fishing",
+     "钓鱼"
+    ]
+   ],
+   "explain": {
+    "rule": "不同运动用不同东西，把人、运动、用品连起来。",
+    "step": "最后说 He is going to go fishing with his uncle。",
+    "trap": "ice skates 用在冰上，roller skates 用在路上。"
+   },
+   "followUp": {
+    "promptEl": "What did Anna get?",
+    "promptZh": "听句子，选出 Anna 得到了什么。",
+    "options": [
+     "Roller skates",
+     "A skateboard",
+     "Ice skates",
+     "A fishing net"
+    ],
+    "listen": "Sam got a skateboard, and Anna got roller skates. They are going to meet in the square at four o'clock.",
+    "step": "第一句说 Anna got roller skates。滑板是 Sam 的。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "过去、平时、打算",
+   "promptEl": "Tomorrow we ____ swim in the pool.",
+   "promptZh": "选词填空，说明天我们打算在泳池游泳。",
+   "options": [
+    "are going to",
+    "is going to",
+    "did",
+    "were"
+   ],
+   "terms": [
+    [
+     "fishing",
+     "钓鱼"
+    ],
+    [
+     "pool",
+     "泳池"
+    ],
+    [
+     "net",
+     "网"
+    ]
+   ],
+   "explain": {
+    "rule": "看时间词选动词：yesterday 用过去式，every day 用平时的样子，tomorrow 用 going to。",
+    "step": "有 Tomorrow，是打算，主语是 We，所以用 are going to。",
+    "trap": "句子里的时间词是哪一个？"
+   },
+   "followUp": {
+    "promptEl": "Yesterday we ____ fishing with Grandpa.",
+    "promptZh": "选词填空，说昨天我们和爷爷去钓鱼了。",
+    "options": [
+     "went",
+     "go",
+     "are going",
+     "goes"
+    ],
+    "step": "有 Yesterday，已经发生，go 的过去式是 went。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说运动计划",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "We are going to go fishing at the lake.",
+   "mustZh": "fishing 的 sh 要读清楚"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读旅馆的宣传页",
+   "promptEl": "Come to the Blue Lake Hotel! Our pool is open from nine o'clock in the morning to eight in the evening. You can go fishing on the lake with Mr Black at seven. Children can take roller skates or a skateboard, but they must wear a helmet. There is a party every Saturday night. Bring your swimsuit and a big smile!\n\nWhat must children wear with roller skates?",
+   "promptZh": "读宣传页，选出孩子滑旱冰必须戴什么。",
+   "options": [
+    "A helmet",
+    "A swimsuit",
+    "A hat",
+    "A coat"
+   ],
+   "terms": [
+    [
+     "pool",
+     "泳池"
+    ],
+    [
+     "fishing",
+     "钓鱼"
+    ],
+    [
+     "roller skates",
+     "旱冰鞋"
+    ],
+    [
+     "helmet",
+     "头盔"
+    ]
+   ],
+   "explain": {
+    "rule": "宣传页会写有什么、几点开、要遵守什么。",
+    "step": "宣传页说 they must wear a helmet。",
+    "trap": "时间不止一个，看清说的是哪个地方。"
+   },
+   "followUp": {
+    "promptEl": "Come to the Blue Lake Hotel! Our pool is open from nine o'clock in the morning to eight in the evening. You can go fishing on the lake with Mr Black at seven. Children can take roller skates or a skateboard, but they must wear a helmet. There is a party every Saturday night. Bring your swimsuit and a big smile!\n\nWhen is the party?",
+    "promptZh": "读宣传页，选出聚会在什么时候。",
+    "options": [
+     "On Saturday",
+     "Every morning",
+     "On Friday",
+     "At seven"
+    ],
+    "step": "宣传页说 There is a party every Saturday night。七点是钓鱼。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听出主意",
+   "promptEl": "What are they going to do?",
+   "promptZh": "听对话，选出他们最后要做什么。",
+   "options": [
+    "Make burgers",
+    "Watch television",
+    "Play a game",
+    "Go to the cinema"
+   ],
+   "listen": "What can we do tonight? Maybe we can watch television. No, that is boring. I have got an idea! We can make burgers together.",
+   "terms": [
+    [
+     "idea",
+     "主意"
+    ],
+    [
+     "maybe",
+     "也许"
+    ],
+    [
+     "tonight",
+     "今晚"
+    ],
+    [
+     "together",
+     "一起"
+    ]
+   ],
+   "explain": {
+    "rule": "商量事情时，会先否定一个，再定下一个，听最后决定的。",
+    "step": "看电视被说无聊，最后的主意是 make burgers together。",
+    "trap": "先说到的主意，不一定是最后选的。"
+   },
+   "followUp": {
+    "promptEl": "Where are they going to meet?",
+    "promptZh": "听句子，选出他们在哪里见面。",
+    "options": [
+     "At the station",
+     "At the beach",
+     "At the hotel",
+     "At the pool"
+    ],
+    "listen": "We are going to meet at the station. Then we are going to go to the beach together. Bring some water!",
+    "step": "第一句说 We are going to meet at the station。海滩是之后去的。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "then、soon、together",
+   "promptEl": "First we wash our hands, and ____ we eat.",
+   "promptZh": "选词填空，说我们先洗手，然后吃饭。",
+   "options": [
+    "then",
+    "soon",
+    "together",
+    "tonight"
+   ],
+   "terms": [
+    [
+     "then",
+     "然后"
+    ],
+    [
+     "soon",
+     "很快"
+    ],
+    [
+     "together",
+     "一起"
+    ]
+   ],
+   "explain": {
+    "rule": "then 说下一步，soon 说不用等很久，together 说大家一块儿。",
+    "step": "前面有 First，后面说下一步，所以用 then。",
+    "trap": "想一想：说的是先后、时间，还是和谁？"
+   },
+   "followUp": {
+    "promptEl": "We are best friends. We always walk to school ____.",
+    "promptZh": "选词填空，说我们总是一起走路上学。",
+    "options": [
+     "together",
+     "then",
+     "soon",
+     "maybe"
+    ],
+    "step": "两个人一块儿走，所以用 together。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读惊喜计划",
+   "promptEl": "Mum's birthday is tomorrow, and the family has got a plan. Tonight Mum is going to visit Aunt Eva. Then Dad and the children are going to work together! Dad is going to make a chocolate cake. Leon is going to draw a big picture. His sister had a great idea: she is going to sing Mum's best song. In the morning Mum is going to be very surprised!\n\nWho is going to make the cake?",
+   "promptZh": "读短文，选出谁打算做蛋糕。",
+   "options": [
+    "Dad",
+    "Leon",
+    "The sister",
+    "Aunt Eva"
+   ],
+   "terms": [
+    [
+     "plan",
+     "计划"
+    ],
+    [
+     "idea",
+     "主意"
+    ],
+    [
+     "together",
+     "一起"
+    ],
+    [
+     "tonight",
+     "今晚"
+    ]
+   ],
+   "explain": {
+    "rule": "讲计划的短文，把每个人的任务分开记。",
+    "step": "短文说 Dad is going to make a chocolate cake。",
+    "trap": "有一个人不能知道这件事，想想是谁。"
+   },
+   "followUp": {
+    "promptEl": "Mum's birthday is tomorrow, and the family has got a plan. Tonight Mum is going to visit Aunt Eva. Then Dad and the children are going to work together! Dad is going to make a chocolate cake. Leon is going to draw a big picture. His sister had a great idea: she is going to sing Mum's best song. In the morning Mum is going to be very surprised!\n\nWhere is Mum going to be tonight?",
+    "promptZh": "读短文，选出妈妈今晚在哪里。",
+    "options": [
+     "At Aunt Eva's",
+     "At the cinema",
+     "In the kitchen",
+     "In a hotel"
+    ],
+    "step": "短文说 Tonight Mum is going to visit Aunt Eva。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写一个计划",
+   "promptEl": "Write one sentence with First and then.",
+   "promptZh": "用 First 和 then 写一句话，说你今天打算先做什么、再做什么。",
+   "answer": "First I am going to do my homework, and then I am going to play.",
+   "mustZh": "用上 First 和 then，写出两件事",
+   "help": [
+    "First",
+    "and then",
+    "I am going to",
+    "do my homework",
+    "play",
+    "eat",
+    "read"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听问路和帮忙",
+   "promptEl": "What is the woman looking for?",
+   "promptZh": "听对话，选出女士在找什么。",
+   "options": [
+    "The market",
+    "The library",
+    "The station",
+    "The hotel"
+   ],
+   "listen": "Excuse me, can you help me? Of course! I am looking for the market. It is behind the library. Thank you. Goodbye!",
+   "terms": [
+    [
+     "excuse me",
+     "打扰一下"
+    ],
+    [
+     "of course",
+     "当然"
+    ],
+    [
+     "all right",
+     "好的"
+    ],
+    [
+     "well done",
+     "做得好"
+    ]
+   ],
+   "explain": {
+    "rule": "对话里，谁问、谁答要分开；Of course 表示愿意。",
+    "step": "她说 I am looking for the market。图书馆只是用来指路的。",
+    "trap": "听回答里最后说的地方。"
+   },
+   "followUp": {
+    "promptEl": "What did Sam do?",
+    "promptZh": "听句子，选出 Sam 做了什么。",
+    "options": [
+     "He kicked the ball",
+     "He dropped the ball",
+     "He climbed a tree",
+     "He went to a shop"
+    ],
+    "listen": "Come on, Sam! Kick the ball! It is in the net! Well done! We are the best team!",
+    "step": "听到 Kick the ball，接着球进网了，说明 Sam 把球踢进去了。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "礼貌地说话",
+   "promptEl": "____, where is the hospital?",
+   "promptZh": "选词填空，向不认识的人问医院在哪里。",
+   "options": [
+    "Excuse me",
+    "Well done",
+    "Goodbye",
+    "Of course"
+   ],
+   "terms": [
+    [
+     "excuse me",
+     "打扰一下"
+    ],
+    [
+     "of course",
+     "当然"
+    ],
+    [
+     "goodbye",
+     "再见"
+    ]
+   ],
+   "explain": {
+    "rule": "找人帮忙先说 Excuse me；答应别人说 Of course；夸人说 Well done；离开时说 Goodbye。",
+    "step": "向别人打听事情，先说 Excuse me。",
+    "trap": "想一想当时是什么情况。"
+   },
+   "followUp": {
+    "promptEl": "Can I have your pencil? ____! Here it is.",
+    "promptZh": "选词填空，答应借铅笔。",
+    "options": [
+     "Of course",
+     "Goodbye",
+     "Excuse me",
+     "Well done"
+    ],
+    "step": "后面说 Here it is，说明愿意借，所以用 Of course。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读假期前的短信",
+   "promptEl": "Hi, Nikos! Our trip is tomorrow! We are going to meet at the station at seven. Bring a warm jacket, because it is cold on the mountain. My dad is going to bring sandwiches. Don't bring your skateboard! There isn't a road there. Of course you can bring your camera. See you soon! Goodbye, Peter\n\nWho is going to bring the sandwiches?",
+   "promptZh": "读短信，选出谁带三明治。",
+   "options": [
+    "Peter's dad",
+    "Peter's mum",
+    "Nikos",
+    "Nikos's dad"
+   ],
+   "terms": [
+    [
+     "suitcase",
+     "行李箱"
+    ],
+    [
+     "bring",
+     "带来"
+    ],
+    [
+     "meet",
+     "见面"
+    ],
+    [
+     "soon",
+     "很快"
+    ]
+   ],
+   "explain": {
+    "rule": "短信里会写几点、在哪里见面、要带什么。",
+    "step": "短信是 Peter 写的，他说 My dad is going to bring sandwiches。",
+    "trap": "有一样东西特别提醒他不要带。"
+   },
+   "followUp": {
+    "promptEl": "Hi, Nikos! Our trip is tomorrow! We are going to meet at the station at seven. Bring a warm jacket, because it is cold on the mountain. My dad is going to bring sandwiches. Don't bring your skateboard! There isn't a road there. Of course you can bring your camera. See you soon! Goodbye, Peter\n\nWhat should Nikos not bring?",
+    "promptZh": "读短信，选出 Nikos 不要带什么。",
+    "options": [
+     "His skateboard",
+     "His camera",
+     "A jacket",
+     "His dog"
+    ],
+    "step": "短信说 Don't bring your skateboard，那里没有路。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "问路",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "Excuse me, where is the swimming pool?",
+   "mustZh": "excuse me 连着读，重音在 cuse"
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+W|1|than|比||A horse is bigger than a dog.|马比狗大。
+W|1|better|更好的||My new bike is better than my old bike.|我的新自行车比旧的好。
+W|1|worse|更糟的||The weather is worse than yesterday.|天气比昨天更糟。
+W|1|worst|最糟的||This is the worst soup in the world!|这是世界上最难喝的汤！
+W|1|more|更多；更||I want more rice, please.|我还要一些米饭。
+W|1|most|最；大多数||This is the most beautiful beach in Greece.|这是希腊最美的沙滩。
+W|2|strong|强壮的|💪|My uncle is very strong.|我叔叔很强壮。
+W|2|weak|虚弱的；弱的||The baby bird is weak.|小鸟很虚弱。
+W|2|fat|胖的||Our cat is fat and happy.|我们的猫又胖又快乐。
+W|2|loud|大声的||The music is very loud.|音乐声很大。
+W|2|quiet|安静的|🤫|The library is a quiet place.|图书馆是一个安静的地方。
+W|2|heavy|重的||This bag is heavy.|这个包很重。
+W|3|easy|容易的||This homework is easy.|这份作业很容易。
+W|3|difficult|难的||The last question was difficult.|最后一道题很难。
+W|3|different|不同的||My socks are different colours.|我的两只袜子颜色不同。
+W|3|same|相同的||We have got the same bag.|我们有一样的包。
+W|3|dangerous|危险的|⚠️|It is dangerous to run on the road.|在马路上跑很危险。
+W|3|safe|安全的||The cat is safe in the tree.|猫在树上很安全。
+W|4|elephant|大象|🐘|An elephant has got big ears.|大象有大耳朵。
+W|4|giraffe|长颈鹿|🦒|The giraffe has got a long neck.|长颈鹿有长长的脖子。
+W|4|lion|狮子|🦁|The lion is asleep under a tree.|狮子在树下睡着了。
+W|4|tiger|老虎|🐯|The tiger is orange and black.|老虎是橙黑相间的。
+W|4|monkey|猴子|🐒|The monkey is eating a banana.|猴子在吃香蕉。
+W|4|hippo|河马|🦛|The hippo is in the river.|河马在河里。
+W|5|mouse|老鼠|🐭|There is a mouse behind the cupboard.|橱柜后面有一只老鼠。
+W|5|bear|熊|🐻|The brown bear likes fish.|棕熊喜欢鱼。
+W|5|zebra|斑马|🦓|A zebra is black and white.|斑马是黑白相间的。
+W|5|crocodile|鳄鱼|🐊|The crocodile has got a big mouth.|鳄鱼有一张大嘴。
+W|5|snake|蛇|🐍|There is a long green snake here.|这里有一条绿色的长蛇。
+W|5|kangaroo|袋鼠|🦘|A kangaroo can jump very high.|袋鼠能跳得很高。
+L|1|听谁更高|than=比,better=更好的,more=更多|A is taller than B 意思是 A 比 B 高，than 后面的是被比下去的。|than 前后的人别弄反。
+> Peter is taller than Sam. Nikos is taller than Peter. Sam is the best at football. | Who is taller than Peter? | 听句子，选出谁比 Peter 高。 | Nikos;Sam;Maria;Anna | 第二句说 Nikos is taller than Peter。Sam 比 Peter 矮。
+> My sister is older than me. My brother is younger than me. I am ten. My sister is a better singer than my mum! | Who is older than ten? | 听句子，选出谁比十岁大。 | The sister;The brother;The baby;The friend | 说话的人十岁，第一句说 My sister is older than me。
+P|1|比较级加 er|than=比,taller=更高的,old=老的|比较两个：短词后面加 er，再用 than；三个以上比出「最」，前面加 the，词尾加 est。|句子里有没有 than？
+> | My dad is ____ than my mum. | 选词填空，说我爸爸比我妈妈高。 | taller;tall;tallest;the tallest | 后面有 than，是两个人比，所以用 taller。
+> | This is the ____ house in the street. | 选词填空，说这是街上最旧的房子。 | oldest;old;older;older than | 前面有 the，和整条街的房子比，所以用 oldest。
+S|1|说谁更高|I am taller than my sister, but my dad is the tallest.|than 读得很轻
+P|1|better、worse|better=更好的,worse=更糟的,worst=最糟的|good 和 bad 比较时不加 er：good 变 better、best，bad 变 worse、worst。|先看是两样比，还是说「最」。
+> | My new camera is ____ than my old camera. | 选词填空，说我的新照相机比旧的好。 | better;gooder;good;best | 后面有 than，good 的比较级是 better，没有 gooder。
+> | It was the ____ day of my holiday. It rained and rained! | 选词填空，说那是我假期里最糟的一天。 | worst;worse;better;best than | 前面有 the，雨下个不停，是最糟的，所以用 worst。
+L|2|听谁最强壮|which=哪一个,strong=强壮的,weak=虚弱的,heavy=重的,loud=大声的|est 是「最」，er 是「更」，听词尾。|几样东西比来比去，先记住第一句。
+> The red box is heavy. The blue box is heavier than the red box. The green box is the heaviest! | Which box is the heaviest? | 听句子，选出哪个箱子最重。 | The green box;The red box;The blue box;The black box | 最后一句说 The green box is the heaviest。
+> Dad is strong, but Grandpa is stronger than Dad. My uncle is the strongest man in the village. He can carry a cow! | Who is the strongest? | 听句子，选出谁最强壮。 | The uncle;Dad;Grandpa;The brother | 第二句说 My uncle is the strongest man in the village。
+P|2|双写和 y 变 i|elephant=大象,fat=胖的,heavy=重的,loud=大声的|big、fat、hot 这类短词，先双写最后一个字母再加 er；heavy、happy 以 y 结尾，把 y 变成 i 再加 er。|看词尾是什么字母。
+> | An elephant is ____ than a horse. | 选词填空，说大象比马重。 | heavier;heavyer;heavy;heaviest | heavy 以 y 结尾，把 y 变成 i 再加 er，所以是 heavier。
+> | Summer is ____ than spring in Greece. | 选词填空，说希腊夏天比春天热。 | hotter;hoter;hot;hottest | hot 是短词，先双写 t 再加 er，所以是 hotter。
+T|2|比较家里两个人|Write one sentence with than about your family.|用 than 写一句话，比较家里的两个人。|My mum is younger than my dad.|用上 is 和 than，比较两个人|My mum,my dad,my brother,I am,taller,older,younger,stronger,than
+L|2|听安静和吵闹|which=哪一个,quiet=安静的,loud=大声的,weak=虚弱的|比较时，把两样东西各是什么样分开记。|quiet 和 quite 不一样，quiet 是安静。
+> The park is louder than the library. The cafe is the loudest place in my street. I read in the library. It is quiet there. | Which place is the loudest? | 听句子，选出哪里最吵。 | The cafe;The park;The library;The school | 第二句说 The cafe is the loudest place in my street。
+> My cat is quieter than my dog. The birds are louder than the dog in the morning! I can't sleep. | What is louder than the dog? | 听句子，选出什么比狗吵。 | The birds;The cat;The music;The baby | 第二句说 The birds are louder than the dog。猫比狗安静。
+L|3|听题目难不难|easy=容易的,difficult=难的,different=不同的,same=相同的|difficult 是难的，different 是不同的，开头一样，要听后半截。|哪本容易、哪本难，分开记。
+> We have got three books today. The red book is easy for me. The blue book is easier than the red book. The most difficult book is green. | What is the most difficult book? | 听句子，选出哪本书最难。 | The green book;The red book;The blue book;The white book | 最后一句说 The most difficult book is green。
+> Anna and Maria are sisters. They have got the same hair, but their eyes are different. Anna's eyes are blue. | What is the same? | 听句子，选出她们什么是一样的。 | Their hair;Their eyes;Their hats;Their shoes | 第二句说 They have got the same hair。眼睛颜色不同。
+P|3|more 和 the most|lion=狮子,dangerous=危险的,difficult=难的,more=更|长的词比较时不加 er、est，前面加 more 或 the most：more dangerous，the most dangerous。|先看这个词长不长，再看有没有 than。
+> | A lion is ____ than a cat. | 选词填空，说狮子比猫危险。 | more dangerous;dangerouser;most dangerous;dangerous | 后面有 than，dangerous 是长词，前面加 more。
+> | This is ____ page in the book. | 选词填空，说这是书里最难的一页。 | the most difficult;difficulter;more difficult;the difficult more | 和整本书的每一页比，说「最」，difficult 是长词，前面加 the most。
+S|3|说难和容易|Tennis is easier than hockey, but hockey is more exciting.|easier 读三截：ea-si-er
+R|3|读两条路|why=为什么,which=哪一个,dangerous=危险的,safe=安全的,different=不同的,easy=容易的|两条路放在一起比，把每条路的好处和坏处分开记。|短的那条，不一定是他选的那条。
+> There are two different ways to Peter's school. The first way is shorter, but there is a big road with lots of lorries. It is more dangerous. The second way is in the park. It is longer, but it is safer and more beautiful. Peter walks with his small sister. He always takes the second way. | Why is the first way dangerous? | 读短文，选出第一条路为什么危险。 | There are lorries;There is a river;There is ice;It is very long | 短文说第一条路上有 a big road with lots of lorries。
+> | ^Which way does Peter take? | 读短文，选出 Peter 走哪条路。 | In the park;On the big road;Next to the river;Behind the shops | 最后一句说他总走第二条路，第二条路在公园里。
+L|4|听动物园|elephant=大象,giraffe=长颈鹿,monkey=猴子,tiger=老虎|听动物时，先记住动物，再听它在哪里、在做什么。|几种动物做的事不一样。
+> We are at the zoo. The giraffe is eating from a tall tree. The monkeys are playing with a ball. The tiger is sleeping. | What is the tiger doing? | 听句子，选出老虎在做什么。 | Sleeping;Eating;Playing;Swimming | 最后一句说 The tiger is sleeping。玩球的是猴子。
+> My best animal is the hippo. My brother likes elephants, and my mum likes lions. Dad is afraid of tigers! | What does Mum like? | 听句子，选出妈妈喜欢什么动物。 | Lions;Hippos;Elephants;Tigers | 第二句说 my mum likes lions。大象是弟弟喜欢的。
+P|4|as … as 和 than|giraffe=长颈鹿,lion=狮子,hippo=河马|than 说谁比谁更怎样，前面的词要加 er；as … as 说「一样」，中间的词不变。|空格后面是 than，还是 as？
+> | A giraffe is ____ than a lion. | 选词填空，说长颈鹿比狮子高。 | taller;tall;tallest;as tall | 后面是 than，所以 tall 要加 er。
+> | My brother is as ____ as my mum. | 选词填空，说我哥哥和我妈妈一样高。 | tall;taller;tallest;more tall | 夹在两个 as 中间，说一样高，词不变，所以用 tall。
+R|4|读动物比一比|which=哪一个,elephant=大象,giraffe=长颈鹿,hippo=河马,lion=狮子|科普短文里会用「最」，把动物和它的「最」配起来。|heaviest 是最重，tallest 是最高。
+> Which animal is the biggest at the zoo? The elephant! It is the heaviest animal there, and it eats every hour. The giraffe is the tallest. It can see into the window of a house. The hippo is fat, but it can run faster than a man. The lion sleeps for twenty hours a day. That is more than a cat! | Which animal is the tallest? | 读短文，选出哪种动物最高。 | The giraffe;The elephant;The hippo;The lion | 短文说 The giraffe is the tallest。大象是最重的。
+> | ^What can the hippo do? | 读短文，选出河马能做什么。 | Run faster than a man;See into a window;Sleep for twenty hours;Climb a tall tree | 短文说 it can run faster than a man。
+T|4|比较两种动物|Write one sentence with than about two animals.|用 than 写一句话，比较两种动物。|An elephant is bigger than a lion.|用上 than 和两种动物|An elephant,a lion,a monkey,a giraffe,is bigger,is taller,is faster,than
+L|5|听猜动物|zebra=斑马,crocodile=鳄鱼,snake=蛇,kangaroo=袋鼠|猜动物时，把每个特点记下来，全都符合的才是答案。|只听一句可能会猜错，听完再选。
+> This animal is long. It hasn't got legs, and it hasn't got ears. Some people are afraid of it. | What is it? | 听句子，猜猜是什么动物。 | A snake;A zebra;A mouse;A kangaroo | 很长、没有腿也没有耳朵，只有蛇符合。
+> This animal is black and white. It is as big as a horse, and it lives in Africa. It runs very fast. | What is it? | 听句子，猜猜是什么动物。 | A zebra;A mouse;A bear;A crocodile | 黑白相间、像马那么大，是斑马。
+P|5|the 加 est|mouse=老鼠,bear=熊,kangaroo=袋鼠|和一群里所有的比，用 the 加「最」的样子；只和一个比，用 er 加 than。|看看是和几个比。
+> | The mouse is ____ animal in the house. | 选词填空，说老鼠是这房子里最小的动物。 | the smallest;smaller;small;smaller than | 和房子里所有动物比，说「最」，所以用 the smallest。
+> | A bear is ____ a kangaroo. | 选词填空，说熊比袋鼠强壮。 | stronger than;strongest;the strongest;strong | 只和一种动物比，所以用 stronger than。
+R|5|读狮子和老鼠|asleep=睡着的,net=网,teeth=牙齿,lion=狮子,mouse=老鼠,strong=强壮的|古老的故事常常讲一个道理，读到结尾想一想。|前半段和后半段，帮忙的人换了。
+> A big lion was asleep under a tree. A small mouse climbed on his face! The lion was angry, but the mouse shouted, "Don't eat me! One day I can help you." The lion laughed, and the mouse was safe. The next week the lion was in a net. He shouted. The mouse came and opened the net with its teeth. "You are small," the lion answered, "but you are my best friend." | Where was the lion the next week? | 读故事，选出第二个星期狮子在哪里。 | In a net;Under a tree;At the zoo;In the river | 故事说 The next week the lion was in a net。
+> | ^How did the mouse help the lion? | 读故事，选出老鼠怎么帮了狮子。 | It opened the net;It gave him food;It called a man;It carried him | 故事说 opened the net with its teeth，老鼠用牙咬开了网。
+S|5|说最高的动物|The giraffe is the tallest animal in the zoo.|tallest 的 est 要读出来
