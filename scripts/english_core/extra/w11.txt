@@ -1,0 +1,28 @@
+L|1|听一周吃什么、做什么|Wednesday=星期三,Thursday=星期四,Tuesday=星期二|先听星期几，再听那天的事。|Tuesday 和 Thursday 开头很像，听清楚。
+> On Monday we eat rice. On Wednesday we eat fish. On Friday we eat soup. | What do they eat on Wednesday? | 听句子，选出他们星期三吃什么。 | Fish;Rice;Soup;Eggs | 第二句说 On Wednesday we eat fish。
+> Anna swims with Sam on Tuesday. She helps her aunt on Thursday. She reads with Grandpa on Saturday. | What does Anna do on Thursday? | 听句子，选出 Anna 星期四做什么。 | She helps her aunt;She swims with Sam;She reads with Grandpa;She runs with her dog | 第二句说 She helps her aunt on Thursday。
+R|1|读 Maria 的一周|Wednesday=星期三,Friday=星期五,Saturday=星期六|题目问星期几，就先找到那个词，再看后面。|每一天只做一件事，别看到上一行去。
+> Hi! I am Maria. On Monday I swim with my friend Anna. On Tuesday I help my mum in the garden. On Wednesday I read to my baby brother. On Thursday Anna and I do our homework. On Friday my aunt makes sweet bread. On Saturday I get up at nine! | What does Maria do on Wednesday? | 读短文，选出 Maria 星期三做什么。 | She reads;She swims;She does homework;She makes bread | 短文说 On Wednesday I read to my baby brother。
+> | ^Who makes bread? | 读短文，选出谁做面包。 | Her aunt;Her mum;Anna;Her brother | 短文说 On Friday my aunt makes sweet bread。
+P|2|week 和 o'clock|week=一周,weekend=周末,o'clock=点钟|说几点钟，数字后面用 o'clock；一周有七天，用 week。|前面是数字，还是说有几天？
+> | We eat lunch at one ____. | 选词填空，说我们一点钟吃午餐。 | o'clock;time;week;day | at one 后面说几点钟，用 o'clock。
+> | There are seven days in a ____. | 选词填空，说一周有七天。 | week;weekend;time;o'clock | 七天是一整周，weekend 只有两天。
+R|2|读 Leon 的周末|weekend=周末,today=今天,o'clock=点钟|问几点就找 o'clock，问去哪里就找 to 后面的地方。|短文里有两个时间，看清哪个和朋友有关。
+> Today is Saturday and the weekend is here. It is ten o'clock and Leon is at his desk. He doesn't like homework at the weekend, but he does it before lunch. At three o'clock his friends Sam and Nikos are at the door. They run in the garden and eat oranges. On Sunday Leon goes to his uncle's house. | What time are Sam and Nikos at the door? | 读短文，选出 Sam 和 Nikos 几点到门口。 | At three;At ten;At one;At seven | 短文说 At three o'clock his friends … are at the door。十点时 Leon 在写作业。
+> | ^Where does Leon go on Sunday? | 读短文，选出 Leon 星期日去哪里。 | To his uncle's;To his friend's;To his aunt's;To school | 最后一句说 On Sunday Leon goes to his uncle's house。
+L|3|听第几本书、谁的生日|third=第三,birthday=生日,second=第二|第几个和颜色要连在一起听。|四个里只有一个是题目要的，边听边数。
+> The first book is red. The second book is blue. The third book is green. The last book is black. | What colour is the third book? | 听句子，选出第三本书是什么颜色。 | Green;Red;Blue;Black | 第三句说 The third book is green。
+> Nikos is eleven this year. His birthday is on Friday. Anna's birthday is on Sunday. Sam's birthday is on Monday. | What day is Anna's birthday? | 听句子，选出 Anna 的生日是星期几。 | Sunday;Friday;Monday;Saturday | 第三句说 Anna's birthday is on Sunday。
+P|3|星期用 on，几点用 at|birthday=生日,Saturday=星期六,lunch=午餐|星期几前面用 on，几点钟前面用 at。|看空格后面是星期，还是几点。
+> | My birthday is ____ Saturday. | 选词填空，说我的生日在星期六。 | on;in;at;of | Saturday 是星期几，用 on。
+> | I eat lunch ____ twelve o'clock. | 选词填空，说我十二点吃午餐。 | at;on;in;of | twelve o'clock 是几点，用 at。
+L|4|听几点放学、有几本书|end=结束,start=开始,hundred=一百|start 是开始，end 是结束，时间不一样。|听到时间先想一想，是开始还是结束。
+> Breakfast is at seven. School starts at eight and ends at two. Lunch is at three. | When does school end? | 听句子，选出学校几点放学。 | At two;At eight;At three;At seven | 第二句说 School … ends at two。八点是开始。
+> There are a hundred books in the big room. There are twenty books in my room. There are ten books in my bag. | How many books are in the bag? | 听句子，选出包里有几本书。 | Ten;Twenty;A hundred;Two | 最后一句说 ten books in my bag。
+P|4|now 和 every day|now=现在,homework=作业,every=每一个|说现在正在做，用 am、is、are 加 ing；说每天做，用原来的样子。|句子最后的时间词会告诉你。
+> | I am ____ my homework now. | 选词填空，说我现在正在写作业。 | doing;do;does;to do | 前面有 am，后面有 now，用 doing。
+> | I ____ my homework every day. | 选词填空，说我每天写作业。 | do;doing;does;to do | 每天做的事，I 后面用 do。
+L|5|听明天和昨天|tomorrow=明天,yesterday=昨天,was=（过去）是|yesterday 昨天，today 今天，tomorrow 明天，先分清是哪一天。|三个时间词都会听到。
+> Today is Monday. Tomorrow I go to my aunt's house. On Friday I swim with my friends. | What does the girl do tomorrow? | 听句子，选出女孩明天做什么。 | She goes to her aunt's;She swims with friends;She does her homework;She reads at home | 第二句说 Tomorrow I go to my aunt's house。
+> Yesterday was Saturday. Today is Sunday and I am at home. Tomorrow we have school. | What day was yesterday? | 听句子，选出昨天是星期几。 | Saturday;Sunday;Monday;Friday | 第一句说 Yesterday was Saturday。
+T|5|写几点睡觉|Write one sentence about what time you go to bed.|写一句话：你几点上床睡觉。|I go to bed at nine o'clock.|写出几点，时间前面用 at|I go to bed, at, nine, ten, o'clock, early

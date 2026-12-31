@@ -1,0 +1,28 @@
+L|1|听谁几点起床睡觉|wake up=醒来,go to bed=上床睡觉,seven=七|先听是谁，再听 at 后面的数字。|三个人三个时间，要对上号。
+> My sister wakes up at six. My brother wakes up at seven. I wake up at eight. | Who wakes up at seven? | 听句子，选出谁七点醒来。 | The brother;The sister;The mum;The dad | 第二句说 My brother wakes up at seven。
+> Anna goes to bed at eight. Sam goes to bed at nine. Peter goes to bed at ten. | Who goes to bed at ten? | 听句子，选出谁十点上床睡觉。 | Peter;Anna;Sam;Maria | 最后一句说 Peter goes to bed at ten。
+R|1|读 Sam 和 Maria 的早上|wake up=醒来,wash=洗,get dressed=穿好衣服|题目里有时间，就先找到那个时间。|Maria 先后在两个地方，看清是几点。
+> It is seven in the morning and Sam wakes up. He washes his face and gets dressed. His dad is in the kitchen with eggs and bread. Sam eats an egg and drinks milk. His sister Maria is in bed. She doesn't like to get up. At eight Sam is at the door, but Maria is in the bathroom! | Where is Maria at eight? | 读短文，选出八点时 Maria 在哪里。 | In the bathroom;In bed;In the kitchen;At the door | 最后一句说 At eight … Maria is in the bathroom。在门口的是 Sam。
+> | ^What does Sam drink? | 读短文，选出 Sam 喝什么。 | Milk;Water;Juice;Tea | 短文说 Sam eats an egg and drinks milk。
+P|2|for breakfast 和 in the evening|breakfast=早餐,evening=晚上,home=家|早餐吃什么用 for breakfast；在早上、下午、晚上用 in the。|看空格后面是一顿饭，还是一段时间。
+> | I have eggs ____ breakfast. | 选词填空，说我早餐吃鸡蛋。 | for;on;of;to | 说哪顿饭吃什么，用 for。
+> | We are at home ____ the evening. | 选词填空，说我们晚上在家。 | in;on;of;to | evening 前面有 the，用 in the evening。
+R|2|读 Nikos 开心的一天|lunch=午餐,afternoon=下午,evening=晚上|短文按时间写，先找到题目里的时间词。|早上、下午、晚上做的事都不同。
+> Nikos is not at school. It is a happy day. In the morning he swims with his dad. For lunch they eat fish and rice in the garden. In the afternoon Nikos helps his grandma in the kitchen. In the evening the family eats soup and bread. At night Nikos is in bed, and his dog is under the bed. | What does Nikos do in the afternoon? | 读短文，选出 Nikos 下午做什么。 | He helps Grandma;He swims;He eats fish;He goes to bed | 短文说 In the afternoon Nikos helps his grandma。
+> | ^What do they eat for lunch? | 读短文，选出他们午餐吃什么。 | Fish and rice;Soup and bread;Eggs and milk;Bread and cheese | 短文说 For lunch they eat fish and rice。汤和面包是晚上吃的。
+L|3|听毛巾和睡前的事|towel=毛巾,shower=淋浴,dinner=晚餐|先记住题目里的人或时间，再等那一句。|前面的句子也会说颜色和时间，别急着选。
+> My towel is blue. My brother's towel is green. My sister's towel is yellow and it has got a duck on it. | What is on the sister's towel? | 听句子，选出妹妹的毛巾上有什么。 | A duck;A dog;A fish;A star | 最后一句说妹妹的毛巾 has got a duck on it。
+> We have dinner at seven. I have a shower at eight. I go to sleep at nine. | What does the boy do at eight? | 听句子，选出男孩八点做什么。 | He has a shower;He has dinner;He goes to sleep;He gets up | 第二句说 I have a shower at eight。
+P|3|go 和 goes|go to sleep=睡着,brother=兄弟,nine=九|一个人用 goes，两个人以上用 go。|看 brother 后面有没有 s。
+> | My brother ____ to sleep at nine. | 选词填空，说我哥哥九点睡觉。 | goes;go;going;to go | brother 没有 s，是一个人，用 goes。
+> | My brothers ____ to sleep at nine. | 选词填空，说我的哥哥们九点睡觉。 | go;goes;going;to go | brothers 有 s，不止一个人，用 go。
+L|4|听从不和每天|never=从不,every=每一个,always=总是|频率词决定意思：always 总是，sometimes 有时，never 从不。|同一个人说了好几样，听清前面的频率词。
+> I always drink milk in the morning. I sometimes drink juice. I never drink tea. | What does the girl never drink? | 听句子，选出女孩从不喝什么。 | Tea;Milk;Juice;Water | 最后一句说 I never drink tea。
+> Sam often eats apples. He sometimes eats oranges. He never eats bananas. He eats bread every day. | What does Sam eat every day? | 听句子，选出 Sam 每天吃什么。 | Bread;Apples;Oranges;Bananas | 最后一句说 He eats bread every day。
+P|4|every 后面用单数|every=每一个,morning=早上,evening=晚上|every 后面直接跟一个时间词，不加 s，也不加 the。|every 已经是“每一个”，后面不用再变。
+> | I wash my face every ____. | 选词填空，说我每天早上洗脸。 | morning;mornings;the morning;in morning | every 后面直接用 morning。
+> | My mum drinks tea every ____. | 选词填空，说我妈妈每天晚上喝茶。 | evening;evenings;the evening;in evening | every 后面直接用 evening。
+L|5|听饭前饭后做什么|before=在……之前,after=在……之后,homework=作业|before 是之前，after 是之后，听清后面跟着哪顿饭。|题目里的时间词，要和听到的一模一样才行。
+> After lunch I read a book. After dinner I watch television. Before bed I have a shower. | What does the girl do after lunch? | 听句子，选出女孩午餐后做什么。 | She reads a book;She watches television;She has a shower;She goes to bed | 第一句说 After lunch I read a book。看电视是在晚餐后。
+> Peter does his homework before dinner. He watches television after dinner. He reads in bed. | What does Peter do before dinner? | 听句子，选出 Peter 晚餐前做什么。 | He does his homework;He watches television;He reads in bed;He has a shower | 第一句说 Peter does his homework before dinner。
+T|5|写晚餐后做什么|Write one sentence about what you do after dinner.|写一句话：你晚餐后做什么。|I read a book after dinner.|写出做什么事，要用上 after dinner|I read, I watch, a book, television, after dinner, before bed

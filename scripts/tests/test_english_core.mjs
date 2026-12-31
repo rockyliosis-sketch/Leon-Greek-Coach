@@ -20,7 +20,7 @@ await b.close();
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const A = require(path.join(dir, 'out.cjs'));
 const bank = JSON.parse(fs.readFileSync(path.join(fe, 'public/question_banks/english_core.json'), 'utf8'));
-const items = new Map(bank.items.map((q) => [q.id, q]));
+const items = A.coreItems(bank);
 const T = '2027-01-11';
 
 // 1. 每个单词的三种问法、每道题和变式：标准答案必须判对，选项不许重复
@@ -80,7 +80,7 @@ assert.ok(!st.days[T].done && A.coreWordsDone(st, T) && !A.coreWordsDone(A.start
 const T2 = A.addDaysStr(T, 1);
 const restItems = st.days[T].slots.filter((x) => !x.face).map((x) => x.id);
 const next = A.planCore(A.carryOver(st, T2), bank, T2);
-for (const id of restItems) assert.ok(next.slots.some((x) => x.id === id) || next.left.includes(id), `${id} 丢了`);
+for (const id of restItems) assert.ok(next.slots.some((x) => x.id === id) || (next.left || []).includes(id), `${id} 丢了`);
 assert.equal(next.slots[0].face, 'spell', '第二天先默写昨天的词');
 assert.ok(newIds.every((id) => next.slots.some((x) => x.id === id && x.k === 'review')), '昨天的词没有全部再考');
 
@@ -119,9 +119,48 @@ assert.equal(A.halfLetters('hair'), 'h _ i _');
 assert.equal(A.speakKeyWord('The book is under the chair.'), 'under');
 
 // 7. 周测默写这一周的全部单词
-const ck = A.planCore({ ...A.emptyCore(), placed: T, lesson: 6 }, bank, T);
+const ck = A.planCore({ ...A.emptyCore(), placed: T, lesson: 6, old: 1 }, bank, T);
 assert.equal(ck.type, 'check');
 assert.equal(new Set(ck.slots.filter((x) => x.face === 'spell').map((x) => x.id)).size, bank.words.filter((w) => w.week === 1).length);
+
+// 7b. 周测把这一周的题换个样子再考；有学校英语也不缩短（家长 2026-12-31：每天必做、不能单薄）
+assert.ok(ck.slots.filter((x) => x.alt).length >= 6, '周测没有考这一周的题');
+{
+  const c0 = bank.items.find((q) => q.followUp);
+  assert.equal(A.coreFaces(c0, { alt: 1 }).shown.promptEl, c0.followUp.promptEl);
+}
+
+// 7c. 每个例句都能拼成题：打乱后不等于原句，照原句排或写都算对，标点大小写数字不算错
+for (const w of bank.words) {
+  const o = items.get(`es-order-${w.id.slice(3)}`), dq = items.get(`es-dict-${w.id.slice(3)}`);
+  assert.notEqual(o.options.join(' '), A.sentenceWords(w.ex).join(' '));
+  assert.deepEqual([...o.options].map((x) => A.sentenceWords(x).join(' ')).sort(), A.sentenceWords(w.ex).sort(), `${o.id} 词块和原句对不上`);
+  assert.ok(A.sameEnglishSentence(w.ex.toUpperCase().replace(/[.,!?]/g, ''), dq.expectedAnswer) && !A.sameEnglishSentence(o.options.join(' '), w.ex), dq.id);
+}
+assert.ok(A.sameEnglishSentence('there are 12 pens here', 'There are twelve pens here.') && A.sameEnglishSentence('I can’t swim', "I can't swim."));
+assert.ok(!A.sameEnglishSentence('My hat is on head', 'My hat is on my head.'));
+assert.deepEqual(A.diffCells(['my', 'hat', 'on'], ['my', 'hat', 'is', 'on']).map((c) => [c.ch, c.ok]), [['my', true], ['hat', true], ['_', false], ['on', true]]);
+
+// 7d. 摸底跳到第 5 周：第 1～4 周没做过的题要拿来当复习；句子写错了明天还考；报错的题一天最多放行 2 道
+{
+  let z = A.finishPlacement(A.emptyCore(), bank, '2027-01-10', 1);
+  z = A.startCoreDay(z, T, A.planCore(z, bank, T));
+  const day0 = z.days[T].slots;
+  assert.equal(z.old, 1);
+  assert.equal(day0.filter((x) => !x.face && !A.isSentenceKind(x.k)).length, A.LESSON_ITEMS);
+  assert.ok(day0.some((x) => items.get(x.id)?.week < 5 && !A.isSentenceKind(x.k)) && z.left.some((id) => items.get(id).week === 1), '跳过的题没有拿来复习');
+  assert.ok(day0.filter((x) => x.k === 'order').length >= 4 && day0.filter((x) => x.k === 'dict').length >= A.DICT_COUNT, '句子练习太少');
+  const dict = day0.find((x) => x.k === 'dict');
+  let y = A.settleItem(z, T, dict, { ok: false, ms: 5000, now: 1, text: 'zz' }).st;
+  y = A.leaveCoreSlot(y, T, y.days[T].slots.find((x) => x.i === dict.i), 'fixed');
+  assert.ok(A.planCore(A.carryOver(y, T2), bank, T2).slots.some((x) => x.id === dict.id && x.chk === 1), '听写错的句子明天没有再考');
+  for (const c of day0.filter((x) => !x.face)) y = A.leaveCoreSlot(y, T, y.days[T].slots.find((x) => x.i === c.i), 'report');
+  assert.equal(y.days[T].slots.filter((x) => !x.face && x.r === 'reported').length, A.MAX_ITEM_REPORTS, '靠报错能躲掉整课');
+  const wr = day0.find((x) => x.k === 'write') || { ...day0.find((x) => x.k === 'speak') };
+  let v = A.settleItem(z, T, wr, { ok: false, ms: 5000, now: 1 }).st;
+  v = A.leaveCoreSlot(v, T, v.days[T].slots.find((x) => x.i === wr.i), 'skip');
+  assert.ok(v.left.includes(wr.id), '没写好就放下的句子，以后没有再写');
+}
 
 // 隔天检查考变式，第 7 天考原题
 const li = bank.items.find((q) => q.followUp);
@@ -165,6 +204,7 @@ function run(okRate, label, maxBacklog) {
   const kb = JSON.stringify(x).length / 1024;
   assert.ok(x.lesson > total, `${label} 没学完`);
   assert.ok(kb < 60, `${label} 云端 ${kb} KB`);
+  assert.ok(all / days >= 35, `${label} 平均每天只有 ${Math.round(all / days)} 格，太单薄`);
   assert.ok(most <= maxBacklog, `${label} 积压 ${most} 词`);
   console.log(`${label}: ${total} 课用了 ${days} 天，平均每天 ${Math.round(all / days)} 格、最多 ${longest} 格，积压最多 ${most} 词，云端 ${kb.toFixed(1)} KB`);
 }
@@ -175,7 +215,7 @@ function mix(isShort, label) {
   for (let n = 0; x.lesson <= total && n < total * 3; d = A.addDaysStr(d, 1), n++) {
     x = A.startCoreDay(x, d, A.planCore(x, bank, d, { short: isShort(n) }));
     if (isShort(n)) longest = Math.max(longest, x.days[d].slots.length);
-    for (const c of x.days[d].slots) if (!c.face && !c.chk) count[c.id] = (count[c.id] || 0) + 1;
+    for (const c of x.days[d].slots) if (!c.face && !c.chk && !c.alt && !A.isSentenceKind(c.k)) count[c.id] = (count[c.id] || 0) + 1;
     for (let i = 0; !x.days[d].done; i++) {
       const c = A.currentCoreSlot(x.days[d]);
       x = (c.face ? A.settleWord : A.settleItem)(x, d, c, { ok: true, ms: 5000, now: i + 1 }).st;

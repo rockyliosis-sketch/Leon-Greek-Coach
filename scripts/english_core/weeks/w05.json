@@ -1,61 +1,1378 @@
 {
- "week": 5, "themeZh": "我的身体", "phonicsZh": "短元音 u：cup、run、jump、hug、mud",
+ "week": 5,
+ "themeZh": "我的身体",
+ "phonicsZh": "短元音 u：cup、run、jump、hug、mud",
  "words": [
-  {"day":1,"en":"head","zh":"头","ex":"My hat is on my head.","exZh":"我的帽子戴在头上。"},
-  {"day":1,"en":"hair","zh":"头发","ex":"Anna has got brown hair.","exZh":"Anna 有一头棕色的头发。"},
-  {"day":1,"en":"eye","zh":"眼睛","ex":"One eye is blue and one is green.","exZh":"一只眼睛是蓝色的，一只是绿色的。","emoji":"👁️"},
-  {"day":1,"en":"ear","zh":"耳朵","ex":"The cat has got one white ear.","exZh":"这只猫有一只白色的耳朵。","emoji":"👂"},
-  {"day":2,"en":"nose","zh":"鼻子","ex":"My pet cat has got a pink nose.","exZh":"我的宠物猫有一个粉红色的鼻子。","emoji":"👃"},
-  {"day":2,"en":"mouth","zh":"嘴巴","ex":"The big cat has got a pink mouth.","exZh":"这只大猫有一张粉红色的嘴巴。","emoji":"👄"},
-  {"day":2,"en":"face","zh":"脸","ex":"The baby has got a happy face.","exZh":"这个小宝宝有一张开心的脸。"},
-  {"day":2,"en":"cup","zh":"杯子","ex":"There is a green cup on the table.","exZh":"桌子上有一个绿色的杯子。","emoji":"🥤"},
-  {"day":3,"en":"arm","zh":"手臂","ex":"There is a red dot on my arm.","exZh":"我的手臂上有一个红圆点。","emoji":"💪"},
-  {"day":3,"en":"leg","zh":"腿","ex":"My pet cat sits on my leg.","exZh":"我的宠物猫坐在我的腿上。","emoji":"🦵"},
-  {"day":3,"en":"foot","zh":"脚","ex":"My foot is big.","exZh":"我的脚很大。","emoji":"🦶"},
-  {"day":3,"en":"run","zh":"跑","ex":"My brother and I run at school.","exZh":"我和哥哥在学校跑步。","emoji":"🏃"},
-  {"day":4,"en":"finger","zh":"手指","ex":"There is a blue dot on my finger.","exZh":"我的手指上有一个蓝圆点。","emoji":"☝️"},
-  {"day":4,"en":"back","zh":"背部","ex":"My school bag is on my back.","exZh":"我的书包背在背上。"},
-  {"day":4,"en":"body","zh":"身体","ex":"My cat has got a big body.","exZh":"我的猫身体很大。"},
-  {"day":4,"en":"jump","zh":"跳","ex":"I like to jump at school.","exZh":"我喜欢在学校跳。"},
-  {"day":5,"en":"long","zh":"长的","ex":"Maria has got long brown hair.","exZh":"Maria 有一头棕色的长头发。"},
-  {"day":5,"en":"short","zh":"短的；矮的","ex":"Nikos has got short black hair.","exZh":"Nikos 有一头黑色的短头发。"},
-  {"day":5,"en":"hug","zh":"拥抱","ex":"I hug my mum and dad.","exZh":"我拥抱我的爸爸妈妈。","emoji":"🤗"},
-  {"day":5,"en":"mud","zh":"泥巴","ex":"There is brown mud on my leg.","exZh":"我的腿上有棕色的泥巴。"}
+  {
+   "day": 1,
+   "en": "head",
+   "zh": "头",
+   "ex": "My hat is on my head.",
+   "exZh": "我的帽子戴在头上。"
+  },
+  {
+   "day": 1,
+   "en": "hair",
+   "zh": "头发",
+   "ex": "Anna has got brown hair.",
+   "exZh": "Anna 有一头棕色的头发。"
+  },
+  {
+   "day": 1,
+   "en": "eye",
+   "zh": "眼睛",
+   "ex": "One eye is blue and one is green.",
+   "exZh": "一只眼睛是蓝色的，一只是绿色的。",
+   "emoji": "👁️"
+  },
+  {
+   "day": 1,
+   "en": "ear",
+   "zh": "耳朵",
+   "ex": "The cat has got one white ear.",
+   "exZh": "这只猫有一只白色的耳朵。",
+   "emoji": "👂"
+  },
+  {
+   "day": 2,
+   "en": "nose",
+   "zh": "鼻子",
+   "ex": "My pet cat has got a pink nose.",
+   "exZh": "我的宠物猫有一个粉红色的鼻子。",
+   "emoji": "👃"
+  },
+  {
+   "day": 2,
+   "en": "mouth",
+   "zh": "嘴巴",
+   "ex": "The big cat has got a pink mouth.",
+   "exZh": "这只大猫有一张粉红色的嘴巴。",
+   "emoji": "👄"
+  },
+  {
+   "day": 2,
+   "en": "face",
+   "zh": "脸",
+   "ex": "The baby has got a happy face.",
+   "exZh": "这个小宝宝有一张开心的脸。"
+  },
+  {
+   "day": 2,
+   "en": "cup",
+   "zh": "杯子",
+   "ex": "There is a green cup on the table.",
+   "exZh": "桌子上有一个绿色的杯子。",
+   "emoji": "🥤"
+  },
+  {
+   "day": 3,
+   "en": "arm",
+   "zh": "手臂",
+   "ex": "There is a red dot on my arm.",
+   "exZh": "我的手臂上有一个红圆点。",
+   "emoji": "💪"
+  },
+  {
+   "day": 3,
+   "en": "leg",
+   "zh": "腿",
+   "ex": "My pet cat sits on my leg.",
+   "exZh": "我的宠物猫坐在我的腿上。",
+   "emoji": "🦵"
+  },
+  {
+   "day": 3,
+   "en": "foot",
+   "zh": "脚",
+   "ex": "My foot is big.",
+   "exZh": "我的脚很大。",
+   "emoji": "🦶"
+  },
+  {
+   "day": 3,
+   "en": "run",
+   "zh": "跑",
+   "ex": "My brother and I run at school.",
+   "exZh": "我和哥哥在学校跑步。",
+   "emoji": "🏃"
+  },
+  {
+   "day": 4,
+   "en": "finger",
+   "zh": "手指",
+   "ex": "There is a blue dot on my finger.",
+   "exZh": "我的手指上有一个蓝圆点。",
+   "emoji": "☝️"
+  },
+  {
+   "day": 4,
+   "en": "back",
+   "zh": "背部",
+   "ex": "My school bag is on my back.",
+   "exZh": "我的书包背在背上。"
+  },
+  {
+   "day": 4,
+   "en": "body",
+   "zh": "身体",
+   "ex": "My cat has got a big body.",
+   "exZh": "我的猫身体很大。"
+  },
+  {
+   "day": 4,
+   "en": "jump",
+   "zh": "跳",
+   "ex": "I like to jump at school.",
+   "exZh": "我喜欢在学校跳。"
+  },
+  {
+   "day": 5,
+   "en": "long",
+   "zh": "长的",
+   "ex": "Maria has got long brown hair.",
+   "exZh": "Maria 有一头棕色的长头发。"
+  },
+  {
+   "day": 5,
+   "en": "short",
+   "zh": "短的；矮的",
+   "ex": "Nikos has got short black hair.",
+   "exZh": "Nikos 有一头黑色的短头发。"
+  },
+  {
+   "day": 5,
+   "en": "hug",
+   "zh": "拥抱",
+   "ex": "I hug my mum and dad.",
+   "exZh": "我拥抱我的爸爸妈妈。",
+   "emoji": "🤗"
+  },
+  {
+   "day": 5,
+   "en": "mud",
+   "zh": "泥巴",
+   "ex": "There is brown mud on my leg.",
+   "exZh": "我的腿上有棕色的泥巴。"
+  }
  ],
  "items": [
-  {"kind":"listen","day":1,"topicZh":"听头发和眼睛","listen":"Anna has got brown hair. Her sister Maria has got black hair. Their cat has got green eyes.","promptEl":"What colour is Anna's hair?","promptZh":"听句子，选出 Anna 的头发是什么颜色的。","options":["Brown","Black","Green","Yellow"],"terms":[["hair","头发"],["eye","眼睛"],["ear","耳朵"],["has got","有（他/她/它）"]],
-   "explain":{"rule":"has got 表示「有」，听句子里有几个人时，把人名和后面的颜色配对。","step":"第一句说 Anna has got brown hair，黑色是 Maria 的头发，绿色是猫的眼睛。","trap":"先听出人名，再紧接着听后面说的颜色。"},
-   "followUp":{"listen":"Peter has got black hair. His brother Sam has got blue eyes. Their pet cat has got white ears.","promptEl":"What colour are Sam's eyes?","promptZh":"听句子，选出 Sam 的眼睛是什么颜色的。","options":["Blue","Black","White","Brown"],"step":"第二句说 His brother Sam has got blue eyes，黑色是 Peter 的头发，白色是猫的耳朵。"}},
-  {"kind":"speak","day":1,"topicZh":"说头发和眼睛","promptEl":"Listen and say it.","promptZh":"先听，再录下你自己说的。","answer":"My sister has got brown hair and big eyes.","mustZh":"整句话说清楚，注意 has got 连在一起读"},
-  {"kind":"pattern","day":2,"topicZh":"have got / has got","promptEl":"I ____ got a green cup.","promptZh":"选词填空，说我有一个绿色的杯子。","options":["have","has","am","is"],"terms":[["cup","杯子"],["sister","姐姐；妹妹"],["green","绿色的"],["pink","粉红色的"]],
-   "explain":{"rule":"说「有」，I、you、we、they 后面用 have got；he、she、it 或单个人名后面用 has got。","step":"主语是 I，后面有 got，所以用 have，组成 I have got。","trap":"先看空格前面是 I 还是单数第三人称。"},
-   "followUp":{"promptEl":"My sister ____ got a pink cup.","promptZh":"选词填空，说我的妹妹有一个粉红色的杯子。","options":["has","have","is","are"],"step":"My sister 是一个人，相当于 she，后面有 got，所以用 has。"}},
-  {"kind":"write","day":2,"topicZh":"用 have got 写句子","promptEl":"Write one sentence with I have got.","promptZh":"用 I have got 写一句话，说你有什么颜色的杯子、包或头发。","answer":"I have got a blue cup.","mustZh":"用上 I have got 和一件东西或头发","help":["I have got","a","cup","bag","hair"]},
-  {"kind":"listen","day":3,"topicZh":"听身体部位","listen":"This is Anna's pet cat. It has got four white legs. It has got a pink nose and grey ears.","promptEl":"What colour are the cat's legs?","promptZh":"听句子，选出这只猫的腿是什么颜色的。","options":["White","Pink","Grey","Black"],"terms":[["leg","腿"],["arm","手臂"],["foot","脚"],["nose","鼻子"]],
-   "explain":{"rule":"听描述身体部位的句子，把颜色词和紧跟在后面的部位词一起听。","step":"第二句说 It has got four white legs，粉红色是鼻子，灰色是耳朵。","trap":"句子里有三种颜色，听清哪种说的是腿。"},
-   "followUp":{"listen":"This is Peter's pet cat. It has got two brown ears. It has got a black nose and four grey legs.","promptEl":"What colour are the cat's ears?","promptZh":"听句子，选出这只猫的耳朵是什么颜色的。","options":["Brown","Black","Grey","White"],"step":"第二句说 It has got two brown ears，黑色是鼻子，灰色是腿。"}},
-  {"kind":"pattern","day":3,"topicZh":"主语配 have got / has got","promptEl":"____ has got ten pencils in his box.","promptZh":"选词填空，选出能配 has got 的主语。","options":["He","I","We","They"],"terms":[["pencil","铅笔"],["cup","杯子"],["table","桌子"],["box","盒子"]],
-   "explain":{"rule":"has got 前面只能用单数第三人称（he、she、it）；have got 前面用 I、you、we、they。","step":"空格后面是 has got，而且后面有 his box（他的盒子），所以主语只能用 He。","trap":"先看后面是 have got 还是 has got，再看后面的物主词。"},
-   "followUp":{"promptEl":"____ have got two white cups on our table.","promptZh":"选词填空，选出能配 have got 的主语。","options":["We","He","She","It"],"step":"空格后面是 have got，而且后面有 our table（我们的桌子），所以主语只能用 We。"}},
-  {"kind":"speak","day":3,"topicZh":"说杯子和跑步","promptEl":"Listen and say it.","promptZh":"先听，再录下你自己说的。","answer":"I have got a red cup. I run at school.","mustZh":"两句话都说完，cup 和 run 的 u 读短一点"},
-  {"kind":"listen","day":4,"topicZh":"听书包和手指","listen":"Nikos has got a big blue bag on his back. He has got ten fingers. He likes to jump at school.","promptEl":"Where is Nikos's blue bag?","promptZh":"听句子，选出 Nikos 的蓝包在哪里。","options":["On his back","On his head","Under his chair","At his foot"],"terms":[["body","身体"],["jump","跳"],["cup","杯子"],["dot","圆点"]],
-   "explain":{"rule":"听东西放在身体哪个部位时，先抓物品词，再听后面的介词和部位词。","step":"第一句说 Nikos has got a big blue bag on his back，所以蓝包背在背上。","trap":"开头第一句就说了蓝包的位置。"},
-   "followUp":{"listen":"Anna has got a yellow cup in her hand. Her school bag is on her desk. There is a blue dot on her finger.","promptEl":"Where is the blue dot?","promptZh":"听句子，选出蓝圆点在哪里。","options":["On her finger","In her hand","On her desk","On her back"],"step":"最后一句说 There is a blue dot on her finger，手里拿的是黄杯子。"}},
-  {"kind":"pattern","day":4,"topicZh":"Have you got / Has she got","promptEl":"____ you got a green cup? Yes, I have.","promptZh":"选词填空，问对方有没有绿杯子。","options":["Have","Has","Are","Is"],"terms":[["cup","杯子"],["eye","眼睛"],["brown","棕色的"],["green","绿色的"]],
-   "explain":{"rule":"把 have got / has got 变成问句时，把 Have 或 Has 放到句首。","step":"主语是 you，且答句是 Yes, I have，所以句首用 Have。","trap":"看问句里的主语是谁，也可以对照答句末尾的动词。"},
-   "followUp":{"promptEl":"____ Maria got brown eyes? Yes, she has.","promptZh":"选词填空，问 Maria 是不是棕色眼睛。","options":["Has","Have","Is","Are"],"step":"主语是 Maria（一个人），答句是 Yes, she has，所以句首用 Has。"}},
-  {"kind":"read","day":4,"topicZh":"读宠物猫的样子","promptEl":"Hi! I am Maria. I have got a pet cat at home. It has got a big grey body and four white legs. It has got a pink nose and two big green eyes. My cat likes to jump on my bed and sit on my back.\n\nWhat colour is the cat's body?","promptZh":"读短文，选出这只猫的身体是什么颜色的。","options":["Grey","White","Pink","Green"],"terms":[["body","身体"],["nose","鼻子"],["jump","跳"],["back","背部"]],
-   "explain":{"rule":"读描述动物外形的短文，先找到问题里的身体部位，再看它前面的颜色词。","step":"第三句说 It has got a big grey body，白色是腿，粉红色是鼻子，绿色是眼睛。","trap":"找到 body 所在的句子，看它前面的颜色词。"},
-   "followUp":{"promptEl":"Hi! I am Maria. I have got a pet cat at home. It has got a big grey body and four white legs. It has got a pink nose and two big green eyes. My cat likes to jump on my bed and sit on my back.\n\nWhat colour are the cat's eyes?","promptZh":"读短文，选出这只猫的眼睛是什么颜色的。","options":["Green","Grey","White","Brown"],"step":"第四句说 two big green eyes，所以猫的眼睛是绿色的。"}},
-  {"kind":"listen","day":5,"topicZh":"听头发长短和颜色","listen":"My grandma has got short grey hair. My sister Anna has got long brown hair. I hug my grandma at home.","promptEl":"What is Grandma's hair like?","promptZh":"听句子，选出奶奶的头发是什么样的。","options":["Short and grey","Long and brown","Long and black","Short and red"],"terms":[["hair","头发"],["leg","腿"],["run","跑"],["hug","拥抱"]],
-   "explain":{"rule":"听描述头发长短和颜色时，把人物和后面的两个形容词一起记下来。","step":"第一句说 My grandma has got short grey hair，棕色长发是妹妹 Anna 的。","trap":"分清奶奶和妹妹分别是长发还是短发。"},
-   "followUp":{"listen":"Nikos has got long brown hair. His brother Peter has got short black hair. They like to run at school.","promptEl":"What is Peter's hair like?","promptZh":"听句子，选出 Peter 的头发是什么样的。","options":["Short and black","Long and brown","Short and grey","Long and red"],"step":"第二句说 His brother Peter has got short black hair，棕色长发是 Nikos 的。"}},
-  {"kind":"pattern","day":5,"topicZh":"long / short","promptEl":"Anna's hair is not short. It is ____.","promptZh":"选词填空，选出和 not short 对应的词。","options":["long","tall","hot","sad"],"terms":[["hair","头发"],["ruler","尺子"],["not","不"],["hot","热的"]],
-   "explain":{"rule":"long（长的）和 short（短的）是一对反义词；tall 形容个子高，不能形容头发长。","step":"前一句说 is not short（不短），形容头发长要用 long，不能用 tall。","trap":"看前一句否定了哪个词，注意形容头发不用 tall。"},
-   "followUp":{"promptEl":"My ruler is not long. It is ____.","promptZh":"选词填空，选出和 not long 对应的词。","options":["short","happy","kind","young"],"step":"前一句说尺子不长（not long），所以后一句填反义词 short。"}},
-  {"kind":"read","day":5,"topicZh":"读一家人的样子","promptEl":"This is my family at home. My mum has got long brown hair and a kind face. My dad is tall and has got short black hair. My brother Sam likes to run and jump. There is brown mud on his legs. I hug my baby sister.\n\nWhat is Mum's hair like?","promptZh":"读短文，选出妈妈的头发是什么样的。","options":["Long and brown","Short and black","Long and black","Short and grey"],"terms":[["face","脸"],["run","跑"],["jump","跳"],["hug","拥抱"]],
-   "explain":{"rule":"读短文找人物外貌，先定位人物称呼，再读那一句里 has got 后面的描述。","step":"第二句说 My mum has got long brown hair，黑色短发是爸爸的。","trap":"找到写 mum 的那一句，别和爸爸的头发混了。"},
-   "followUp":{"promptEl":"This is my family at home. My mum has got long brown hair and a kind face. My dad is tall and has got short black hair. My brother Sam likes to run and jump. There is brown mud on his legs. I hug my baby sister.\n\nWhere is the brown mud?","promptZh":"读短文，选出棕色泥巴在哪里。","options":["On Sam's legs","On Mum's face","On Dad's head","On the bed"],"step":"第五句说 There is brown mud on his legs，前一句主语是哥哥 Sam，所以泥巴在 Sam 的腿上。"}},
-  {"kind":"write","day":5,"topicZh":"写家人的外貌","promptEl":"Write one sentence with has got about someone in your family.","promptZh":"用 has got 写一句话，说一说你的一位家人有什么样的头发或眼睛。","answer":"My mum has got long black hair.","mustZh":"用上 has got、long 或 short，以及 hair 或 eyes","help":["My mum","has got","long","short","hair"]}
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听头发和眼睛",
+   "listen": "Anna has got brown hair. Her sister Maria has got black hair. Their cat has got green eyes.",
+   "promptEl": "What colour is Anna's hair?",
+   "promptZh": "听句子，选出 Anna 的头发是什么颜色的。",
+   "options": [
+    "Brown",
+    "Black",
+    "Green",
+    "Yellow"
+   ],
+   "terms": [
+    [
+     "hair",
+     "头发"
+    ],
+    [
+     "eye",
+     "眼睛"
+    ],
+    [
+     "ear",
+     "耳朵"
+    ],
+    [
+     "has got",
+     "有（他/她/它）"
+    ]
+   ],
+   "explain": {
+    "rule": "has got 表示「有」，听句子里有几个人时，把人名和后面的颜色配对。",
+    "step": "第一句说 Anna has got brown hair，黑色是 Maria 的头发，绿色是猫的眼睛。",
+    "trap": "先听出人名，再紧接着听后面说的颜色。"
+   },
+   "followUp": {
+    "listen": "Peter has got black hair. His brother Sam has got blue eyes. Their pet cat has got white ears.",
+    "promptEl": "What colour are Sam's eyes?",
+    "promptZh": "听句子，选出 Sam 的眼睛是什么颜色的。",
+    "options": [
+     "Blue",
+     "Black",
+     "White",
+     "Brown"
+    ],
+    "step": "第二句说 His brother Sam has got blue eyes，黑色是 Peter 的头发，白色是猫的耳朵。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说头发和眼睛",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "My sister has got brown hair and big eyes.",
+   "mustZh": "整句话说清楚，注意 has got 连在一起读"
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "have got / has got",
+   "promptEl": "I ____ got a green cup.",
+   "promptZh": "选词填空，说我有一个绿色的杯子。",
+   "options": [
+    "have",
+    "has",
+    "am",
+    "is"
+   ],
+   "terms": [
+    [
+     "cup",
+     "杯子"
+    ],
+    [
+     "sister",
+     "姐姐；妹妹"
+    ],
+    [
+     "green",
+     "绿色的"
+    ],
+    [
+     "pink",
+     "粉红色的"
+    ]
+   ],
+   "explain": {
+    "rule": "说「有」，I、you、we、they 后面用 have got；he、she、it 或单个人名后面用 has got。",
+    "step": "主语是 I，后面有 got，所以用 have，组成 I have got。",
+    "trap": "先看空格前面是 I 还是单数第三人称。"
+   },
+   "followUp": {
+    "promptEl": "My sister ____ got a pink cup.",
+    "promptZh": "选词填空，说我的妹妹有一个粉红色的杯子。",
+    "options": [
+     "has",
+     "have",
+     "is",
+     "are"
+    ],
+    "step": "My sister 是一个人，相当于 she，后面有 got，所以用 has。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "用 have got 写句子",
+   "promptEl": "Write one sentence with I have got.",
+   "promptZh": "用 I have got 写一句话，说你有什么颜色的杯子、包或头发。",
+   "answer": "I have got a blue cup.",
+   "mustZh": "用上 I have got 和一件东西或头发",
+   "help": [
+    "I have got",
+    "a",
+    "cup",
+    "bag",
+    "hair"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听身体部位",
+   "listen": "This is Anna's pet cat. It has got four white legs. It has got a pink nose and grey ears.",
+   "promptEl": "What colour are the cat's legs?",
+   "promptZh": "听句子，选出这只猫的腿是什么颜色的。",
+   "options": [
+    "White",
+    "Pink",
+    "Grey",
+    "Black"
+   ],
+   "terms": [
+    [
+     "leg",
+     "腿"
+    ],
+    [
+     "arm",
+     "手臂"
+    ],
+    [
+     "foot",
+     "脚"
+    ],
+    [
+     "nose",
+     "鼻子"
+    ]
+   ],
+   "explain": {
+    "rule": "听描述身体部位的句子，把颜色词和紧跟在后面的部位词一起听。",
+    "step": "第二句说 It has got four white legs，粉红色是鼻子，灰色是耳朵。",
+    "trap": "句子里有三种颜色，听清哪种说的是腿。"
+   },
+   "followUp": {
+    "listen": "This is Peter's pet cat. It has got two brown ears. It has got a black nose and four grey legs.",
+    "promptEl": "What colour are the cat's ears?",
+    "promptZh": "听句子，选出这只猫的耳朵是什么颜色的。",
+    "options": [
+     "Brown",
+     "Black",
+     "Grey",
+     "White"
+    ],
+    "step": "第二句说 It has got two brown ears，黑色是鼻子，灰色是腿。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "主语配 have got / has got",
+   "promptEl": "____ has got ten pencils in his box.",
+   "promptZh": "选词填空，选出能配 has got 的主语。",
+   "options": [
+    "He",
+    "I",
+    "We",
+    "They"
+   ],
+   "terms": [
+    [
+     "pencil",
+     "铅笔"
+    ],
+    [
+     "cup",
+     "杯子"
+    ],
+    [
+     "table",
+     "桌子"
+    ],
+    [
+     "box",
+     "盒子"
+    ]
+   ],
+   "explain": {
+    "rule": "has got 前面只能用单数第三人称（he、she、it）；have got 前面用 I、you、we、they。",
+    "step": "空格后面是 has got，而且后面有 his box（他的盒子），所以主语只能用 He。",
+    "trap": "先看后面是 have got 还是 has got，再看后面的物主词。"
+   },
+   "followUp": {
+    "promptEl": "____ have got two white cups on our table.",
+    "promptZh": "选词填空，选出能配 have got 的主语。",
+    "options": [
+     "We",
+     "He",
+     "She",
+     "It"
+    ],
+    "step": "空格后面是 have got，而且后面有 our table（我们的桌子），所以主语只能用 We。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说杯子和跑步",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I have got a red cup. I run at school.",
+   "mustZh": "两句话都说完，cup 和 run 的 u 读短一点"
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听书包和手指",
+   "listen": "Nikos has got a big blue bag on his back. He has got ten fingers. He likes to jump at school.",
+   "promptEl": "Where is Nikos's blue bag?",
+   "promptZh": "听句子，选出 Nikos 的蓝包在哪里。",
+   "options": [
+    "On his back",
+    "On his head",
+    "Under his chair",
+    "At his foot"
+   ],
+   "terms": [
+    [
+     "body",
+     "身体"
+    ],
+    [
+     "jump",
+     "跳"
+    ],
+    [
+     "cup",
+     "杯子"
+    ],
+    [
+     "dot",
+     "圆点"
+    ]
+   ],
+   "explain": {
+    "rule": "听东西放在身体哪个部位时，先抓物品词，再听后面的介词和部位词。",
+    "step": "第一句说 Nikos has got a big blue bag on his back，所以蓝包背在背上。",
+    "trap": "开头第一句就说了蓝包的位置。"
+   },
+   "followUp": {
+    "listen": "Anna has got a yellow cup in her hand. Her school bag is on her desk. There is a blue dot on her finger.",
+    "promptEl": "Where is the blue dot?",
+    "promptZh": "听句子，选出蓝圆点在哪里。",
+    "options": [
+     "On her finger",
+     "In her hand",
+     "On her desk",
+     "On her back"
+    ],
+    "step": "最后一句说 There is a blue dot on her finger，手里拿的是黄杯子。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "Have you got / Has she got",
+   "promptEl": "____ you got a green cup? Yes, I have.",
+   "promptZh": "选词填空，问对方有没有绿杯子。",
+   "options": [
+    "Have",
+    "Has",
+    "Are",
+    "Is"
+   ],
+   "terms": [
+    [
+     "cup",
+     "杯子"
+    ],
+    [
+     "eye",
+     "眼睛"
+    ],
+    [
+     "brown",
+     "棕色的"
+    ],
+    [
+     "green",
+     "绿色的"
+    ]
+   ],
+   "explain": {
+    "rule": "把 have got / has got 变成问句时，把 Have 或 Has 放到句首。",
+    "step": "主语是 you，且答句是 Yes, I have，所以句首用 Have。",
+    "trap": "看问句里的主语是谁，也可以对照答句末尾的动词。"
+   },
+   "followUp": {
+    "promptEl": "____ Maria got brown eyes? Yes, she has.",
+    "promptZh": "选词填空，问 Maria 是不是棕色眼睛。",
+    "options": [
+     "Has",
+     "Have",
+     "Is",
+     "Are"
+    ],
+    "step": "主语是 Maria（一个人），答句是 Yes, she has，所以句首用 Has。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读宠物猫的样子",
+   "promptEl": "Hi! I am Maria. I have got a pet cat at home. It has got a big grey body and four white legs. It has got a pink nose and two big green eyes. My cat likes to jump on my bed and sit on my back.\n\nWhat colour is the cat's body?",
+   "promptZh": "读短文，选出这只猫的身体是什么颜色的。",
+   "options": [
+    "Grey",
+    "White",
+    "Pink",
+    "Green"
+   ],
+   "terms": [
+    [
+     "body",
+     "身体"
+    ],
+    [
+     "nose",
+     "鼻子"
+    ],
+    [
+     "jump",
+     "跳"
+    ],
+    [
+     "back",
+     "背部"
+    ]
+   ],
+   "explain": {
+    "rule": "读描述动物外形的短文，先找到问题里的身体部位，再看它前面的颜色词。",
+    "step": "第三句说 It has got a big grey body，白色是腿，粉红色是鼻子，绿色是眼睛。",
+    "trap": "找到 body 所在的句子，看它前面的颜色词。"
+   },
+   "followUp": {
+    "promptEl": "Hi! I am Maria. I have got a pet cat at home. It has got a big grey body and four white legs. It has got a pink nose and two big green eyes. My cat likes to jump on my bed and sit on my back.\n\nWhat colour are the cat's eyes?",
+    "promptZh": "读短文，选出这只猫的眼睛是什么颜色的。",
+    "options": [
+     "Green",
+     "Grey",
+     "White",
+     "Brown"
+    ],
+    "step": "第四句说 two big green eyes，所以猫的眼睛是绿色的。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听头发长短和颜色",
+   "listen": "My grandma has got short grey hair. My sister Anna has got long brown hair. I hug my grandma at home.",
+   "promptEl": "What is Grandma's hair like?",
+   "promptZh": "听句子，选出奶奶的头发是什么样的。",
+   "options": [
+    "Short and grey",
+    "Long and brown",
+    "Long and black",
+    "Short and red"
+   ],
+   "terms": [
+    [
+     "hair",
+     "头发"
+    ],
+    [
+     "leg",
+     "腿"
+    ],
+    [
+     "run",
+     "跑"
+    ],
+    [
+     "hug",
+     "拥抱"
+    ]
+   ],
+   "explain": {
+    "rule": "听描述头发长短和颜色时，把人物和后面的两个形容词一起记下来。",
+    "step": "第一句说 My grandma has got short grey hair，棕色长发是妹妹 Anna 的。",
+    "trap": "分清奶奶和妹妹分别是长发还是短发。"
+   },
+   "followUp": {
+    "listen": "Nikos has got long brown hair. His brother Peter has got short black hair. They like to run at school.",
+    "promptEl": "What is Peter's hair like?",
+    "promptZh": "听句子，选出 Peter 的头发是什么样的。",
+    "options": [
+     "Short and black",
+     "Long and brown",
+     "Short and grey",
+     "Long and red"
+    ],
+    "step": "第二句说 His brother Peter has got short black hair，棕色长发是 Nikos 的。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "long / short",
+   "promptEl": "Anna's hair is not short. It is ____.",
+   "promptZh": "选词填空，选出和 not short 对应的词。",
+   "options": [
+    "long",
+    "tall",
+    "hot",
+    "sad"
+   ],
+   "terms": [
+    [
+     "hair",
+     "头发"
+    ],
+    [
+     "ruler",
+     "尺子"
+    ],
+    [
+     "not",
+     "不"
+    ],
+    [
+     "hot",
+     "热的"
+    ]
+   ],
+   "explain": {
+    "rule": "long（长的）和 short（短的）是一对反义词；tall 形容个子高，不能形容头发长。",
+    "step": "前一句说 is not short（不短），形容头发长要用 long，不能用 tall。",
+    "trap": "看前一句否定了哪个词，注意形容头发不用 tall。"
+   },
+   "followUp": {
+    "promptEl": "My ruler is not long. It is ____.",
+    "promptZh": "选词填空，选出和 not long 对应的词。",
+    "options": [
+     "short",
+     "happy",
+     "kind",
+     "young"
+    ],
+    "step": "前一句说尺子不长（not long），所以后一句填反义词 short。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读一家人的样子",
+   "promptEl": "This is my family at home. My mum has got long brown hair and a kind face. My dad is tall and has got short black hair. My brother Sam likes to run and jump. There is brown mud on his legs. I hug my baby sister.\n\nWhat is Mum's hair like?",
+   "promptZh": "读短文，选出妈妈的头发是什么样的。",
+   "options": [
+    "Long and brown",
+    "Short and black",
+    "Long and black",
+    "Short and grey"
+   ],
+   "terms": [
+    [
+     "face",
+     "脸"
+    ],
+    [
+     "run",
+     "跑"
+    ],
+    [
+     "jump",
+     "跳"
+    ],
+    [
+     "hug",
+     "拥抱"
+    ]
+   ],
+   "explain": {
+    "rule": "读短文找人物外貌，先定位人物称呼，再读那一句里 has got 后面的描述。",
+    "step": "第二句说 My mum has got long brown hair，黑色短发是爸爸的。",
+    "trap": "找到写 mum 的那一句，别和爸爸的头发混了。"
+   },
+   "followUp": {
+    "promptEl": "This is my family at home. My mum has got long brown hair and a kind face. My dad is tall and has got short black hair. My brother Sam likes to run and jump. There is brown mud on his legs. I hug my baby sister.\n\nWhere is the brown mud?",
+    "promptZh": "读短文，选出棕色泥巴在哪里。",
+    "options": [
+     "On Sam's legs",
+     "On Mum's face",
+     "On Dad's head",
+     "On the bed"
+    ],
+    "step": "第五句说 There is brown mud on his legs，前一句主语是哥哥 Sam，所以泥巴在 Sam 的腿上。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 5,
+   "topicZh": "写家人的外貌",
+   "promptEl": "Write one sentence with has got about someone in your family.",
+   "promptZh": "用 has got 写一句话，说一说你的一位家人有什么样的头发或眼睛。",
+   "answer": "My mum has got long black hair.",
+   "mustZh": "用上 has got、long 或 short，以及 hair 或 eyes",
+   "help": [
+    "My mum",
+    "has got",
+    "long",
+    "short",
+    "hair"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听眼睛的颜色",
+   "promptEl": "What colour are the baby's eyes?",
+   "promptZh": "听句子，选出宝宝的眼睛是什么颜色。",
+   "options": [
+    "Blue",
+    "Brown",
+    "Green",
+    "Black"
+   ],
+   "listen": "The baby has got blue eyes. Grandpa has got brown eyes. Mum has got green eyes.",
+   "terms": [
+    [
+     "eye",
+     "眼睛"
+    ],
+    [
+     "blue",
+     "蓝色"
+    ],
+    [
+     "green",
+     "绿色"
+    ]
+   ],
+   "explain": {
+    "rule": "先听是谁，再听 has got 后面的颜色。",
+    "step": "第一句说 The baby has got blue eyes。棕色是爷爷，绿色是妈妈。",
+    "trap": "每个人的颜色都不一样，抓住题目问的那一个。"
+   },
+   "followUp": {
+    "promptEl": "What colour are the grey cat's eyes?",
+    "promptZh": "听句子，选出灰猫的眼睛是什么颜色。",
+    "options": [
+     "Green",
+     "Yellow",
+     "Blue",
+     "Brown"
+    ],
+    "listen": "The black cat has got yellow eyes. The white cat has got blue eyes. The grey cat has got green eyes.",
+    "step": "最后一句说 The grey cat has got green eyes。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "一个和两个",
+   "promptEl": "I have got two ____.",
+   "promptZh": "选词填空，说我有两只眼睛。",
+   "options": [
+    "eyes",
+    "eye",
+    "head",
+    "hair"
+   ],
+   "terms": [
+    [
+     "eye",
+     "眼睛"
+    ],
+    [
+     "ear",
+     "耳朵"
+    ],
+    [
+     "head",
+     "头"
+    ]
+   ],
+   "explain": {
+    "rule": "两个或更多，名词后面加 s；只有一个，不加 s。",
+    "step": "前面是 two，有两只，所以 eye 要加 s。",
+    "trap": "先看空格前面的数字，再选单词的样子。"
+   },
+   "followUp": {
+    "promptEl": "The cat has got one white ____.",
+    "promptZh": "选词填空，说这只猫有一只白耳朵。",
+    "options": [
+     "ear",
+     "ears",
+     "eyes",
+     "hats"
+    ],
+    "step": "前面是 one，只有一只，所以用 ear。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "his 和 her",
+   "promptEl": "Anna has got a blue hat. The hat is on ____ head.",
+   "promptZh": "选词填空，说帽子在 Anna 自己的头上。",
+   "options": [
+    "her",
+    "his",
+    "its",
+    "she"
+   ],
+   "terms": [
+    [
+     "head",
+     "头"
+    ],
+    [
+     "eye",
+     "眼睛"
+    ],
+    [
+     "hair",
+     "头发"
+    ]
+   ],
+   "explain": {
+    "rule": "说男孩的东西用 his，说女孩的东西用 her。",
+    "step": "Anna 是女孩，她的头是 her head。",
+    "trap": "先看前一句说的是男孩还是女孩。"
+   },
+   "followUp": {
+    "promptEl": "Peter has got black hair. ____ eyes are brown.",
+    "promptZh": "选词填空，说 Peter 的眼睛是棕色的。",
+    "options": [
+     "His",
+     "Her",
+     "Its",
+     "He"
+    ],
+    "step": "Peter 是男孩，他的眼睛是 his eyes，放在句首要大写。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "read",
+   "day": 1,
+   "topicZh": "读 Nikos 的一家人",
+   "promptEl": "Hi! I am Nikos. This is my family. My dad is tall and he has got black hair. My mum has got brown hair and green eyes. My baby sister has got blue eyes. Our cat is white, but it has got one black ear.\n\nWhat colour is Mum's hair?",
+   "promptZh": "读短文，选出妈妈的头发是什么颜色。",
+   "options": [
+    "Brown",
+    "Black",
+    "White",
+    "Grey"
+   ],
+   "terms": [
+    [
+     "hair",
+     "头发"
+    ],
+    [
+     "eye",
+     "眼睛"
+    ],
+    [
+     "ear",
+     "耳朵"
+    ]
+   ],
+   "explain": {
+    "rule": "先看题目问谁，再回短文找这个人的那一句。",
+    "step": "短文说 My mum has got brown hair and green eyes。黑头发的是爸爸。",
+    "trap": "几个人都有颜色，别看错行。"
+   },
+   "followUp": {
+    "promptEl": "Hi! I am Nikos. This is my family. My dad is tall and he has got black hair. My mum has got brown hair and green eyes. My baby sister has got blue eyes. Our cat is white, but it has got one black ear.\n\nWhat colour are the baby's eyes?",
+    "promptZh": "读短文，选出小宝宝的眼睛是什么颜色。",
+    "options": [
+     "Blue",
+     "Green",
+     "Brown",
+     "Black"
+    ],
+    "step": "短文说 My baby sister has got blue eyes。绿眼睛的是妈妈。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听三个杯子在哪里",
+   "promptEl": "Where is the blue cup?",
+   "promptZh": "听句子，选出蓝杯子在哪里。",
+   "options": [
+    "On the desk",
+    "On the table",
+    "In the box",
+    "On the chair"
+   ],
+   "listen": "My mum has got three cups. The red cup is on the table. The blue cup is on the desk. The green cup is in the box.",
+   "terms": [
+    [
+     "cup",
+     "杯子"
+    ],
+    [
+     "table",
+     "桌子"
+    ],
+    [
+     "desk",
+     "书桌"
+    ]
+   ],
+   "explain": {
+    "rule": "先听杯子的颜色，再听它在哪里。",
+    "step": "第三句说 The blue cup is on the desk。",
+    "trap": "三个杯子颜色不同，只管题目问的那个。"
+   },
+   "followUp": {
+    "promptEl": "Where is the pink cup?",
+    "promptZh": "听句子，选出粉红色杯子在哪里。",
+    "options": [
+     "On the chair",
+     "On the desk",
+     "At the window",
+     "In the box"
+    ],
+    "listen": "There are three cups in our room. The white cup is on my desk. The pink cup is on the chair. The yellow cup is at the window.",
+    "step": "第三句说 The pink cup is on the chair。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听小猫的脸",
+   "promptEl": "What colour is the cat's nose?",
+   "promptZh": "听句子，选出这只猫的鼻子是什么颜色。",
+   "options": [
+    "Pink",
+    "White",
+    "Black",
+    "Grey"
+   ],
+   "listen": "This is Sam's cat. Its face is white. Its nose is pink. Its ears are black.",
+   "terms": [
+    [
+     "nose",
+     "鼻子"
+    ],
+    [
+     "face",
+     "脸"
+    ],
+    [
+     "ear",
+     "耳朵"
+    ]
+   ],
+   "explain": {
+    "rule": "颜色词跟着部位走：先听到部位，再听后面的颜色。",
+    "step": "第三句说 Its nose is pink。白色的是脸。",
+    "trap": "三句话说了三个部位，听清题目问哪一个。"
+   },
+   "followUp": {
+    "promptEl": "What colour is the cat's face?",
+    "promptZh": "听句子，选出这只猫的脸是什么颜色。",
+    "options": [
+     "Grey",
+     "Black",
+     "White",
+     "Brown"
+    ],
+    "listen": "This is Maria's cat. Its face is grey. Its nose is black. Its ears are white.",
+    "step": "第二句说 Its face is grey。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "its 和 her",
+   "promptEl": "I have got a cat. ____ eyes are green.",
+   "promptZh": "选词填空，说这只猫的眼睛是绿色的。",
+   "options": [
+    "Its",
+    "It",
+    "He",
+    "She"
+   ],
+   "terms": [
+    [
+     "face",
+     "脸"
+    ],
+    [
+     "eye",
+     "眼睛"
+    ],
+    [
+     "mouth",
+     "嘴巴"
+    ]
+   ],
+   "explain": {
+    "rule": "说动物的东西用 its，说女孩的东西用 her，后面都跟名词。",
+    "step": "说的是猫的眼睛，用 its；It 只是“它”，后面不能直接跟 eyes。",
+    "trap": "空格后面是名词，要选“谁的”。"
+   },
+   "followUp": {
+    "promptEl": "This is my sister. ____ face is happy.",
+    "promptZh": "选词填空，说我妹妹的脸看起来很开心。",
+    "options": [
+     "Her",
+     "She",
+     "His",
+     "Its"
+    ],
+    "step": "妹妹是女孩，她的脸是 her face。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "read",
+   "day": 2,
+   "topicZh": "读好朋友 Anna",
+   "promptEl": "This is my friend Anna. She is eleven. She has got a kind face and brown eyes. Her hat is red and it has got a white dot. Anna has got a new cup. The cup is green. Her baby brother likes the cup.\n\nHow old is Anna?",
+   "promptZh": "读短文，选出 Anna 几岁。",
+   "options": [
+    "Eleven",
+    "Ten",
+    "Twelve",
+    "Six"
+   ],
+   "terms": [
+    [
+     "face",
+     "脸"
+    ],
+    [
+     "cup",
+     "杯子"
+    ],
+    [
+     "hat",
+     "帽子"
+    ]
+   ],
+   "explain": {
+    "rule": "先看题目问什么东西，再找那个东西旁边的词。",
+    "step": "第二句说 She is eleven。",
+    "trap": "帽子和杯子颜色不同，数字也只有一个。"
+   },
+   "followUp": {
+    "promptEl": "This is my friend Anna. She is eleven. She has got a kind face and brown eyes. Her hat is red and it has got a white dot. Anna has got a new cup. The cup is green. Her baby brother likes the cup.\n\nWhat colour is Anna's cup?",
+    "promptZh": "读短文，选出 Anna 的杯子是什么颜色。",
+    "options": [
+     "Green",
+     "Red",
+     "White",
+     "Brown"
+    ],
+    "step": "短文说 The cup is green。红色的是帽子。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听圆点在身体哪里",
+   "promptEl": "Where is the girl's dot?",
+   "promptZh": "听句子，选出女孩的圆点在哪里。",
+   "options": [
+    "On her leg",
+    "On her arm",
+    "On her foot",
+    "On her nose"
+   ],
+   "listen": "The boy has got a red dot on his arm. The girl has got a blue dot on her leg. The baby has got a green dot on his foot.",
+   "terms": [
+    [
+     "arm",
+     "手臂"
+    ],
+    [
+     "leg",
+     "腿"
+    ],
+    [
+     "foot",
+     "脚"
+    ]
+   ],
+   "explain": {
+    "rule": "先听是谁的圆点，再听 on 后面的身体部位。",
+    "step": "第二句说 The girl has got a blue dot on her leg。",
+    "trap": "三个圆点在三个地方，听清是哪一个。"
+   },
+   "followUp": {
+    "promptEl": "Where is the yellow dot?",
+    "promptZh": "听句子，选出黄圆点在哪里。",
+    "options": [
+     "On the arm",
+     "On the hand",
+     "On the foot",
+     "On the leg"
+    ],
+    "listen": "I have got three dots. The black dot is on my hand. The yellow dot is on my arm. The pink dot is on my foot.",
+    "step": "第三句说 The yellow dot is on my arm。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "foot 和 feet",
+   "promptEl": "I have got two ____.",
+   "promptZh": "选词填空，说我有两只脚。",
+   "options": [
+    "feet",
+    "foot",
+    "foots",
+    "a foot"
+   ],
+   "terms": [
+    [
+     "foot",
+     "一只脚"
+    ],
+    [
+     "feet",
+     "两只脚"
+    ],
+    [
+     "leg",
+     "腿"
+    ]
+   ],
+   "explain": {
+    "rule": "一只脚是 foot，两只脚是 feet，不加 s。",
+    "step": "前面是 two，两只脚要用 feet，没有 foots 这个词。",
+    "trap": "先看是一只还是两只。"
+   },
+   "followUp": {
+    "promptEl": "My ____ is big.",
+    "promptZh": "选词填空，说我的一只脚很大。",
+    "options": [
+     "foot",
+     "feet",
+     "legs",
+     "arms"
+    ],
+    "step": "后面是 is，说的是一只，所以用 foot。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读 Peter 今天不能跑",
+   "promptEl": "My name is Peter. I am ten and my brother Sam is twelve. Sam is tall and he can run home from school. I can't run with Sam. There is a big red dot on my leg and my foot is hot. My mum is kind. She helps me and I sit on my bed.\n\nWhere is the red dot?",
+   "promptZh": "读短文，选出红圆点在 Peter 身上哪里。",
+   "options": [
+    "On his leg",
+    "On his foot",
+    "On his arm",
+    "On his hand"
+   ],
+   "terms": [
+    [
+     "run",
+     "跑"
+    ],
+    [
+     "leg",
+     "腿"
+    ],
+    [
+     "foot",
+     "脚"
+    ]
+   ],
+   "explain": {
+    "rule": "题目问哪里，就找 on 后面的词；问几岁，就找数字。",
+    "step": "短文说 There is a big red dot on my leg。脚只是很热。",
+    "trap": "短文里有两个数字，看清是谁的。"
+   },
+   "followUp": {
+    "promptEl": "My name is Peter. I am ten and my brother Sam is twelve. Sam is tall and he can run home from school. I can't run with Sam. There is a big red dot on my leg and my foot is hot. My mum is kind. She helps me and I sit on my bed.\n\nHow old is Sam?",
+    "promptZh": "读短文，选出 Sam 几岁。",
+    "options": [
+     "Twelve",
+     "Ten",
+     "Eleven",
+     "Twenty"
+    ],
+    "step": "短文说 my brother Sam is twelve。十岁的是 Peter。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听有几个在跳",
+   "promptEl": "How many kids jump?",
+   "promptZh": "听句子，选出有几个小孩在跳。",
+   "options": [
+    "Three",
+    "Seven",
+    "Ten",
+    "Two"
+   ],
+   "listen": "There are ten kids in the room. Three kids jump. Seven kids sit at the table.",
+   "terms": [
+    [
+     "jump",
+     "跳"
+    ],
+    [
+     "kid",
+     "小孩"
+    ],
+    [
+     "sit",
+     "坐"
+    ]
+   ],
+   "explain": {
+    "rule": "数字后面跟着谁、在做什么，要一起听。",
+    "step": "第二句说 Three kids jump。七个小孩坐着，十个是总数。",
+    "trap": "会听到三个数字，只有一个是题目要的。"
+   },
+   "followUp": {
+    "promptEl": "How many cats run?",
+    "promptZh": "听句子，选出有几只猫在跑。",
+    "options": [
+     "Two",
+     "Six",
+     "Eight",
+     "Four"
+    ],
+    "listen": "There are eight cats here. Six cats sit on the bed. Two cats run.",
+    "step": "最后一句说 Two cats run。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "like to 后面用原形",
+   "promptEl": "I like to ____ at school.",
+   "promptZh": "选词填空，说我喜欢在学校跳。",
+   "options": [
+    "jump",
+    "jumps",
+    "is jump",
+    "to jump"
+   ],
+   "terms": [
+    [
+     "jump",
+     "跳"
+    ],
+    [
+     "run",
+     "跑"
+    ],
+    [
+     "like",
+     "喜欢"
+    ]
+   ],
+   "explain": {
+    "rule": "like to 后面的动词用原来的样子，不加 s。",
+    "step": "前面已经有 to，后面直接用 jump。",
+    "trap": "看空格前面有没有 to。"
+   },
+   "followUp": {
+    "promptEl": "My brother likes to ____ home.",
+    "promptZh": "选词填空，说我哥哥喜欢跑回家。",
+    "options": [
+     "run",
+     "runs",
+     "is run",
+     "to run"
+    ],
+    "step": "likes 已经加了 s，to 后面还是用原来的样子 run。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写身体上的圆点",
+   "promptEl": "Write one sentence about a dot on your body.",
+   "promptZh": "写一句话：你身体的哪个部位有一个圆点。",
+   "answer": "There is a red dot on my arm.",
+   "mustZh": "用 There is 开头，写出圆点在身体哪个部位",
+   "help": [
+    "There is",
+    "a red dot",
+    "on my",
+    "arm",
+    "finger",
+    "back"
+   ],
+   "extra": 1
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听谁的腿长",
+   "promptEl": "Who has got short legs?",
+   "promptZh": "听句子，选出谁的腿短。",
+   "options": [
+    "Sam",
+    "Anna",
+    "Peter",
+    "Nikos"
+   ],
+   "listen": "Anna has got long legs. Sam has got short legs and long arms. Peter has got a long back.",
+   "terms": [
+    [
+     "long",
+     "长的"
+    ],
+    [
+     "short",
+     "短的"
+    ],
+    [
+     "leg",
+     "腿"
+    ]
+   ],
+   "explain": {
+    "rule": "先听名字，再听 long 或 short 和后面的部位。",
+    "step": "第二句说 Sam has got short legs。",
+    "trap": "三个人都说到长短，听清是腿、手臂还是背。"
+   },
+   "followUp": {
+    "promptEl": "Who has got short hair?",
+    "promptZh": "听句子，选出谁是短头发。",
+    "options": [
+     "Anna",
+     "Maria",
+     "My aunt",
+     "My mum"
+    ],
+    "listen": "Maria has got long black hair. Anna has got short brown hair. My aunt has got long grey hair.",
+    "step": "第二句说 Anna has got short brown hair。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "There is 说数不清的东西",
+   "promptEl": "There ____ mud on my legs.",
+   "promptZh": "选词填空，说我的腿上有泥巴。",
+   "options": [
+    "is",
+    "are",
+    "am",
+    "be"
+   ],
+   "terms": [
+    [
+     "mud",
+     "泥巴"
+    ],
+    [
+     "leg",
+     "腿"
+    ],
+    [
+     "book",
+     "书"
+    ]
+   ],
+   "explain": {
+    "rule": "泥巴、水这类数不清的东西，用 There is；两个或更多用 There are。",
+    "step": "mud 数不清，不管 legs 有几条，都用 is。",
+    "trap": "先想想后面的东西能不能一个一个数。"
+   },
+   "followUp": {
+    "promptEl": "There ____ two books on my desk.",
+    "promptZh": "选词填空，说我的书桌上有两本书。",
+    "options": [
+     "are",
+     "is",
+     "am",
+     "be"
+    ],
+    "step": "后面是 two books，有两本，所以用 are。"
+   },
+   "extra": 1
+  }
  ]
 }

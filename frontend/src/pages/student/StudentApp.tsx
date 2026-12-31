@@ -11981,7 +11981,7 @@ export default function StudentApp() {
                       1. 每日网站刷题（完成全部九大必做特训模块，含示范中学双主科专项）：<strong>+4 XP</strong><br />
                       2. 希腊历史故事（听 1 集及以上）：<strong>+1 XP</strong><br />
                       3. 完成 3 次背单词打卡，并背完当天英语单词：<strong>+4 XP</strong>；3 次累计满 30 分钟再加 <strong>+1 XP</strong><br />
-                      4. 三大攻坚区块全部完成且满 40 分钟/区块（共 120 分钟）：<strong>+10 XP</strong>
+                      4. 三大攻坚区块全部完成且满 40 分钟/区块（共 120 分钟），并做完区块四英语：<strong>+10 XP</strong>
                     </p>
                     <p style={{ fontSize: '12px', color: '#86868B', lineHeight: 1.5, margin: '6px 0 0 0', fontStyle: 'italic' }}>
                       * 连续每日 20 分满分触发 Combo 倍率：第 1 天 1.0×（20 分），第 2 天 1.1×（22 分），每天 +0.1×，第 11 天起锁定 2.0×（40 分）；若断签则回第 1 天 1.0× 重新开始。

@@ -120,10 +120,13 @@ const repWith = R.buildDailyReportData({
   pageProgress: [],
   answerLog: [...nonEnglishLogs, ...englishLogs],
 });
-assert.deepEqual(repWith.englishBlock, { total: 7, correct: 5, elapsedSec: 900 }, '日报区块四题数、首答对数或用时不对');
+assert.deepEqual(repWith.englishBlock, {
+  total: 7, correct: 5, elapsedSec: 900, blockDone: true,
+  parts: [{ label: '单词', total: 2, correct: 1 }, { label: '听力', total: 1, correct: 1 }, { label: '句型', total: 1, correct: 1 }, { label: '跟读', total: 1 }, { label: '学校英语', total: 3, correct: 2 }],
+}, '日报区块四题数、首答对数、各部分或用时不对');
 assert.equal(
-  R.formatEnglishBlockReportLine(repWith.englishBlock, R.formatElapsedHuman),
-  '区块四（英语 · 用时 15 分钟 · 做了 7 题，首答对 5 题）',
+  R.formatEnglishBlockReportLines(repWith.englishBlock, R.formatElapsedHuman).join('；'),
+  '区块四（英语 · 用时 15 分钟 · 做了 7 题，首答对 5 题），今天已完成；练了什么：单词 2 题对 1，听力 1 题对 1，句型 1 题对 1，跟读 1 句，学校英语 3 题对 2',
   '日报区块四展示文案格式不对'
 );
 // 区块一、二、三的题数（除了移走的英语）必须与完全没有英语日志时完全一致
@@ -143,18 +146,22 @@ assert.equal(repWith.adaptiveBlock3.mainTotal, 1);
 
 // 3a-2) 英语单词必做后：日报写背完没有，列出一次默写对的和写错过的词
 const DW = '2027-01-10';
-const repWords = (englishWordsDone, answerLog) => R.formatEnglishBlockReportLine(R.buildDailyReportData({
-  todayStr: DW, mission: { ...missionWithEnglish, date: DW }, todayWords: [], pageProgress: [], answerLog, englishWordsDone,
-}).englishBlock, R.formatElapsedHuman);
-assert.equal(repWords(false, []), '区块四（英语）；英语单词未完成');
+const repWords = (englishWordsDone, answerLog, day = DW, english = undefined) => R.formatEnglishBlockReportLines(R.buildDailyReportData({
+  todayStr: day, mission: { ...missionWithEnglish, date: day, blocks: { ...missionWithEnglish.blocks, block_english: english } }, todayWords: [], pageProgress: [], answerLog, englishWordsDone,
+}).englishBlock, R.formatElapsedHuman).join('；');
+assert.equal(repWords(false, []), '区块四（英语），今天没做完；英语单词没背完');
+// 连词成句、听写句子单独列
+assert.ok(repWords(true, [{ d: DW, m: 'english_core', q: 'es-order-05-01', ok: true, h: false, ms: 9000, t: 1 }, { d: DW, m: 'english_core', q: 'es-dict-05-01', ok: false, h: false, ms: 9000, t: 2 }]).includes('连词成句 1 题对 1，听写句子 1 题对 0'));
 const wl = (q, ok, x) => ({ d: DW, m: 'english_core', q, ok, h: false, ms: 5000, t: 1799740800300, ...x });
 assert.ok(repWords(true, [
   wl('ew-01-01#spell', false, { w: ['nam'] }), wl('ew-01-01#spell', true, { a: 'name', fu: true }), wl('ew-01-02#spell', true, { a: 'boy' }),
 ]).endsWith('英语单词已背完；默写一次就对：boy；写错过的：name'));
+// 必做以前的日子：没做英语就不提
+assert.equal(repWords(false, [], '2026-12-30'), '');
 
-// 3b) 没做英语那天：englishBlock.total === 0，不显示那一行，也不写未完成
+// 3b) 必做以后没做英语：要写明今天没做完
 assert.equal(repWithout.englishBlock.total, 0);
-assert.equal(R.formatEnglishBlockReportLine(repWithout.englishBlock, R.formatElapsedHuman), null, '没做英语时不该显示区块四');
+assert.deepEqual(R.formatEnglishBlockReportLines(repWithout.englishBlock, R.formatElapsedHuman), ['区块四（英语），今天没做完'], '必做的日子没做英语，日报要写出来');
 
 // 3c) 周报口径与日报一致：REPORT_MODULE_LABELS 含 english_core，英语合计也是 7 题、首答对 5 题
 assert.equal(R.REPORT_MODULE_LABELS.english_core, '英语区块四');
