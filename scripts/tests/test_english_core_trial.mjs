@@ -13,6 +13,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import https from 'node:https';
+import tls from 'node:tls';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
@@ -77,7 +78,7 @@ if (!chromePath) {
   process.exit(2);
 }
 
-const srv = await startTrialServer({ port: 0, host: '127.0.0.1', quiet: true });
+let srv = await startTrialServer({ port: 0, host: '127.0.0.1', quiet: true });
 const chromeProfileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'leon-trial-chrome-'));
 let chrome = null;
 
@@ -348,6 +349,10 @@ try {
           await evalJs(`document.querySelector('[data-core-submit="true"]').click()`);
           // 试用版 /api/textbook-assist 返回 503，写句应无阻塞允许「先存下」或直接进入下一步
           await waitFor(`Boolean(document.querySelector('[data-core-next="true"]') || Array.from(document.querySelectorAll('[data-english-core] button')).find(b => b.textContent.includes('先存下')))`, '写句 503 兜底按钮');
+          assert.equal(await evalJs(`(() => {
+            const named = document.querySelector('[data-english-core] [role="alert"]')?.textContent.match(/「(.+?)」/)?.[1];
+            return Boolean(named) && Array.from(document.querySelectorAll('[data-english-core] button')).some((b) => b.textContent.trim() === named);
+          })()`), true, '写句没回应时，提示里让点的按钮在页面上找不到');
           await evalJs(`(() => {
             const saveBtn = Array.from(document.querySelectorAll('[data-english-core] button')).find(b => b.textContent.includes('先存下'));
             if (saveBtn) saveBtn.click();
@@ -411,6 +416,23 @@ try {
   assert.ok(ckStart.includes('第 1 周 · 周测'), `?day=check 未跳到周测：${ckStart}`);
   await evalJs(`document.querySelector('[data-core-start="true"]').click()`);
   await waitFor(`document.querySelector('[data-english-core="ask"]') !== null`, '?day=check 第 1 题');
+
+  // 4e. 关掉再启动：iPad 还连着（含只连上、没发请求的连接）也要马上关掉；重启后从头开始，不留上次的进度
+  const idle = tls.connect({ port: srv.port, host: '127.0.0.1', rejectUnauthorized: false });
+  idle.on('error', () => {});
+  await new Promise((r) => idle.once('secureConnect', r));
+  await cdp('Page.navigate', { url: `${srv.localUrl}/?day=2` });
+  await waitFor(`(document.querySelector('[data-english-core]')?.textContent || document.querySelector('[data-english-block-card="true"]')?.textContent || '').includes('完成')`, '重启前第 2 课应为已完成');
+  const closed = await Promise.race([srv.close().then(() => true), sleep(3000).then(() => false)]);
+  idle.destroy();
+  assert.equal(closed, true, 'iPad 还开着页面时，试用版 3 秒内关不掉');
+  srv = await startTrialServer({ port: srv.port, host: '127.0.0.1', quiet: true });
+  await cdp('Page.navigate', { url: `${srv.localUrl}/?day=2` });
+  await waitFor(`Boolean(document.querySelector('[data-open-english-block="true"], [data-english-core]'))`, '重启后的页面');
+  await sleep(2500);
+  await evalJs(`document.querySelector('[data-open-english-block="true"]')?.click()`);
+  await waitFor(`(document.querySelector('[data-english-core]')?.getAttribute('data-english-core') || 'loading') !== 'loading'`, '重启后的英语页');
+  assert.equal(await evalJs(`document.querySelector('[data-english-core]').getAttribute('data-english-core')`), 'start', '重启后还留着上次做完的进度');
 
   assert.equal(runtimeErrors.length, 0, `页面存在未捕获异常：${runtimeErrors.join(' | ')}`);
   ws.close();

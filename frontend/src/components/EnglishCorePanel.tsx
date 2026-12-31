@@ -32,7 +32,7 @@ import {
   type EnglishCoreState,
   type WordFace,
 } from '../lib/englishCore';
-import { AI_NO_RESPONSE_MSG, gradeEnglishSentenceOnline, validateSeriousAttempt } from '../lib/holidayService';
+import { AI_NO_RESPONSE_MSG, AI_NO_RESPONSE_WRITE_MSG, gradeEnglishSentenceOnline, validateSeriousAttempt } from '../lib/holidayService';
 import { remedyLogFields, upsertTutorItem, type RemedyResult } from '../lib/remedy';
 import { ListenButton, RemedyCoach, clearRemedyProgress } from './RemedyCoach';
 import { SpeakRecorder } from './SpeakRecorder';
@@ -1208,7 +1208,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
             });
         if (!res) {
           setAiDown(true);
-          setWarn(AI_NO_RESPONSE_MSG);
+          setWarn(AI_NO_RESPONSE_WRITE_MSG);
           return;
         }
         setAiDown(false);

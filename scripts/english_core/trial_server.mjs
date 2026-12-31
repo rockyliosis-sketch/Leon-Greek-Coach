@@ -418,12 +418,14 @@ const TRIAL_BOOT_SHIM = `// 试用版初始化：切换 ?day= 模式时清掉本
   window.__TRIAL_MODE__ = mode;
 
   try {
+    // 换入口，或者服务器重新启动过，就清掉这台 iPad 上留着的旧进度
+    const stamp = (window.__TRIAL_RUN__ || '') + ':' + mode;
     const prev = window.localStorage.getItem('__leon_trial_mode__');
     const forceReset = params.get('reset') === '1';
-    if (prev !== mode || forceReset) {
+    if (prev !== stamp || forceReset) {
       window.localStorage.clear();
       window.sessionStorage.clear();
-      window.localStorage.setItem('__leon_trial_mode__', mode);
+      window.localStorage.setItem('__leon_trial_mode__', stamp);
     }
   } catch {
     // 无痕或存储受限时忽略
@@ -549,6 +551,13 @@ export async function startTrialServer({ port = DEFAULT_PORT, host = '0.0.0.0', 
   const { distDir } = await buildTrialDist(tmpDir);
   const { key, cert, keyPath, certPath } = generateSelfSignedCert(tmpDir, lanIps);
 
+  // 每次启动一个新编号，写进页面；页面靠它认出“服务器重启过”
+  const runId = path.basename(tmpDir);
+  const indexHtml = fs
+    .readFileSync(path.join(distDir, 'index.html'), 'utf8')
+    .replace('<head>', `<head><script>window.__TRIAL_RUN__=${JSON.stringify(runId)}</script>`);
+  if (!indexHtml.includes('__TRIAL_RUN__')) throw new Error('index.html 里没有 <head>，写不进试用编号');
+
   const stores = new Map();
   const getCloud = (rawMode) => {
     const mode = normalizeTrialMode(rawMode);
@@ -646,7 +655,7 @@ export async function startTrialServer({ port = DEFAULT_PORT, host = '0.0.0.0', 
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'no-store',
     });
-    rs.end(fs.readFileSync(path.join(distDir, 'index.html')));
+    rs.end(indexHtml);
   });
 
   await new Promise((resolve, reject) => {
@@ -667,14 +676,18 @@ export async function startTrialServer({ port = DEFAULT_PORT, host = '0.0.0.0', 
     new Promise((resolve) => {
       if (closed) return resolve();
       closed = true;
+      // iPad 还开着页面时连接不会自己断，不主动断开就一直关不掉
+      const timer = setTimeout(resolve, 1500);
       server.close(() => {
-        try {
-          fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5 });
-        } catch {
-          // 临时目录清理失败交由系统回收
-        }
+        clearTimeout(timer);
         resolve();
       });
+      server.closeAllConnections();
+      try {
+        fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5 });
+      } catch {
+        // 临时目录清理失败交由系统回收
+      }
     });
 
   if (!quiet) {
@@ -710,7 +723,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
     if (Number.isInteger(parsed) && parsed >= 0 && parsed <= 65535) port = parsed;
   }
 
-  const inst = await startTrialServer({ port, host: '0.0.0.0', quiet: false });
+  const inst = await startTrialServer({ port, host: '0.0.0.0', quiet: false }).catch((err) => {
+    if (err?.code !== 'EADDRINUSE') throw err;
+    console.error(`端口 ${port} 已经被占用：试用版可能已经在另一个终端窗口里开着。先到那个窗口按 Ctrl + C，再重新启动。`);
+    process.exit(1);
+  });
   const shutdown = async () => {
     console.log('\n正在关闭试用版并清理临时文件...');
     await inst.close();
@@ -718,4 +735,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   };
   process.on('SIGINT', () => void shutdown());
   process.on('SIGTERM', () => void shutdown());
+  process.on('SIGHUP', () => void shutdown()); // 直接关掉终端窗口
 }
