@@ -306,5 +306,39 @@ assert.ok(adminSrc.includes("activeTab === 'makeup' &&"), '补卡与请假审批
 assert.ok(adminSrc.includes("activeTab === 'weekly' &&"), '每周学情诊断报告应独占 weekly 标签');
 assert.ok(adminSrc.includes('saveMakeupRequestsPatch'), '家长后台补卡审批应走带超时与兜底的 saveMakeupRequestsPatch');
 
+// 10) 选做区块（block_english）不算进连胜
+assert.equal(
+  M.calculateMissionStreak(
+    {
+      '2026-12-30': {
+        ...makeDoneMission('2026-12-30'),
+        blocks: {
+          block_school: { status: 'done', currentStep: 3, elapsedSec: 2400 },
+          block_english: { status: 'done', currentStep: 1, elapsedSec: 1200 },
+        },
+      },
+    },
+    '2026-12-30'
+  ),
+  0,
+  '只有 block_school 和选做 block_english 完成时，连胜应为 0'
+);
+assert.equal(
+  M.calculateMissionStreak(
+    {
+      '2026-12-30': {
+        ...makeDoneMission('2026-12-30'),
+        blocks: {
+          block_school: { status: 'done', currentStep: 3, elapsedSec: 2400 },
+          block_web: { status: 'done', currentStep: 3, elapsedSec: 2400 },
+        },
+      },
+    },
+    '2026-12-30'
+  ),
+  1,
+  '完成 block_school 和 block_web 两个必做区块时，连胜应为 1'
+);
+
 fs.rmSync(outDir, { recursive: true, force: true });
 console.log('补卡与请假审批全部断言通过（连胜/Combo/黄金精准连胜/防作弊/周报/REST兜底/后台分类隔离）');

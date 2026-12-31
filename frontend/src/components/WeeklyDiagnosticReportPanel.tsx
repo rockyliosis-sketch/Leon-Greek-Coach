@@ -514,7 +514,7 @@ export const WeeklyDiagnosticReportPanel: React.FC<WeeklyDiagnosticReportPanelPr
         {[
           { label: '本周有效学习天数', val: `${report.overview.activeDays} / 7 天`, sub: `背词累计 ${report.overview.totalVocabMinutes} 分钟`, color: '#0b4f9c' },
           { label: '全站总做题量', val: `${report.overview.totalQuestions} 题`, sub: `整体正确率 ${fmtPct(report.overview.overallAccPct)}`, color: '#0f766e' },
-          { label: '三大区块总专注', val: `${report.overview.totalBlockMinutes} 分钟`, sub: `先测后教池 ${report.overview.adaptiveQuestions} 题`, color: '#6d28d9' },
+          { label: '三大区块总专注', val: `${report.overview.totalBlockMinutes} 分钟`, sub: `先测后教池 ${report.overview.adaptiveQuestions} 题${report.overview.englishQuestions ? ` · 英语 ${report.overview.englishQuestions} 题` : ''}`, color: '#6d28d9' },
           { label: '新增词 / 课本圈词', val: `+${report.overview.newWordsAddedThisWeek} / +${report.overview.circledWordsThisWeek}`, sub: `在库 ${report.overview.totalCustomVocabSize} 词 + ${report.overview.totalCircledWordsSize} 圈词`, color: '#b45309' },
         ].map((k) => (
           <div key={k.label} style={{ padding: '12px 14px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#fff' }}>
@@ -711,6 +711,7 @@ export const WeeklyDiagnosticReportPanel: React.FC<WeeklyDiagnosticReportPanelPr
                 <th style={{ padding: '8px 10px' }}>模式</th>
                 <th style={{ padding: '8px 10px' }}>/practice 刷题</th>
                 <th style={{ padding: '8px 10px' }}>先测后教池</th>
+                <th style={{ padding: '8px 10px' }}>区块四英语</th>
                 <th style={{ padding: '8px 10px' }}>三大区块</th>
                 <th style={{ padding: '8px 10px' }}>背词</th>
                 <th style={{ padding: '8px 10px' }}>盲点</th>
@@ -718,11 +719,12 @@ export const WeeklyDiagnosticReportPanel: React.FC<WeeklyDiagnosticReportPanelPr
             </thead>
             <tbody>
               {report.dailyRows.map((r) => (
-                <tr key={r.date} style={{ borderBottom: '1px solid #e2e8f0', opacity: r.practiceCount + r.adaptiveCount + r.blocksTotalMin > 0 ? 1 : 0.45 }}>
+                <tr key={r.date} style={{ borderBottom: '1px solid #e2e8f0', opacity: r.practiceCount + r.adaptiveCount + r.englishCount + r.blocksTotalMin > 0 ? 1 : 0.45 }}>
                   <td style={{ padding: '8px 10px', fontWeight: 700 }}>{r.date.slice(5)} ({r.weekdayShort})</td>
                   <td style={{ padding: '8px 10px' }}>{r.modeLabel}</td>
                   <td style={{ padding: '8px 10px' }}>{r.practiceCount ? `${r.practiceCount} 题 (${fmtPct(r.practiceAccPct)})` : '—'}</td>
                   <td style={{ padding: '8px 10px' }}>{r.adaptiveCount ? `${r.adaptiveCount} 题 (${fmtPct(r.adaptiveAccPct)})` : '—'}</td>
+                  <td style={{ padding: '8px 10px' }}>{r.englishCount ? `${r.englishCount} 题 (${fmtPct(r.englishAccPct)})` : '—'}</td>
                   <td style={{ padding: '8px 10px' }}>{r.blocksTotalMin ? `${r.blocksTotalMin} 分 (${r.blocksDoneCount}块)` : '—'}</td>
                   <td style={{ padding: '8px 10px' }}>{r.vocabTotalMin ? `${r.vocabTotalMin} 分` : '—'}</td>
                   <td style={{ padding: '8px 10px', fontWeight: 700, color: r.blindClickCount > 0 ? '#dc2626' : '#64748b' }}>

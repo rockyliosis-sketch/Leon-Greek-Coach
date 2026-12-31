@@ -137,7 +137,7 @@ const finish = (code) => {
   chrome.kill();
   setTimeout(() => process.exit(code), 4000);
 };
-const guard = setTimeout(() => { console.error('❌ 超过 100 秒没跑完'); finish(1); }, 100000);
+const guard = setTimeout(() => { console.error('❌ 超过 10 分钟没跑完'); finish(1); }, 600000);
 const devtools = await new Promise((r) => {
   let buf = '';
   chrome.stderr.on('data', (d) => { buf += d; const m = buf.match(/ws:\/\/(127\.0\.0\.1:\d+)/); if (m) r(`http://${m[1]}`); });
@@ -690,7 +690,11 @@ const runCase = async (c) => {
 };
 
 const picked = CASES.filter((c) => !process.argv[2] || c.name.includes(process.argv[2]));
-const results = await Promise.all(picked.map((c) => runCase(c).catch((e) => [`没跑完：${e.message}`])));
+// 每次只开 6 页：一次全开时电脑一忙就会误报「页面没有准备好」
+const results = [];
+for (let i = 0; i < picked.length; i += 6) {
+  results.push(...(await Promise.all(picked.slice(i, i + 6).map((c) => runCase(c).catch((e) => [`没跑完：${e.message}`])))));
+}
 picked.forEach((c, i) => {
   console.log(`${results[i].length ? '❌' : '✅'} ${c.name}`);
   results[i].forEach((b) => console.log(`     ${b}`));

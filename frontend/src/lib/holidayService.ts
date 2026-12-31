@@ -1415,6 +1415,9 @@ export interface SemanticJudgeResult {
 /** AI 没回应（断网 / 超时 / 服务故障）≠ 答错：调用方必须用这句话请孩子再交一次，不计错、不亮答案 */
 export const AI_NO_RESPONSE_MSG =
   '老师（AI）刚才没回应，这次不算错！请再交一次；如果还是没反应，先点「跳过」，一会儿再回来做。';
+/** 英语写句页没有「跳过」按钮，要指到页面上真有的那个 */
+export const AI_NO_RESPONSE_WRITE_MSG =
+  '老师（AI）刚才没回应，这次不算错！请再交一次；还是没反应，就点「先存下这句，往下做」。';
 
 const semanticJudgeLocalCache = new Map<string, SemanticJudgeResult>();
 

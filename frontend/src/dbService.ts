@@ -55,6 +55,7 @@ import {
 import { auth, db, FIREBASE_PROJECT_ID } from "./firebase";
 export type { MakeupCheckInEntry, MakeupCheckInMap };
 import { compactEnglish, type EnglishSyncState } from './lib/englishSync';
+import { compactCore, type EnglishCoreState } from './lib/englishCore';
 import { todayStr as greeceTodayStr } from "./lib/pageProgress";
 import { WORD_MODULE_RANK } from "./lib/practiceScheduling";
 
@@ -580,6 +581,8 @@ export interface AdaptiveMasteryState {
   tutorList?: Array<{ id: string; date: string; topicZh: string; promptEl: string; promptZh: string; bookCode: string }>;
   /** 学校英语同步 6 题（见 lib/englishSync.ts） */
   english?: EnglishSyncState;
+  /** 英语区块四（见 lib/englishCore.ts） */
+  englishCore?: EnglishCoreState;
   /** 长假远征配置 */
   longHolidayCamp?: LongHolidayCampConfig;
   updatedAt?: string;
@@ -1138,6 +1141,7 @@ export const compactAdaptiveMasteryState = (raw: AdaptiveMasteryState | undefine
   return {
     ...safe,
     ...(safe.english ? { english: compactEnglish(safe.english) } : {}),
+    ...(safe.englishCore ? { englishCore: compactCore(safe.englishCore) } : {}),
     curriculumFrontier: safe.curriculumFrontier || {},
     tieredSections: slimSections,
     g4DailyWarmupByDate: slimWarmup,

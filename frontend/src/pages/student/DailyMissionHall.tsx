@@ -110,7 +110,8 @@ import {
   HolidayReadingHistoryPanel,
 } from '../../components/HolidayBlock3Panels';
 import { AdaptiveMasteryArena } from '../../components/AdaptiveMasteryArena';
-import { EnglishSyncPanel } from '../../components/EnglishSyncPanel';
+import { EnglishBlockPage } from '../../components/EnglishBlockPage';
+import { ENGLISH_BLOCK_ID } from '../../lib/optionalBlocks';
 import { useUnsavedLabels } from '../../lib/useUnsavedLabels';
 import { englishNeed, latestEnglishPages } from '../../lib/englishSync';
 import { countTurnarounds, evaluateTurnaroundXp } from '../../lib/remedy';
@@ -507,7 +508,7 @@ function buildBlocksForMode(
               shortLabel: '选科目页码展开电子课本：点词标黄入库 + Gemini 重点小测',
               whyShort: '纸质书对照下方电子课本：不懂的词直接点选即听发音、看变形并入库，写作业再也不卡壳！（若今天学校没开新课可直接点下一步）',
               checklist: [
-                '点选今天上过的学校科目、分册与页码（选了英语，下面会出现「学校英语 6 题」），点开下方【电子课本页码条】（希腊语、数学、历史、英语均已内置电子书，环境学翻纸质书）',
+                '点选今天上过的学校科目、分册与页码（选了英语，今天的英语题在区块四），点开下方【电子课本页码条】（希腊语、数学、历史、英语均已内置电子书，环境学翻纸质书）',
                 '对照纸质书逐段过一遍：遇到不熟的词【直接点网页课文里的词】，听发音、在右侧悬浮小窗点【圈为重点并入库】，同时用铅笔把中文标在纸质书上并写今天日期',
                 '点上方【✦ Gemini 提炼本页重点 + 3道随堂小测】（或用【🙈 遮住中文考自己】），检验今天重点是否真听懂',
                 '把今天新接触的重点句子和刚圈出的生词【出声朗读 3 遍】',
@@ -816,7 +817,6 @@ const DailyMissionHall: React.FC = () => {
     }
   });
   const [earlyFinishMsg, setEarlyFinishMsg] = useState<string | null>(null);
-  const [englishUnavailable, setEnglishUnavailable] = useState(false);
   const [g3GateWarn, setG3GateWarn] = useState<string | null>(null);
   // 仅记录当前正在「浏览」的步骤索引，与云端已达进度 currentStep 解耦：回看上一步绝不倒退进度或重置已完成状态
   const [viewingStepByBlock, setViewingStepByBlock] = useState<Record<string, number>>({});
@@ -831,7 +831,22 @@ const DailyMissionHall: React.FC = () => {
         sessionStorage.removeItem(key);
       }
     } catch {}
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('leon:wizard-block-changed'));
+    }
   };
+
+  useEffect(() => {
+    const onOpenWizard = (ev: Event) => {
+      const blockId = (ev as CustomEvent<string>).detail;
+      if (blockId) {
+        setNowMs(Date.now());
+        setActiveWizardBlock(blockId);
+      }
+    };
+    window.addEventListener('leon:open-wizard-block', onOpenWizard);
+    return () => window.removeEventListener('leon:open-wizard-block', onOpenWizard);
+  }, [todayStr]);
 
   // Modals & collapsible panels
   const [showQuickRecorder, setShowQuickRecorder] = useState(false);
@@ -1783,18 +1798,39 @@ const DailyMissionHall: React.FC = () => {
     setActiveWizardBlock(null);
   };
 
-  /** 今天该做的学校英语还没做完时的提示；题库取不到就不拦 */
-  const englishGateMsg = (): string | null => {
-    if (!activeBlock || englishUnavailable) return null;
-    const where =
-      detailedMode === 'weekday' && activeBlock.id === 'block_school'
-        ? 'b1'
-        : detailedMode !== 'weekday' && activeBlock.id === 'block_preview'
-          ? 'b3'
-          : null;
-    if (!where) return null;
-    const need = englishNeed(sharedStateRef.current, todayStr, where);
-    return need.need && !need.done ? '「学校英语 6 题」还没做完，在第 1 步里。做完再往下走。' : null;
+  const handleCompleteEnglishBlock = () => {
+    const now = Date.now();
+    setNowMs(now);
+    stopLockScreenTimerBar(true);
+    void mutateMissionTimersAtomic(todayStr, createDefaultMissionRecord, (prev, serverNow) => {
+      const latestBlock = prev.blocks?.[ENGLISH_BLOCK_ID] || {
+        status: 'in_progress' as const,
+        currentStep: 0,
+        elapsedSec: 0,
+        runningSinceMs: null,
+        extraMinutes: 0,
+      };
+      const latestElapsed = getLiveElapsedSec(
+        latestBlock.elapsedSec,
+        latestBlock.runningSinceMs,
+        serverNow
+      );
+      return {
+        ...prev,
+        blocks: {
+          ...(prev.blocks || {}),
+          [ENGLISH_BLOCK_ID]: {
+            ...latestBlock,
+            status: 'done',
+            currentStep: 0,
+            elapsedSec: latestElapsed,
+            runningSinceMs: null,
+            sessions: appendTimerSession(latestBlock.sessions, latestBlock.runningSinceMs, serverNow),
+            completedAt: latestBlock.completedAt || new Date().toISOString(),
+          },
+        },
+      };
+    });
   };
 
   const handleAdvanceStep = () => {
@@ -1826,14 +1862,6 @@ const DailyMissionHall: React.FC = () => {
         setG3GateWarn(
           '⚠️ 请先完成下方「四年级《希腊语》前沿课文认词 & 热身探路」（预习不考正确率，核验并看懂讲解即可解锁），才能进入下一步哦！'
         );
-        return;
-      }
-    }
-    const isLastStep = currentViewStep + 1 >= activeBlock.steps.length;
-    if (curState.status !== 'done' && (curStepDef?.kind === 'school_plan' || curStepDef?.kind === 'five_min_scan' || isLastStep)) {
-      const msg = englishGateMsg();
-      if (msg) {
-        setG3GateWarn(msg);
         return;
       }
     }
@@ -2188,6 +2216,23 @@ const DailyMissionHall: React.FC = () => {
   // ==========================
   // ACTIVE WIZARD FOCUS VIEW
   // ==========================
+  if (activeBlockId === ENGLISH_BLOCK_ID) {
+    return (
+      <EnglishBlockPage
+        todayStr={todayStr}
+        isWeekday={detailedMode === 'weekday'}
+        sharedState={sharedState}
+        blockState={todayMission.blocks?.[ENGLISH_BLOCK_ID]}
+        nowMs={nowMs}
+        onToggleTimer={() => handleToggleBlockTimer(ENGLISH_BLOCK_ID)}
+        onDone={handleCompleteEnglishBlock}
+        onClose={closeBlockWizard}
+        onPersist={handlePersistMasteryAndLogs}
+        onReport={handleReportHolidayQuestion}
+      />
+    );
+  }
+
   if (activeBlock) {
     const blockState: DailyMissionBlockState = todayMission.blocks?.[activeBlock.id] || {
       status: 'in_progress' as const,
@@ -2772,17 +2817,6 @@ const DailyMissionHall: React.FC = () => {
                   ) : (
                     <div style={{ fontSize: 13, color: '#64748b' }}>点一下上面的科目，就会出现对应的页码选择器！</div>
                   )}
-                  <EnglishSyncPanel
-                    where="b1"
-                    todayStr={todayStr}
-                    sharedState={sharedState}
-                    onPersist={(next, logs) => {
-                      setG3GateWarn(null);
-                      handlePersistMasteryAndLogs(next, logs);
-                    }}
-                    onReport={handleReportHolidayQuestion}
-                    onUnavailable={setEnglishUnavailable}
-                  />
                 </div>
               )}
 
@@ -3483,20 +3517,6 @@ const DailyMissionHall: React.FC = () => {
                     }}
                   />
 
-                  {detailedMode !== 'weekday' && (
-                    <EnglishSyncPanel
-                    where="b3"
-                    todayStr={todayStr}
-                    sharedState={sharedState}
-                    onPersist={(next, logs) => {
-                      setG3GateWarn(null);
-                      handlePersistMasteryAndLogs(next, logs);
-                    }}
-                    onReport={handleReportHolidayQuestion}
-                    onUnavailable={setEnglishUnavailable}
-                  />
-                  )}
-
                   {g3GateWarn && (
                     <div
                       style={{
@@ -4107,11 +4127,6 @@ const DailyMissionHall: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            const msg = englishGateMsg();
-                            if (msg) {
-                              setG3GateWarn(msg);
-                              return;
-                            }
                             stopLockScreenTimerBar(true);
                             void mutateMissionTimersAtomic(todayStr, createDefaultMissionRecord, (prev, serverNow) => {
                               const latestBlock = prev.blocks?.[activeBlock.id] || blockState;
@@ -5689,8 +5704,11 @@ const DailyMissionHall: React.FC = () => {
         <section style={{ marginBottom: 24 }}>
           {(() => {
             const runningBlock = blocks.find((b) => Boolean(todayMission.blocks?.[b.id]?.runningSinceMs));
-            if (!runningBlock) return null;
-            const rbState = todayMission.blocks?.[runningBlock.id];
+            const englishRunning = !runningBlock && Boolean(todayMission.blocks?.[ENGLISH_BLOCK_ID]?.runningSinceMs);
+            if (!runningBlock && !englishRunning) return null;
+            const rbId = runningBlock ? runningBlock.id : ENGLISH_BLOCK_ID;
+            const rbTitle = runningBlock ? runningBlock.title : '区块四：英语加练';
+            const rbState = todayMission.blocks?.[rbId];
             const rbLiveSec = getLiveElapsedSec(rbState?.elapsedSec, rbState?.runningSinceMs, nowMs);
             return (
               <div
@@ -5710,13 +5728,13 @@ const DailyMissionHall: React.FC = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#1e3a8a', fontWeight: 800, fontSize: 14.5 }}>
                   <Clock size={18} color="#2563eb" />
                   <span>
-                    「{runningBlock.title}」正在后台持续计时中 · 已用 {formatDurationMinSec(rbLiveSec)}
+                    「{rbTitle}」正在计时 · 已用 {formatDurationMinSec(rbLiveSec)}
                   </span>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
                     type="button"
-                    onClick={() => openBlockWizard(runningBlock)}
+                    onClick={() => (runningBlock ? openBlockWizard(runningBlock) : setActiveWizardBlock(ENGLISH_BLOCK_ID))}
                     style={{
                       padding: '8px 14px',
                       borderRadius: 10,
@@ -5728,11 +5746,11 @@ const DailyMissionHall: React.FC = () => {
                       cursor: 'pointer',
                     }}
                   >
-                    回到该区块继续 →
+                    {runningBlock ? '回到该区块继续 →' : '回到英语页'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleToggleBlockTimer(runningBlock.id)}
+                    onClick={() => handleToggleBlockTimer(rbId)}
                     style={{
                       padding: '8px 12px',
                       borderRadius: 10,
@@ -6059,6 +6077,139 @@ const DailyMissionHall: React.FC = () => {
               );
             })}
           </div>
+
+          {(() => {
+            const engState = todayMission.blocks?.[ENGLISH_BLOCK_ID];
+            const engDone = engState?.status === 'done';
+            const engRunning = Boolean(engState?.runningSinceMs);
+            const engElapsed = getLiveElapsedSec(engState?.elapsedSec, engState?.runningSinceMs, nowMs);
+            const engSchoolNeed = englishNeed(
+              sharedState,
+              todayStr,
+              detailedMode === 'weekday' ? 'b1' : 'b3'
+            );
+            return (
+              <div
+                data-english-block-card="true"
+                style={{
+                  marginTop: 16,
+                  borderRadius: 22,
+                  padding: '18px 20px',
+                  background: '#ffffff',
+                  border: engDone
+                    ? '2px solid #10b981'
+                    : engRunning
+                      ? '2px solid #2563eb'
+                      : '1.5px solid #f9a8d4',
+                  boxShadow: '0 8px 22px rgba(15, 23, 42, 0.05)',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 14,
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 220 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#0f172a' }}>
+                      区块四：英语加练（选做 · 20 分钟）
+                    </h3>
+                    <span
+                      data-english-card-status="true"
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 800,
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        background: engDone
+                          ? '#ecfdf5'
+                          : engRunning
+                            ? '#dbeafe'
+                            : engElapsed > 0
+                              ? '#fffbeb'
+                              : '#f1f5f9',
+                        color: engDone
+                          ? '#047857'
+                          : engRunning
+                            ? '#1d4ed8'
+                            : engElapsed > 0
+                              ? '#b45309'
+                              : '#64748b',
+                      }}
+                    >
+                      {engDone
+                        ? `已完成 · ${formatElapsedHuman(engElapsed)}`
+                        : engRunning
+                          ? `计时中 · ${formatDurationMinSec(engElapsed)}`
+                          : engElapsed > 0
+                            ? `已用 ${formatDurationMinSec(engElapsed)}`
+                            : '未开始 · 已用 00:00'}
+                    </span>
+                    {engSchoolNeed.need && (
+                      <span
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 800,
+                          padding: '4px 10px',
+                          borderRadius: 999,
+                          background: engSchoolNeed.done ? '#ecfdf5' : '#fdf2f8',
+                          color: engSchoolNeed.done ? '#047857' : '#be185d',
+                        }}
+                      >
+                        {engSchoolNeed.done ? '学校英语已完成' : '含今天学校英语 6 题'}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: 13.5, color: '#64748b', fontWeight: 600 }}>
+                    不做不影响连胜和积分
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  {engRunning && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleBlockTimer(ENGLISH_BLOCK_ID)}
+                      style={{
+                        padding: '11px 16px',
+                        minHeight: 44,
+                        borderRadius: 12,
+                        border: '1.5px solid #93c5fd',
+                        background: '#eff6ff',
+                        color: '#1d4ed8',
+                        fontWeight: 800,
+                        fontSize: 14,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      暂停计时
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-open-english-block="true"
+                    onClick={() => {
+                      setNowMs(Date.now());
+                      setActiveWizardBlock(ENGLISH_BLOCK_ID);
+                    }}
+                    style={{
+                      padding: '11px 20px',
+                      minHeight: 44,
+                      borderRadius: 12,
+                      border: 'none',
+                      background: '#be185d',
+                      color: '#ffffff',
+                      fontWeight: 800,
+                      fontSize: 15,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    进去学英语
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </section>
 
         {/* Bottom Section: Rich Daily Study Report (with PNG & PDF Export!) */}

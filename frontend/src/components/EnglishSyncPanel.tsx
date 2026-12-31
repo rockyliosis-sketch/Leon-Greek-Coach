@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Flag, SkipForward } from 'lucide-react';
 import { compactAdaptiveMasteryState, type AdaptiveMasteryState, type AnswerLogEntry, type SharedState } from '../dbService';
 import { ensureAdaptiveMasteryState, gradeMasteryAnswer } from '../lib/adaptiveMasteryService';
-import { AI_NO_RESPONSE_MSG, gradeEnglishSentenceOnline, validateSeriousAttempt } from '../lib/holidayService';
+import { AI_NO_RESPONSE_MSG, AI_NO_RESPONSE_WRITE_MSG, gradeEnglishSentenceOnline, validateSeriousAttempt } from '../lib/holidayService';
 import { LEVEL_LABEL } from '../lib/difficulty';
 import { upsertTutorItem, type RemedyResult } from '../lib/remedy';
 import {
@@ -137,7 +137,7 @@ export const EnglishSyncPanel: React.FC<EnglishSyncPanelProps> = ({ where, today
         {heading}
         <div style={{ fontSize: 14.5, color: '#334155', lineHeight: 1.65, margin: '8px 0 12px' }}>
           {need.guessed
-            ? `还没选今天英语课的页码。先在上面选好；不选就按上次的课本${pagesZh}出题。`
+            ? `还没选今天英语课的页码。可以先去区块一第 1 步选；不选就按课本${pagesZh}出题。`
             : `按英语课本${pagesZh}出题：复习、听力、课本练习、短阅读、写一句话，约 8 分钟。`}
         </div>
         <button
@@ -235,7 +235,7 @@ export const EnglishSyncPanel: React.FC<EnglishSyncPanelProps> = ({ where, today
           : await gradeEnglishSentenceOnline({ questionEn: q.promptEl, questionZh: q.promptZh, mustZh: q.mustZh || '', sample: q.expectedAnswer, studentAnswer: text.trim() });
         if (!res) {
           setAiDown(true);
-          setWarn(AI_NO_RESPONSE_MSG);
+          setWarn(AI_NO_RESPONSE_WRITE_MSG);
           return;
         }
         setAiDown(false);

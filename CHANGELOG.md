@@ -4,6 +4,15 @@
 
 ---
 
+## [2.55.0] - 2026-12-31
+
+> 完整专题档案见：`docs/v2.55.0_版本更新说明_2026-12-31.md`
+
+- **新增区块四：英语加练**（`EnglishBlockPage.tsx`、`EnglishCorePanel.tsx`、`lib/englishCore.ts`）：每天约 20 分钟，选做，不影响连胜和积分。先摸底，再按每周 5 课加 1 次周测上课，内容有新词、听力、拼写、跟读、句型、写句、阅读和到期复习。首批 8 周、160 个词、112 道题、409 条录音。
+- **学校英语 6 题搬到区块四**，不再占区块一、区块三的第 1 步。
+- **日报、周报、周报邮件单独列出英语**，不影响前三个区块的统计。
+- **英语写句遇到 AI 没回应时**，提示指向页面上真有的按钮。
+
 ## [2.54.3] - 2026-12-30
 
 > 完整专题档案见：`docs/v2.54.3_版本更新说明_2026-12-30.md` · PR：[#55](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/55)、[#56](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/56)、[#57](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/57)

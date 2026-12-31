@@ -5,6 +5,7 @@ import {
   normalizeGreekKey,
 } from './dailyMissionHelpers';
 import { GLOSSARY_RANGE, getBookFrontier, normalizeMarks, type PageMark } from './pageProgress';
+import { ENGLISH_BLOCK_ID } from './optionalBlocks';
 import glossaryV2Data from '../data/glossary_v2.json';
 import vocabV2Data from '../data/vocabulary_v2.json';
 
@@ -32,8 +33,8 @@ export const PRACTICE_MODULE_LABELS: Record<string, string> = {
   mg_greek: '示范中学语文',
 };
 
-export const ADAPTIVE_BLOCK1_MODULES = new Set(['adaptive_g3', 'adaptive_b1', 'adaptive_cycle', 'english_b1']);
-export const ADAPTIVE_BLOCK3_MODULES = new Set(['adaptive_frontier', 'adaptive_mock', 'english_b3']);
+export const ADAPTIVE_BLOCK1_MODULES = new Set(['adaptive_g3', 'adaptive_b1', 'adaptive_cycle']);
+export const ADAPTIVE_BLOCK3_MODULES = new Set(['adaptive_frontier', 'adaptive_mock']);
 
 const BOOK_ID_ZH_LABELS: Record<string, string> = {
   'g3-glossa-wb-a': '三年级希腊语 Α',
@@ -171,6 +172,20 @@ export interface AdaptiveBlockReportSummary {
   sections: AdaptiveSectionStat[];
 }
 
+export interface EnglishBlockReportSummary {
+  total: number;
+  correct: number;
+  elapsedSec: number;
+}
+
+export function formatEnglishBlockReportLine(
+  englishBlock: EnglishBlockReportSummary | undefined,
+  formatElapsed: (sec: number) => string
+): string | null {
+  if (!englishBlock || englishBlock.total <= 0) return null;
+  return `区块四（英语 · 用时 ${formatElapsed(englishBlock.elapsedSec)} · 做了 ${englishBlock.total} 题，首答对 ${englishBlock.correct} 题）`;
+}
+
 export interface DailyReportComputedData {
   totalBlockSec: number;
   totalVocabSec: number;
@@ -215,6 +230,7 @@ export interface DailyReportComputedData {
   };
   adaptiveBlock1: AdaptiveBlockReportSummary;
   adaptiveBlock3: AdaptiveBlockReportSummary;
+  englishBlock: EnglishBlockReportSummary;
 }
 
 let staticDictCache: Map<string, { greek: string; chinese: string }> | null = null;
@@ -313,12 +329,17 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
   const totalVocabSec = vocabSlots.reduce((s, x) => s + x.elapsedSec, 0);
   const vocabDoneCount = vocabSlots.filter((x) => x.completed).length;
 
-  // 2. Three main blocks (duration + Greece HH:MM-HH:MM)
+  // 2. Three main blocks (duration + Greece HH:MM-HH:MM) — exclude optional block_english
   const blockEntries = Object.entries(mission.blocks || {});
-  const totalBlockSec = blockEntries.reduce(
-    (sum, [, b]) => sum + getLiveElapsedSec(b?.elapsedSec, b?.runningSinceMs, nowMs),
-    0
-  );
+  const totalBlockSec = blockEntries
+    .filter(([id]) => id !== ENGLISH_BLOCK_ID)
+    .reduce((sum, [, b]) => sum + getLiveElapsedSec(b?.elapsedSec, b?.runningSinceMs, nowMs), 0);
+  const engBlockState = mission.blocks?.[ENGLISH_BLOCK_ID];
+  const englishBlock: EnglishBlockReportSummary = {
+    total: 0,
+    correct: 0,
+    elapsedSec: getLiveElapsedSec(engBlockState?.elapsedSec, engBlockState?.runningSinceMs, nowMs),
+  };
   const buildBlockItem = (key: 'block_school' | 'block_web' | 'block_preview'): BlockTimeReportItem => {
     const b = mission.blocks?.[key];
     return {
@@ -492,6 +513,15 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
     const ts = Number(e.t);
     const validTs = Number.isFinite(ts) && ts > 1_600_000_000_000 ? ts : 0;
     const qText = String(e.q || '').trim();
+
+    // Block 4 English (school English + daily core course) is routed out before Block 1/2/3
+    if (/^english_/.test(mKey)) {
+      if (!isSkip && !e.fu && !e.extra) {
+        englishBlock.total += 1;
+        if (isOk) englishBlock.correct += 1;
+      }
+      continue;
+    }
 
     // Adaptive Block 1 / Block 3 entries are routed out of Block 2 /practice
     if (ADAPTIVE_BLOCK1_MODULES.has(mKey) || ADAPTIVE_BLOCK3_MODULES.has(mKey)) {
@@ -673,5 +703,6 @@ export function buildDailyReportData(input: BuildDailyReportInput): DailyReportC
     },
     adaptiveBlock1: finalizeAdaptiveBucket(b1Adaptive),
     adaptiveBlock3: finalizeAdaptiveBucket(b3Adaptive),
+    englishBlock,
   };
 }

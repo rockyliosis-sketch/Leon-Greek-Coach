@@ -73,7 +73,21 @@ const groupBy = (xs, f) => xs.reduce((m, x) => ((m[f(x)] ??= []).push(x), m), {}
 const pct = (x) => (x === null || x === undefined ? '—' : `${Math.round(x * 100)}%`);
 const num = (x, u = '') => (x === null || x === undefined ? '—' : `${Math.round(x * 10) / 10}${u}`);
 const table = (head, rows) => [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`), ''].join('\n');
-const MOD = { adaptive_g3: '三年级闯关', adaptive_frontier: '四年级闯关', adaptive_mock: '结营模拟考', adaptive_cycle: '错题复查', mg_math: '示范中学数学', mg_greek: '示范中学希腊语', english_b1: '学校英语（上学日）', english_b3: '学校英语（假日）', spelling: '拼字', grammar_drill: '语法', glossary: '单词表', quiz: '选择', quiz_grammar: '选择·语法', zhgr: '汉译希', grzh: '希译汉', matching: '连连看', tf: '判断', g4_warmup: '四年级热身' };
+const MOD = { adaptive_g3: '三年级闯关', adaptive_frontier: '四年级闯关', adaptive_mock: '结营模拟考', adaptive_cycle: '错题复查', mg_math: '示范中学数学', mg_greek: '示范中学希腊语', english_b1: '学校英语（上学日）', english_b3: '学校英语（假日）', english_core: '英语区块四', spelling: '拼字', grammar_drill: '语法', glossary: '单词表', quiz: '选择', quiz_grammar: '选择·语法', zhgr: '汉译希', grzh: '希译汉', matching: '连连看', tf: '判断', g4_warmup: '四年级热身' };
+
+/** 答错重学后的同类题。英语课程里单词再考的是同一个词、写句子是改到对，都不是同类题 */
+const isParallel = (e) => e.fu && e.fuAttempts && !(e.m === 'english_core' && !/_fu$/.test(e.q));
+
+export function englishCoreSummary(ec, asOfDate) {
+  if (!ec || typeof ec !== 'object') return null;
+  const cards = Object.values(ec.cards || {});
+  return {
+    totalCards: cards.length,
+    box3Plus: cards.filter((c) => (Number(c?.b) || 0) >= 2).length,
+    overdue: cards.filter((c) => c?.d && c.d <= asOfDate).length,
+    week: Math.floor(((Number(ec.lesson) || 1) - 1) / 6) + 1,
+  };
+}
 
 /** 按数字给出下一步建议；样本太少的不下结论 */
 export function advise({ logs, first, walk }) {
@@ -95,7 +109,7 @@ export function advise({ logs, first, walk }) {
     const wrong = xs.filter((e) => !e.ok).length;
     if (wrong >= 10 && s.rush > 0.3) out.push(`${name}的错题里 ${pct(s.rush)} 不到 4 秒就交了，像是没读题。`);
   }
-  const fu = logs.filter((e) => e.fu && e.fuAttempts);
+  const fu = logs.filter(isParallel);
   if (fu.length >= 15) {
     const once = fu.filter((e) => e.ok && e.fuAttempts === 1).length / fu.length;
     out.push(`答错重学后，同类题一次做对 ${pct(once)}（目标 65%）。${once < 0.65 ? '讲解还没讲透，挑没过的题改。' : '达标。'}`);
@@ -114,7 +128,7 @@ export function report({ logs, from, to, topics = {}, extra = {} }) {
     return [name, s.n, pct(s.ok), num(s.sec, ' 秒'), pct(s.rush), pct(s.hint)];
   };
   const H = ['', '题数', '首答对', '每题用时（中位）', '错题里不到 4 秒的', '看提示'];
-  const fu = inWin.filter((e) => e.fu && e.fuAttempts);
+  const fu = inWin.filter(isParallel);
   const chk = first.filter((e) => e.chk);
   const reason = groupBy(inWin.filter((e) => e.rs), (e) => e.rs);
   const RS = { read: '没看懂题目', rule: '方法不会', slip: '粗心' };
@@ -134,8 +148,16 @@ export function report({ logs, from, to, topics = {}, extra = {} }) {
   if (Object.keys(reason).length) L.push(`他自己选的原因：${Object.entries(reason).map(([k, xs]) => `${RS[k]} ${xs.length} 次`).join('，')}。`, '');
   L.push(`隔天再考做对 ${pct(summarize(chk.filter((e) => e.chk === 1)).ok)}（${chk.filter((e) => e.chk === 1).length} 题）；第 7 天再考做对 ${pct(summarize(chk.filter((e) => e.chk === 7)).ok)}（${chk.filter((e) => e.chk === 7).length} 题）。`, '');
   L.push('## 八、最弱的小节（至少 5 题）', '', table(['小节', '题数', '首答对', '每题用时'], bySec.slice(0, 12).map(([k, s]) => [k, s.n, pct(s.ok), num(s.sec, ' 秒')])));
-  L.push('## 九、答错的题（最多 15 道）', '', table(['题号', '考点', '错几次', '他的答案', '用时'], weak.map(([q, xs]) => [q, topics[q] || xs[0].conceptSlug || '', xs.length, xs.flatMap((e) => e.w || []).join('；').replace(/\|/g, '／') || '—', num(median(xs.map((e) => e.ms)) / 1000, ' 秒')])));
+  L.push('## 九、答错的题（最多 15 道）', '', table(['题号', '考点', '错几次', '他的答案', '用时'], weak.map(([q, xs]) => [q, topics[q.replace(/#\w+$/, '')] || xs[0].conceptSlug || '', xs.length, xs.flatMap((e) => e.w || []).join('；').replace(/\|/g, '／') || '—', num(median(xs.map((e) => e.ms)) / 1000, ' 秒')])));
   if (extra.feedback) L.push('## 十、他的报错和正在等的', '', ...extra.feedback, '');
+  const ec = englishCoreSummary(extra.englishCore, to);
+  if (ec) {
+    L.push(
+      '## 十一、英语区块四',
+      '',
+      table(['英语复习卡总数', '第 3 格以上', '到期没复习', '现在第几周'], [[ec.totalCards, ec.box3Plus, ec.overdue, `第 ${ec.week} 周`]])
+    );
+  }
   return L.join('\n');
 }
 
@@ -175,8 +197,11 @@ function main() {
 
   const topics = {};
   const banks = path.join(repo, 'frontend/public/question_banks');
-  for (const f of fs.readdirSync(banks).filter((x) => x.endsWith('.json')))
-    for (const q of JSON.parse(fs.readFileSync(path.join(banks, f), 'utf8')).questions || []) topics[q.id] = q.topicZh || '';
+  for (const f of fs.readdirSync(banks).filter((x) => x.endsWith('.json'))) {
+    const j = JSON.parse(fs.readFileSync(path.join(banks, f), 'utf8'));
+    for (const q of j.questions || j.items || []) topics[q.id] = q.topicZh || '';
+    if (f === 'english_core.json') for (const w of j.words) topics[w.id] = `${w.en} ${w.zh}`;
+  }
   for (const f of ['model_gymnasium_math.json', 'model_gymnasium_greek.json'])
     for (const q of JSON.parse(fs.readFileSync(path.join(repo, 'frontend/src/data', f), 'utf8'))) topics[q.id] = q.topic || '';
 
@@ -189,7 +214,7 @@ function main() {
     `- 请私教讲：${(mastery.tutorList || []).length} 条${(mastery.tutorList || []).slice(-8).map((x) => `；${x.topicZh}`).join('')}`,
     `- 放到后面还没回来做的题：${(mastery.recentOverflowQueue || []).filter((q) => q.skips).length} 道；等着复查的错题：${(mastery.due48hQueue || []).length} 道。`,
   ];
-  const md = report({ logs, from, to: day(), topics, extra: { feedback } });
+  const md = report({ logs, from, to: day(), topics, extra: { feedback, englishCore: mastery.englishCore } });
   const out = path.join(dir, `做题数据分析_${day()}.md`);
   fs.writeFileSync(out, md);
   console.log(`云端 ${cloud.length} 条，本机累计 ${logs.length} 条（${logs[0]?.d} ～ ${logs.at(-1)?.d}）\n报告：${out}`);
