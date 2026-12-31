@@ -1,0 +1,80 @@
+W|1|toy|玩具|🧸|This toy is for the baby.|这个玩具是给宝宝的。
+W|1|doll|娃娃|🪆|My sister's doll has got red hair.|妹妹的娃娃有红头发。
+W|1|teddy|泰迪熊；玩具熊||I sleep with my old teddy.|我和旧玩具熊一起睡。
+W|1|board game|棋盘游戏|🎲|We played a board game after dinner.|晚饭后我们玩了棋盘游戏。
+W|1|monster|怪物|👹|The monster in the story is friendly.|故事里的怪物很友好。
+W|1|alien|外星人|👽|The alien has got three eyes.|外星人有三只眼睛。
+W|2|circus|马戏团|🎪|There are clowns at the circus.|马戏团里有小丑。
+W|2|band|乐队||My cousin plays in a band.|我表哥在乐队里演奏。
+W|2|treasure|宝藏||The pirate is looking for treasure.|海盗在寻找宝藏。
+W|2|model|模型||I made a model of a ship.|我做了一个轮船模型。
+W|2|mask|面具|🎭|He wore a scary mask.|他戴了一个吓人的面具。
+W|2|prize|奖品|🏆|The prize is a new bike.|奖品是一辆新自行车。
+W|3|dress up|打扮；化装||We dress up for the party.|我们为聚会化装打扮。
+W|3|hooray|好哇（欢呼）||Hooray! It is the holidays!|好哇！放假了！
+W|3|dream|梦；做梦|💭|I had a funny dream last night.|我昨晚做了个好笑的梦。
+W|3|noise|响声；噪音||What is that noise outside?|外面是什么响声？
+W|3|give|给||Give the ball to your brother.|把球给你弟弟。
+W|3|secret|秘密|🤫|This is our secret.|这是我们的秘密。
+W|4|win|赢||I want to win this game.|我想赢这场比赛。
+W|4|lose|输；丢失||Don't lose your ticket!|别把票弄丢了！
+W|4|score|得分；进球||Can you score from here?|你能从这里进球吗？
+W|4|goal|球门；进球|🥅|What a great goal!|多精彩的进球！
+W|4|race|赛跑；比赛||My dog is the fastest in the race.|我的狗在比赛里跑得最快。
+W|4|turn|轮到的机会；转弯||It is your turn now.|现在轮到你了。
+W|5|circle|圆圈|⭕|Draw a circle on the paper.|在纸上画一个圆圈。
+W|5|shape|形状||A box has got a different shape.|盒子是另一种形状。
+W|5|round|圆的||The moon is round tonight.|今晚的月亮是圆的。
+W|5|double|两倍的；双的||I would like a double burger.|我想要一个双层汉堡。
+W|5|pair|一双；一对||I need a new pair of shoes.|我需要一双新鞋。
+W|5|thing|东西；事情||What is that thing on your head?|你头上那是什么东西？
+L|1|听谁的玩具|toy=玩具,doll=娃娃,teddy=玩具熊,alien=外星人|玩具一样样说，听清是谁的、长什么样。|有的喜欢，有的害怕。
+> Look at our old toys! The teddy is mine. My sister's doll has got a blue dress. This alien was Dad's toy! | Whose toy was the alien? | 听句子，选出外星人玩具以前是谁的。 | Dad's;Mum's;The sister's;The boy's | 最后说 This alien was Dad's toy。
+> Sam is making a monster for the school play. It has got a green body, four arms and one very big foot! | How many arms has the monster got? | 听句子，选出怪物有几只胳膊。 | Four;One;Two;Three | 第二句说 four arms and one very big foot，一只说的是脚。
+P|1|one 和 ones|toy=玩具,doll=娃娃,teddy=玩具熊|不想重复说东西的名字，一个用 one 代替，几个用 ones 代替。|代替的东西是一个，还是好几个？
+> | I don't like the red teddy. I like the brown ____. | 选词填空，说我喜欢棕色的那个。 | one;ones;it;teddies | 代替的是 teddy，只有一个，所以用 one。
+> | These toys are old. The new ____ are in the box. | 选词填空，说新的那些在箱子里。 | ones;one;it;them | 代替的是 toys，后面是 are，所以用 ones。
+S|1|说怪物|The monster has got three eyes and a long green tail.|monster 的 o 读得像「啊」的短音
+P|1|Let's 加原形|board game=棋盘游戏,monster=怪物,play=玩|提议大家一起做，用 Let's 加动词原形；Let's not 是「咱们别」。|空格前面是不是 Let's？
+> | Let's ____ a board game! | 选词填空，提议一起玩棋盘游戏。 | play;plays;playing;to play | Let's 后面用原形，所以用 play。
+> | It is raining. Let's ____ go to the beach. | 选词填空，提议别去海滩。 | not;don't;no;isn't | Let's 的否定是 Let's not，所以用 not。
+L|2|听马戏团|circus=马戏团,band=乐队,mask=面具,prize=奖品|表演一个接一个，记住谁做了什么。|最喜欢的那个，常常放在最后说。
+> We went to the circus on Saturday. A band played music, and the clowns danced. The best part was the horse! | What was the best part? | 听句子，选出最精彩的是什么。 | The horse;The clowns;The band;The mask | 最后一句说 The best part was the horse。
+> There was a game at school. Peter's model was a house. Anna's model was a train. Anna got the prize! | What was Anna's model? | 听句子，选出 Anna 做的模型是什么。 | A train;A house;A plane;A ship | 第三句说 Anna's model was a train。
+P|2|the best 和 better|prize=奖品,model=模型,band=乐队|和一个比用 better than，和所有的比用 the best。|比的是两个，还是全部？
+> | This is ____ band in Greece! | 选词填空，说这是希腊最好的乐队。 | the best;better;good;better than | 和希腊所有乐队比，所以用 the best。
+> | Your mask is ____ my mask. | 选词填空，说你的面具比我的好。 | better than;the best;good;best | 两个面具比，所以用 better than。
+T|2|写最喜欢的玩具|Write one sentence about your best toy or game.|写一句话，说你最喜欢的玩具或游戏，为什么喜欢。|My best toy is a robot because it can talk.|写出玩具或游戏，再用 because 说原因|My best toy is,My best game is,because,it is,fun,it can,exciting
+L|2|听寻宝|treasure=宝藏,model=模型,map=地图,mask=面具|寻宝的话里有好几个地点，按顺序听。|宝藏在哪里，常常最后才说。
+> Look at the map. Start at the old tree. Walk straight to the river. The treasure is under a white stone! | Where is the treasure? | 听句子，选出宝藏在哪里。 | Under a stone;Under the tree;In the river;In a box | 最后说 The treasure is under a white stone。
+> The children had masks at the party. Maria was a tiger. Nikos was a monkey, and Sam was a pirate with a black hat. | Who was the monkey? | 听句子，选出谁扮猴子。 | Nikos;Sam;Maria;Peter | 第三句说 Nikos was a monkey。
+L|3|听化装和梦|dress up=化装,dream=梦,noise=响声,secret=秘密|讲梦的时候，奇怪的事都可能发生，照听到的选。|别用平时的想法去猜。
+> I had a dream last night. I was a bird, and I had blue wings. I went to the moon and ate cheese! | Where did he go in the dream? | 听句子，选出他梦里去了哪里。 | To the moon;To a forest;To a circus;To an island | 最后说 I went to the moon。
+> Listen! There is a noise in the kitchen. Is it a monster? No, it is only Grandpa. He is looking for cake! | What was the noise? | 听句子，选出响声是什么。 | Grandpa;A monster;The cat;The wind | 句子说 it is only Grandpa，他在找蛋糕。
+P|3|give 加人加东西|give=给,secret=秘密,present=礼物|give 后面先说给谁，再说给什么：give me the ball；先说东西时，人前面要加 to。|人在前面，还是东西在前面？
+> | Give the present ____ your teacher. | 选词填空，叫人把礼物给老师。 | to;for;at;of | 先说了东西 the present，人在后面，要加 to。
+> | My uncle gave ____ a new toy. | 选词填空，说叔叔给了我一个新玩具。 | me;I;my;mine | gave 后面跟人，I 要变成 me。
+S|3|说化装|Hooray! Let's dress up for the party!|hooray 的重音在后面
+R|3|读化装聚会|dress up=化装,mask=面具,noise=响声,secret=秘密|故事最后常常有个惊喜，想一想那个人是谁。|外星人不说话，这是一条线索。
+> It was Anna's birthday, and all her friends dressed up. Maria was a doll. Peter was a pirate, and Sam had a lion mask. At five o'clock there was a loud noise at the door. A tall green alien came in! It didn't talk. It danced, it ate three sandwiches, and it gave Anna a big present. "Who are you?" asked Anna. The alien took off its mask. It was her grandfather! | Who was the alien? | 读短文，选出外星人是谁。 | Anna's grandfather;Anna's father;Peter;Sam | 最后面具摘下来，It was her grandfather。
+> | ^What was Maria? | 读短文，选出 Maria 扮成什么。 | A doll;A pirate;A lion;An alien | 短文说 Maria was a doll。
+L|4|听比赛结果|win=赢,lose=输,score=进球,race=赛跑|win 是赢，过去式 won；lose 是输，过去式 lost。|比分要跟队伍对上。
+> The red team played the blue team. The red team scored four goals. The blue team scored two goals. Well done, red team! | How many goals did the blue team score? | 听句子，选出蓝队进了几个球。 | Two;Four;Six;Three | 第三句说 The blue team scored two goals。
+> There was a race in the park. Nikos was second. His cousin Eva was first. She got a big prize, and he was happy for her. | Who was first in the race? | 听句子，选出谁跑第一。 | Eva;Nikos;Sam;Maria | 第三句说 His cousin Eva was first。
+P|4|Whose turn / 谁先谁后|turn=轮到,win=赢,goal=进球|问「轮到谁」用 Whose turn is it；说「轮到我」用 It is my turn。|空格后面有 turn，前面要说「谁的」。
+> | It is ____ turn. You had two turns! | 选词填空，说轮到我了。 | my;mine;me;I | 后面跟着 turn，要说「我的」，所以用 my。
+> | ____ turn is it now? It is Peter's. | 选词填空，问现在轮到谁。 | Whose;Who;What;Which | 回答是 Peter's，问的是谁的，所以用 Whose。
+R|4|读蜗牛和兔子|race=赛跑,win=赢,slow=慢的,asleep=睡着的|老故事告诉我们一个道理，读完想想为什么结果是这样。|快的那个，中间做了什么？
+> The rabbit laughed at the snail. "You are so slow!" "Let's have a race," answered the snail. They started at the old tree. The rabbit was very fast. At the hill he looked behind him. No snail! "I can sleep now!" The sun was warm, and he was asleep for three hours. The snail didn't stop. When the rabbit opened his eyes, the snail was at the bridge. It was the end of the race! | Why did the rabbit lose? | 读故事，选出兔子为什么输了。 | He was asleep;He was ill;He was weak;He was hungry | 兔子觉得自己快，睡了三个小时，蜗牛一直没停。
+> | ^Where did the race start? | 读故事，选出比赛从哪里开始。 | At the old tree;At the bridge;At the river;At the farm | 故事说 They started at the old tree。桥是终点。
+T|4|写一场比赛|Write one sentence about a game or a race.|写一句话，说一场比赛里谁赢了或进了几个球。|Our team scored three goals on Sunday.|用一个过去式动词，写清谁、什么结果|Our team,My friend,scored,played,was first,goals,in the race,on Sunday
+L|5|听画形状|euro=欧元,circle=圆圈,shape=形状,round=圆的,double=两倍的|照着说的在心里画一遍，画完就知道是什么了。|先画大的，再画小的。
+> Draw a big circle. Add two small circles for the eyes. Add two long ears on top. Now draw a small round nose. | What animal is it? | 听句子，选出画的是什么动物。 | A rabbit;A snake;A fish;A bird | 圆脸、两只长耳朵，是兔子。
+> I have got ten euros. The mask is five euros. The board game is double that! I can buy it, but then I have no money. | How much is the board game? | 听句子，选出棋盘游戏多少钱。 | Ten euros;Five euros;Two euros;Twenty euros | 面具五欧元，棋盘游戏是它的两倍，所以是十欧元。
+P|5|a pair of|pair=一双,round=圆的,thing=东西|shoes、socks、trousers、glasses 都是成双的，说「一双、一条、一副」用 a pair of。|数的是几双，还是几样东西？
+> | I bought a ____ of blue socks. | 选词填空，说我买了一双蓝袜子。 | pair;pairs;thing;circle | 袜子成双，前面有 a，只有一双，所以用 pair。
+> | There are two ____ of glasses on the desk. | 选词填空，说桌上有两副眼镜。 | pairs;pair;things;pairs is | 前面有 two，不止一副，所以加 s 用 pairs。
+R|5|读猜谜语|feet=脚（两只以上）,shape=形状,round=圆的,thing=东西,pair=一双|谜语一句一句给线索，每读一句就去掉不可能的。|四条线索都符合才是答案。
+> Here are two questions from Sam. Question one: This thing is round. It is yellow or white. You can see it in the sky at night, but you can't touch it. Sometimes it looks like a banana! Question two: They are a pair. They live in the hall. They go outside with you, and they come home with you. In the rain they get wet. They go on your feet, but they are not socks! | What is the answer to question one? | 读谜语，选出第一个谜底。 | The moon;The sun;A ball;A lamp | 夜里在天上、有时像香蕉，是月亮。
+> | ^What is the answer to question two? | 读谜语，选出第二个谜底。 | Shoes;Umbrellas;Dogs;Hats | 成双、放在门厅、穿在脚上，又不是袜子，是鞋。
+S|5|说形状|A ball is round, and the moon is round too.|round 的 ou 张大嘴读

@@ -1,0 +1,80 @@
+W|1|dolphin|海豚|🐬|The dolphin jumped out of the water.|海豚跳出了水面。
+W|1|whale|鲸鱼|🐋|A whale is bigger than a bus.|鲸鱼比公共汽车大。
+W|1|penguin|企鹅|🐧|The penguin can't fly.|企鹅不会飞。
+W|1|jellyfish|水母|🪼|Don't touch the jellyfish!|别碰水母！
+W|1|polar bear|北极熊|🐻‍❄️|The polar bear lives on the ice.|北极熊生活在冰上。
+W|1|octopus|章鱼|🐙|An octopus has got eight legs.|章鱼有八条腿。
+W|2|panda|熊猫|🐼|The panda is sitting under a tree.|熊猫坐在树下。
+W|2|parrot|鹦鹉|🦜|My parrot can say hello.|我的鹦鹉会说 hello。
+W|2|bat|蝙蝠|🦇|A bat sleeps in the day.|蝙蝠白天睡觉。
+W|2|bee|蜜蜂|🐝|There is a bee on the flower.|花上有一只蜜蜂。
+W|2|spider|蜘蛛|🕷️|The spider is above the door.|蜘蛛在门的上方。
+W|2|snail|蜗牛|🐌|The snail is very slow.|蜗牛非常慢。
+W|3|donkey|驴|🫏|The donkey carries the bags.|驴驮着袋子。
+W|3|goat|山羊|🐐|The goat ate my hat!|山羊吃了我的帽子！
+W|3|lizard|蜥蜴|🦎|There is a lizard on the hot wall.|热墙上有一只蜥蜴。
+W|3|puppy|小狗|🐶|Our puppy is eight weeks old.|我们的小狗八周大。
+W|3|kitten|小猫|🐱|The kitten is asleep in my bag.|小猫在我的包里睡着了。
+W|3|tail|尾巴||A monkey has got a long tail.|猴子有长尾巴。
+W|4|cage|笼子||The parrot is out of its cage.|鹦鹉从笼子里出来了。
+W|4|feed|喂||We feed the ducks every Sunday.|我们每个星期日喂鸭子。
+W|4|hide|躲藏；藏||Cats often hide under my bed.|猫经常藏在我的床下。
+W|4|hold|拿着；抱着||Can I hold the kitten?|我能抱抱小猫吗？
+W|4|wing|翅膀|🪽|The bird has got a red wing.|鸟有一只红翅膀。
+W|4|wild|野生的||Lions are wild animals.|狮子是野生动物。
+W|5|which|哪一个||Which animal is the fastest?|哪种动物跑得最快？
+W|5|could|能够（can 的过去式）||I could swim when I was four.|我四岁时就会游泳。
+W|5|only|只有；仅仅||There are only two eggs.|只有两个鸡蛋。
+W|5|about|关于；大约||This book is about whales.|这本书是关于鲸鱼的。
+W|5|everything|每样东西；一切||The goat eats everything!|山羊什么都吃！
+W|5|bad|坏的；不好的||Chocolate is bad for dogs.|巧克力对狗不好。
+L|1|听海里的动物|dolphin=海豚,whale=鲸鱼,penguin=企鹅,octopus=章鱼|听动物的样子和数量，把它们一一对上。|几种动物都在水里，听清在做什么。
+> We went on a boat yesterday. We saw three dolphins next to the boat. Dad saw a huge whale behind them. | How many dolphins did they see? | 听句子，选出他们看见几只海豚。 | Three;One;Two;Eight | 第二句说 We saw three dolphins。鲸鱼只有一头。
+> This animal is black and white. It is a bird, but it can't fly. It swims in very cold water. | What is it? | 听句子，猜猜是什么动物。 | A penguin;A dolphin;A polar bear;An octopus | 是鸟却不会飞，还在冷水里游泳，是企鹅。
+P|1|can / can't 说本领|penguin=企鹅,jellyfish=水母,polar bear=北极熊|can 说会，can't 说不会；后面的动词用原形，主语是谁都一样。|想一想这种动物会不会做这件事。
+> | A penguin can swim, but it ____ fly. | 选词填空，说企鹅会游泳，但是不会飞。 | can't;can;isn't;doesn't can | 前面有 but，意思相反，所以用 can't。
+> | A polar bear can ____ very fast. | 选词填空，说北极熊能游得很快。 | swim;swims;swimming;swam | 前面有 can，用原形 swim。
+S|1|说会不会|A dolphin can jump, but a jellyfish can't.|can 读得轻，can't 读得重
+P|1|has got / is|octopus=章鱼,whale=鲸鱼,dolphin=海豚|说动物「有什么」用 has got，说它「怎么样」用 is。|空格后面是身体的一部分，还是样子？
+> | An octopus ____ eight legs. | 选词填空，说章鱼有八条腿。 | has got;is;have got;are | 后面是 eight legs，说的是有什么，一只章鱼用 has got。
+> | A whale ____ bigger than an elephant. | 选词填空，说鲸鱼比大象大。 | is;has got;are;does | 后面是 bigger，说的是怎么样，一头鲸鱼用 is。
+L|2|听动物在哪里|parrot=鹦鹉,spider=蜘蛛,snail=蜗牛,bee=蜜蜂|小动物常常躲在小地方，听 on、in、under 后面。|有几只动物，就有几个地方。
+> Our classroom is like a zoo! There is a spider on the wall, a snail on the window and a bee in the teacher's cup. | Where is the snail? | 听句子，选出蜗牛在哪里。 | On the window;On the wall;In the cup;On the desk | 句子说 a snail on the window。墙上的是蜘蛛。
+> Grandma's parrot is green and yellow. It can say "Good morning". It sleeps next to the bookcase, and it likes bananas. | What does the parrot like? | 听句子，选出鹦鹉喜欢什么。 | Bananas;Apples;Bread;Eggs | 最后说 it likes bananas。
+P|2|when 加动作|bat=蝙蝠,panda=熊猫,bee=蜜蜂|说动物平时做什么：一只，动词加 s；好几只，动词用原形。|主语有没有加 s？
+> | Bats ____ in the day. | 选词填空，说蝙蝠白天睡觉。 | sleep;sleeps;sleeping;is sleep | Bats 加了 s，不止一只，动词用原形 sleep。
+> | The panda ____ all day. | 选词填空，说那只熊猫整天吃东西。 | eats;eat;eating;is eat | The panda 只有一只，所以 eat 要加 s。
+T|2|描写一种动物|Write one sentence about an animal. Don't write its name!|写一句话描写一种动物，不写名字，让别人猜。|It is black and white, and it can't fly.|用 It is 或 It has got 开头，不写出动物名字|It is,It has got,It can,It can't,black and white,legs,fly
+L|2|听害怕什么|spider=蜘蛛,bat=蝙蝠,snail=蜗牛,parrot=鹦鹉|be afraid of 后面，就是害怕的东西。|每个人怕的不一样。
+> Dad is very strong, but he is afraid of spiders! My sister isn't afraid of spiders. She is afraid of bats. | What is Dad afraid of? | 听句子，选出爸爸怕什么。 | Spiders;Bats;Bees;Snails | 第一句说 he is afraid of spiders。怕蝙蝠的是姐姐。
+> We played with snails in the garden. My snail was slow. Peter's snail was asleep. Anna's snail was the fastest! | Whose snail was the fastest? | 听句子，选出谁的蜗牛最快。 | Anna's;Peter's;The teacher's;Sam's | 最后一句说 Anna's snail was the fastest。
+L|3|听农场的小动物|donkey=驴,goat=山羊,puppy=小狗,kitten=小猫|puppy 是小狗，kitten 是小猫，都是刚出生不久的。|数量和颜色都要配对。
+> My aunt's farm is great. Her dog has got five puppies, and her cat has got three kittens. There is an old donkey too. | How many kittens are there? | 听句子，选出有几只小猫。 | Three;Five;One;Two | 第二句说 her cat has got three kittens。五只的是小狗。
+> The goat opened the garden door! It ate the carrots and Dad's hat. Then it was asleep next to the donkey. | What did the goat eat? | 听句子，选出山羊吃了什么。 | The carrots;The door;The bread;The apples | 第二句说 It ate the carrots and Dad's hat。
+P|3|its 和 it|tail=尾巴,kitten=小猫,puppy=小狗|its 是「它的」，后面要跟东西；it 是「它」，单独用，后面直接跟动词。|空格后面跟的是东西，还是动词？
+> | The puppy is playing with ____ tail. | 选词填空，说小狗在玩自己的尾巴。 | its;it;it is;him | 后面是 tail，是小狗的东西，所以用 its。
+> | The lizard is small, but ____ is very fast. | 选词填空，说蜥蜴很小，但是它非常快。 | it;its;them;his | 后面直接跟 is，说的是蜥蜴自己，所以用 it。
+S|3|说小动物|The kitten is playing with the puppy's tail.|kitten 的 tt 轻轻一顿
+R|3|读一头聪明的驴|salt=盐,donkey=驴,goat=山羊,clever=聪明的,carry=驮|老故事常常有个转折，想一想动物是怎么想的。|第二次过河时，袋子里换了东西。
+> A man had a donkey. Every day it carried bags of salt to the market. One day the donkey went into the river. The salt was in the water, and the bags were not heavy! The donkey was happy. The next day it went into the river again. But this time the man had a plan. There were dry clothes in the bags. The wet clothes were very, very heavy! After that day, the donkey was always careful. | What was in the bags on the first day? | 读故事，选出第一天袋子里是什么。 | Salt;Clothes;Sand;Books | 故事说 it carried bags of salt to the market。衣服是第二次的。
+> | ^How were the bags at the end? | 读故事，选出最后袋子变得怎么样。 | Heavy;Clean;Dry;Small | 衣服湿了，The wet clothes were very, very heavy。
+L|4|听怎么照顾动物|feed=喂,cage=笼子,hold=抱着,hide=躲藏|照顾动物时，听该做什么、不该做什么。|时间和食物都会说到。
+> You can hold the rabbit, but be careful. Feed it carrots in the morning. Don't open the cage at night! | What does the rabbit eat? | 听句子，选出兔子吃什么。 | Carrots;Bread;Fish;Cheese | 第二句说 Feed it carrots in the morning。
+> Where is the lizard? It isn't in its cage. Is it behind the bookcase? No. Look, it is hiding in my shoe! | Where is the lizard? | 听句子，选出蜥蜴在哪里。 | In a shoe;In its cage;Behind the bookcase;Under the bed | 最后说 it is hiding in my shoe。
+P|4|mustn't 和 can|feed=喂,wild=野生的,hold=抱着|不许做用 mustn't，可以做用 can；后面都用动词原形。|这件事安全吗？
+> | You ____ feed the lions! They are wild and dangerous. | 选词填空，说不许喂狮子。 | mustn't;must;can;are | 狮子是野生的，很危险，不许喂，所以用 mustn't。
+> | You ____ hold the kitten. It is friendly. | 选词填空，说你可以抱小猫。 | can;can't;mustn't;aren't | 后一句说它很友好，可以抱，所以用 can。
+R|4|读照顾小鸟|wing=翅膀,cage=笼子,feed=喂,hold=抱着|救动物的故事，按时间读：受伤、照顾、变好。|小鸟最后去了哪里，读到结尾。
+> Last spring Maria saw a small brown bird in the garden. Its wing was hurt, and it didn't fly. Maria carried it carefully into the kitchen. Her father had an old cage. They gave the bird food every three hours. After two weeks its wing was better. Maria opened the window. The bird looked at her, and then it was in the tall tree. It sings there every morning! | What was the matter with the bird? | 读短文，选出小鸟怎么了。 | Its wing was hurt;It was very old;Its leg was wet;It was hungry | 第二句说 Its wing was hurt, 它飞不起来。
+> | ^Where is the bird now? | 读短文，选出小鸟现在在哪里。 | In a tree;In the cage;In the kitchen;In a box | 短文说 it was in the tall tree，每天早上在那里唱歌。
+T|4|写怎么照顾动物|Write one sentence with You must or You mustn't about a pet.|用 You must 或 You mustn't 写一句话，说怎么照顾宠物。|You must feed your cat every day.|用上 You must 或 You mustn't，写清做什么|You must,You mustn't,feed,hold,wash,your dog,every day
+L|5|听动物的知识|which=哪一个,only=只有,about=大约,bad=不好的|科普里 about 加数字，意思是「大约」；only 是「只有」。|听清数字说的是什么。
+> A panda eats for about twelve hours a day. It has got one or two babies. | How long does a panda eat every day? | 听句子，选出熊猫每天吃多久。 | Twelve hours;Two hours;One hour;Ten hours | 第一句说 for about twelve hours a day。
+> Which animal is best for our flat? A dog is too big. A parrot is too loud. A fish is quiet, and it needs only water and food! | Which animal is best for the flat? | 听句子，选出哪种动物最适合他们家。 | A fish;A dog;A parrot;A cat | 狗太大，鹦鹉太吵，鱼很安静，所以是鱼。
+P|5|could 和 couldn't|could=能够,only=只有,bad=不好的|could 是 can 的过去式，说以前会不会；couldn't 是以前不会。后面都用动词原形。|说的是现在，还是小时候？
+> | My sister ____ walk when she was one. Now she can run! | 选词填空，说妹妹一岁时就会走路。 | could;can;is;does | 说的是她一岁的时候，已经过去，所以用 could。
+> | I was ill yesterday, and I ____ go to school. | 选词填空，说昨天我病了，不能上学。 | couldn't;can't;could;am not | 说的是昨天，而且去不了，所以用 couldn't。
+R|5|读鲸鱼的知识|air=空气,which=哪一个,about=大约,only=只有,everything=一切|科普文里会说它是什么、不是什么，留意 but 和 aren't。|鲸鱼和鱼有什么不同，读仔细。
+> Which animal is the biggest in the world? It isn't the elephant. It is the blue whale! It is longer than two buses, and its mouth is as big as a small room. Whales live in the sea, but they aren't fish. They need air, and their babies drink milk. A blue whale is huge, but it eats only very small animals. There aren't many blue whales in our seas now, and we must help them. | What do whales need? | 读短文，选出鲸鱼需要什么。 | Air;Ice;Sand;Shells | 短文说 They need air，因为它们不是鱼，要到水面上呼吸。
+> | ^What do whale babies drink? | 读短文，选出小鲸鱼喝什么。 | Milk;Juice;Sea water;Tea | 短文说 their babies drink milk。
+S|5|说会做的事|I could swim when I was only four.|could 的 l 不发音

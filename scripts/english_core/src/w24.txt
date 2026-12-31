@@ -29,7 +29,7 @@ W|5|practise|练习||I practise the piano every day.|我每天练钢琴。
 W|5|mean|意思是||What does this word mean?|这个词是什么意思？
 W|5|think|想；认为|🤔|I think it is a good idea.|我认为这是个好主意。
 L|1|听字母和单词|letter=字母,word=单词,spell=拼写,alphabet=字母表|拼名字时，一个字母一个字母听，写下来最稳。|相似的字母，比如 E 和 I，要特别留意。
-> How do you spell your cat's name? M, I, M, I. Mimi! That is an easy word. It has got four letters. | How many letters are there in the name? | 听对话，选出名字有几个字母。 | Four;Two;Three;Five | 最后说 It has got four letters。
+> How do you spell your cat's name? M, I, M, I. That is an easy name. It has got four letters. | How many letters are there in the name? | 听对话，选出名字有几个字母。 | Four;Two;Three;Five | 最后说 It has got four letters。
 > My name starts with the first letter of the alphabet. My brother's name starts with S, and my sister's name starts with M. | What can the girl's name be? | 听句子，选出女孩可能叫什么。 | Anna;Sam;Maria;Nikos | 字母表的第一个字母是 A，所以可能叫 Anna。
 P|1|Can you 加原形|spell=拼写,letter=字母,sentence=句子|请人做事用 Can you，后面动词用原形；问「怎么拼」用 How do you spell。|看空格是在 Can、do 前面，还是后面。
 > | Can you ____ this word, please? | 选词填空，请人拼出这个词。 | spell;spells;spelling;spelled | 前面有 Can you，动词用原形，所以用 spell。

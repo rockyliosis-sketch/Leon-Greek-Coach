@@ -13,8 +13,8 @@ from pathlib import Path
 SMALL = set("""a an the and but or is are am be i you he she it we they my your his her our their me him them us
 this that these those what where who how when many in on at to of for with do does don't doesn't not no yes
 have has got can can't isn't aren't there here one two three four five six seven eight nine ten hello hi
-did see then about english eva leon sam nikos maria anna peter sofia mr ok greece athens china italy africa""".split())
-IRREGULAR = {'men': 'man', 'women': 'woman', 'children': 'child', 'people': 'person'}
+did see then about english let's oh eva zig leon sam nikos maria anna peter sofia mr ok greece athens china italy africa""".split())
+IRREGULAR = {'men': 'man', 'women': 'woman', 'children': 'child', 'people': 'person', 'leaves': 'leaf', 'teeth': 'tooth'}
 only = {int(x) for x in sys.argv[1:]}
 
 

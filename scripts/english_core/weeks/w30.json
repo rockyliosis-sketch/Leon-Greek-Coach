@@ -1,0 +1,999 @@
+{
+ "week": 30,
+ "themeZh": "衣服、外貌和吃的",
+ "phonicsZh": "词尾 -le、-er：little、sweater",
+ "words": [
+  {
+   "day": 1,
+   "en": "T-shirt",
+   "zh": "T 恤",
+   "ex": "My T-shirt is too small now.",
+   "exZh": "我的 T 恤现在太小了。",
+   "emoji": "👕"
+  },
+  {
+   "day": 1,
+   "en": "jeans",
+   "zh": "牛仔裤",
+   "ex": "These jeans are my cousin's.",
+   "exZh": "这条牛仔裤是我表哥的。"
+  },
+  {
+   "day": 1,
+   "en": "sweater",
+   "zh": "毛衣（美式说法）",
+   "ex": "Grandma made this warm sweater.",
+   "exZh": "奶奶做了这件暖和的毛衣。"
+  },
+  {
+   "day": 1,
+   "en": "glasses",
+   "zh": "眼镜",
+   "ex": "I can't read without my glasses.",
+   "exZh": "我不戴眼镜没法看书。",
+   "emoji": "👓"
+  },
+  {
+   "day": 1,
+   "en": "handbag",
+   "zh": "手提包",
+   "ex": "Mum's handbag is on the chair.",
+   "exZh": "妈妈的手提包在椅子上。",
+   "emoji": "👜"
+  },
+  {
+   "day": 1,
+   "en": "shorts",
+   "zh": "短裤",
+   "ex": "I wear shorts in summer.",
+   "exZh": "我夏天穿短裤。",
+   "emoji": "🩳"
+  },
+  {
+   "day": 2,
+   "en": "purple",
+   "zh": "紫色的",
+   "ex": "The grapes are purple.",
+   "exZh": "葡萄是紫色的。",
+   "emoji": "🟣"
+  },
+  {
+   "day": 2,
+   "en": "dirty",
+   "zh": "脏的",
+   "ex": "My boots are dirty again.",
+   "exZh": "我的靴子又脏了。"
+  },
+  {
+   "day": 2,
+   "en": "cool",
+   "zh": "酷的；凉爽的",
+   "ex": "Your new bike is really cool!",
+   "exZh": "你的新自行车真酷！",
+   "emoji": "😎"
+  },
+  {
+   "day": 2,
+   "en": "favourite",
+   "zh": "最喜欢的",
+   "ex": "Purple is my favourite colour.",
+   "exZh": "紫色是我最喜欢的颜色。"
+  },
+  {
+   "day": 2,
+   "en": "brilliant",
+   "zh": "极好的",
+   "ex": "That was a brilliant idea!",
+   "exZh": "那真是个绝妙的主意！"
+  },
+  {
+   "day": 2,
+   "en": "lovely",
+   "zh": "可爱的；美好的",
+   "ex": "We had a lovely day at the lake.",
+   "exZh": "我们在湖边度过了美好的一天。"
+  },
+  {
+   "day": 3,
+   "en": "sausage",
+   "zh": "香肠",
+   "ex": "The dog took a sausage from my plate.",
+   "exZh": "狗从我盘子里叼走一根香肠。",
+   "emoji": "🌭"
+  },
+  {
+   "day": 3,
+   "en": "meatballs",
+   "zh": "肉丸",
+   "ex": "I would like pasta with meatballs.",
+   "exZh": "我想要肉丸意大利面。"
+  },
+  {
+   "day": 3,
+   "en": "fries",
+   "zh": "薯条（美式说法）",
+   "ex": "Can I have some fries, please?",
+   "exZh": "我能要一些薯条吗？",
+   "emoji": "🍟"
+  },
+  {
+   "day": 3,
+   "en": "pancake",
+   "zh": "薄煎饼",
+   "ex": "I had a pancake with lemon.",
+   "exZh": "我吃了一张柠檬煎饼。",
+   "emoji": "🥞"
+  },
+  {
+   "day": 3,
+   "en": "pizza",
+   "zh": "比萨饼",
+   "ex": "We make pizza on Friday night.",
+   "exZh": "我们星期五晚上做比萨。",
+   "emoji": "🍕"
+  },
+  {
+   "day": 3,
+   "en": "biscuit",
+   "zh": "饼干",
+   "ex": "The puppy wants my biscuit.",
+   "exZh": "小狗想要我的饼干。",
+   "emoji": "🍪"
+  },
+  {
+   "day": 4,
+   "en": "milkshake",
+   "zh": "奶昔",
+   "ex": "I drank a banana milkshake.",
+   "exZh": "我喝了一杯香蕉奶昔。",
+   "emoji": "🥤"
+  },
+  {
+   "day": 4,
+   "en": "lemonade",
+   "zh": "柠檬汽水",
+   "ex": "The lemonade is very cold.",
+   "exZh": "柠檬汽水很凉。"
+  },
+  {
+   "day": 4,
+   "en": "coffee",
+   "zh": "咖啡",
+   "ex": "My parents drink coffee in the morning.",
+   "exZh": "我爸妈早上喝咖啡。",
+   "emoji": "☕"
+  },
+  {
+   "day": 4,
+   "en": "pie",
+   "zh": "馅饼；派",
+   "ex": "Grandpa's apple pie is the best.",
+   "exZh": "爷爷的苹果派最好吃。",
+   "emoji": "🥧"
+  },
+  {
+   "day": 4,
+   "en": "sugar",
+   "zh": "糖",
+   "ex": "Don't put sugar in my tea.",
+   "exZh": "别往我的茶里放糖。"
+  },
+  {
+   "day": 4,
+   "en": "salt",
+   "zh": "盐",
+   "ex": "There is too much salt in the soup.",
+   "exZh": "汤里盐太多了。",
+   "emoji": "🧂"
+  },
+  {
+   "day": 5,
+   "en": "chips",
+   "zh": "薯条（英式说法）",
+   "ex": "I like fish and chips.",
+   "exZh": "我喜欢炸鱼薯条。"
+  },
+  {
+   "day": 5,
+   "en": "half",
+   "zh": "一半",
+   "ex": "I ate half of the pizza.",
+   "exZh": "我吃了一半比萨。"
+  },
+  {
+   "day": 5,
+   "en": "full",
+   "zh": "满的；饱的",
+   "ex": "The bottle is full of water.",
+   "exZh": "瓶子里装满了水。"
+  },
+  {
+   "day": 5,
+   "en": "empty",
+   "zh": "空的",
+   "ex": "My glass is empty.",
+   "exZh": "我的杯子空了。"
+  },
+  {
+   "day": 5,
+   "en": "delicious",
+   "zh": "美味的",
+   "ex": "This cake is delicious!",
+   "exZh": "这个蛋糕真好吃！",
+   "emoji": "😋"
+  },
+  {
+   "day": 5,
+   "en": "fresh",
+   "zh": "新鲜的",
+   "ex": "The bread is fresh this morning.",
+   "exZh": "今天早上的面包很新鲜。"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听穿什么找人",
+   "promptEl": "What is Sam wearing?",
+   "promptZh": "听句子，选出 Sam 穿着什么。",
+   "options": [
+    "A green sweater",
+    "A white T-shirt",
+    "A red jacket",
+    "A blue shirt"
+   ],
+   "listen": "Look at my class photo. Eva is wearing a white T-shirt and jeans. Sam is wearing jeans too, but he has got a green sweater.",
+   "terms": [
+    [
+     "T-shirt",
+     "T 恤"
+    ],
+    [
+     "jeans",
+     "牛仔裤"
+    ],
+    [
+     "glasses",
+     "眼镜"
+    ],
+    [
+     "sweater",
+     "毛衣"
+    ]
+   ],
+   "explain": {
+    "rule": "按衣服找人时，几样都对上才是他。",
+    "step": "第三句说 Sam 也穿牛仔裤，但穿的是 a green sweater。",
+    "trap": "几个人都穿牛仔裤，要听别的特点。"
+   },
+   "followUp": {
+    "promptEl": "Where are the glasses?",
+    "promptZh": "听句子，选出眼镜在哪里。",
+    "options": [
+     "On her head",
+     "In her handbag",
+     "On the table",
+     "On the floor"
+    ],
+    "listen": "Grandma can't find her glasses. They aren't in her handbag, and they aren't on the table. Oh, Grandma! They are on your head!",
+    "step": "最后说 They are on your head。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "成双的衣物用 are",
+   "promptEl": "Where ____ my glasses?",
+   "promptZh": "选词填空，问我的眼镜在哪里。",
+   "options": [
+    "are",
+    "is",
+    "am",
+    "does"
+   ],
+   "terms": [
+    [
+     "jeans",
+     "牛仔裤"
+    ],
+    [
+     "shorts",
+     "短裤"
+    ],
+    [
+     "glasses",
+     "眼镜"
+    ]
+   ],
+   "explain": {
+    "rule": "jeans、shorts、trousers、glasses 只有一件也当「好几个」，用 are、these、them。",
+    "step": "glasses 是成双的，要用 are。",
+    "trap": "这个词结尾有没有 s，是不是成双的？"
+   },
+   "followUp": {
+    "promptEl": "Your sweater ____ on the bed.",
+    "promptZh": "选词填空，说你的毛衣在床上。",
+    "options": [
+     "is",
+     "are",
+     "am",
+     "do"
+    ],
+    "step": "sweater 只有一件，也不是成双的，所以用 is。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说穿的衣服",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I am wearing jeans and a blue T-shirt.",
+   "mustZh": "jeans 的 ea 读长音"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "too 和 enough",
+   "promptEl": "I can't wear this T-shirt. It is ____ small.",
+   "promptZh": "选词填空，说这件 T 恤太小，穿不了。",
+   "options": [
+    "too",
+    "to",
+    "two",
+    "also"
+   ],
+   "terms": [
+    [
+     "T-shirt",
+     "T 恤"
+    ],
+    [
+     "small",
+     "小的"
+    ],
+    [
+     "shorts",
+     "短裤"
+    ]
+   ],
+   "explain": {
+    "rule": "too 放在形容词前面，意思是「太……了」，常常不太好；very 只是「很」。",
+    "step": "穿不了，说明「太」小了，所以用 too。",
+    "trap": "后一句说的是好事，还是麻烦？"
+   },
+   "followUp": {
+    "promptEl": "I love these shorts! They are ____ nice.",
+    "promptZh": "选词填空，说这条短裤很好看。",
+    "options": [
+     "very",
+     "much",
+     "many",
+     "to"
+    ],
+    "step": "说很喜欢，是「很」好看，所以用 very。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听最喜欢的",
+   "promptEl": "What is the girl's favourite colour?",
+   "promptZh": "听句子，选出女孩最喜欢的颜色。",
+   "options": [
+    "Purple",
+    "Red",
+    "Green",
+    "Blue"
+   ],
+   "listen": "I like red and green, but my favourite colour is purple. My bike is purple, and my bag is purple too!",
+   "terms": [
+    [
+     "favourite",
+     "最喜欢的"
+    ],
+    [
+     "purple",
+     "紫色的"
+    ],
+    [
+     "dirty",
+     "脏的"
+    ],
+    [
+     "cool",
+     "酷的"
+    ]
+   ],
+   "explain": {
+    "rule": "favourite 后面的东西，就是最喜欢的那个。",
+    "step": "第一句说 my favourite colour is purple。",
+    "trap": "喜欢的和最喜欢的不一样。"
+   },
+   "followUp": {
+    "promptEl": "How was the day for Peter?",
+    "promptZh": "听句子，选出 Peter 觉得这天怎么样。",
+    "options": [
+     "Brilliant",
+     "Boring",
+     "Terrible",
+     "Quiet"
+    ],
+    "listen": "Peter played football in the rain. His shoes were dirty, and his face was dirty too. But his team was the best, so it was a brilliant day!",
+    "step": "最后说 it was a brilliant day，因为他的队表现最好。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "What's your favourite …?",
+   "promptEl": "What is ____ favourite sport? I like tennis.",
+   "promptZh": "选词填空，问你最喜欢什么运动。",
+   "options": [
+    "your",
+    "you",
+    "yours",
+    "you are"
+   ],
+   "terms": [
+    [
+     "favourite",
+     "最喜欢的"
+    ],
+    [
+     "lovely",
+     "美好的"
+    ],
+    [
+     "brilliant",
+     "极好的"
+    ]
+   ],
+   "explain": {
+    "rule": "favourite 前面要说「谁的」：my、your、his、her，或者人加 's。",
+    "step": "后面有 favourite sport，要说「你的」，所以用 your。",
+    "trap": "空格后面跟着 favourite，前面缺「谁的」。"
+   },
+   "followUp": {
+    "promptEl": "Chicken is ____ favourite food.",
+    "promptZh": "选词填空，说鸡肉是我弟弟最喜欢的食物。",
+    "options": [
+     "my brother's",
+     "my brother",
+     "my brothers",
+     "brother my"
+    ],
+    "step": "要说「我弟弟的」，所以加 's。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写最喜欢的东西",
+   "promptEl": "Write one sentence with favourite.",
+   "promptZh": "用 favourite 写一句话，说你最喜欢的一样东西。",
+   "answer": "My favourite food is pasta with cheese.",
+   "mustZh": "用上 My favourite 和 is",
+   "help": [
+    "My favourite",
+    "food",
+    "colour",
+    "sport",
+    "animal",
+    "song",
+    "is"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听洗衣日",
+   "promptEl": "What is clean?",
+   "promptZh": "听句子，选出什么是干净的。",
+   "options": [
+    "The shorts",
+    "The jeans",
+    "The shirt",
+    "The socks"
+   ],
+   "listen": "Mum is washing the dirty clothes. My jeans are dirty, and Dad's shirt is dirty. My blue shorts are clean.",
+   "terms": [
+    [
+     "dirty",
+     "脏的"
+    ],
+    [
+     "clean",
+     "干净的"
+    ],
+    [
+     "lovely",
+     "可爱的"
+    ],
+    [
+     "shorts",
+     "短裤"
+    ]
+   ],
+   "explain": {
+    "rule": "脏的要洗，干净的能穿，把衣服分成两堆。",
+    "step": "第三句说 My blue shorts are clean。",
+    "trap": "问的是哪一堆？"
+   },
+   "followUp": {
+    "promptEl": "Who gave Maria the sweater?",
+    "promptZh": "听对话，选出毛衣是谁给 Maria 的。",
+    "options": [
+     "Her aunt",
+     "Her mum",
+     "Her friend",
+     "Her cousin"
+    ],
+    "listen": "What a lovely sweater, Maria! Thank you. My aunt gave it to me. The purple flowers are my favourite part.",
+    "step": "Maria 说 My aunt gave it to me。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听点快餐",
+   "promptEl": "What would the son like?",
+   "promptZh": "听对话，选出儿子想要什么。",
+   "options": [
+    "Meatballs and fries",
+    "Pizza and water",
+    "Sausages and rice",
+    "Pancakes and tea"
+   ],
+   "listen": "Good evening! I would like a pizza, please. My son would like meatballs with fries. And some water, please.",
+   "terms": [
+    [
+     "sausage",
+     "香肠"
+    ],
+    [
+     "meatballs",
+     "肉丸"
+    ],
+    [
+     "fries",
+     "薯条"
+    ],
+    [
+     "pancake",
+     "煎饼"
+    ]
+   ],
+   "explain": {
+    "rule": "几个人点餐，听 I would like 后面的东西。",
+    "step": "第三句说 My son would like meatballs with fries。",
+    "trap": "有人改了主意。"
+   },
+   "followUp": {
+    "promptEl": "How many pancakes did the sister have?",
+    "promptZh": "听句子，选出姐姐吃了几张煎饼。",
+    "options": [
+     "Three",
+     "Two",
+     "One",
+     "Four"
+    ],
+    "listen": "Dad made pancakes this morning. I had two with lemon. My sister had three with chocolate, and the dog had one from the floor!",
+    "step": "第三句说 My sister had three with chocolate。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "would like 和 like",
+   "promptEl": "Would you ____ a biscuit? Yes, please!",
+   "promptZh": "选词填空，礼貌地问要不要饼干。",
+   "options": [
+    "like",
+    "likes",
+    "want to",
+    "liking"
+   ],
+   "terms": [
+    [
+     "pizza",
+     "比萨饼"
+    ],
+    [
+     "biscuit",
+     "饼干"
+    ],
+    [
+     "sausage",
+     "香肠"
+    ]
+   ],
+   "explain": {
+    "rule": "I like pizza 说平时喜欢；I would like a pizza 说现在想要。Would you like 是礼貌地问要不要。",
+    "step": "Would you 后面用原形 like。",
+    "trap": "说的是平时，还是现在？"
+   },
+   "followUp": {
+    "promptEl": "My brother ____ sausages. He eats them every week.",
+    "promptZh": "选词填空，说我弟弟喜欢香肠。",
+    "options": [
+     "likes",
+     "would like a",
+     "like",
+     "liking"
+    ],
+    "step": "后一句说每星期都吃，是平时的喜好，所以用 likes。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "点餐",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I would like some meatballs and fries, please.",
+   "mustZh": "would like 连着读"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读一张菜单",
+   "promptEl": "THE HAPPY MONKEY CAFE. Pizza with tomato and cheese: eight euros. Sausages with fries: six euros. Meatballs with rice: seven euros. For children under ten: small pizza and a juice for five euros! Pancakes with fruit or chocolate: three euros. We are open every day from ten in the morning, but on Monday we are closed. Our cook's favourite: meatballs!\n\nHow much are the sausages with fries?",
+   "promptZh": "读菜单，选出香肠配薯条多少钱。",
+   "options": [
+    "Six euros",
+    "Eight euros",
+    "Seven euros",
+    "Three euros"
+   ],
+   "terms": [
+    [
+     "pizza",
+     "比萨饼"
+    ],
+    [
+     "sausage",
+     "香肠"
+    ],
+    [
+     "pancake",
+     "煎饼"
+    ],
+    [
+     "euro",
+     "欧元"
+    ]
+   ],
+   "explain": {
+    "rule": "菜单上名字后面就是价钱，一样一样对上。",
+    "step": "菜单写 Sausages with fries: six euros。",
+    "trap": "套餐里包括什么，看 with 后面。"
+   },
+   "followUp": {
+    "promptEl": "THE HAPPY MONKEY CAFE. Pizza with tomato and cheese: eight euros. Sausages with fries: six euros. Meatballs with rice: seven euros. For children under ten: small pizza and a juice for five euros! Pancakes with fruit or chocolate: three euros. We are open every day from ten in the morning, but on Monday we are closed. Our cook's favourite: meatballs!\n\nWhen is the cafe closed?",
+    "promptZh": "读菜单，选出咖啡馆哪天不开门。",
+    "options": [
+     "On Monday",
+     "On Sunday",
+     "Every morning",
+     "On Friday"
+    ],
+    "step": "菜单写 on Monday we are closed。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听喝什么",
+   "promptEl": "What does Anna's dad want?",
+   "promptZh": "听句子，选出 Anna 的爸爸想喝什么。",
+   "options": [
+    "Coffee",
+    "Lemonade",
+    "A milkshake",
+    "Tea"
+   ],
+   "listen": "It is hot today! Anna wants a chocolate milkshake. Her dad wants cold coffee with no sugar. I want lemonade with ice.",
+   "terms": [
+    [
+     "milkshake",
+     "奶昔"
+    ],
+    [
+     "lemonade",
+     "柠檬汽水"
+    ],
+    [
+     "coffee",
+     "咖啡"
+    ],
+    [
+     "sugar",
+     "糖"
+    ]
+   ],
+   "explain": {
+    "rule": "with 是加了，without 是不加。",
+    "step": "第三句说 Her dad wants cold coffee with no sugar。",
+    "trap": "几个人喝的不同，按人名记。"
+   },
+   "followUp": {
+    "promptEl": "What was in the pie?",
+    "promptZh": "听句子，选出派里误放了什么。",
+    "options": [
+     "Salt",
+     "Sugar",
+     "Coffee",
+     "Milk"
+    ],
+    "listen": "Oh no! I made a pie for Grandpa, but I put in salt, not sugar! Grandpa ate some. He smiled and drank lots of water.",
+    "step": "第二句说 I put in salt, not sugar，把盐当成了糖。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "too much / too many",
+   "promptEl": "There is too ____ salt in this soup!",
+   "promptZh": "选词填空，说汤里盐太多。",
+   "options": [
+    "much",
+    "many",
+    "lots",
+    "very"
+   ],
+   "terms": [
+    [
+     "sugar",
+     "糖"
+    ],
+    [
+     "salt",
+     "盐"
+    ],
+    [
+     "biscuit",
+     "饼干"
+    ]
+   ],
+   "explain": {
+    "rule": "「太多」：能数的用 too many，不能数的用 too much。",
+    "step": "salt 不能一个一个数，所以用 much。",
+    "trap": "后面的东西能一个一个数吗？"
+   },
+   "followUp": {
+    "promptEl": "You ate too ____ biscuits.",
+    "promptZh": "选词填空，说你吃了太多饼干。",
+    "options": [
+     "many",
+     "much",
+     "lots",
+     "very"
+    ],
+    "step": "biscuits 加了 s，能一个一个数，所以用 many。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读做苹果派",
+   "promptEl": "Leon and his grandfather made an apple pie on Sunday. First they washed six apples. Then they added three cups of sugar and some lemon juice. Grandpa turned on the cooker. After an hour the pie was hot and lovely! The family ate half of the pie with ice cream. On Monday the plate was empty. \"It wasn't me!\" laughed Grandpa.\n\nHow many apples did they use?",
+   "promptZh": "读短文，选出他们用了几个苹果。",
+   "options": [
+    "Six",
+    "Three",
+    "One",
+    "Two"
+   ],
+   "terms": [
+    [
+     "cooker",
+     "炉灶"
+    ],
+    [
+     "empty",
+     "空的"
+    ],
+    [
+     "pie",
+     "派"
+    ],
+    [
+     "sugar",
+     "糖"
+    ],
+    [
+     "fresh",
+     "新鲜的"
+    ],
+    [
+     "half",
+     "一半"
+    ]
+   ],
+   "explain": {
+    "rule": "做菜的步骤按顺序写，数量紧跟在动词后面。",
+    "step": "短文说 First they washed six apples。三说的是糖。",
+    "trap": "哪样东西放得多，哪样放得少？"
+   },
+   "followUp": {
+    "promptEl": "Leon and his grandfather made an apple pie on Sunday. First they washed six apples. Then they added three cups of sugar and some lemon juice. Grandpa turned on the cooker. After an hour the pie was hot and lovely! The family ate half of the pie with ice cream. On Monday the plate was empty. \"It wasn't me!\" laughed Grandpa.\n\nWhat did the family eat with the pie?",
+    "promptZh": "读短文，选出家人配着派吃了什么。",
+    "options": [
+     "Ice cream",
+     "Milk",
+     "Chocolate",
+     "Cheese"
+    ],
+    "step": "短文说 ate half of the pie with ice cream。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写想喝什么",
+   "promptEl": "Write one sentence with I would like.",
+   "promptZh": "用 I would like 写一句话，礼貌地说你想吃什么或喝什么。",
+   "answer": "I would like a chocolate milkshake, please.",
+   "mustZh": "用上 I would like 和 please",
+   "help": [
+    "I would like",
+    "a milkshake",
+    "some lemonade",
+    "a pie",
+    "with",
+    "please",
+    "no sugar"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听杯子和盘子",
+   "promptEl": "How is the sister's plate?",
+   "promptZh": "听句子，选出姐姐的盘子怎么样。",
+   "options": [
+    "Full",
+    "Empty",
+    "Dirty",
+    "Small"
+   ],
+   "listen": "Whose plate is this? It is empty! It is mine. The chips were delicious. My sister's plate is full.",
+   "terms": [
+    [
+     "full",
+     "满的"
+    ],
+    [
+     "empty",
+     "空的"
+    ],
+    [
+     "half",
+     "一半"
+    ],
+    [
+     "delicious",
+     "美味的"
+    ]
+   ],
+   "explain": {
+    "rule": "full 是满，empty 是空，half 是一半。",
+    "step": "最后说 My sister's plate is full。",
+    "trap": "东西吃完了，盘子就空了。"
+   },
+   "followUp": {
+    "promptEl": "What did they buy for dinner?",
+    "promptZh": "听句子，选出他们买了什么做晚餐。",
+    "options": [
+     "Fresh fish",
+     "Fresh chicken",
+     "Some chips",
+     "Two pizzas"
+    ],
+    "listen": "We went to the market early, so the bread was fresh. We bought half a watermelon and some fresh fish for dinner.",
+    "step": "第二句说 some fresh fish for dinner。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "full of",
+   "promptEl": "The box is full ____ old toys.",
+   "promptZh": "选词填空，说箱子里装满旧玩具。",
+   "options": [
+    "of",
+    "with",
+    "from",
+    "to"
+   ],
+   "terms": [
+    [
+     "full",
+     "满的"
+    ],
+    [
+     "empty",
+     "空的"
+    ],
+    [
+     "fresh",
+     "新鲜的"
+    ]
+   ],
+   "explain": {
+    "rule": "「装满了什么」说 full of；empty 后面不用跟东西。",
+    "step": "固定说 full of，所以用 of。",
+    "trap": "空格后面有没有装着的东西？"
+   },
+   "followUp": {
+    "promptEl": "There isn't any milk. The bottle is ____.",
+    "promptZh": "选词填空，说瓶子是空的。",
+    "options": [
+     "empty",
+     "full",
+     "fresh",
+     "half of"
+    ],
+    "step": "前一句说没有牛奶了，所以是 empty。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读外星人吃午饭",
+   "promptEl": "Zig is an alien. He came to my school yesterday, and I took him to lunch. Zig looked at my fish and chips. He didn't eat them. He ate the paper plate! \"Delicious!\" he shouted. Then he drank the salt and put lemonade on his head. \"Is my hair cool now?\" he asked. We laughed and laughed. Before he went home, he gave me a purple stone. It is my favourite thing in the world.\n\nWhat did Zig eat?",
+   "promptZh": "读故事，选出 Zig 吃了什么。",
+   "options": [
+    "The plate",
+    "The fish",
+    "The chips",
+    "The stone"
+   ],
+   "terms": [
+    [
+     "delicious",
+     "美味的"
+    ],
+    [
+     "empty",
+     "空的"
+    ],
+    [
+     "full",
+     "饱的"
+    ],
+    [
+     "favourite",
+     "最喜欢的"
+    ]
+   ],
+   "explain": {
+    "rule": "有趣的故事里，外星人不懂我们的习惯，想想他弄错了什么。",
+    "step": "故事说 He ate the paper plate，他没吃鱼和薯条。",
+    "trap": "他吃了一样不能吃的东西。"
+   },
+   "followUp": {
+    "promptEl": "Zig is an alien. He came to my school yesterday, and I took him to lunch. Zig looked at my fish and chips. He didn't eat them. He ate the paper plate! \"Delicious!\" he shouted. Then he drank the salt and put lemonade on his head. \"Is my hair cool now?\" he asked. We laughed and laughed. Before he went home, he gave me a purple stone. It is my favourite thing in the world.\n\nWhat did Zig give the child?",
+    "promptZh": "读故事，选出 Zig 给了孩子什么。",
+    "options": [
+     "A purple stone",
+     "A paper hat",
+     "A green plate",
+     "A small bag"
+    ],
+    "step": "故事说 he gave me a purple stone。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "夸好吃",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "The fresh fish and chips were delicious!",
+   "mustZh": "delicious 的重音在中间"
+  }
+ ]
+}

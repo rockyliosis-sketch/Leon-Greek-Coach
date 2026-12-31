@@ -1,0 +1,80 @@
+W|1|mother|母亲||My mother is a nurse.|我母亲是护士。
+W|1|father|父亲||His father drives a lorry.|他父亲开卡车。
+W|1|grandmother|祖母；外祖母||My grandmother makes the best soup.|我祖母做的汤最好喝。
+W|1|grandfather|祖父；外祖父||My grandfather was a farmer.|我祖父以前是农民。
+W|1|grandparent|祖父母（之一）||A grandparent can tell good stories.|祖父母能讲好听的故事。
+W|1|cousin|堂（表）兄弟姐妹||My cousin is my uncle's son.|我的表哥是我叔叔的儿子。
+W|2|son|儿子||The farmer has got one son.|农民有一个儿子。
+W|2|daughter|女儿||Their daughter plays the piano.|他们的女儿弹钢琴。
+W|2|granddaughter|孙女；外孙女||Grandma is holding her granddaughter.|奶奶正抱着她的孙女。
+W|2|grandson|孙子；外孙||Grandpa and his grandson go fishing.|爷爷和孙子去钓鱼。
+W|2|twin|双胞胎之一|👯|Maria has got a twin brother.|Maria 有一个双胞胎兄弟。
+W|2|neighbour|邻居||Our neighbour has got a loud dog.|我们邻居有一只很吵的狗。
+W|3|beard|（下巴上的）胡子|🧔|Grandpa has got a long white beard.|爷爷有长长的白胡子。
+W|3|moustache|小胡子（嘴唇上方）||My uncle has got a black moustache.|我叔叔留着黑色的小胡子。
+W|3|curly|卷曲的||Her hair is short and curly.|她的头发又短又卷。
+W|3|fair|（头发）金色的，浅色的||My cousin has got fair hair.|我表妹有一头浅色头发。
+W|3|pretty|漂亮的||That is a pretty dress.|那是一条漂亮的连衣裙。
+W|3|naughty|淘气的||The naughty cat ate my fish!|淘气的猫吃了我的鱼！
+W|4|whose|谁的||Whose bag is this?|这是谁的包？
+W|4|mine|我的（东西）||This umbrella is mine.|这把伞是我的。
+W|4|yours|你的（东西）||Is this pencil yours?|这支铅笔是你的吗？
+W|4|his|他的；他的（东西）||The green bike is his.|绿色的自行车是他的。
+W|4|hers|她的（东西）||That red coat is hers.|那件红外套是她的。
+W|4|ours|我们的（东西）||The big house is ours.|那座大房子是我们的。
+W|5|everyone|每个人||Everyone in my class can swim.|我们班每个人都会游泳。
+W|5|someone|某人；有人||Someone is at the door.|有人在门口。
+W|5|both|两者都||Both my parents work.|我的爸妈两个人都工作。
+W|5|another|另一个；再一个||Can I have another apple, please?|我能再要一个苹果吗？
+W|5|all|全部||All the children are in the pool.|孩子们全都在泳池里。
+W|5|little|小的||My little brother is three.|我的小弟弟三岁。
+L|1|听家里的长辈|mother=母亲,father=父亲,grandfather=祖父,cousin=表兄弟姐妹|mother 就是 mum，father 就是 dad；前面加 grand，就是再上一辈。|听清前面有没有 grand。
+> My father is a cook, and my mother is a teacher. My grandfather was a doctor. Now he is old, and he works in his garden. | What was the grandfather's job? | 听句子，选出祖父以前的职业。 | A doctor;A cook;A teacher;A farmer | 第二句说 My grandfather was a doctor。厨师是父亲。
+> My grandmother lives in a village with my aunt and my cousin. My cousin is eight. She has got a small horse! | Who has got a horse? | 听句子，选出谁有一匹马。 | The cousin;The aunt;The mother;The grandmother | 第三句的 She 是表妹，She has got a small horse。
+P|1|人后面加 's|mother=母亲,father=父亲,cousin=表兄弟姐妹|说「谁的」，在人后面加 's：my father's car 是「我父亲的车」。|先看谁是主人，再在主人后面加。
+> | My ____ sister is my aunt. | 选词填空，说我母亲的姐妹是我的阿姨。 | mother's;mother;mothers;mother is | 是母亲的姐妹，主人是 mother，所以加 's。
+> | My uncle's baby is my ____. | 选词填空，说我叔叔的宝宝是我的堂弟。 | cousin;cousin's;grandfather;father's | 说的是他是谁，后面没有别的东西，所以用 cousin，不加 's。
+S|1|介绍家人|My grandfather was a farmer, and my father is a cook.|father 的 th 舌尖轻轻咬住，声带要响
+P|1|who 问人|grandmother=祖母,grandparent=祖父母,father=父亲|Who 问是谁，What 问是什么、做什么，Where 问在哪里。|看回答说的是人、工作，还是地方。
+> | ____ is that man? He is my father. | 选词填空，问那个男人是谁。 | Who;What;Where;When | 回答说 He is my father，说的是人，所以用 Who。
+> | ____ do your grandparents live? In a village. | 选词填空，问你的祖父母住在哪里。 | Where;Who;What;When | 回答 In a village，说的是地方，所以用 Where。
+L|2|听邻居一家|son=儿子,daughter=女儿,twin=双胞胎,neighbour=邻居|son 是儿子，daughter 是女儿，数清楚各有几个。|twins 是两个人。
+> Our neighbours have got three children. Their daughter is twelve. Their two sons are twins, and they are six. | How old are the twins? | 听句子，选出双胞胎几岁。 | Six;Twelve;Three;Two | 最后说 Their two sons are twins, and they are six。十二岁的是女儿。
+> Grandpa has got four grandsons and one granddaughter. The granddaughter is my sister Anna. She is the best at tennis! | How many grandsons has Grandpa got? | 听句子，选出爷爷有几个孙子。 | Four;One;Five;Two | 第一句说 four grandsons and one granddaughter，孙子是四个。
+P|2|their、our、his、her|son=儿子,daughter=女儿,neighbour=邻居|「谁的」放在东西前面：我们的 our，他们的 their，他的 his，她的 her。|前面说的是谁？
+> | Mr and Mrs Black have got a dog. ____ dog is friendly. | 选词填空，说他们的狗很友好。 | Their;His;Her;Our | 前面是两个人 Mr and Mrs Black，所以用 Their。
+> | My aunt has got a son. ____ son is a football player. | 选词填空，说她的儿子是足球运动员。 | Her;His;Their;Our | 前面是 My aunt，一个女人，所以用 Her。
+T|2|写一位家人|Write one sentence about a cousin, a neighbour or a grandparent.|写一句话，介绍你的表兄妹、邻居或祖父母。|My cousin is ten, and she likes dancing.|写清是谁，再说一件关于他的事|My cousin,My neighbour,My grandmother,is,has got,likes,lives in
+L|2|听谁是谁的孩子|grandson=孙子,granddaughter=孙女,son=儿子,daughter=女儿|一层一层想：我妈妈的妈妈，是我的祖母辈，我是她的孙辈。|画一张小家谱会更清楚。
+> Sofia is an old woman. Her daughter is a dentist. Her grandson Leon visits her every Sunday. | Who visits Sofia? | 听句子，选出谁去看 Sofia。 | Her grandson;Her daughter;Her neighbour;Her dentist | 第三句说 Her grandson Leon visits her every Sunday。
+> This is a photo of Mr Brown and his son Peter. Peter is wearing a red cap. Mr Brown's daughter took the photo. | Who took the photo? | 听句子，选出照片是谁拍的。 | The daughter;The son;Mr Brown;The neighbour | 最后一句说 Mr Brown's daughter took the photo。
+L|3|听长什么样|beard=胡子,moustache=小胡子,curly=卷的,fair=浅色的|找人时听头发、胡子和衣服，几个特点都符合才是他。|beard 在下巴，moustache 在嘴唇上方。
+> Look for my uncle at the station. He is tall. He hasn't got a beard, but he has got a big moustache. He is wearing a green hat. | What has the uncle got? | 听句子，选出叔叔有什么。 | A moustache;A beard;Curly hair;A red hat | 第三句说没有 beard，但有 a big moustache。
+> My cousins are twins, but they are very different. Eva has got curly black hair. Anna has got long fair hair. | What is Anna's hair like? | 听句子，选出 Anna 的头发是什么样的。 | Long and fair;Short and fair;Curly and black;Long and black | 第三句说 Anna has got long fair hair。卷黑发的是 Eva。
+P|3|What does he look like?|curly=卷的,beard=胡子,pretty=漂亮的|问长相用 What does he look like，问喜好用 What does he like，问性格用 What is he like。|回答说的是样子，还是喜欢的东西？
+> | What does your teacher look ____? She is tall, and she has got curly hair. | 选词填空，问你的老师长什么样。 | like;at;for;likes | 回答说的是长相，look like 是「看起来像什么样」，所以用 like。
+> | My neighbour ____ got a long grey beard. | 选词填空，说我邻居有长长的灰胡子。 | has;is;does;have | 后面有 got，说的是有什么，My neighbour 是一个人，所以用 has。
+S|3|说长相|My cousin has got curly hair and a pretty smile.|curly 的 ur 读长，pretty 读得像 pri-ty
+R|3|读淘气的双胞胎|twin=双胞胎,naughty=淘气的,curly=卷的,fair=浅色的|双胞胎长得像时，找他们不一样的地方来分。|一个安静，一个淘气，看清名字。
+> Sam and Leon are twins. They have got the same fair curly hair and the same blue eyes. Their teacher can't see the difference! But Sam is quiet, and he likes reading. Leon is naughty. One day he put a frog in the teacher's bag. She opened it and shouted. "Was it Sam or Leon?" The frog jumped on Leon's head, and Leon laughed! | What is Sam like? | 读短文，选出 Sam 是什么样的人。 | Quiet;Naughty;Loud;Angry | 短文说 But Sam is quiet。淘气的是 Leon。
+> | ^What was in the teacher's bag? | 读短文，选出老师的包里有什么。 | A frog;A mouse;A book;A snake | 短文说 he put a frog in the teacher's bag。
+L|4|听是谁的东西|which=哪一个,whose=谁的,mine=我的,yours=你的,hers=她的|Whose 问是谁的；mine、yours、his、hers 后面不再说东西的名字。|东西有好几样，跟主人配对。
+> Whose hat is this? Is it yours, Peter? No, mine is black. It is Maria's. She has got a white hat. | Whose hat is it? | 听对话，选出帽子是谁的。 | Maria's;Peter's;The teacher's;Anna's | Peter 说 It is Maria's，他自己的是黑色的。
+> There are three cups on the table. The red cup is mine. The green cup is my brother's. The blue cup is hers, Grandma's. | Which cup is Grandma's? | 听句子，选出哪个杯子是奶奶的。 | The blue cup;The red cup;The green cup;The white cup | 最后说 The blue cup is hers, Grandma's。
+P|4|my 和 mine|mine=我的,yours=你的,ours=我们的|my、your、our 后面要跟东西；mine、yours、ours 单独用，后面不跟东西。|空格后面还有没有东西的名字？
+> | This bike isn't yours. It is ____! | 选词填空，说这辆自行车是我的。 | mine;my;me;I | 空格后面没有东西了，单独用，所以用 mine。
+> | This is ____ classroom. It is next to the library. | 选词填空，说这是我们的教室。 | our;ours;we;us | 空格后面有 classroom，所以用 our。
+R|4|读失物招领|whose=谁的,mine=我的,hers=她的,his=他的|找主人的短文，把每样东西和名字连起来。|有一样东西最后没有人认领。
+> It is the last day before the holidays, and there is a big box in the classroom. The teacher asks, "Whose are these?" The blue scarf is Anna's. "The football is mine!" shouts Sam. The small umbrella isn't his. It is Maria's. The glasses are hers too. At the end there is one old shoe in the box. "It isn't ours!" the children shout. Then the teacher laughs. "It is mine!" | Whose football is it? | 读短文，选出足球是谁的。 | Sam's;Anna's;Maria's;The teacher's | 短文说 "The football is mine!" shouts Sam。
+> | ^Whose is the old shoe? | 读短文，选出旧鞋是谁的。 | The teacher's;Sam's sister's;Maria's;Anna's | 最后老师说 It is mine，旧鞋是老师的。
+T|4|写东西是谁的|Write one sentence with mine, his or hers.|用 mine、his 或 hers 写一句话，说一样东西是谁的。|The green bag is mine, and the red bag is hers.|用上 mine、his 或 hers，后面不要再跟东西|The bag,The bike,The pencil,is,mine,his,hers
+L|5|听全部还是两个|both=两者都,all=全部,everyone=每个人,another=另一个|both 说两个都，all 和 everyone 说所有人。|听到 but，常常有一个人不一样。
+> Everyone in my family likes fish, but my little brother doesn't like it. He eats eggs. | Who doesn't like fish? | 听句子，选出谁不喜欢鱼。 | The brother;The mother;The father;The sister | 但是后面说 my little brother doesn't like it。
+> I have got two cousins. Both cousins live in Athens. Eva is a nurse, and Peter is a bus driver. | Where do the cousins live? | 听句子，选出表兄妹住在哪里。 | In Athens;In a village;On an island;In China | 第二句说 Both cousins live in Athens，两个都住在雅典。
+P|5|everyone 用单数|everyone=每个人,someone=有人,all=全部|everyone、someone 虽然说到人，动词按「一个人」用：is、has、likes；all the children 按「好几个」用：are、have、like。|先看主语是 everyone，还是 all the …。
+> | Everyone ____ happy today. | 选词填空，说今天每个人都很高兴。 | is;are;am;be | Everyone 按一个人算，所以用 is。
+> | All the children ____ happy today. | 选词填空，说今天所有孩子都很高兴。 | are;is;am;be | All the children 是许多人，所以用 are。
+R|5|读家庭聚会|everyone=每个人,both=两者都,another=再一个,cousin=表兄弟姐妹|大家庭的短文，人多，边读边数。|最后的惊喜是谁带来的，读到结尾。
+> Yesterday was Grandmother's birthday. She is a hundred years old! Everyone in the family came to her house. All the children danced for her. Both my cousins played the guitar. Grandmother ate an ice cream, and then she wanted another. Then someone was at the door. It was her little sister from China! They both cried and laughed. It was the best present. | How old is Grandmother? | 读短文，选出祖母多少岁。 | A hundred;Eleven;Twenty;Twelve | 第二句说 She is a hundred years old。
+> | ^Who was at the door? | 读短文，选出门口是谁。 | Her sister;Her son;Her neighbour;Her cousin | 短文说 It was her little sister from China。
+S|5|说全家|Everyone in my family likes dancing.|everyone 分三截读：ev-ry-one

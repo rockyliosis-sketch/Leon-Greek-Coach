@@ -1,0 +1,1001 @@
+{
+ "week": 26,
+ "themeZh": "海里和森林里的动物",
+ "phonicsZh": "wh、ph：whale、dolphin",
+ "words": [
+  {
+   "day": 1,
+   "en": "dolphin",
+   "zh": "海豚",
+   "ex": "The dolphin jumped out of the water.",
+   "exZh": "海豚跳出了水面。",
+   "emoji": "🐬"
+  },
+  {
+   "day": 1,
+   "en": "whale",
+   "zh": "鲸鱼",
+   "ex": "A whale is bigger than a bus.",
+   "exZh": "鲸鱼比公共汽车大。",
+   "emoji": "🐋"
+  },
+  {
+   "day": 1,
+   "en": "penguin",
+   "zh": "企鹅",
+   "ex": "The penguin can't fly.",
+   "exZh": "企鹅不会飞。",
+   "emoji": "🐧"
+  },
+  {
+   "day": 1,
+   "en": "jellyfish",
+   "zh": "水母",
+   "ex": "Don't touch the jellyfish!",
+   "exZh": "别碰水母！",
+   "emoji": "🪼"
+  },
+  {
+   "day": 1,
+   "en": "polar bear",
+   "zh": "北极熊",
+   "ex": "The polar bear lives on the ice.",
+   "exZh": "北极熊生活在冰上。",
+   "emoji": "🐻‍❄️"
+  },
+  {
+   "day": 1,
+   "en": "octopus",
+   "zh": "章鱼",
+   "ex": "An octopus has got eight legs.",
+   "exZh": "章鱼有八条腿。",
+   "emoji": "🐙"
+  },
+  {
+   "day": 2,
+   "en": "panda",
+   "zh": "熊猫",
+   "ex": "The panda is sitting under a tree.",
+   "exZh": "熊猫坐在树下。",
+   "emoji": "🐼"
+  },
+  {
+   "day": 2,
+   "en": "parrot",
+   "zh": "鹦鹉",
+   "ex": "My parrot can say hello.",
+   "exZh": "我的鹦鹉会说 hello。",
+   "emoji": "🦜"
+  },
+  {
+   "day": 2,
+   "en": "bat",
+   "zh": "蝙蝠",
+   "ex": "A bat sleeps in the day.",
+   "exZh": "蝙蝠白天睡觉。",
+   "emoji": "🦇"
+  },
+  {
+   "day": 2,
+   "en": "bee",
+   "zh": "蜜蜂",
+   "ex": "There is a bee on the flower.",
+   "exZh": "花上有一只蜜蜂。",
+   "emoji": "🐝"
+  },
+  {
+   "day": 2,
+   "en": "spider",
+   "zh": "蜘蛛",
+   "ex": "The spider is above the door.",
+   "exZh": "蜘蛛在门的上方。",
+   "emoji": "🕷️"
+  },
+  {
+   "day": 2,
+   "en": "snail",
+   "zh": "蜗牛",
+   "ex": "The snail is very slow.",
+   "exZh": "蜗牛非常慢。",
+   "emoji": "🐌"
+  },
+  {
+   "day": 3,
+   "en": "donkey",
+   "zh": "驴",
+   "ex": "The donkey carries the bags.",
+   "exZh": "驴驮着袋子。",
+   "emoji": "🫏"
+  },
+  {
+   "day": 3,
+   "en": "goat",
+   "zh": "山羊",
+   "ex": "The goat ate my hat!",
+   "exZh": "山羊吃了我的帽子！",
+   "emoji": "🐐"
+  },
+  {
+   "day": 3,
+   "en": "lizard",
+   "zh": "蜥蜴",
+   "ex": "There is a lizard on the hot wall.",
+   "exZh": "热墙上有一只蜥蜴。",
+   "emoji": "🦎"
+  },
+  {
+   "day": 3,
+   "en": "puppy",
+   "zh": "小狗",
+   "ex": "Our puppy is eight weeks old.",
+   "exZh": "我们的小狗八周大。",
+   "emoji": "🐶"
+  },
+  {
+   "day": 3,
+   "en": "kitten",
+   "zh": "小猫",
+   "ex": "The kitten is asleep in my bag.",
+   "exZh": "小猫在我的包里睡着了。",
+   "emoji": "🐱"
+  },
+  {
+   "day": 3,
+   "en": "tail",
+   "zh": "尾巴",
+   "ex": "A monkey has got a long tail.",
+   "exZh": "猴子有长尾巴。"
+  },
+  {
+   "day": 4,
+   "en": "cage",
+   "zh": "笼子",
+   "ex": "The parrot is out of its cage.",
+   "exZh": "鹦鹉从笼子里出来了。"
+  },
+  {
+   "day": 4,
+   "en": "feed",
+   "zh": "喂",
+   "ex": "We feed the ducks every Sunday.",
+   "exZh": "我们每个星期日喂鸭子。"
+  },
+  {
+   "day": 4,
+   "en": "hide",
+   "zh": "躲藏；藏",
+   "ex": "Cats often hide under my bed.",
+   "exZh": "猫经常藏在我的床下。"
+  },
+  {
+   "day": 4,
+   "en": "hold",
+   "zh": "拿着；抱着",
+   "ex": "Can I hold the kitten?",
+   "exZh": "我能抱抱小猫吗？"
+  },
+  {
+   "day": 4,
+   "en": "wing",
+   "zh": "翅膀",
+   "ex": "The bird has got a red wing.",
+   "exZh": "鸟有一只红翅膀。",
+   "emoji": "🪽"
+  },
+  {
+   "day": 4,
+   "en": "wild",
+   "zh": "野生的",
+   "ex": "Lions are wild animals.",
+   "exZh": "狮子是野生动物。"
+  },
+  {
+   "day": 5,
+   "en": "which",
+   "zh": "哪一个",
+   "ex": "Which animal is the fastest?",
+   "exZh": "哪种动物跑得最快？"
+  },
+  {
+   "day": 5,
+   "en": "could",
+   "zh": "能够（can 的过去式）",
+   "ex": "I could swim when I was four.",
+   "exZh": "我四岁时就会游泳。"
+  },
+  {
+   "day": 5,
+   "en": "only",
+   "zh": "只有；仅仅",
+   "ex": "There are only two eggs.",
+   "exZh": "只有两个鸡蛋。"
+  },
+  {
+   "day": 5,
+   "en": "about",
+   "zh": "关于；大约",
+   "ex": "This book is about whales.",
+   "exZh": "这本书是关于鲸鱼的。"
+  },
+  {
+   "day": 5,
+   "en": "everything",
+   "zh": "每样东西；一切",
+   "ex": "The goat eats everything!",
+   "exZh": "山羊什么都吃！"
+  },
+  {
+   "day": 5,
+   "en": "bad",
+   "zh": "坏的；不好的",
+   "ex": "Chocolate is bad for dogs.",
+   "exZh": "巧克力对狗不好。"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听海里的动物",
+   "promptEl": "How many dolphins did they see?",
+   "promptZh": "听句子，选出他们看见几只海豚。",
+   "options": [
+    "Three",
+    "One",
+    "Two",
+    "Eight"
+   ],
+   "listen": "We went on a boat yesterday. We saw three dolphins next to the boat. Dad saw a huge whale behind them.",
+   "terms": [
+    [
+     "dolphin",
+     "海豚"
+    ],
+    [
+     "whale",
+     "鲸鱼"
+    ],
+    [
+     "penguin",
+     "企鹅"
+    ],
+    [
+     "octopus",
+     "章鱼"
+    ]
+   ],
+   "explain": {
+    "rule": "听动物的样子和数量，把它们一一对上。",
+    "step": "第二句说 We saw three dolphins。鲸鱼只有一头。",
+    "trap": "几种动物都在水里，听清在做什么。"
+   },
+   "followUp": {
+    "promptEl": "What is it?",
+    "promptZh": "听句子，猜猜是什么动物。",
+    "options": [
+     "A penguin",
+     "A dolphin",
+     "A polar bear",
+     "An octopus"
+    ],
+    "listen": "This animal is black and white. It is a bird, but it can't fly. It swims in very cold water.",
+    "step": "是鸟却不会飞，还在冷水里游泳，是企鹅。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "can / can't 说本领",
+   "promptEl": "A penguin can swim, but it ____ fly.",
+   "promptZh": "选词填空，说企鹅会游泳，但是不会飞。",
+   "options": [
+    "can't",
+    "can",
+    "isn't",
+    "doesn't can"
+   ],
+   "terms": [
+    [
+     "penguin",
+     "企鹅"
+    ],
+    [
+     "jellyfish",
+     "水母"
+    ],
+    [
+     "polar bear",
+     "北极熊"
+    ]
+   ],
+   "explain": {
+    "rule": "can 说会，can't 说不会；后面的动词用原形，主语是谁都一样。",
+    "step": "前面有 but，意思相反，所以用 can't。",
+    "trap": "想一想这种动物会不会做这件事。"
+   },
+   "followUp": {
+    "promptEl": "A polar bear can ____ very fast.",
+    "promptZh": "选词填空，说北极熊能游得很快。",
+    "options": [
+     "swim",
+     "swims",
+     "swimming",
+     "swam"
+    ],
+    "step": "前面有 can，用原形 swim。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说会不会",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "A dolphin can jump, but a jellyfish can't.",
+   "mustZh": "can 读得轻，can't 读得重"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "has got / is",
+   "promptEl": "An octopus ____ eight legs.",
+   "promptZh": "选词填空，说章鱼有八条腿。",
+   "options": [
+    "has got",
+    "is",
+    "have got",
+    "are"
+   ],
+   "terms": [
+    [
+     "octopus",
+     "章鱼"
+    ],
+    [
+     "whale",
+     "鲸鱼"
+    ],
+    [
+     "dolphin",
+     "海豚"
+    ]
+   ],
+   "explain": {
+    "rule": "说动物「有什么」用 has got，说它「怎么样」用 is。",
+    "step": "后面是 eight legs，说的是有什么，一只章鱼用 has got。",
+    "trap": "空格后面是身体的一部分，还是样子？"
+   },
+   "followUp": {
+    "promptEl": "A whale ____ bigger than an elephant.",
+    "promptZh": "选词填空，说鲸鱼比大象大。",
+    "options": [
+     "is",
+     "has got",
+     "are",
+     "does"
+    ],
+    "step": "后面是 bigger，说的是怎么样，一头鲸鱼用 is。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听动物在哪里",
+   "promptEl": "Where is the snail?",
+   "promptZh": "听句子，选出蜗牛在哪里。",
+   "options": [
+    "On the window",
+    "On the wall",
+    "In the cup",
+    "On the desk"
+   ],
+   "listen": "Our classroom is like a zoo! There is a spider on the wall, a snail on the window and a bee in the teacher's cup.",
+   "terms": [
+    [
+     "parrot",
+     "鹦鹉"
+    ],
+    [
+     "spider",
+     "蜘蛛"
+    ],
+    [
+     "snail",
+     "蜗牛"
+    ],
+    [
+     "bee",
+     "蜜蜂"
+    ]
+   ],
+   "explain": {
+    "rule": "小动物常常躲在小地方，听 on、in、under 后面。",
+    "step": "句子说 a snail on the window。墙上的是蜘蛛。",
+    "trap": "有几只动物，就有几个地方。"
+   },
+   "followUp": {
+    "promptEl": "What does the parrot like?",
+    "promptZh": "听句子，选出鹦鹉喜欢什么。",
+    "options": [
+     "Bananas",
+     "Apples",
+     "Bread",
+     "Eggs"
+    ],
+    "listen": "Grandma's parrot is green and yellow. It can say \"Good morning\". It sleeps next to the bookcase, and it likes bananas.",
+    "step": "最后说 it likes bananas。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "when 加动作",
+   "promptEl": "Bats ____ in the day.",
+   "promptZh": "选词填空，说蝙蝠白天睡觉。",
+   "options": [
+    "sleep",
+    "sleeps",
+    "sleeping",
+    "is sleep"
+   ],
+   "terms": [
+    [
+     "bat",
+     "蝙蝠"
+    ],
+    [
+     "panda",
+     "熊猫"
+    ],
+    [
+     "bee",
+     "蜜蜂"
+    ]
+   ],
+   "explain": {
+    "rule": "说动物平时做什么：一只，动词加 s；好几只，动词用原形。",
+    "step": "Bats 加了 s，不止一只，动词用原形 sleep。",
+    "trap": "主语有没有加 s？"
+   },
+   "followUp": {
+    "promptEl": "The panda ____ all day.",
+    "promptZh": "选词填空，说那只熊猫整天吃东西。",
+    "options": [
+     "eats",
+     "eat",
+     "eating",
+     "is eat"
+    ],
+    "step": "The panda 只有一只，所以 eat 要加 s。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "描写一种动物",
+   "promptEl": "Write one sentence about an animal. Don't write its name!",
+   "promptZh": "写一句话描写一种动物，不写名字，让别人猜。",
+   "answer": "It is black and white, and it can't fly.",
+   "mustZh": "用 It is 或 It has got 开头，不写出动物名字",
+   "help": [
+    "It is",
+    "It has got",
+    "It can",
+    "It can't",
+    "black and white",
+    "legs",
+    "fly"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听害怕什么",
+   "promptEl": "What is Dad afraid of?",
+   "promptZh": "听句子，选出爸爸怕什么。",
+   "options": [
+    "Spiders",
+    "Bats",
+    "Bees",
+    "Snails"
+   ],
+   "listen": "Dad is very strong, but he is afraid of spiders! My sister isn't afraid of spiders. She is afraid of bats.",
+   "terms": [
+    [
+     "spider",
+     "蜘蛛"
+    ],
+    [
+     "bat",
+     "蝙蝠"
+    ],
+    [
+     "snail",
+     "蜗牛"
+    ],
+    [
+     "parrot",
+     "鹦鹉"
+    ]
+   ],
+   "explain": {
+    "rule": "be afraid of 后面，就是害怕的东西。",
+    "step": "第一句说 he is afraid of spiders。怕蝙蝠的是姐姐。",
+    "trap": "每个人怕的不一样。"
+   },
+   "followUp": {
+    "promptEl": "Whose snail was the fastest?",
+    "promptZh": "听句子，选出谁的蜗牛最快。",
+    "options": [
+     "Anna's",
+     "Peter's",
+     "The teacher's",
+     "Sam's"
+    ],
+    "listen": "We played with snails in the garden. My snail was slow. Peter's snail was asleep. Anna's snail was the fastest!",
+    "step": "最后一句说 Anna's snail was the fastest。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听农场的小动物",
+   "promptEl": "How many kittens are there?",
+   "promptZh": "听句子，选出有几只小猫。",
+   "options": [
+    "Three",
+    "Five",
+    "One",
+    "Two"
+   ],
+   "listen": "My aunt's farm is great. Her dog has got five puppies, and her cat has got three kittens. There is an old donkey too.",
+   "terms": [
+    [
+     "donkey",
+     "驴"
+    ],
+    [
+     "goat",
+     "山羊"
+    ],
+    [
+     "puppy",
+     "小狗"
+    ],
+    [
+     "kitten",
+     "小猫"
+    ]
+   ],
+   "explain": {
+    "rule": "puppy 是小狗，kitten 是小猫，都是刚出生不久的。",
+    "step": "第二句说 her cat has got three kittens。五只的是小狗。",
+    "trap": "数量和颜色都要配对。"
+   },
+   "followUp": {
+    "promptEl": "What did the goat eat?",
+    "promptZh": "听句子，选出山羊吃了什么。",
+    "options": [
+     "The carrots",
+     "The door",
+     "The bread",
+     "The apples"
+    ],
+    "listen": "The goat opened the garden door! It ate the carrots and Dad's hat. Then it was asleep next to the donkey.",
+    "step": "第二句说 It ate the carrots and Dad's hat。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "its 和 it",
+   "promptEl": "The puppy is playing with ____ tail.",
+   "promptZh": "选词填空，说小狗在玩自己的尾巴。",
+   "options": [
+    "its",
+    "it",
+    "it is",
+    "him"
+   ],
+   "terms": [
+    [
+     "tail",
+     "尾巴"
+    ],
+    [
+     "kitten",
+     "小猫"
+    ],
+    [
+     "puppy",
+     "小狗"
+    ]
+   ],
+   "explain": {
+    "rule": "its 是「它的」，后面要跟东西；it 是「它」，单独用，后面直接跟动词。",
+    "step": "后面是 tail，是小狗的东西，所以用 its。",
+    "trap": "空格后面跟的是东西，还是动词？"
+   },
+   "followUp": {
+    "promptEl": "The lizard is small, but ____ is very fast.",
+    "promptZh": "选词填空，说蜥蜴很小，但是它非常快。",
+    "options": [
+     "it",
+     "its",
+     "them",
+     "his"
+    ],
+    "step": "后面直接跟 is，说的是蜥蜴自己，所以用 it。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说小动物",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "The kitten is playing with the puppy's tail.",
+   "mustZh": "kitten 的 tt 轻轻一顿"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读一头聪明的驴",
+   "promptEl": "A man had a donkey. Every day it carried bags of salt to the market. One day the donkey went into the river. The salt was in the water, and the bags were not heavy! The donkey was happy. The next day it went into the river again. But this time the man had a plan. There were dry clothes in the bags. The wet clothes were very, very heavy! After that day, the donkey was always careful.\n\nWhat was in the bags on the first day?",
+   "promptZh": "读故事，选出第一天袋子里是什么。",
+   "options": [
+    "Salt",
+    "Clothes",
+    "Sand",
+    "Books"
+   ],
+   "terms": [
+    [
+     "salt",
+     "盐"
+    ],
+    [
+     "donkey",
+     "驴"
+    ],
+    [
+     "goat",
+     "山羊"
+    ],
+    [
+     "clever",
+     "聪明的"
+    ],
+    [
+     "carry",
+     "驮"
+    ]
+   ],
+   "explain": {
+    "rule": "老故事常常有个转折，想一想动物是怎么想的。",
+    "step": "故事说 it carried bags of salt to the market。衣服是第二次的。",
+    "trap": "第二次过河时，袋子里换了东西。"
+   },
+   "followUp": {
+    "promptEl": "A man had a donkey. Every day it carried bags of salt to the market. One day the donkey went into the river. The salt was in the water, and the bags were not heavy! The donkey was happy. The next day it went into the river again. But this time the man had a plan. There were dry clothes in the bags. The wet clothes were very, very heavy! After that day, the donkey was always careful.\n\nHow were the bags at the end?",
+    "promptZh": "读故事，选出最后袋子变得怎么样。",
+    "options": [
+     "Heavy",
+     "Clean",
+     "Dry",
+     "Small"
+    ],
+    "step": "衣服湿了，The wet clothes were very, very heavy。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听怎么照顾动物",
+   "promptEl": "What does the rabbit eat?",
+   "promptZh": "听句子，选出兔子吃什么。",
+   "options": [
+    "Carrots",
+    "Bread",
+    "Fish",
+    "Cheese"
+   ],
+   "listen": "You can hold the rabbit, but be careful. Feed it carrots in the morning. Don't open the cage at night!",
+   "terms": [
+    [
+     "feed",
+     "喂"
+    ],
+    [
+     "cage",
+     "笼子"
+    ],
+    [
+     "hold",
+     "抱着"
+    ],
+    [
+     "hide",
+     "躲藏"
+    ]
+   ],
+   "explain": {
+    "rule": "照顾动物时，听该做什么、不该做什么。",
+    "step": "第二句说 Feed it carrots in the morning。",
+    "trap": "时间和食物都会说到。"
+   },
+   "followUp": {
+    "promptEl": "Where is the lizard?",
+    "promptZh": "听句子，选出蜥蜴在哪里。",
+    "options": [
+     "In a shoe",
+     "In its cage",
+     "Behind the bookcase",
+     "Under the bed"
+    ],
+    "listen": "Where is the lizard? It isn't in its cage. Is it behind the bookcase? No. Look, it is hiding in my shoe!",
+    "step": "最后说 it is hiding in my shoe。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "mustn't 和 can",
+   "promptEl": "You ____ feed the lions! They are wild and dangerous.",
+   "promptZh": "选词填空，说不许喂狮子。",
+   "options": [
+    "mustn't",
+    "must",
+    "can",
+    "are"
+   ],
+   "terms": [
+    [
+     "feed",
+     "喂"
+    ],
+    [
+     "wild",
+     "野生的"
+    ],
+    [
+     "hold",
+     "抱着"
+    ]
+   ],
+   "explain": {
+    "rule": "不许做用 mustn't，可以做用 can；后面都用动词原形。",
+    "step": "狮子是野生的，很危险，不许喂，所以用 mustn't。",
+    "trap": "这件事安全吗？"
+   },
+   "followUp": {
+    "promptEl": "You ____ hold the kitten. It is friendly.",
+    "promptZh": "选词填空，说你可以抱小猫。",
+    "options": [
+     "can",
+     "can't",
+     "mustn't",
+     "aren't"
+    ],
+    "step": "后一句说它很友好，可以抱，所以用 can。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读照顾小鸟",
+   "promptEl": "Last spring Maria saw a small brown bird in the garden. Its wing was hurt, and it didn't fly. Maria carried it carefully into the kitchen. Her father had an old cage. They gave the bird food every three hours. After two weeks its wing was better. Maria opened the window. The bird looked at her, and then it was in the tall tree. It sings there every morning!\n\nWhat was the matter with the bird?",
+   "promptZh": "读短文，选出小鸟怎么了。",
+   "options": [
+    "Its wing was hurt",
+    "It was very old",
+    "Its leg was wet",
+    "It was hungry"
+   ],
+   "terms": [
+    [
+     "wing",
+     "翅膀"
+    ],
+    [
+     "cage",
+     "笼子"
+    ],
+    [
+     "feed",
+     "喂"
+    ],
+    [
+     "hold",
+     "抱着"
+    ]
+   ],
+   "explain": {
+    "rule": "救动物的故事，按时间读：受伤、照顾、变好。",
+    "step": "第二句说 Its wing was hurt, 它飞不起来。",
+    "trap": "小鸟最后去了哪里，读到结尾。"
+   },
+   "followUp": {
+    "promptEl": "Last spring Maria saw a small brown bird in the garden. Its wing was hurt, and it didn't fly. Maria carried it carefully into the kitchen. Her father had an old cage. They gave the bird food every three hours. After two weeks its wing was better. Maria opened the window. The bird looked at her, and then it was in the tall tree. It sings there every morning!\n\nWhere is the bird now?",
+    "promptZh": "读短文，选出小鸟现在在哪里。",
+    "options": [
+     "In a tree",
+     "In the cage",
+     "In the kitchen",
+     "In a box"
+    ],
+    "step": "短文说 it was in the tall tree，每天早上在那里唱歌。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写怎么照顾动物",
+   "promptEl": "Write one sentence with You must or You mustn't about a pet.",
+   "promptZh": "用 You must 或 You mustn't 写一句话，说怎么照顾宠物。",
+   "answer": "You must feed your cat every day.",
+   "mustZh": "用上 You must 或 You mustn't，写清做什么",
+   "help": [
+    "You must",
+    "You mustn't",
+    "feed",
+    "hold",
+    "wash",
+    "your dog",
+    "every day"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听动物的知识",
+   "promptEl": "How long does a panda eat every day?",
+   "promptZh": "听句子，选出熊猫每天吃多久。",
+   "options": [
+    "Twelve hours",
+    "Two hours",
+    "One hour",
+    "Ten hours"
+   ],
+   "listen": "A panda eats for about twelve hours a day. It has got one or two babies.",
+   "terms": [
+    [
+     "which",
+     "哪一个"
+    ],
+    [
+     "only",
+     "只有"
+    ],
+    [
+     "about",
+     "大约"
+    ],
+    [
+     "bad",
+     "不好的"
+    ]
+   ],
+   "explain": {
+    "rule": "科普里 about 加数字，意思是「大约」；only 是「只有」。",
+    "step": "第一句说 for about twelve hours a day。",
+    "trap": "听清数字说的是什么。"
+   },
+   "followUp": {
+    "promptEl": "Which animal is best for the flat?",
+    "promptZh": "听句子，选出哪种动物最适合他们家。",
+    "options": [
+     "A fish",
+     "A dog",
+     "A parrot",
+     "A cat"
+    ],
+    "listen": "Which animal is best for our flat? A dog is too big. A parrot is too loud. A fish is quiet, and it needs only water and food!",
+    "step": "狗太大，鹦鹉太吵，鱼很安静，所以是鱼。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "could 和 couldn't",
+   "promptEl": "My sister ____ walk when she was one. Now she can run!",
+   "promptZh": "选词填空，说妹妹一岁时就会走路。",
+   "options": [
+    "could",
+    "can",
+    "is",
+    "does"
+   ],
+   "terms": [
+    [
+     "could",
+     "能够"
+    ],
+    [
+     "only",
+     "只有"
+    ],
+    [
+     "bad",
+     "不好的"
+    ]
+   ],
+   "explain": {
+    "rule": "could 是 can 的过去式，说以前会不会；couldn't 是以前不会。后面都用动词原形。",
+    "step": "说的是她一岁的时候，已经过去，所以用 could。",
+    "trap": "说的是现在，还是小时候？"
+   },
+   "followUp": {
+    "promptEl": "I was ill yesterday, and I ____ go to school.",
+    "promptZh": "选词填空，说昨天我病了，不能上学。",
+    "options": [
+     "couldn't",
+     "can't",
+     "could",
+     "am not"
+    ],
+    "step": "说的是昨天，而且去不了，所以用 couldn't。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读鲸鱼的知识",
+   "promptEl": "Which animal is the biggest in the world? It isn't the elephant. It is the blue whale! It is longer than two buses, and its mouth is as big as a small room. Whales live in the sea, but they aren't fish. They need air, and their babies drink milk. A blue whale is huge, but it eats only very small animals. There aren't many blue whales in our seas now, and we must help them.\n\nWhat do whales need?",
+   "promptZh": "读短文，选出鲸鱼需要什么。",
+   "options": [
+    "Air",
+    "Ice",
+    "Sand",
+    "Shells"
+   ],
+   "terms": [
+    [
+     "air",
+     "空气"
+    ],
+    [
+     "which",
+     "哪一个"
+    ],
+    [
+     "about",
+     "大约"
+    ],
+    [
+     "only",
+     "只有"
+    ],
+    [
+     "everything",
+     "一切"
+    ]
+   ],
+   "explain": {
+    "rule": "科普文里会说它是什么、不是什么，留意 but 和 aren't。",
+    "step": "短文说 They need air，因为它们不是鱼，要到水面上呼吸。",
+    "trap": "鲸鱼和鱼有什么不同，读仔细。"
+   },
+   "followUp": {
+    "promptEl": "Which animal is the biggest in the world? It isn't the elephant. It is the blue whale! It is longer than two buses, and its mouth is as big as a small room. Whales live in the sea, but they aren't fish. They need air, and their babies drink milk. A blue whale is huge, but it eats only very small animals. There aren't many blue whales in our seas now, and we must help them.\n\nWhat do whale babies drink?",
+    "promptZh": "读短文，选出小鲸鱼喝什么。",
+    "options": [
+     "Milk",
+     "Juice",
+     "Sea water",
+     "Tea"
+    ],
+    "step": "短文说 their babies drink milk。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说会做的事",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I could swim when I was only four.",
+   "mustZh": "could 的 l 不发音"
+  }
+ ]
+}

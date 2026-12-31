@@ -1,0 +1,981 @@
+{
+ "week": 25,
+ "themeZh": "家里的人",
+ "phonicsZh": "ch、tch：children、catch、watch",
+ "words": [
+  {
+   "day": 1,
+   "en": "mother",
+   "zh": "母亲",
+   "ex": "My mother is a nurse.",
+   "exZh": "我母亲是护士。"
+  },
+  {
+   "day": 1,
+   "en": "father",
+   "zh": "父亲",
+   "ex": "His father drives a lorry.",
+   "exZh": "他父亲开卡车。"
+  },
+  {
+   "day": 1,
+   "en": "grandmother",
+   "zh": "祖母；外祖母",
+   "ex": "My grandmother makes the best soup.",
+   "exZh": "我祖母做的汤最好喝。"
+  },
+  {
+   "day": 1,
+   "en": "grandfather",
+   "zh": "祖父；外祖父",
+   "ex": "My grandfather was a farmer.",
+   "exZh": "我祖父以前是农民。"
+  },
+  {
+   "day": 1,
+   "en": "grandparent",
+   "zh": "祖父母（之一）",
+   "ex": "A grandparent can tell good stories.",
+   "exZh": "祖父母能讲好听的故事。"
+  },
+  {
+   "day": 1,
+   "en": "cousin",
+   "zh": "堂（表）兄弟姐妹",
+   "ex": "My cousin is my uncle's son.",
+   "exZh": "我的表哥是我叔叔的儿子。"
+  },
+  {
+   "day": 2,
+   "en": "son",
+   "zh": "儿子",
+   "ex": "The farmer has got one son.",
+   "exZh": "农民有一个儿子。"
+  },
+  {
+   "day": 2,
+   "en": "daughter",
+   "zh": "女儿",
+   "ex": "Their daughter plays the piano.",
+   "exZh": "他们的女儿弹钢琴。"
+  },
+  {
+   "day": 2,
+   "en": "granddaughter",
+   "zh": "孙女；外孙女",
+   "ex": "Grandma is holding her granddaughter.",
+   "exZh": "奶奶正抱着她的孙女。"
+  },
+  {
+   "day": 2,
+   "en": "grandson",
+   "zh": "孙子；外孙",
+   "ex": "Grandpa and his grandson go fishing.",
+   "exZh": "爷爷和孙子去钓鱼。"
+  },
+  {
+   "day": 2,
+   "en": "twin",
+   "zh": "双胞胎之一",
+   "ex": "Maria has got a twin brother.",
+   "exZh": "Maria 有一个双胞胎兄弟。",
+   "emoji": "👯"
+  },
+  {
+   "day": 2,
+   "en": "neighbour",
+   "zh": "邻居",
+   "ex": "Our neighbour has got a loud dog.",
+   "exZh": "我们邻居有一只很吵的狗。"
+  },
+  {
+   "day": 3,
+   "en": "beard",
+   "zh": "（下巴上的）胡子",
+   "ex": "Grandpa has got a long white beard.",
+   "exZh": "爷爷有长长的白胡子。",
+   "emoji": "🧔"
+  },
+  {
+   "day": 3,
+   "en": "moustache",
+   "zh": "小胡子（嘴唇上方）",
+   "ex": "My uncle has got a black moustache.",
+   "exZh": "我叔叔留着黑色的小胡子。"
+  },
+  {
+   "day": 3,
+   "en": "curly",
+   "zh": "卷曲的",
+   "ex": "Her hair is short and curly.",
+   "exZh": "她的头发又短又卷。"
+  },
+  {
+   "day": 3,
+   "en": "fair",
+   "zh": "（头发）金色的，浅色的",
+   "ex": "My cousin has got fair hair.",
+   "exZh": "我表妹有一头浅色头发。"
+  },
+  {
+   "day": 3,
+   "en": "pretty",
+   "zh": "漂亮的",
+   "ex": "That is a pretty dress.",
+   "exZh": "那是一条漂亮的连衣裙。"
+  },
+  {
+   "day": 3,
+   "en": "naughty",
+   "zh": "淘气的",
+   "ex": "The naughty cat ate my fish!",
+   "exZh": "淘气的猫吃了我的鱼！"
+  },
+  {
+   "day": 4,
+   "en": "whose",
+   "zh": "谁的",
+   "ex": "Whose bag is this?",
+   "exZh": "这是谁的包？"
+  },
+  {
+   "day": 4,
+   "en": "mine",
+   "zh": "我的（东西）",
+   "ex": "This umbrella is mine.",
+   "exZh": "这把伞是我的。"
+  },
+  {
+   "day": 4,
+   "en": "yours",
+   "zh": "你的（东西）",
+   "ex": "Is this pencil yours?",
+   "exZh": "这支铅笔是你的吗？"
+  },
+  {
+   "day": 4,
+   "en": "his",
+   "zh": "他的；他的（东西）",
+   "ex": "The green bike is his.",
+   "exZh": "绿色的自行车是他的。"
+  },
+  {
+   "day": 4,
+   "en": "hers",
+   "zh": "她的（东西）",
+   "ex": "That red coat is hers.",
+   "exZh": "那件红外套是她的。"
+  },
+  {
+   "day": 4,
+   "en": "ours",
+   "zh": "我们的（东西）",
+   "ex": "The big house is ours.",
+   "exZh": "那座大房子是我们的。"
+  },
+  {
+   "day": 5,
+   "en": "everyone",
+   "zh": "每个人",
+   "ex": "Everyone in my class can swim.",
+   "exZh": "我们班每个人都会游泳。"
+  },
+  {
+   "day": 5,
+   "en": "someone",
+   "zh": "某人；有人",
+   "ex": "Someone is at the door.",
+   "exZh": "有人在门口。"
+  },
+  {
+   "day": 5,
+   "en": "both",
+   "zh": "两者都",
+   "ex": "Both my parents work.",
+   "exZh": "我的爸妈两个人都工作。"
+  },
+  {
+   "day": 5,
+   "en": "another",
+   "zh": "另一个；再一个",
+   "ex": "Can I have another apple, please?",
+   "exZh": "我能再要一个苹果吗？"
+  },
+  {
+   "day": 5,
+   "en": "all",
+   "zh": "全部",
+   "ex": "All the children are in the pool.",
+   "exZh": "孩子们全都在泳池里。"
+  },
+  {
+   "day": 5,
+   "en": "little",
+   "zh": "小的",
+   "ex": "My little brother is three.",
+   "exZh": "我的小弟弟三岁。"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听家里的长辈",
+   "promptEl": "What was the grandfather's job?",
+   "promptZh": "听句子，选出祖父以前的职业。",
+   "options": [
+    "A doctor",
+    "A cook",
+    "A teacher",
+    "A farmer"
+   ],
+   "listen": "My father is a cook, and my mother is a teacher. My grandfather was a doctor. Now he is old, and he works in his garden.",
+   "terms": [
+    [
+     "mother",
+     "母亲"
+    ],
+    [
+     "father",
+     "父亲"
+    ],
+    [
+     "grandfather",
+     "祖父"
+    ],
+    [
+     "cousin",
+     "表兄弟姐妹"
+    ]
+   ],
+   "explain": {
+    "rule": "mother 就是 mum，father 就是 dad；前面加 grand，就是再上一辈。",
+    "step": "第二句说 My grandfather was a doctor。厨师是父亲。",
+    "trap": "听清前面有没有 grand。"
+   },
+   "followUp": {
+    "promptEl": "Who has got a horse?",
+    "promptZh": "听句子，选出谁有一匹马。",
+    "options": [
+     "The cousin",
+     "The aunt",
+     "The mother",
+     "The grandmother"
+    ],
+    "listen": "My grandmother lives in a village with my aunt and my cousin. My cousin is eight. She has got a small horse!",
+    "step": "第三句的 She 是表妹，She has got a small horse。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "人后面加 's",
+   "promptEl": "My ____ sister is my aunt.",
+   "promptZh": "选词填空，说我母亲的姐妹是我的阿姨。",
+   "options": [
+    "mother's",
+    "mother",
+    "mothers",
+    "mother is"
+   ],
+   "terms": [
+    [
+     "mother",
+     "母亲"
+    ],
+    [
+     "father",
+     "父亲"
+    ],
+    [
+     "cousin",
+     "表兄弟姐妹"
+    ]
+   ],
+   "explain": {
+    "rule": "说「谁的」，在人后面加 's：my father's car 是「我父亲的车」。",
+    "step": "是母亲的姐妹，主人是 mother，所以加 's。",
+    "trap": "先看谁是主人，再在主人后面加。"
+   },
+   "followUp": {
+    "promptEl": "My uncle's baby is my ____.",
+    "promptZh": "选词填空，说我叔叔的宝宝是我的堂弟。",
+    "options": [
+     "cousin",
+     "cousin's",
+     "grandfather",
+     "father's"
+    ],
+    "step": "说的是他是谁，后面没有别的东西，所以用 cousin，不加 's。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "介绍家人",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "My grandfather was a farmer, and my father is a cook.",
+   "mustZh": "father 的 th 舌尖轻轻咬住，声带要响"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "who 问人",
+   "promptEl": "____ is that man? He is my father.",
+   "promptZh": "选词填空，问那个男人是谁。",
+   "options": [
+    "Who",
+    "What",
+    "Where",
+    "When"
+   ],
+   "terms": [
+    [
+     "grandmother",
+     "祖母"
+    ],
+    [
+     "grandparent",
+     "祖父母"
+    ],
+    [
+     "father",
+     "父亲"
+    ]
+   ],
+   "explain": {
+    "rule": "Who 问是谁，What 问是什么、做什么，Where 问在哪里。",
+    "step": "回答说 He is my father，说的是人，所以用 Who。",
+    "trap": "看回答说的是人、工作，还是地方。"
+   },
+   "followUp": {
+    "promptEl": "____ do your grandparents live? In a village.",
+    "promptZh": "选词填空，问你的祖父母住在哪里。",
+    "options": [
+     "Where",
+     "Who",
+     "What",
+     "When"
+    ],
+    "step": "回答 In a village，说的是地方，所以用 Where。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听邻居一家",
+   "promptEl": "How old are the twins?",
+   "promptZh": "听句子，选出双胞胎几岁。",
+   "options": [
+    "Six",
+    "Twelve",
+    "Three",
+    "Two"
+   ],
+   "listen": "Our neighbours have got three children. Their daughter is twelve. Their two sons are twins, and they are six.",
+   "terms": [
+    [
+     "son",
+     "儿子"
+    ],
+    [
+     "daughter",
+     "女儿"
+    ],
+    [
+     "twin",
+     "双胞胎"
+    ],
+    [
+     "neighbour",
+     "邻居"
+    ]
+   ],
+   "explain": {
+    "rule": "son 是儿子，daughter 是女儿，数清楚各有几个。",
+    "step": "最后说 Their two sons are twins, and they are six。十二岁的是女儿。",
+    "trap": "twins 是两个人。"
+   },
+   "followUp": {
+    "promptEl": "How many grandsons has Grandpa got?",
+    "promptZh": "听句子，选出爷爷有几个孙子。",
+    "options": [
+     "Four",
+     "One",
+     "Five",
+     "Two"
+    ],
+    "listen": "Grandpa has got four grandsons and one granddaughter. The granddaughter is my sister Anna. She is the best at tennis!",
+    "step": "第一句说 four grandsons and one granddaughter，孙子是四个。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "their、our、his、her",
+   "promptEl": "Mr and Mrs Black have got a dog. ____ dog is friendly.",
+   "promptZh": "选词填空，说他们的狗很友好。",
+   "options": [
+    "Their",
+    "His",
+    "Her",
+    "Our"
+   ],
+   "terms": [
+    [
+     "son",
+     "儿子"
+    ],
+    [
+     "daughter",
+     "女儿"
+    ],
+    [
+     "neighbour",
+     "邻居"
+    ]
+   ],
+   "explain": {
+    "rule": "「谁的」放在东西前面：我们的 our，他们的 their，他的 his，她的 her。",
+    "step": "前面是两个人 Mr and Mrs Black，所以用 Their。",
+    "trap": "前面说的是谁？"
+   },
+   "followUp": {
+    "promptEl": "My aunt has got a son. ____ son is a football player.",
+    "promptZh": "选词填空，说她的儿子是足球运动员。",
+    "options": [
+     "Her",
+     "His",
+     "Their",
+     "Our"
+    ],
+    "step": "前面是 My aunt，一个女人，所以用 Her。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写一位家人",
+   "promptEl": "Write one sentence about a cousin, a neighbour or a grandparent.",
+   "promptZh": "写一句话，介绍你的表兄妹、邻居或祖父母。",
+   "answer": "My cousin is ten, and she likes dancing.",
+   "mustZh": "写清是谁，再说一件关于他的事",
+   "help": [
+    "My cousin",
+    "My neighbour",
+    "My grandmother",
+    "is",
+    "has got",
+    "likes",
+    "lives in"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听谁是谁的孩子",
+   "promptEl": "Who visits Sofia?",
+   "promptZh": "听句子，选出谁去看 Sofia。",
+   "options": [
+    "Her grandson",
+    "Her daughter",
+    "Her neighbour",
+    "Her dentist"
+   ],
+   "listen": "Sofia is an old woman. Her daughter is a dentist. Her grandson Leon visits her every Sunday.",
+   "terms": [
+    [
+     "grandson",
+     "孙子"
+    ],
+    [
+     "granddaughter",
+     "孙女"
+    ],
+    [
+     "son",
+     "儿子"
+    ],
+    [
+     "daughter",
+     "女儿"
+    ]
+   ],
+   "explain": {
+    "rule": "一层一层想：我妈妈的妈妈，是我的祖母辈，我是她的孙辈。",
+    "step": "第三句说 Her grandson Leon visits her every Sunday。",
+    "trap": "画一张小家谱会更清楚。"
+   },
+   "followUp": {
+    "promptEl": "Who took the photo?",
+    "promptZh": "听句子，选出照片是谁拍的。",
+    "options": [
+     "The daughter",
+     "The son",
+     "Mr Brown",
+     "The neighbour"
+    ],
+    "listen": "This is a photo of Mr Brown and his son Peter. Peter is wearing a red cap. Mr Brown's daughter took the photo.",
+    "step": "最后一句说 Mr Brown's daughter took the photo。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听长什么样",
+   "promptEl": "What has the uncle got?",
+   "promptZh": "听句子，选出叔叔有什么。",
+   "options": [
+    "A moustache",
+    "A beard",
+    "Curly hair",
+    "A red hat"
+   ],
+   "listen": "Look for my uncle at the station. He is tall. He hasn't got a beard, but he has got a big moustache. He is wearing a green hat.",
+   "terms": [
+    [
+     "beard",
+     "胡子"
+    ],
+    [
+     "moustache",
+     "小胡子"
+    ],
+    [
+     "curly",
+     "卷的"
+    ],
+    [
+     "fair",
+     "浅色的"
+    ]
+   ],
+   "explain": {
+    "rule": "找人时听头发、胡子和衣服，几个特点都符合才是他。",
+    "step": "第三句说没有 beard，但有 a big moustache。",
+    "trap": "beard 在下巴，moustache 在嘴唇上方。"
+   },
+   "followUp": {
+    "promptEl": "What is Anna's hair like?",
+    "promptZh": "听句子，选出 Anna 的头发是什么样的。",
+    "options": [
+     "Long and fair",
+     "Short and fair",
+     "Curly and black",
+     "Long and black"
+    ],
+    "listen": "My cousins are twins, but they are very different. Eva has got curly black hair. Anna has got long fair hair.",
+    "step": "第三句说 Anna has got long fair hair。卷黑发的是 Eva。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "What does he look like?",
+   "promptEl": "What does your teacher look ____? She is tall, and she has got curly hair.",
+   "promptZh": "选词填空，问你的老师长什么样。",
+   "options": [
+    "like",
+    "at",
+    "for",
+    "likes"
+   ],
+   "terms": [
+    [
+     "curly",
+     "卷的"
+    ],
+    [
+     "beard",
+     "胡子"
+    ],
+    [
+     "pretty",
+     "漂亮的"
+    ]
+   ],
+   "explain": {
+    "rule": "问长相用 What does he look like，问喜好用 What does he like，问性格用 What is he like。",
+    "step": "回答说的是长相，look like 是「看起来像什么样」，所以用 like。",
+    "trap": "回答说的是样子，还是喜欢的东西？"
+   },
+   "followUp": {
+    "promptEl": "My neighbour ____ got a long grey beard.",
+    "promptZh": "选词填空，说我邻居有长长的灰胡子。",
+    "options": [
+     "has",
+     "is",
+     "does",
+     "have"
+    ],
+    "step": "后面有 got，说的是有什么，My neighbour 是一个人，所以用 has。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说长相",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "My cousin has got curly hair and a pretty smile.",
+   "mustZh": "curly 的 ur 读长，pretty 读得像 pri-ty"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读淘气的双胞胎",
+   "promptEl": "Sam and Leon are twins. They have got the same fair curly hair and the same blue eyes. Their teacher can't see the difference! But Sam is quiet, and he likes reading. Leon is naughty. One day he put a frog in the teacher's bag. She opened it and shouted. \"Was it Sam or Leon?\" The frog jumped on Leon's head, and Leon laughed!\n\nWhat is Sam like?",
+   "promptZh": "读短文，选出 Sam 是什么样的人。",
+   "options": [
+    "Quiet",
+    "Naughty",
+    "Loud",
+    "Angry"
+   ],
+   "terms": [
+    [
+     "twin",
+     "双胞胎"
+    ],
+    [
+     "naughty",
+     "淘气的"
+    ],
+    [
+     "curly",
+     "卷的"
+    ],
+    [
+     "fair",
+     "浅色的"
+    ]
+   ],
+   "explain": {
+    "rule": "双胞胎长得像时，找他们不一样的地方来分。",
+    "step": "短文说 But Sam is quiet。淘气的是 Leon。",
+    "trap": "一个安静，一个淘气，看清名字。"
+   },
+   "followUp": {
+    "promptEl": "Sam and Leon are twins. They have got the same fair curly hair and the same blue eyes. Their teacher can't see the difference! But Sam is quiet, and he likes reading. Leon is naughty. One day he put a frog in the teacher's bag. She opened it and shouted. \"Was it Sam or Leon?\" The frog jumped on Leon's head, and Leon laughed!\n\nWhat was in the teacher's bag?",
+    "promptZh": "读短文，选出老师的包里有什么。",
+    "options": [
+     "A frog",
+     "A mouse",
+     "A book",
+     "A snake"
+    ],
+    "step": "短文说 he put a frog in the teacher's bag。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听是谁的东西",
+   "promptEl": "Whose hat is it?",
+   "promptZh": "听对话，选出帽子是谁的。",
+   "options": [
+    "Maria's",
+    "Peter's",
+    "The teacher's",
+    "Anna's"
+   ],
+   "listen": "Whose hat is this? Is it yours, Peter? No, mine is black. It is Maria's. She has got a white hat.",
+   "terms": [
+    [
+     "which",
+     "哪一个"
+    ],
+    [
+     "whose",
+     "谁的"
+    ],
+    [
+     "mine",
+     "我的"
+    ],
+    [
+     "yours",
+     "你的"
+    ],
+    [
+     "hers",
+     "她的"
+    ]
+   ],
+   "explain": {
+    "rule": "Whose 问是谁的；mine、yours、his、hers 后面不再说东西的名字。",
+    "step": "Peter 说 It is Maria's，他自己的是黑色的。",
+    "trap": "东西有好几样，跟主人配对。"
+   },
+   "followUp": {
+    "promptEl": "Which cup is Grandma's?",
+    "promptZh": "听句子，选出哪个杯子是奶奶的。",
+    "options": [
+     "The blue cup",
+     "The red cup",
+     "The green cup",
+     "The white cup"
+    ],
+    "listen": "There are three cups on the table. The red cup is mine. The green cup is my brother's. The blue cup is hers, Grandma's.",
+    "step": "最后说 The blue cup is hers, Grandma's。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "my 和 mine",
+   "promptEl": "This bike isn't yours. It is ____!",
+   "promptZh": "选词填空，说这辆自行车是我的。",
+   "options": [
+    "mine",
+    "my",
+    "me",
+    "I"
+   ],
+   "terms": [
+    [
+     "mine",
+     "我的"
+    ],
+    [
+     "yours",
+     "你的"
+    ],
+    [
+     "ours",
+     "我们的"
+    ]
+   ],
+   "explain": {
+    "rule": "my、your、our 后面要跟东西；mine、yours、ours 单独用，后面不跟东西。",
+    "step": "空格后面没有东西了，单独用，所以用 mine。",
+    "trap": "空格后面还有没有东西的名字？"
+   },
+   "followUp": {
+    "promptEl": "This is ____ classroom. It is next to the library.",
+    "promptZh": "选词填空，说这是我们的教室。",
+    "options": [
+     "our",
+     "ours",
+     "we",
+     "us"
+    ],
+    "step": "空格后面有 classroom，所以用 our。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读失物招领",
+   "promptEl": "It is the last day before the holidays, and there is a big box in the classroom. The teacher asks, \"Whose are these?\" The blue scarf is Anna's. \"The football is mine!\" shouts Sam. The small umbrella isn't his. It is Maria's. The glasses are hers too. At the end there is one old shoe in the box. \"It isn't ours!\" the children shout. Then the teacher laughs. \"It is mine!\"\n\nWhose football is it?",
+   "promptZh": "读短文，选出足球是谁的。",
+   "options": [
+    "Sam's",
+    "Anna's",
+    "Maria's",
+    "The teacher's"
+   ],
+   "terms": [
+    [
+     "whose",
+     "谁的"
+    ],
+    [
+     "mine",
+     "我的"
+    ],
+    [
+     "hers",
+     "她的"
+    ],
+    [
+     "his",
+     "他的"
+    ]
+   ],
+   "explain": {
+    "rule": "找主人的短文，把每样东西和名字连起来。",
+    "step": "短文说 \"The football is mine!\" shouts Sam。",
+    "trap": "有一样东西最后没有人认领。"
+   },
+   "followUp": {
+    "promptEl": "It is the last day before the holidays, and there is a big box in the classroom. The teacher asks, \"Whose are these?\" The blue scarf is Anna's. \"The football is mine!\" shouts Sam. The small umbrella isn't his. It is Maria's. The glasses are hers too. At the end there is one old shoe in the box. \"It isn't ours!\" the children shout. Then the teacher laughs. \"It is mine!\"\n\nWhose is the old shoe?",
+    "promptZh": "读短文，选出旧鞋是谁的。",
+    "options": [
+     "The teacher's",
+     "Sam's sister's",
+     "Maria's",
+     "Anna's"
+    ],
+    "step": "最后老师说 It is mine，旧鞋是老师的。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写东西是谁的",
+   "promptEl": "Write one sentence with mine, his or hers.",
+   "promptZh": "用 mine、his 或 hers 写一句话，说一样东西是谁的。",
+   "answer": "The green bag is mine, and the red bag is hers.",
+   "mustZh": "用上 mine、his 或 hers，后面不要再跟东西",
+   "help": [
+    "The bag",
+    "The bike",
+    "The pencil",
+    "is",
+    "mine",
+    "his",
+    "hers"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听全部还是两个",
+   "promptEl": "Who doesn't like fish?",
+   "promptZh": "听句子，选出谁不喜欢鱼。",
+   "options": [
+    "The brother",
+    "The mother",
+    "The father",
+    "The sister"
+   ],
+   "listen": "Everyone in my family likes fish, but my little brother doesn't like it. He eats eggs.",
+   "terms": [
+    [
+     "both",
+     "两者都"
+    ],
+    [
+     "all",
+     "全部"
+    ],
+    [
+     "everyone",
+     "每个人"
+    ],
+    [
+     "another",
+     "另一个"
+    ]
+   ],
+   "explain": {
+    "rule": "both 说两个都，all 和 everyone 说所有人。",
+    "step": "但是后面说 my little brother doesn't like it。",
+    "trap": "听到 but，常常有一个人不一样。"
+   },
+   "followUp": {
+    "promptEl": "Where do the cousins live?",
+    "promptZh": "听句子，选出表兄妹住在哪里。",
+    "options": [
+     "In Athens",
+     "In a village",
+     "On an island",
+     "In China"
+    ],
+    "listen": "I have got two cousins. Both cousins live in Athens. Eva is a nurse, and Peter is a bus driver.",
+    "step": "第二句说 Both cousins live in Athens，两个都住在雅典。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "everyone 用单数",
+   "promptEl": "Everyone ____ happy today.",
+   "promptZh": "选词填空，说今天每个人都很高兴。",
+   "options": [
+    "is",
+    "are",
+    "am",
+    "be"
+   ],
+   "terms": [
+    [
+     "everyone",
+     "每个人"
+    ],
+    [
+     "someone",
+     "有人"
+    ],
+    [
+     "all",
+     "全部"
+    ]
+   ],
+   "explain": {
+    "rule": "everyone、someone 虽然说到人，动词按「一个人」用：is、has、likes；all the children 按「好几个」用：are、have、like。",
+    "step": "Everyone 按一个人算，所以用 is。",
+    "trap": "先看主语是 everyone，还是 all the …。"
+   },
+   "followUp": {
+    "promptEl": "All the children ____ happy today.",
+    "promptZh": "选词填空，说今天所有孩子都很高兴。",
+    "options": [
+     "are",
+     "is",
+     "am",
+     "be"
+    ],
+    "step": "All the children 是许多人，所以用 are。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读家庭聚会",
+   "promptEl": "Yesterday was Grandmother's birthday. She is a hundred years old! Everyone in the family came to her house. All the children danced for her. Both my cousins played the guitar. Grandmother ate an ice cream, and then she wanted another. Then someone was at the door. It was her little sister from China! They both cried and laughed. It was the best present.\n\nHow old is Grandmother?",
+   "promptZh": "读短文，选出祖母多少岁。",
+   "options": [
+    "A hundred",
+    "Eleven",
+    "Twenty",
+    "Twelve"
+   ],
+   "terms": [
+    [
+     "everyone",
+     "每个人"
+    ],
+    [
+     "both",
+     "两者都"
+    ],
+    [
+     "another",
+     "再一个"
+    ],
+    [
+     "cousin",
+     "表兄弟姐妹"
+    ]
+   ],
+   "explain": {
+    "rule": "大家庭的短文，人多，边读边数。",
+    "step": "第二句说 She is a hundred years old。",
+    "trap": "最后的惊喜是谁带来的，读到结尾。"
+   },
+   "followUp": {
+    "promptEl": "Yesterday was Grandmother's birthday. She is a hundred years old! Everyone in the family came to her house. All the children danced for her. Both my cousins played the guitar. Grandmother ate an ice cream, and then she wanted another. Then someone was at the door. It was her little sister from China! They both cried and laughed. It was the best present.\n\nWho was at the door?",
+    "promptZh": "读短文，选出门口是谁。",
+    "options": [
+     "Her sister",
+     "Her son",
+     "Her neighbour",
+     "Her cousin"
+    ],
+    "step": "短文说 It was her little sister from China。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说全家",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "Everyone in my family likes dancing.",
+   "mustZh": "everyone 分三截读：ev-ry-one"
+  }
+ ]
+}

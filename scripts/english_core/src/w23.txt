@@ -70,7 +70,7 @@ R|4|读惊喜计划|plan=计划,idea=主意,together=一起,tonight=今晚|讲�
 T|4|写一个计划|Write one sentence with First and then.|用 First 和 then 写一句话，说你今天打算先做什么、再做什么。|First I am going to do my homework, and then I am going to play.|用上 First 和 then，写出两件事|First,and then,I am going to,do my homework,play,eat,read
 L|5|听问路和帮忙|excuse me=打扰一下,of course=当然,all right=好的,well done=做得好|对话里，谁问、谁答要分开；Of course 表示愿意。|听回答里最后说的地方。
 > Excuse me, can you help me? Of course! I am looking for the market. It is behind the library. Thank you. Goodbye! | What is the woman looking for? | 听对话，选出女士在找什么。 | The market;The library;The station;The hotel | 她说 I am looking for the market。图书馆只是用来指路的。
-> Come on, Sam! Kick the ball! It is in the net! Well done! We are the best team! | What did Sam do? | 听句子，选出 Sam 做了什么。 | He kicked the ball;He dropped the ball;He fell on the ice;He went to a shop | 听到 Kick the ball，接着球进网了，说明 Sam 把球踢进去了。
+> Come on, Sam! Kick the ball! It is in the net! Well done! We are the best team! | What did Sam do? | 听句子，选出 Sam 做了什么。 | He kicked the ball;He dropped the ball;He climbed a tree;He went to a shop | 听到 Kick the ball，接着球进网了，说明 Sam 把球踢进去了。
 P|5|礼貌地说话|excuse me=打扰一下,of course=当然,goodbye=再见|找人帮忙先说 Excuse me；答应别人说 Of course；夸人说 Well done；离开时说 Goodbye。|想一想当时是什么情况。
 > | ____, where is the hospital? | 选词填空，向不认识的人问医院在哪里。 | Excuse me;Well done;Goodbye;Of course | 向别人打听事情，先说 Excuse me。
 > | Can I have your pencil? ____! Here it is. | 选词填空，答应借铅笔。 | Of course;Goodbye;Excuse me;Well done | 后面说 Here it is，说明愿意借，所以用 Of course。
