@@ -69,7 +69,7 @@ R|4|读滑倒的小丑|fell=摔倒（过去）,fall=摔倒,hurt=受伤,fine=很�
 > | ^Who had the hat at the end? | 读故事，选出最后谁拿着帽子。 | A dog;A girl;A man;A bird | 最后一句说 A dog came back with his hat in its mouth。
 T|4|写给生病朋友的建议|Write one sentence with You should or You must to a friend who is ill.|朋友生病了，用 You should 或 You must 写一句话，告诉他怎么做。|You should drink hot tea and rest.|用上 You should 或 You must，后面用动词原形|You should,You must,rest,drink,take,go to bed,medicine,water
 L|5|听为什么|because=因为,why=为什么,worry=担心,matter=事情|because 后面就是原因。|听到 why 以后，准备听 because。
-> Why is Peter late? Because he can't find his shoes. Don't worry, the bus is late too! | Why is Peter late? | 听对话，选出 Peter 为什么迟到。 | He can't find his shoes;The bus is early;He is ill today;He is asleep now | 回答说 Because he can't find his shoes。
+> Why is Peter late? Because he can't find his shoes. Don't worry, the bus is late too! | Why is Peter late? | 听对话，选出 Peter 为什么迟到。 | He can't find his shoes;His dad is at the shop;He is ill today;He is asleep now | 回答说 Because he can't find his shoes。
 > What is the matter, Maria? I am sad because my best friend moved to a new city. I am sorry, Maria. We can call her! | Why is Maria sad? | 听对话，选出 Maria 为什么难过。 | Her friend moved;She has a cough;She is very tired;Her dog is ill | Maria 说 because my best friend moved to a new city。
 P|5|because、but、and|because=因为,sorry=对不起,why=为什么|because 后面说原因，but 后面说相反的事，and 把两件事连起来。|后半句是不是在回答「为什么」？
 > | I am tired ____ I went to bed late. | 选词填空，说我很累，因为我睡得晚。 | because;but;why;or | 后半句说的是累的原因，所以用 because。

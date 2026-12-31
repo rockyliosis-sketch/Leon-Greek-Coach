@@ -1,0 +1,80 @@
+W|1|plan|计划||We have a plan for Saturday.|我们星期六有个计划。
+W|1|visit|拜访；参观||We visit my aunt every summer.|我们每年夏天去看阿姨。
+W|1|bring|带来||Bring your ball to the park.|把你的球带到公园来。
+W|1|show|给……看；展示||Show me your new camera.|给我看看你的新照相机。
+W|1|send|寄；发送||I send photos to my grandma.|我给奶奶发照片。
+W|1|meet|见面||We meet at the bus stop.|我们在公共汽车站见面。
+W|2|suitcase|行李箱|🧳|My suitcase is very heavy.|我的行李箱很重。
+W|2|passport|护照||Put your passport in your bag.|把护照放进包里。
+W|2|blanket|毯子||The blanket is thick and warm.|这条毯子又厚又暖和。
+W|2|pillow|枕头||My head is on the pillow.|我的头枕在枕头上。
+W|2|swimsuit|泳衣|🩱|My swimsuit is still wet.|我的泳衣还是湿的。
+W|2|helmet|头盔|🪖|Wear a helmet on your bike.|骑车要戴头盔。
+W|3|pool|水池；泳池||The hotel has got a pool.|旅馆有一个泳池。
+W|3|ice skates|冰鞋|⛸️|My ice skates are too small.|我的冰鞋太小了。
+W|3|roller skates|旱冰鞋|🛼|I got roller skates for my birthday.|我生日得到了一双旱冰鞋。
+W|3|skateboard|滑板|🛹|He jumps on his skateboard.|他跳上滑板。
+W|3|fishing|钓鱼|🎣|Grandpa and I go fishing.|我和爷爷去钓鱼。
+W|3|net|网||The ball is in the net.|球进网了。
+W|4|idea|主意|💡|That is a great idea!|真是个好主意！
+W|4|maybe|也许||Maybe it is under the bed.|它也许在床下面。
+W|4|soon|很快；不久||The bus is coming soon.|公共汽车很快就来。
+W|4|then|然后||We ate, and then we danced.|我们吃了东西，然后跳了舞。
+W|4|tonight|今晚||We are going to the cinema tonight.|我们今晚去电影院。
+W|4|together|一起||We do our homework together.|我们一起做作业。
+W|5|goodbye|再见||Say goodbye to your teacher.|跟老师说再见。
+W|5|excuse me|打扰一下；劳驾||Excuse me, where is the station?|打扰一下，车站在哪里？
+W|5|all right|好的；没事||All right, we can go now.|好的，我们可以走了。
+W|5|come on|快点；加油||Come on! The train is here!|快点！火车来了！
+W|5|well done|做得好||Well done! You got the ball.|做得好！你拿到球了。
+W|5|of course|当然||Of course you can come.|你当然可以来。
+L|1|听周末的计划|plan=计划,visit=拜访,meet=见面,bring=带来|be going to 说的是打算做的事，听 going to 后面的动词。|已经做过的和打算做的，分开听。
+> We have got a plan for the weekend. On Saturday we are going to visit Grandpa. On Sunday I am going to meet my friends. | What are they going to do on Saturday? | 听句子，选出星期六打算做什么。 | Visit Grandpa;Meet friends;Play football;Go to the zoo | 第二句说 On Saturday we are going to visit Grandpa。见朋友是星期日。
+> Anna is going to have a party. Maria is going to bring a cake. Sam is going to bring his guitar. | What is Sam going to bring? | 听句子，选出 Sam 打算带什么。 | His guitar;A cake;A present;Some juice | 第三句说 Sam is going to bring his guitar。蛋糕是 Maria 带。
+P|1|be going to|plan=计划,visit=拜访,send=寄|说「打算做」，用 am、is、are 加 going to，再加动词原形；am、is、are 要跟主语配。|先看主语是谁，选对 am、is、are。
+> | We ____ going to visit the zoo tomorrow. | 选词填空，说我们打算明天去动物园。 | are;is;am;do | 主语是 We，不止一个人，所以用 are。
+> | My sister ____ going to send a photo to Grandma. | 选词填空，说我姐姐打算给奶奶寄一张照片。 | is;are;am;does | 主语 My sister 是一个人，所以用 is。
+S|1|说明天的打算|I am going to visit my grandma tomorrow.|going to 连着读，to 读得很轻
+P|1|going to 后面用原形|bring=带来,show=给……看,meet=见面|going to 后面的动词永远用原形，不加 s、ed、ing。|空格前面有没有 going to？
+> | Peter is going to ____ his kite. | 选词填空，说 Peter 打算带上他的风筝。 | bring;brings;bringing;bringed | 前面有 going to，所以用原形 bring。
+> | Peter ____ his kite to school every Friday. | 选词填空，说 Peter 每个星期五带风筝去学校。 | brings;bring;bringing;to bring | 没有 going to，有 every Friday，说的是平时，Peter 是一个人，所以用 brings。
+L|2|听收拾行李|suitcase=行李箱,passport=护照,swimsuit=泳衣,blanket=毯子|收拾行李时，听东西放在哪里，或者还缺什么。|已经放好的和还没找到的，分清楚。
+> My suitcase is on the bed. My swimsuit and my towels are in it. But where is my hat? I can't find it! | What can't the girl find? | 听句子，选出女孩找不到什么。 | Her hat;Her swimsuit;Her towel;Her suitcase | 最后说 But where is my hat? I can't find it。
+> Dad has got the passports. Mum has got the tickets. My brother is carrying a blanket, and I have got the camera. | Who has got the tickets? | 听句子，选出票在谁那里。 | Mum;Dad;The brother;The boy | 第二句说 Mum has got the tickets。护照在爸爸那里。
+P|2|be going to 提问和否定|helmet=头盔,suitcase=行李箱,pillow=枕头|提问把 am、is、are 放最前面；说「不打算」，在 am、is、are 后面加 not。|看主语，再看句子是问还是说不。
+> | ____ you going to wear a helmet? Yes, I am. | 选词填空，问你打算戴头盔吗。 | Are;Is;Do;Did | 后面有 going to，问的是 you，所以用 Are。
+> | Sam ____ going to take a pillow. His bag is too small. | 选词填空，说 Sam 不打算带枕头。 | isn't;doesn't;aren't;didn't | 后面有 going to，Sam 是一个人，说不打算，所以用 isn't。
+T|2|写周末的打算|Write one sentence with going to about the weekend.|用 going to 写一句话，说你周末打算做什么。|I am going to visit my aunt on Sunday.|用上 I am going to，后面用动词原形|I am going to,visit,meet,play,swim,make,on Saturday
+L|2|听睡在哪里|blanket=毯子,pillow=枕头,helmet=头盔,camp=露营|东西是谁的、什么颜色，配对着听。|两样东西颜色可能一样。
+> We are going to camp in the forest. I am going to take a warm blanket and a small pillow. My sister wants two pillows! | How many pillows does the sister want? | 听句子，选出姐姐想要几个枕头。 | Two;One;Three;Four | 最后一句说 My sister wants two pillows。
+> Nikos has got a new bike and a red helmet. His sister's helmet is green. Their dad's helmet is black and very old. | What colour is the sister's helmet? | 听句子，选出姐姐的头盔是什么颜色的。 | Green;Red;Black;Blue | 第二句说 His sister's helmet is green。红的是 Nikos 的。
+L|3|听运动用品|pool=泳池,ice skates=冰鞋,skateboard=滑板,fishing=钓鱼|不同运动用不同东西，把人、运动、用品连起来。|ice skates 用在冰上，roller skates 用在路上。
+> It is winter. Maria is going to take her ice skates to the lake. Peter doesn't like skating. He is going to go fishing with his uncle. | What is Peter going to do? | 听句子，选出 Peter 打算做什么。 | Go fishing;Go skating;Play hockey;Climb a mountain | 最后说 He is going to go fishing with his uncle。
+> Sam got a skateboard, and Anna got roller skates. They are going to meet in the square at four o'clock. | What did Anna get? | 听句子，选出 Anna 得到了什么。 | Roller skates;A skateboard;Ice skates;A fishing net | 第一句说 Anna got roller skates。滑板是 Sam 的。
+P|3|过去、平时、打算|fishing=钓鱼,pool=泳池,net=网|看时间词选动词：yesterday 用过去式，every day 用平时的样子，tomorrow 用 going to。|句子里的时间词是哪一个？
+> | Tomorrow we ____ swim in the pool. | 选词填空，说明天我们打算在泳池游泳。 | are going to;is going to;did;were | 有 Tomorrow，是打算，主语是 We，所以用 are going to。
+> | Yesterday we ____ fishing with Grandpa. | 选词填空，说昨天我们和爷爷去钓鱼了。 | went;go;are going;goes | 有 Yesterday，已经发生，go 的过去式是 went。
+S|3|说运动计划|We are going to go fishing at the lake.|fishing 的 sh 要读清楚
+R|3|读旅馆的宣传页|pool=泳池,fishing=钓鱼,roller skates=旱冰鞋,helmet=头盔|宣传页会写有什么、几点开、要遵守什么。|时间不止一个，看清说的是哪个地方。
+> Come to the Blue Lake Hotel! Our pool is open from nine o'clock in the morning to eight in the evening. You can go fishing on the lake with Mr Black at seven. Children can take roller skates or a skateboard, but they must wear a helmet. There is a party every Saturday night. Bring your swimsuit and a big smile! | What must children wear with roller skates? | 读宣传页，选出孩子滑旱冰必须戴什么。 | A helmet;A swimsuit;A hat;A coat | 宣传页说 they must wear a helmet。
+> | ^When is the party? | 读宣传页，选出聚会在什么时候。 | On Saturday;Every morning;On Friday;At seven | 宣传页说 There is a party every Saturday night。七点是钓鱼。
+L|4|听出主意|idea=主意,maybe=也许,tonight=今晚,together=一起|商量事情时，会先否定一个，再定下一个，听最后决定的。|先说到的主意，不一定是最后选的。
+> What can we do tonight? Maybe we can watch television. No, that is boring. I have got an idea! We can make burgers together. | What are they going to do? | 听对话，选出他们最后要做什么。 | Make burgers;Watch television;Play a game;Go to the cinema | 看电视被说无聊，最后的主意是 make burgers together。
+> We are going to meet at the station. Then we are going to go to the beach together. Bring some water! | Where are they going to meet? | 听句子，选出他们在哪里见面。 | At the station;At the beach;At the hotel;At the pool | 第一句说 We are going to meet at the station。海滩是之后去的。
+P|4|then、soon、together|then=然后,soon=很快,together=一起|then 说下一步，soon 说不用等很久，together 说大家一块儿。|想一想：说的是先后、时间，还是和谁？
+> | First we wash our hands, and ____ we eat. | 选词填空，说我们先洗手，然后吃饭。 | then;soon;together;tonight | 前面有 First，后面说下一步，所以用 then。
+> | Peter and I walk to school ____. | 选词填空，说 Peter 和我一起走路上学。 | together;then;soon;maybe | 两个人一块儿走，所以用 together。
+R|4|读惊喜计划|plan=计划,idea=主意,together=一起,tonight=今晚|讲计划的短文，把每个人的任务分开记。|有一个人不能知道这件事，想想是谁。
+> Mum's birthday is tomorrow, and the family has got a plan. Tonight Mum is going to visit Aunt Eva. Then Dad and the children are going to work together! Dad is going to make a chocolate cake. Leon is going to draw a big picture. His sister had a great idea: she is going to sing Mum's best song. In the morning Mum is going to be very surprised! | Who is going to make the cake? | 读短文，选出谁打算做蛋糕。 | Dad;Leon;The sister;Aunt Eva | 短文说 Dad is going to make a chocolate cake。
+> | ^Where is Mum going to be tonight? | 读短文，选出妈妈今晚在哪里。 | At Aunt Eva's;At the cinema;In the kitchen;In a hotel | 短文说 Tonight Mum is going to visit Aunt Eva。
+T|4|写一个计划|Write one sentence with First and then.|用 First 和 then 写一句话，说你今天打算先做什么、再做什么。|First I am going to do my homework, and then I am going to play.|用上 First 和 then，写出两件事|First,and then,I am going to,do my homework,play,eat,read
+L|5|听问路和帮忙|excuse me=打扰一下,of course=当然,all right=好的,well done=做得好|对话里，谁问、谁答要分开；Of course 表示愿意。|听回答里最后说的地方。
+> Excuse me, can you help me? Of course! I am looking for the market. It is behind the library. Thank you. Goodbye! | What is the woman looking for? | 听对话，选出女士在找什么。 | The market;The library;The station;The hotel | 她说 I am looking for the market。图书馆只是用来指路的。
+> Come on, Sam! Kick the ball! It is in the net! Well done! We are the best team! | What did Sam do? | 听句子，选出 Sam 做了什么。 | He kicked the ball;He dropped the ball;He fell on the ice;He went to a shop | 听到 Kick the ball，接着球进网了，说明 Sam 把球踢进去了。
+P|5|礼貌地说话|excuse me=打扰一下,of course=当然,goodbye=再见|找人帮忙先说 Excuse me；答应别人说 Of course；夸人说 Well done；离开时说 Goodbye。|想一想当时是什么情况。
+> | ____, where is the hospital? | 选词填空，向不认识的人问医院在哪里。 | Excuse me;Well done;Goodbye;Of course | 向别人打听事情，先说 Excuse me。
+> | Can I have your pencil? ____! Here it is. | 选词填空，答应借铅笔。 | Of course;Goodbye;Excuse me;Well done | 后面说 Here it is，说明愿意借，所以用 Of course。
+R|5|读假期前的短信|suitcase=行李箱,bring=带来,meet=见面,soon=很快|短信里会写几点、在哪里见面、要带什么。|有一样东西特别提醒他不要带。
+> Hi, Nikos! Our trip is tomorrow! We are going to meet at the station at seven. Bring a warm jacket, because it is cold on the mountain. My dad is going to bring sandwiches. Don't bring your skateboard! There isn't a road there. Of course you can bring your camera. See you soon! Goodbye, Peter | Who is going to bring the sandwiches? | 读短信，选出谁带三明治。 | Peter's dad;Peter's mum;Nikos;Nikos's dad | 短信是 Peter 写的，他说 My dad is going to bring sandwiches。
+> | ^What should Nikos not bring? | 读短信，选出 Nikos 不要带什么。 | His skateboard;His camera;A jacket;His dog | 短信说 Don't bring your skateboard，那里没有路。
+S|5|问路|Excuse me, where is the swimming pool?|excuse me 连着读，重音在 cuse

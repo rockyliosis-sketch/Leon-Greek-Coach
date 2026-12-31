@@ -1,0 +1,981 @@
+{
+ "week": 24,
+ "themeZh": "学校里（一）",
+ "phonicsZh": "容易混的音：ship / sheep、bad / bed",
+ "words": [
+  {
+   "day": 1,
+   "en": "alphabet",
+   "zh": "字母表",
+   "ex": "The English alphabet starts with A.",
+   "exZh": "英语字母表从 A 开始。",
+   "emoji": "🔤"
+  },
+  {
+   "day": 1,
+   "en": "letter",
+   "zh": "字母；信",
+   "ex": "My name starts with the letter L.",
+   "exZh": "我的名字以字母 L 开头。"
+  },
+  {
+   "day": 1,
+   "en": "word",
+   "zh": "单词",
+   "ex": "Can you read this word?",
+   "exZh": "你会读这个词吗？"
+  },
+  {
+   "day": 1,
+   "en": "sentence",
+   "zh": "句子",
+   "ex": "Write a sentence about your cat.",
+   "exZh": "写一个关于你家猫的句子。"
+  },
+  {
+   "day": 1,
+   "en": "spell",
+   "zh": "拼写",
+   "ex": "Can you spell your name?",
+   "exZh": "你能拼出你的名字吗？"
+  },
+  {
+   "day": 1,
+   "en": "line",
+   "zh": "线；一行",
+   "ex": "Write your name on the first line.",
+   "exZh": "把名字写在第一行。"
+  },
+  {
+   "day": 2,
+   "en": "question",
+   "zh": "问题",
+   "ex": "I have got a question for you.",
+   "exZh": "我有个问题问你。"
+  },
+  {
+   "day": 2,
+   "en": "example",
+   "zh": "例子",
+   "ex": "Look at the example on page six.",
+   "exZh": "看第六页的例子。"
+  },
+  {
+   "day": 2,
+   "en": "story",
+   "zh": "故事",
+   "ex": "Tell me a story about a pirate.",
+   "exZh": "给我讲一个海盗的故事。"
+  },
+  {
+   "day": 2,
+   "en": "lesson",
+   "zh": "课",
+   "ex": "Our music lesson is on Monday.",
+   "exZh": "我们的音乐课在星期一。"
+  },
+  {
+   "day": 2,
+   "en": "part",
+   "zh": "部分",
+   "ex": "This is the best part of the story.",
+   "exZh": "这是故事里最精彩的部分。"
+  },
+  {
+   "day": 2,
+   "en": "mistake",
+   "zh": "错误",
+   "ex": "There is a mistake in this word.",
+   "exZh": "这个单词里有一处错误。"
+  },
+  {
+   "day": 3,
+   "en": "correct",
+   "zh": "正确的",
+   "ex": "Your answer is correct.",
+   "exZh": "你的回答是正确的。"
+  },
+  {
+   "day": 3,
+   "en": "wrong",
+   "zh": "错误的",
+   "ex": "I got on the wrong bus.",
+   "exZh": "我上错了公共汽车。"
+  },
+  {
+   "day": 3,
+   "en": "right",
+   "zh": "对的；右边",
+   "ex": "You are right. It is Tuesday.",
+   "exZh": "你说得对。今天是星期二。"
+  },
+  {
+   "day": 3,
+   "en": "complete",
+   "zh": "完成；填完整",
+   "ex": "Complete the sentence with one word.",
+   "exZh": "用一个词把句子填完整。"
+  },
+  {
+   "day": 3,
+   "en": "tick",
+   "zh": "打勾；勾号",
+   "ex": "Tick the correct picture.",
+   "exZh": "在正确的图上打勾。",
+   "emoji": "✅"
+  },
+  {
+   "day": 3,
+   "en": "cross",
+   "zh": "打叉；叉号",
+   "ex": "Put a cross next to the wrong answer.",
+   "exZh": "在错误答案旁边打叉。",
+   "emoji": "❌"
+  },
+  {
+   "day": 4,
+   "en": "classroom",
+   "zh": "教室",
+   "ex": "There are twenty desks in our classroom.",
+   "exZh": "我们教室里有二十张书桌。"
+  },
+  {
+   "day": 4,
+   "en": "classmate",
+   "zh": "同学",
+   "ex": "My classmate sits next to me.",
+   "exZh": "我的同学坐在我旁边。"
+  },
+  {
+   "day": 4,
+   "en": "crayon",
+   "zh": "蜡笔",
+   "ex": "I need a red crayon.",
+   "exZh": "我需要一支红蜡笔。",
+   "emoji": "🖍️"
+  },
+  {
+   "day": 4,
+   "en": "eraser",
+   "zh": "橡皮（美式说法）",
+   "ex": "My eraser is on the floor.",
+   "exZh": "我的橡皮在地板上。"
+  },
+  {
+   "day": 4,
+   "en": "painting",
+   "zh": "画作",
+   "ex": "Your painting is beautiful.",
+   "exZh": "你的画很美。"
+  },
+  {
+   "day": 4,
+   "en": "difference",
+   "zh": "不同之处",
+   "ex": "Can you find one difference?",
+   "exZh": "你能找出一处不同吗？"
+  },
+  {
+   "day": 5,
+   "en": "add",
+   "zh": "加；添加",
+   "ex": "Add some milk to the tea.",
+   "exZh": "往茶里加点牛奶。"
+  },
+  {
+   "day": 5,
+   "en": "drawing",
+   "zh": "图画（线条画）",
+   "ex": "This is a drawing of my house.",
+   "exZh": "这是画我家房子的图。"
+  },
+  {
+   "day": 5,
+   "en": "say",
+   "zh": "说",
+   "ex": "Say your name again, please.",
+   "exZh": "请再说一遍你的名字。"
+  },
+  {
+   "day": 5,
+   "en": "practise",
+   "zh": "练习",
+   "ex": "I practise the piano every day.",
+   "exZh": "我每天练钢琴。"
+  },
+  {
+   "day": 5,
+   "en": "mean",
+   "zh": "意思是",
+   "ex": "What does this word mean?",
+   "exZh": "这个词是什么意思？"
+  },
+  {
+   "day": 5,
+   "en": "think",
+   "zh": "想；认为",
+   "ex": "I think it is a good idea.",
+   "exZh": "我认为这是个好主意。",
+   "emoji": "🤔"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听字母和单词",
+   "promptEl": "How many letters are there in the name?",
+   "promptZh": "听对话，选出名字有几个字母。",
+   "options": [
+    "Four",
+    "Two",
+    "Three",
+    "Five"
+   ],
+   "listen": "How do you spell your cat's name? M, I, M, I. Mimi! That is an easy word. It has got four letters.",
+   "terms": [
+    [
+     "letter",
+     "字母"
+    ],
+    [
+     "word",
+     "单词"
+    ],
+    [
+     "spell",
+     "拼写"
+    ],
+    [
+     "alphabet",
+     "字母表"
+    ]
+   ],
+   "explain": {
+    "rule": "拼名字时，一个字母一个字母听，写下来最稳。",
+    "step": "最后说 It has got four letters。",
+    "trap": "相似的字母，比如 E 和 I，要特别留意。"
+   },
+   "followUp": {
+    "promptEl": "What can the girl's name be?",
+    "promptZh": "听句子，选出女孩可能叫什么。",
+    "options": [
+     "Anna",
+     "Sam",
+     "Maria",
+     "Nikos"
+    ],
+    "listen": "My name starts with the first letter of the alphabet. My brother's name starts with S, and my sister's name starts with M.",
+    "step": "字母表的第一个字母是 A，所以可能叫 Anna。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "Can you 加原形",
+   "promptEl": "Can you ____ this word, please?",
+   "promptZh": "选词填空，请人拼出这个词。",
+   "options": [
+    "spell",
+    "spells",
+    "spelling",
+    "spelled"
+   ],
+   "terms": [
+    [
+     "spell",
+     "拼写"
+    ],
+    [
+     "letter",
+     "字母"
+    ],
+    [
+     "sentence",
+     "句子"
+    ]
+   ],
+   "explain": {
+    "rule": "请人做事用 Can you，后面动词用原形；问「怎么拼」用 How do you spell。",
+    "step": "前面有 Can you，动词用原形，所以用 spell。",
+    "trap": "看空格是在 Can、do 前面，还是后面。"
+   },
+   "followUp": {
+    "promptEl": "How ____ you spell your name?",
+    "promptZh": "选词填空，问你的名字怎么拼。",
+    "options": [
+     "do",
+     "are",
+     "can't",
+     "is"
+    ],
+    "step": "spell 是动作，问 you，所以用 do。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "问怎么拼",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "How do you spell your name?",
+   "mustZh": "spell 的 e 读短音，结尾 ll 舌尖顶上去"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "these / this",
+   "promptEl": "Read ____ words again, please.",
+   "promptZh": "选词填空，请人把这些词再读一遍。",
+   "options": [
+    "these",
+    "this",
+    "that",
+    "a"
+   ],
+   "terms": [
+    [
+     "word",
+     "单词"
+    ],
+    [
+     "line",
+     "一行"
+    ],
+    [
+     "letter",
+     "字母"
+    ]
+   ],
+   "explain": {
+    "rule": "一样东西用 this、that；两样或更多用 these、those。this、these 说近的，that、those 说远的。",
+    "step": "words 加了 s，不止一个，所以用 these。",
+    "trap": "后面的词加 s 了吗？"
+   },
+   "followUp": {
+    "promptEl": "Write your name on ____ line here.",
+    "promptZh": "选词填空，请人把名字写在这一行。",
+    "options": [
+     "this",
+     "these",
+     "those",
+     "two"
+    ],
+    "step": "line 只有一行，后面又有 here，所以用 this。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听今天的课",
+   "promptEl": "How many questions are there?",
+   "promptZh": "听老师说话，选出有几道题。",
+   "options": [
+    "Six",
+    "Twenty",
+    "Two",
+    "Ten"
+   ],
+   "listen": "Good morning! Open your books at page twenty. Today's lesson is about animals. Read the story and answer the six questions.",
+   "terms": [
+    [
+     "lesson",
+     "课"
+    ],
+    [
+     "question",
+     "问题"
+    ],
+    [
+     "story",
+     "故事"
+    ],
+    [
+     "example",
+     "例子"
+    ]
+   ],
+   "explain": {
+    "rule": "老师说的话里，常常有页码、题数和要做的事。",
+    "step": "最后说 answer the six questions。二十是页码。",
+    "trap": "几个数字说的是不同的东西。"
+   },
+   "followUp": {
+    "promptEl": "What was the story about?",
+    "promptZh": "听句子，选出故事讲的是什么。",
+    "options": [
+     "A mouse",
+     "A pirate",
+     "A lion",
+     "A song"
+    ],
+    "listen": "We had two lessons before lunch. First we had music. Then we had English, and the teacher read us a story about a brave mouse.",
+    "step": "最后说 a story about a brave mouse。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "about、of、with",
+   "promptEl": "This is a story ____ a famous clown.",
+   "promptZh": "选词填空，说这是一个关于有名小丑的故事。",
+   "options": [
+    "about",
+    "of",
+    "with",
+    "at"
+   ],
+   "terms": [
+    [
+     "story",
+     "故事"
+    ],
+    [
+     "part",
+     "部分"
+    ],
+    [
+     "example",
+     "例子"
+    ]
+   ],
+   "explain": {
+    "rule": "说「关于」用 about；说「……的一部分」用 of；说「用什么做、和谁一起」用 with。",
+    "step": "后面是故事讲的内容，所以用 about。",
+    "trap": "是讲的内容、其中的一部分，还是用的东西？"
+   },
+   "followUp": {
+    "promptEl": "The first part ____ the book is funny.",
+    "promptZh": "选词填空，说这本书的第一部分很好笑。",
+    "options": [
+     "of",
+     "about",
+     "with",
+     "at"
+    ],
+    "step": "说的是书的一部分，所以用 of。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写喜欢的课",
+   "promptEl": "Write one sentence about your best lesson at school.",
+   "promptZh": "写一句话，说你最喜欢学校的哪门课，为什么。",
+   "answer": "I like music lessons because they are fun.",
+   "mustZh": "用上 lesson 或 lessons，再用 because 说原因",
+   "help": [
+    "I like",
+    "music lessons",
+    "English lessons",
+    "because",
+    "they are",
+    "fun",
+    "easy",
+    "exciting"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听找错误",
+   "promptEl": "Where is the mistake?",
+   "promptZh": "听老师说话，选出错误在哪里。",
+   "options": [
+    "In the last line",
+    "In the first part",
+    "In the name",
+    "In the picture"
+   ],
+   "listen": "Your story is very good, Peter. The first part is funny. But there is a mistake in the last line.",
+   "terms": [
+    [
+     "mistake",
+     "错误"
+    ],
+    [
+     "part",
+     "部分"
+    ],
+    [
+     "example",
+     "例子"
+    ],
+    [
+     "line",
+     "一行"
+    ]
+   ],
+   "explain": {
+    "rule": "老师讲作业时，会说错在哪一部分、怎么改。",
+    "step": "最后说 there is a mistake in the last line。第一部分很好笑。",
+    "trap": "对的部分和错的部分，分开听。"
+   },
+   "followUp": {
+    "promptEl": "How many mistakes did he make?",
+    "promptZh": "听句子，选出他错了几处。",
+    "options": [
+     "One",
+     "Nine",
+     "Ten",
+     "Two"
+    ],
+    "listen": "I had ten questions in my homework. Nine answers were good. I made one mistake, because I didn't look at the example.",
+    "step": "第三句说 I made one mistake。九个是答对的。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听考试怎么做",
+   "promptEl": "What do you put next to the correct picture?",
+   "promptZh": "听要求，选出正确的图旁边画什么。",
+   "options": [
+    "A tick",
+    "A cross",
+    "A line",
+    "A letter"
+   ],
+   "listen": "Listen to the story and look at the pictures. Put a tick next to the correct picture. Put a cross next to the wrong pictures.",
+   "terms": [
+    [
+     "correct",
+     "正确的"
+    ],
+    [
+     "tick",
+     "打勾"
+    ],
+    [
+     "cross",
+     "打叉"
+    ],
+    [
+     "complete",
+     "填完整"
+    ]
+   ],
+   "explain": {
+    "rule": "考试要求里，tick 是打勾，cross 是打叉，complete 是填完整。",
+    "step": "第二句说 Put a tick next to the correct picture。",
+    "trap": "勾和叉别弄反。"
+   },
+   "followUp": {
+    "promptEl": "What do they write on every line?",
+    "promptZh": "听要求，选出每一行写什么。",
+    "options": [
+     "One word",
+     "One sentence",
+     "Ten words",
+     "A letter"
+    ],
+    "listen": "Now complete the sentences. Write one word on every line. You have got an hour. Don't look at your friend's page!",
+    "step": "第二句说 Write one word on every line。一个小时是写的时间。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "对错的提问",
+   "promptEl": "____ my answer correct? Yes, it is.",
+   "promptZh": "选词填空，问我的答案对不对。",
+   "options": [
+    "Is",
+    "Does",
+    "Are",
+    "Do"
+   ],
+   "terms": [
+    [
+     "right",
+     "对的"
+    ],
+    [
+     "wrong",
+     "错误的"
+    ],
+    [
+     "correct",
+     "正确的"
+    ]
+   ],
+   "explain": {
+    "rule": "用 Is 或 Are 问东西什么样，用 Do 或 Does 问做不做、有没有想法。",
+    "step": "correct 说的是答案什么样，answer 只有一个，回答用 it is，所以用 Is。",
+    "trap": "句子里还有没有别的动词？"
+   },
+   "followUp": {
+    "promptEl": "____ Anna know the right answer? Yes, she does.",
+    "promptZh": "选词填空，问 Anna 知道正确答案吗。",
+    "options": [
+     "Does",
+     "Is",
+     "Do",
+     "Are"
+    ],
+    "step": "后面有动词 know，问的是一个人，回答用 she does，所以用 Does。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说对错",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "My first answer was wrong, but this answer is right.",
+   "mustZh": "wrong 的 w 不发音，right 的 gh 不发音"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读拼写比赛",
+   "promptEl": "There was a word game at school on Friday. The children listened to a word and spelled it. Maria had eight correct answers. Sam had nine! The last word was \"beautiful\". It is a difficult word. Sam's answer was wrong. Then Maria went to the board and spelled b-e-a-u-t-i-f-u-l. It was right! The class clapped. Now Maria had nine too!\n\nWhat was the last word?",
+   "promptZh": "读短文，选出最后一个词是什么。",
+   "options": [
+    "Beautiful",
+    "Difficult",
+    "Board",
+    "Friday"
+   ],
+   "terms": [
+    [
+     "spell",
+     "拼写"
+    ],
+    [
+     "correct",
+     "正确的"
+    ],
+    [
+     "wrong",
+     "错误的"
+    ],
+    [
+     "word",
+     "单词"
+    ]
+   ],
+   "explain": {
+    "rule": "比赛的短文，把每个人的结果记清楚。",
+    "step": "短文说 The last word was \"beautiful\"。difficult 是说这个词难。",
+    "trap": "最后赢的人，前面不一定最厉害。"
+   },
+   "followUp": {
+    "promptEl": "There was a word game at school on Friday. The children listened to a word and spelled it. Maria had eight correct answers. Sam had nine! The last word was \"beautiful\". It is a difficult word. Sam's answer was wrong. Then Maria went to the board and spelled b-e-a-u-t-i-f-u-l. It was right! The class clapped. Now Maria had nine too!\n\nHow many correct answers did Sam have?",
+    "promptZh": "读短文，选出 Sam 答对了几个。",
+    "options": [
+     "Nine",
+     "Eight",
+     "Ten",
+     "One"
+    ],
+    "step": "短文说 Sam had nine，最后一个词他答错了，所以还是九个。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听教室里的东西",
+   "promptEl": "Where is the boy's painting?",
+   "promptZh": "听句子，选出男孩的画在哪里。",
+   "options": [
+    "Next to the door",
+    "Next to the window",
+    "On the desk",
+    "In the hall"
+   ],
+   "listen": "Our classroom is nice. There are paintings on the wall. My painting is next to the door. My classmate Nikos painted a green tiger!",
+   "terms": [
+    [
+     "classroom",
+     "教室"
+    ],
+    [
+     "crayon",
+     "蜡笔"
+    ],
+    [
+     "painting",
+     "画作"
+    ],
+    [
+     "classmate",
+     "同学"
+    ]
+   ],
+   "explain": {
+    "rule": "教室里东西多，听清谁的、什么颜色、在哪里。",
+    "step": "第三句说 My painting is next to the door。",
+    "trap": "painting 是画好的画，不是颜料。"
+   },
+   "followUp": {
+    "promptEl": "What crayon can she have?",
+    "promptZh": "听对话，选出她能用哪支蜡笔。",
+    "options": [
+     "The green crayon",
+     "The blue crayon",
+     "The red crayon",
+     "The black crayon"
+    ],
+    "listen": "Can I have your blue crayon, please, Sam? I am sorry, I need my blue crayon. You can have the green crayon.",
+    "step": "Sam 说 You can have the green crayon，蓝色的他自己要用。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "名字加 's",
+   "promptEl": "This is ____ painting. She painted it on Monday.",
+   "promptZh": "选词填空，说这是 Maria 的画。",
+   "options": [
+    "Maria's",
+    "Maria",
+    "Marias",
+    "Maria is"
+   ],
+   "terms": [
+    [
+     "classmate",
+     "同学"
+    ],
+    [
+     "crayon",
+     "蜡笔"
+    ],
+    [
+     "painting",
+     "画作"
+    ]
+   ],
+   "explain": {
+    "rule": "说「谁的」，在人后面加 's：Sam's crayon。he's、it's 里的 's 是 is。",
+    "step": "后面是 painting，说的是谁的画，所以加 's。",
+    "trap": "后面跟着的是一样东西吗？"
+   },
+   "followUp": {
+    "promptEl": "These are my ____ crayons. His name is Peter.",
+    "promptZh": "选词填空，说这些是我同学的蜡笔。",
+    "options": [
+     "classmate's",
+     "classmate",
+     "classmates",
+     "classmate is"
+    ],
+    "step": "后面是 crayons，说的是同学的东西，所以加 's。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读找不同",
+   "promptEl": "The teacher showed the class two paintings of a kitchen. \"Can you find three differences?\" Anna was the first. \"In the first painting the cat is on the chair, but in the second painting it is under the table.\" Then Sam answered, \"The clock is different. It is four o'clock and six o'clock.\" The last difference was difficult. The woman's shoes were red and then brown!\n\nWhere is the cat in the second painting?",
+   "promptZh": "读短文，选出第二幅画里猫在哪里。",
+   "options": [
+    "Under the table",
+    "On the chair",
+    "On the table",
+    "Under the bed"
+   ],
+   "terms": [
+    [
+     "difference",
+     "不同之处"
+    ],
+    [
+     "painting",
+     "画作"
+    ],
+    [
+     "classroom",
+     "教室"
+    ],
+    [
+     "same",
+     "相同的"
+    ]
+   ],
+   "explain": {
+    "rule": "找不同时，两幅画一样的地方可以跳过，专看 but 后面。",
+    "step": "Anna 说 in the second painting it is under the table。",
+    "trap": "第一幅和第二幅，读的时候分开想。"
+   },
+   "followUp": {
+    "promptEl": "The teacher showed the class two paintings of a kitchen. \"Can you find three differences?\" Anna was the first. \"In the first painting the cat is on the chair, but in the second painting it is under the table.\" Then Sam answered, \"The clock is different. It is four o'clock and six o'clock.\" The last difference was difficult. The woman's shoes were red and then brown!\n\nWhat did Sam find?",
+    "promptZh": "读短文，选出 Sam 发现了什么不同。",
+    "options": [
+     "The clock",
+     "The cat",
+     "The shoes",
+     "The chair"
+    ],
+    "step": "Sam 说 The clock is different。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写教室里有什么",
+   "promptEl": "Write one sentence about your classroom.",
+   "promptZh": "写一句话，说你的教室里有什么、在哪里。",
+   "answer": "There is a big map on the wall in my classroom.",
+   "mustZh": "用上 classroom，写清有什么、在哪里",
+   "help": [
+    "There is",
+    "There are",
+    "a map",
+    "paintings",
+    "on the wall",
+    "in my classroom",
+    "desks"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听什么意思",
+   "promptEl": "What does huge mean?",
+   "promptZh": "听对话，选出 huge 是什么意思。",
+   "options": [
+    "Very big",
+    "Very funny",
+    "Very small",
+    "Very old"
+   ],
+   "listen": "What does \"huge\" mean? It means very, very big. An elephant is huge. I think that is a funny word!",
+   "terms": [
+    [
+     "mean",
+     "意思是"
+    ],
+    [
+     "think",
+     "认为"
+    ],
+    [
+     "practise",
+     "练习"
+    ],
+    [
+     "add",
+     "加"
+    ]
+   ],
+   "explain": {
+    "rule": "问意思用 What does … mean，回答常说 It means 或直接解释。",
+    "step": "回答说 It means very, very big。funny 是对这个词的看法。",
+    "trap": "I think 后面是他自己的看法。"
+   },
+   "followUp": {
+    "promptEl": "What does he practise on Thursday?",
+    "promptZh": "听句子，选出他星期四练什么。",
+    "options": [
+     "English",
+     "The guitar",
+     "The piano",
+     "Drawing"
+    ],
+    "listen": "I practise the guitar with my uncle on Tuesday. On Thursday I practise English with my mum. I think English is easier!",
+    "step": "第二句说 On Thursday I practise English。吉他是星期二。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "What does … mean?",
+   "promptEl": "What does this word ____?",
+   "promptZh": "选词填空，问这个词是什么意思。",
+   "options": [
+    "mean",
+    "means",
+    "meaning",
+    "to mean"
+   ],
+   "terms": [
+    [
+     "mean",
+     "意思是"
+    ],
+    [
+     "think",
+     "认为"
+    ],
+    [
+     "say",
+     "说"
+    ]
+   ],
+   "explain": {
+    "rule": "问一个词的意思：What does it mean? 前面有 does，mean 不加 s；回答 It means 才加 s。",
+    "step": "前面有 does，动词用原形，所以用 mean。",
+    "trap": "句子里已经有 does 了吗？"
+   },
+   "followUp": {
+    "promptEl": "My dad ____ it is a good plan.",
+    "promptZh": "选词填空，说我爸爸认为这是个好计划。",
+    "options": [
+     "thinks",
+     "think",
+     "thinking",
+     "to think"
+    ],
+    "step": "没有 does，My dad 是一个人，所以用 thinks。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读学英语的办法",
+   "promptEl": "How do you learn new words? Leon has got a good plan. First he listens to the word and says it three times. Then he makes a small drawing of it, because pictures help him. He writes the word, but he doesn't look at the book. Does he make mistakes? Of course! Then he practises the word again the next day. At the end he adds it to a sentence about his dog.\n\nWhat does Leon do first?",
+   "promptZh": "读短文，选出 Leon 第一步做什么。",
+   "options": [
+    "He listens",
+    "He draws",
+    "He writes",
+    "He sings"
+   ],
+   "terms": [
+    [
+     "practise",
+     "练习"
+    ],
+    [
+     "mean",
+     "意思是"
+    ],
+    [
+     "add",
+     "添加"
+    ],
+    [
+     "drawing",
+     "图画"
+    ]
+   ],
+   "explain": {
+    "rule": "讲方法的短文，按 first、then、at the end 的顺序读。",
+    "step": "短文说 First he listens to the word and says it three times。",
+    "trap": "每一步用的东西不一样。"
+   },
+   "followUp": {
+    "promptEl": "How do you learn new words? Leon has got a good plan. First he listens to the word and says it three times. Then he makes a small drawing of it, because pictures help him. He writes the word, but he doesn't look at the book. Does he make mistakes? Of course! Then he practises the word again the next day. At the end he adds it to a sentence about his dog.\n\nWhat are his sentences about?",
+    "promptZh": "读短文，选出他的句子写的是什么。",
+    "options": [
+     "His dog",
+     "His school",
+     "His mum",
+     "His plan"
+    ],
+    "step": "最后一句说 a sentence about his dog。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "问意思",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "What does this word mean? I think it means happy.",
+   "mustZh": "think 的 th 要咬住舌尖"
+  }
+ ]
+}
