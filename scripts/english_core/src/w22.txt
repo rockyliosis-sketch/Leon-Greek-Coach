@@ -1,0 +1,80 @@
+W|1|ill|生病的|🤒|Sam is ill today.|Sam 今天生病了。
+W|1|headache|头疼|🤕|I have got a headache.|我头疼。
+W|1|toothache|牙疼||She has got a bad toothache.|她牙疼得厉害。
+W|1|stomach-ache|肚子疼||I ate ten cakes. I have a stomach-ache!|我吃了十块蛋糕，肚子疼！
+W|1|earache|耳朵疼||The baby has got an earache.|宝宝耳朵疼。
+W|1|cough|咳嗽||Grandpa has got a cough.|爷爷咳嗽了。
+W|2|stomach|肚子；胃||My stomach is full of soup.|我肚子里全是汤。
+W|2|shoulder|肩膀||The bird is on his shoulder.|鸟停在他的肩膀上。
+W|2|neck|脖子||A giraffe has got a long neck.|长颈鹿有长脖子。
+W|2|tooth|牙齿|🦷|My sister lost a tooth yesterday.|我妹妹昨天掉了一颗牙。
+W|2|hurt|疼；弄伤||My legs hurt after the game.|比赛后我的腿疼。
+W|2|sick|恶心的；生病的||I feel sick on the boat.|我在船上觉得恶心。
+W|3|must|必须||You must wash your hands.|你必须洗手。
+W|3|should|应该||You should go to bed early.|你应该早点睡觉。
+W|3|medicine|药|💊|Take your medicine after dinner.|晚饭后吃药。
+W|3|rest|休息||You need to rest today.|你今天需要休息。
+W|3|carefully|小心地||Carry the glasses carefully.|小心地端着玻璃杯。
+W|3|slowly|慢慢地||Grandma walks slowly.|奶奶慢慢地走。
+W|4|fall|摔倒；掉下||Don't fall on the ice!|别在冰上摔倒！
+W|4|break|打碎；弄断||Don't break the mirror!|别打碎镜子！
+W|4|terrible|糟糕的||The weather is terrible today.|今天天气糟糕极了。
+W|4|fine|很好的||I was ill, but I am fine now.|我之前病了，现在好了。
+W|4|awake|醒着的||The baby is awake again.|宝宝又醒了。
+W|4|asleep|睡着的|😴|Dad is asleep on the sofa.|爸爸在沙发上睡着了。
+W|5|sorry|对不起||I am sorry I am late.|对不起，我迟到了。
+W|5|please|请||Can you help me, please?|请帮帮我好吗？
+W|5|worry|担心||Don't worry. The dog is safe.|别担心。狗很安全。
+W|5|matter|事情；要紧||What is the matter with your arm?|你的胳膊怎么了？
+W|5|why|为什么|❓|Why are you sad?|你为什么难过？
+W|5|because|因为||I am happy because it is Friday.|我很高兴，因为今天星期五。
+L|1|听谁哪里不舒服|headache=头疼,toothache=牙疼,earache=耳朵疼,cough=咳嗽|ache 是「疼」，前面的词说哪里疼：head 头、tooth 牙、ear 耳朵。|开头那一截最重要。
+> Three children are not at school today. Maria has got a headache. Peter has got a toothache. Nikos has got a cough. | What has Peter got? | 听句子，选出 Peter 怎么了。 | A toothache;A headache;A cough;An earache | 第三句说 Peter has got a toothache。头疼的是 Maria。
+> My sister ate lots of ice cream. Now she has got a stomach-ache. I am not ill, but Dad has got an earache. | What has the sister got? | 听句子，选出姐姐怎么了。 | A stomach-ache;An earache;A cough;A headache | 第二句说 she has got a stomach-ache，因为她吃了太多冰淇淋。
+P|1|have / has got a …|headache=头疼,cough=咳嗽,earache=耳朵疼|说「我头疼」用 I have got a headache；he、she 用 has got。ear 开头的词前面用 an。|先看主语，再看后面的词怎么开头。
+> | Grandpa ____ got a cough today. | 选词填空，说爷爷今天咳嗽。 | has;have;is;does | Grandpa 是一个人，后面有 got，所以用 has。
+> | The baby has got ____ earache. | 选词填空，说宝宝耳朵疼。 | an;a;two;any | earache 以 e 的读音开头，所以用 an。
+S|1|说不舒服|I have got a headache, and my brother has got a cough.|headache 的 ch 读 k，cough 结尾读 f
+P|1|ill、toothache 哪个用 be|ill=生病的,toothache=牙疼,stomach-ache=肚子疼|ill 是「怎么样」，用 am、is、are；toothache、cough 是「得了什么」，用 have got、has got。|空格后面是样子，还是一种病痛？
+> | My teacher ____ ill today. | 选词填空，说我的老师今天生病了。 | is;has;does;have | ill 说的是怎么样，My teacher 是一个人，所以用 is。
+> | I ____ got a stomach-ache. | 选词填空，说我肚子疼。 | have;am;has;do | stomach-ache 是得了什么，后面有 got，主语是 I，所以用 have。
+L|2|听哪里疼|shoulder=肩膀,neck=脖子,hurt=疼,tooth=牙齿|My leg hurts 是「我的腿疼」，hurts 前面就是疼的地方。|身体部位说了好几个，只有一个疼。
+> I played basketball yesterday. My legs are OK, but my shoulder hurts. I can't throw a ball today. | What hurts? | 听句子，选出哪里疼。 | The shoulder;The leg;The neck;The hand | 第二句说 my shoulder hurts，腿没有事。
+> Look, Mum! My tooth is in my hand. It doesn't hurt, but my mouth is red. Can I have some water? | What is in the hand? | 听句子，选出手里是什么。 | A tooth;Some water;A red ball;An apple | 第一句说 My tooth is in my hand，牙掉下来了。
+P|2|hurt 还是 hurts|hurt=疼,shoulder=肩膀,neck=脖子|一个地方疼用 hurts；两个或更多地方疼用 hurt。|看前面的身体部位有没有加 s。
+> | My neck ____ today. | 选词填空，说我今天脖子疼。 | hurts;hurt;hurting;is hurt | neck 只有一个，所以用 hurts。
+> | My shoulders ____ after swimming. | 选词填空，说游泳后我两边肩膀疼。 | hurt;hurts;hurting;is hurt | shoulders 加了 s，不止一个，所以用 hurt。
+T|2|写哪里不舒服|Write one sentence with I have got or hurts.|用 I have got 或 hurts 写一句话，说哪里不舒服。|I have got a headache, and my neck hurts.|用上 I have got 或 hurts，写出哪里不舒服|I have got,a headache,a cough,my leg,my shoulder,hurts,today
+L|2|听看牙医|matter=怎么了,why=为什么,tooth=牙齿,sick=恶心的,hurt=疼,stomach=肚子|看病的对话，先说哪里疼，再说为什么。|开始疼的时间也会说到。
+> Hello, Anna. What is the matter? My tooth hurts. It started on Sunday. Do you eat lots of sweets? Yes, I do! | When did it start? | 听对话，选出什么时候开始疼的。 | On Sunday;On Monday;On Friday;On Tuesday | Anna 说 It started on Sunday。
+> Peter was sick on the bus this morning. He had two burgers and a milk drink for breakfast! His stomach is better now. | Why was Peter sick? | 听句子，选出 Peter 为什么恶心。 | He ate two burgers;He was very cold;He ate ten cakes;He was very late | 第二句说他早餐吃了 two burgers，吃得太多了。
+L|3|听医生怎么说|medicine=药,rest=休息,must=必须,should=应该|must 是必须做，should 是最好做，mustn't 是不许做。|can't 和 mustn't 后面是不能做的事。
+> The doctor looked at Sam's ear. "Take this medicine every morning. You should rest today. You mustn't swim this week." | What must Sam not do? | 听句子，选出 Sam 不能做什么。 | Swim;Rest;Take medicine;Go to bed | 医生说 You mustn't swim this week，因为耳朵不能进水。
+> Grandma has got a cold. She should drink hot tea with lemon, and she should sleep. Grandpa makes the soup. | What should Grandma drink? | 听句子，选出奶奶应该喝什么。 | Hot tea;Cold milk;Orange juice;Water with ice | 第二句说 She should drink hot tea with lemon。
+P|3|must、should 加原形|must=必须,should=应该,slowly=慢慢地|must、should 和 can 一样，后面用动词原形，he、she 也不加 s。|空格前面是不是 must 或 should？
+> | Maria must ____ her medicine. | 选词填空，说 Maria 必须吃药。 | take;takes;taking;to take | 前面有 must，后面用原形，所以用 take。
+> | You ____ run on the ice. It is dangerous! | 选词填空，说不许在冰上跑，很危险。 | mustn't;must;should;are | 后一句说很危险，是不许做，所以用 mustn't。
+S|3|说应该做的事|You should rest and take your medicine.|should 的 l 不发音
+R|3|读 Leon 生病了|because=因为,why=为什么,medicine=药,rest=休息,ill=生病的,carefully=小心地|看病的短文，会写哪里不舒服、医生说什么、后来怎样。|医生说了三件事，看清哪件是不许做的。
+> On Monday Leon was ill. His head was hot, and he had a cough. His mum took him to the doctor. The doctor listened to him carefully. "You must rest for three days. Take this medicine after breakfast, and drink lots of water. Don't go to school." Leon was sad, because there was a football game on Wednesday. On Friday he was better, and he was back at school. | How long must Leon rest? | 读短文，选出 Leon 必须休息多久。 | Three days;One day;Five days;A week | 医生说 You must rest for three days。
+> | ^Why was Leon sad? | 读短文，选出 Leon 为什么难过。 | He can't play football;He has a toothache;His mum is angry;He dropped his book | 星期三有足球比赛，他要休息，不能去。
+L|4|听出了什么事|fell=掉下（过去）,fall=摔倒,break=打碎,awake=醒着的,asleep=睡着的|出事的句子里，先听谁，再听发生了什么。fell 是 fall 的过去式，broke 是 break 的过去式。|东西是谁弄坏的，听清楚。
+> It was a terrible morning! I dropped my cup. The cat jumped on the table, and Mum's plate fell on the floor. | What fell on the floor? | 听句子，选出什么掉到了地上。 | A plate;A cat;A lamp;A book | 第三句说 Mum's plate fell on the floor。
+> It is ten o'clock at night. Dad is asleep on the sofa. The baby is awake, and Mum is singing to her. | Who is awake? | 听句子，选出谁醒着，不睡觉。 | The baby;Dad;The dog;Grandpa | 第三句说 The baby is awake。爸爸睡着了。
+P|4|Don't 加原形|fall=摔倒,break=打碎,carefully=小心地|叫人别做某事，用 Don't 加动词原形；叫人去做，直接用动词原形开头。|句子是叫人做，还是叫人别做？
+> | ____ break the window with your ball! | 选词填空，叫人别用球打碎窗户。 | Don't;Doesn't;Not;Isn't | 叫人别做某事，用 Don't 开头。
+> | ____ slowly. Grandma is tired. | 选词填空，叫人慢慢走，奶奶累了。 | Walk;Walks;Walking;To walk | 直接叫人做一件事，用动词原形开头，所以用 Walk。
+R|4|读滑倒的小丑|fell=摔倒（过去）,fall=摔倒,hurt=受伤,fine=很好的,terrible=糟糕的|故事里有坏事也有好事，看清最后的结果。|看起来很糟的事，不一定真的很糟。
+> Yesterday a clown was in the square on a very small bike. The road was wet. The clown fell, and his hat went into the river! The children stopped laughing. "Are you hurt?" asked a girl. The clown was quiet. Then he jumped up and took a balloon from his shoe. "I am fine!" he shouted. The children clapped. A dog came back with his hat in its mouth. | Where did the clown's hat go? | 读故事，选出小丑的帽子去了哪里。 | Into the river;Into a tree;Under a car;Into a shop | 故事说 his hat went into the river。
+> | ^Who had the hat at the end? | 读故事，选出最后谁拿着帽子。 | A dog;A girl;A man;A bird | 最后一句说 A dog came back with his hat in its mouth。
+T|4|写给生病朋友的建议|Write one sentence with You should or You must to a friend who is ill.|朋友生病了，用 You should 或 You must 写一句话，告诉他怎么做。|You should drink hot tea and rest.|用上 You should 或 You must，后面用动词原形|You should,You must,rest,drink,take,go to bed,medicine,water
+L|5|听为什么|because=因为,why=为什么,worry=担心,matter=事情|because 后面就是原因。|听到 why 以后，准备听 because。
+> Why is Peter late? Because he can't find his shoes. Don't worry, the bus is late too! | Why is Peter late? | 听对话，选出 Peter 为什么迟到。 | He can't find his shoes;The bus is early;He is ill today;He is asleep now | 回答说 Because he can't find his shoes。
+> What is the matter, Maria? I am sad because my best friend moved to a new city. I am sorry, Maria. We can call her! | Why is Maria sad? | 听对话，选出 Maria 为什么难过。 | Her friend moved;She has a cough;She is very tired;Her dog is ill | Maria 说 because my best friend moved to a new city。
+P|5|because、but、and|because=因为,sorry=对不起,why=为什么|because 后面说原因，but 后面说相反的事，and 把两件事连起来。|后半句是不是在回答「为什么」？
+> | I am tired ____ I went to bed late. | 选词填空，说我很累，因为我睡得晚。 | because;but;why;or | 后半句说的是累的原因，所以用 because。
+> | I am tired, ____ I want to play. | 选词填空，说我很累，但是我还想玩。 | but;because;why;or | 累和想玩意思相反，所以用 but。
+R|5|读道歉的信|glasses=眼镜,dear=亲爱的,sorry=对不起,because=因为,worry=担心,break=打碎|道歉信会写做错了什么、为什么、要怎么补上。|信里有两个人的东西，看清是谁的。
+> Dear Anna, I am very sorry. Yesterday I dropped your blue glasses. I didn't see them because it was night. Please don't be angry. My dad can fix them on Saturday. He is very good at this. For two days you can wear my old glasses. They are ugly, but they are safe! Your friend, Sam | What did Sam drop? | 读信，选出 Sam 摔了什么。 | Anna's glasses;His old glasses;A blue cup;Dad's phone | 信里说 I dropped your blue glasses，他把 Anna 的蓝眼镜摔坏了。
+> | ^Who can fix them? | 读信，选出谁能修好。 | Sam's dad;Anna's dad;Sam;The teacher | 信里说 My dad can fix them on Saturday，写信的人是 Sam。
+S|5|道歉|I am sorry I am late. Please don't worry.|sorry 的 o 读短音，worry 的 o 读得像「呃」

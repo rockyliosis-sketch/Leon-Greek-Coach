@@ -1,0 +1,80 @@
+W|1|meat|肉|🥩|My dad cooks meat on Sunday.|我爸爸星期日做肉。
+W|1|chicken|鸡肉；鸡|🍗|I like chicken and rice.|我喜欢鸡肉和米饭。
+W|1|potato|土豆|🥔|There is a big potato in the soup.|汤里有一个大土豆。
+W|1|tomato|西红柿|🍅|The tomato is red and wet.|西红柿又红又湿。
+W|1|some|一些||I have got some bread.|我有一些面包。
+W|1|any|任何；一些（用于疑问和否定）||There isn't any milk.|一点牛奶都没有了。
+W|2|pasta|意大利面|🍝|We eat pasta on Friday.|我们星期五吃意大利面。
+W|2|noodles|面条|🍜|The noodles are hot.|面条很烫。
+W|2|salad|沙拉|🥗|Mum makes a green salad.|妈妈做一份绿色沙拉。
+W|2|sauce|酱汁||I like red sauce on my pasta.|我喜欢意大利面上放红色酱汁。
+W|2|sandwich|三明治|🥪|I eat a cheese sandwich at school.|我在学校吃奶酪三明治。
+W|2|burger|汉堡|🍔|Sam wants a burger for lunch.|Sam 午餐想吃汉堡。
+W|3|lemon|柠檬|🍋|There is lemon in my tea.|我的茶里有柠檬。
+W|3|mango|芒果|🥭|This mango is sweet.|这个芒果很甜。
+W|3|pear|梨|🍐|I eat a pear every day.|我每天吃一个梨。
+W|3|grape|葡萄|🍇|The baby can't eat a big grape.|宝宝不能吃大颗的葡萄。
+W|3|pineapple|菠萝|🍍|A pineapple is yellow inside.|菠萝里面是黄色的。
+W|3|watermelon|西瓜|🍉|We eat watermelon in summer.|我们夏天吃西瓜。
+W|4|fruit|水果||Apples are my best fruit.|苹果是我最爱的水果。
+W|4|vegetable|蔬菜||Which vegetable do you like?|你喜欢哪种蔬菜？
+W|4|cake|蛋糕|🎂|There is a birthday cake on the table.|桌上有一个生日蛋糕。
+W|4|chocolate|巧克力|🍫|My sister wants some chocolate.|我妹妹想要一些巧克力。
+W|4|ice cream|冰淇淋|🍦|Ice cream is cold and sweet.|冰淇淋又凉又甜。
+W|4|store|商店（美式说法）||The store is next to the bank.|商店在银行旁边。
+W|5|buy|买||I buy milk at the supermarket.|我在超市买牛奶。
+W|5|money|钱|💶|I have got some money in my bag.|我包里有一些钱。
+W|5|many|许多（能数的）||How many eggs have you got?|你有多少个鸡蛋？
+W|5|much|许多（不能数的）||How much is this red hat?|这顶红帽子多少钱？
+W|5|carrot|胡萝卜|🥕|Rabbits eat a carrot every day.|兔子每天吃一根胡萝卜。
+W|5|onion|洋葱|🧅|There is an onion in the soup.|汤里有一个洋葱。
+L|1|听晚餐有什么|meat=肉,chicken=鸡肉,potato=土豆,any=一点（没有）|听到 there isn't any 或 there aren't any，说的是「没有」。|有的东西有，有的没有，听清 isn't 和 aren't。
+> What is for dinner, Dad? There is chicken with potatoes. There isn't any soup today. | What is for dinner? | 听对话，选出晚餐有什么。 | Chicken;Soup;Fish;Eggs | 爸爸说 There is chicken with potatoes，还说今天没有汤。
+> Mum is in the kitchen. There are some tomatoes on the table, but there aren't any potatoes. There is meat in the cupboard. | What is on the table? | 听句子，选出桌上有什么。 | Tomatoes;Potatoes;Meat;Bread | 第二句说 There are some tomatoes on the table。土豆没有了，肉在橱柜里。
+P|1|some 和 any|salad=沙拉,some=一些,any=一些,tomato=西红柿|说「有一些」用 some；说「没有」或者问「有没有」，用 any。|看句子里有没有 not，或者句尾是不是问号。
+> | There are ____ tomatoes in the salad. | 选词填空，说沙拉里有一些西红柿。 | some;any;a;an | 这句说「有」，西红柿不止一个，所以用 some。
+> | There isn't ____ meat in my soup. | 选词填空，说我的汤里没有肉。 | any;some;a;two | 句子里有 isn't，说的是没有，所以用 any。
+S|1|说喜欢吃什么|I like chicken, but I don't like meat with potatoes.|chicken 和 kitchen 的读音要分清
+P|1|不能数的东西|meat=肉,rice=米饭,potato=土豆|meat、rice、milk 不能一个一个数，后面不加 s，动词用 is；potatoes 能数，不止一个时用 are。|这样东西能一个一个数吗？
+> | The meat ____ in the kitchen. | 选词填空，说肉在厨房里。 | is;are;am;be | meat 不能一个一个数，当成一样东西，所以用 is。
+> | The potatoes ____ hot. | 选词填空，说土豆很烫。 | are;is;am;be | potatoes 加了 es，不止一个，所以用 are。
+L|2|听在餐馆点菜|pasta=意大利面,salad=沙拉,burger=汉堡,sandwich=三明治|点菜时每个人要的不一样，把人和吃的一对一对记。|听到 but 时，后面常常换了一样。
+> We are in the cafe. Dad wants pasta with red sauce. Mum wants a salad. I want a burger. | What does Mum want? | 听句子，选出妈妈想要什么。 | A salad;Some pasta;A burger;A sandwich | 第三句说 Mum wants a salad。意大利面是爸爸要的。
+> Anna likes noodles, but today she wants a cheese sandwich. Her brother wants noodles with chicken. | What does Anna want today? | 听句子，选出 Anna 今天想要什么。 | A sandwich;Some noodles;A burger;A salad | 第一句说 but today she wants a cheese sandwich。面条是哥哥要的。
+P|2|Do / Does 问喜好|pasta=意大利面,sandwich=三明治,burger=汉堡|问平时喜不喜欢，用 Do you like；想知道对方现在要不要，用 Do you want。he、she 换成 Does。|看回答里的动词，再想问的是谁。
+> | ____ you want a sandwich? Yes, I do. | 选词填空，问你要不要三明治。 | Do;Does;Are;Is | 问的是 you，回答是 I do，所以用 Do。
+> | ____ Peter like burgers? No, he doesn't. | 选词填空，问 Peter 喜不喜欢汉堡。 | Does;Do;Is;Are | 问的是 Peter，回答是 he doesn't，所以用 Does。
+T|2|写想吃的午餐|Write one sentence about what you want for lunch.|写一句话，说你午餐想吃什么。|I want a chicken sandwich for lunch.|用上 I want 和 for lunch|I want,some pasta,a sandwich,a burger,noodles,a salad,for lunch
+L|2|听三明治里有什么|sandwich=三明治,sauce=酱汁,salad=沙拉,cheese=奶酪|with 后面是「配着、带着」的东西，in 后面是「里面」。|几样吃的里放的东西不同。
+> There is cheese in my sandwich. There is an egg in Sam's sandwich. We drink orange juice. | What is in Sam's sandwich? | 听句子，选出 Sam 的三明治里有什么。 | An egg;Cheese;Chicken;An orange | 第二句说 There is an egg in Sam's sandwich。奶酪在说话人的三明治里。
+> I make a salad for my family. There are tomatoes and cheese in it. The sauce is on the noodles. | What is on the noodles? | 听句子，选出面条上有什么。 | Sauce;Cheese;Tomatoes;Eggs | 最后一句说 The sauce is on the noodles。西红柿和奶酪在沙拉里。
+L|3|听喜欢什么水果|mango=芒果,pear=梨,grape=葡萄,watermelon=西瓜|水果名字一个接一个，听清是谁喜欢、谁不喜欢。|doesn't like 是不喜欢。
+> Maria likes pears and grapes. Her brother doesn't like pears. He likes watermelon. | What does the brother like? | 听句子，选出弟弟喜欢什么。 | Watermelon;Pears;Grapes;Mangoes | 最后一句说 He likes watermelon，还说他不喜欢梨。
+> There is a big pineapple on the table. Grandpa wants it. Grandma wants a mango, and I want some grapes. | What does Grandma want? | 听句子，选出奶奶想要什么。 | A mango;A pineapple;Some grapes;A pear | 第三句说 Grandma wants a mango。菠萝是爷爷想要的。
+P|3|a / an / some 加水果|orange=橙子,pear=梨,grape=葡萄|一个用 a 或 an，后面的词以 a、e、i、o、u 的读音开头用 an；不止一个用 some。|先看有没有加 s，再看开头的读音。
+> | I eat ____ orange after lunch. | 选词填空，说我午饭后吃一个橙子。 | an;a;some;two | orange 没加 s，只有一个，又以 o 的读音开头，所以用 an。
+> | I eat ____ grapes after dinner. | 选词填空，说我晚饭后吃一些葡萄。 | some;an;a;one | grapes 加了 s，不止一颗，所以用 some。
+S|3|说水果|I want some grapes and a sweet mango.|grapes 的 a 读字母 A 的音
+R|3|读集市上的水果|watermelon=西瓜,pineapple=菠萝,lemon=柠檬,pear=梨|逛集市的短文，会写谁选了什么，按人名去找。|有一样东西他们没有选，注意 not。
+> Sam and his grandma are at the market. There are red apples, yellow lemons and huge watermelons. Grandma chooses four lemons and six pears. Sam wants a watermelon, but it is huge. He chooses a small pineapple. The man at the market is kind. Sam eats a sweet grape there. | What does Sam choose? | 读短文，选出 Sam 选了什么。 | A pineapple;A watermelon;Four lemons;Six pears | 短文说西瓜太大，He chooses a small pineapple。
+> | ^How many lemons does Grandma choose? | 读短文，选出奶奶选了几个柠檬。 | Four;Six;One;Ten | 短文说 Grandma chooses four lemons and six pears，六说的是梨。
+L|4|听生日的点心|cake=蛋糕,chocolate=巧克力,ice cream=冰淇淋,fruit=水果|听「谁做的」「谁吃的」，先抓人，再抓东西。|几样点心味道不一样。
+> It is Leon's birthday. Mum makes a chocolate cake. Grandma has got fruit from her garden. The ice cream is from Dad. | Who makes the cake? | 听句子，选出谁做蛋糕。 | Mum;Grandma;Dad;Leon | 第二句说 Mum makes a chocolate cake。冰淇淋是爸爸买的。
+> The store is open. Anna wants chocolate ice cream. Peter wants lemon ice cream. Maria doesn't want ice cream. She wants an apple. | Who wants lemon ice cream? | 听句子，选出谁想要柠檬冰淇淋。 | Peter;Anna;Maria;Sam | 第三句说 Peter wants lemon ice cream。Anna 要的是巧克力味。
+P|4|or 和 and|fruit=水果,vegetable=蔬菜,cake=蛋糕|两样都有用 and；问「哪一样」用 or，意思是「还是」。|句子是说两样都要，还是让人选一样？
+> | Do you want fruit ____ cake? Cake! | 选词填空，问你要水果还是蛋糕。 | or;and;with;of | 回答只选了蛋糕，是让人选一样，所以用 or。
+> | I like tomatoes ____ potatoes. They are my best vegetables! | 选词填空，说我喜欢西红柿和土豆。 | and;or;but;of | 后一句用 They，说明两样都喜欢，所以用 and。
+R|4|读健康的一天|vegetable=蔬菜,fruit=水果,chocolate=巧克力,healthy=健康的|讲吃什么的短文，常按早餐、午餐、晚餐的顺序写。|看清楚哪样东西是天天吃，哪样不是。
+> Maria likes sweet food, but she knows that fruit is healthy. For breakfast she has some milk and a pear. At school she eats a chicken sandwich and a tomato. For dinner her family has vegetables with rice or fish. Maria eats chocolate on Sunday, not every day. She drinks water every day. | When does Maria eat chocolate? | 读短文，选出 Maria 什么时候吃巧克力。 | On Sunday;Every day;For breakfast;At school | 短文说 Maria eats chocolate on Sunday, not every day。
+> | ^What does Maria have for breakfast? | 读短文，选出 Maria 早餐吃什么。 | Milk and a pear;Rice and fish;A sandwich;Chocolate | 短文说 For breakfast she has some milk and a pear。三明治是在学校吃的。
+T|4|写喜欢的水果或蔬菜|Write one sentence about a fruit or vegetable you like.|写一句话，说你喜欢哪种水果或蔬菜，什么时候吃。|I like watermelon, and I eat it in summer.|写出一种水果或蔬菜，再说什么时候吃|I like,I eat,apples,grapes,tomatoes,in summer,every day
+L|5|听买东西|euro=欧元,buy=买,money=钱,carrot=胡萝卜,onion=洋葱|买东西时听两样：买什么、买多少。|数字跟在哪样东西前面？
+> Can I help you? Yes, I want to buy six carrots and two onions. Here is the money. | How many carrots does the woman buy? | 听对话，选出女人买几根胡萝卜。 | Six;Two;Four;Eight | 她说 six carrots and two onions，两个说的是洋葱。
+> How much is the green bag? It is ten euros. And the red hat? It is five euros. | How much is the hat? | 听对话，选出帽子多少钱。 | Five euros;Ten euros;Two euros;Six euros | 最后说红帽子 It is five euros。十欧元是绿色的包。
+P|5|How many / How much|many=许多,much=许多,money=钱|能一个一个数的（词尾加了 s）用 How many；不能数的，比如 milk、money，用 How much。|看后面的词有没有加 s。
+> | How ____ onions are there? There are six. | 选词填空，问有几个洋葱。 | many;much;old;any | onions 加了 s，能一个一个数，所以用 many。
+> | How ____ milk do you want? | 选词填空，问你要多少牛奶。 | much;many;old;any | milk 不能一个一个数，所以用 much。
+R|5|读一张购物单|buy=买,money=钱,onion=洋葱,euro=欧元|故事里有数量也有价钱，看清数字后面的词。|想买的和真正买到的，不一定一样。
+> Mum is busy today. Anna and her brother go to the store. They have got twenty euros. Mum wants some bread, six eggs, a chicken and three onions. The store has got bread, eggs and chicken, but there aren't any onions. Anna buys carrots for the soup. The food is twelve euros. Her brother wants ice cream, but he can't have it today. | What does the store not have? | 读短文，选出商店里没有什么。 | Onions;Eggs;Bread;Chicken | 短文说 there aren't any onions，所以 Anna 买了胡萝卜。
+> | ^How much is the food? | 读短文，选出这些吃的多少钱。 | Twelve euros;Twenty euros;Six euros;Three euros | 短文说 The food is twelve euros。二十欧元是他们带的钱。
+S|5|买东西时说|How much is this cake? I want to buy it.|much 的 u 读短音，this cake 连着说

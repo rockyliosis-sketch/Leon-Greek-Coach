@@ -1,0 +1,80 @@
+W|1|was|是；在（is、am 的过去式）||I was at home yesterday.|我昨天在家。
+W|1|were|是；在（are 的过去式）||We were at the beach on Sunday.|我们星期日在海滩。
+W|1|good|好的|👍|This soup is good.|这个汤很好喝。
+W|1|nice|不错的；友好的||Our new teacher is nice.|我们的新老师人很好。
+W|1|beautiful|美丽的||The sea is beautiful in the morning.|早上的大海很美。
+W|1|very|非常||The mountain is very big.|这座山非常大。
+W|2|angry|生气的|😠|Dad is angry with the dog.|爸爸在生狗的气。
+W|2|afraid|害怕的|😨|My sister is afraid of the dark.|我妹妹怕黑。
+W|2|tired|累的|🥱|I am tired after football.|踢完足球我很累。
+W|2|hungry|饿的||I am hungry. When is lunch?|我饿了。什么时候吃午饭？
+W|2|thirsty|口渴的||The dog is thirsty. Give it water.|狗渴了。给它水喝。
+W|2|boring|无聊的||This game is boring.|这个游戏很无聊。
+W|3|exciting|令人兴奋的||The football game was exciting.|那场足球赛很激动人心。
+W|3|scary|吓人的||The pirate song is scary.|那首海盗歌很吓人。
+W|3|surprised|惊讶的|😮|Mum was surprised on her birthday.|妈妈生日那天很惊喜。
+W|3|great|很棒的||We were a great team.|我们是一支很棒的队伍。
+W|3|funny|好笑的||The clown was funny.|小丑很好笑。
+W|3|silly|傻乎乎的||My brother has got a silly hat.|我哥哥有一顶傻乎乎的帽子。
+W|4|here|这里||Come here, please.|请过来这里。
+W|4|there|那里||My shoes are there, under the bed.|我的鞋在那里，床下面。
+W|4|again|再一次||Sing that song again.|把那首歌再唱一遍。
+W|4|ugly|丑的||The old lorry is ugly.|那辆旧卡车很丑。
+W|4|too|也；太||I like tennis too.|我也喜欢网球。
+W|4|but|但是||It is sunny but cold.|天气晴朗，但是很冷。
+W|5|party|聚会|🎉|My party is on Saturday.|我的聚会在星期六。
+W|5|present|礼物|🎁|This present is for my mum.|这份礼物是给妈妈的。
+W|5|balloon|气球|🎈|The red balloon is in the tree.|红气球在树上。
+W|5|picnic|野餐|🧺|We have a picnic in the park.|我们在公园里野餐。
+W|5|friendly|友好的||Our dog is friendly.|我们家的狗很友好。
+W|5|lots of|许多||There are lots of children here.|这里有许多孩子。
+L|1|听昨天在哪里|yesterday=昨天,beautiful=美丽的,nice=不错的|听到 was、were，说的是以前；听到 is、are，说的是现在。|昨天和今天的地方不一样。
+> Yesterday we were at the zoo. Today we are at home. It is raining, but Grandma is here. | Where were they yesterday? | 听句子，选出他们昨天在哪里。 | At the zoo;At home;At school;At the beach | 第一句说 Yesterday we were at the zoo。今天才在家。
+> Sam was in Athens on Monday. It was sunny and beautiful there. Today he is at school. | Where was Sam on Monday? | 听句子，选出 Sam 星期一在哪里。 | In Athens;At school;At the cinema;At home | 第一句说 Sam was in Athens on Monday。今天才在学校。
+P|1|was 还是 were|flower=花,was=是（过去）,were=是（过去）,nice=不错的|说过去：I、he、she 或一样东西用 was；you、we、they 或好几样用 were。|先数一数主语是几个。
+> | My aunt ____ very nice to me yesterday. | 选词填空，说阿姨昨天对我很好。 | was;were;are;am | My aunt 是一个人，说的是昨天，所以用 was。
+> | The flowers ____ beautiful last week. | 选词填空，说上周那些花很美。 | were;was;is;am | The flowers 不止一朵，说的是上周，所以用 were。
+S|1|说昨天的天气|It was sunny yesterday, and the sea was beautiful.|was 读得很轻，beautiful 的重音在前面
+P|1|现在还是过去|yesterday=昨天,today=今天,good=好的|看时间词：yesterday、last week 是过去，用 was、were；now、today 是现在，用 am、is、are。|找到句子里的时间词。
+> | The weather ____ good now. | 选词填空，说现在天气很好。 | is;was;were;are | 有 now，说的是现在，天气是一样东西，所以用 is。
+> | The weather ____ good last Sunday. | 选词填空，说上个星期日天气很好。 | was;is;were;are | 有 last Sunday，已经过去，天气是一样东西，所以用 was。
+L|2|听他们怎么了|angry=生气的,tired=累的,hungry=饿的,thirsty=口渴的|hungry 和 angry 听起来像，hungry 开头有 h。|几个人感觉不同，先找人名。
+> After the game Peter was tired. Sam was hungry, and Nikos was thirsty. Their mum was happy! | Who was hungry? | 听句子，选出谁饿了。 | Sam;Peter;Nikos;Mum | 第二句说 Sam was hungry。口渴的是 Nikos。
+> The cat is on the table! Dad is angry. The baby is tired. My sister is afraid of the cat. | Who is angry? | 听句子，选出谁生气了。 | Dad;The baby;The sister;Mum | 第二句说 Dad is angry。害怕的是妹妹。
+P|2|wasn't / weren't|afraid=害怕的,tired=累的,boring=无聊的|说过去「不是、不在」：一个用 wasn't，好几个用 weren't；don't、doesn't 不和 tired 这类词直接连用。|空格后面是动作，还是形容词？
+> | I ____ afraid of the dog yesterday. | 选词填空，说昨天我不怕那只狗。 | wasn't;weren't;don't;doesn't | 主语是 I，说的是昨天，afraid 是形容词，所以用 wasn't。
+> | The games ____ boring last Friday. | 选词填空，说上星期五的游戏不无聊。 | weren't;wasn't;don't;isn't | The games 不止一个，说的是上星期五，所以用 weren't。
+T|2|写昨天的心情|Write one sentence with I was about yesterday.|用 I was 写一句话，说你昨天怎么样或者在哪里。|I was tired yesterday after school.|用上 I was 和 yesterday|I was,yesterday,tired,hungry,happy,at home,at school
+L|2|听为什么哭|tired=累的,hungry=饿的,thirsty=口渴的,afraid=害怕的|猜原因时，听前后两句话，常常一句说感觉，一句说为什么。|先听到的感觉，后来可能变了。
+> The baby is sad. Is she hungry? No, she isn't. Is she tired? Yes! It is ten o'clock at night. | How is the baby? | 听句子，选出宝宝怎么了。 | She is tired;She is hungry;She is thirsty;She is afraid | 问饿不饿时回答 No，问累不累时回答 Yes。
+> It is hot today. The horse runs to the water and drinks and drinks! | How is the horse? | 听句子，选出马怎么了。 | Thirsty;Hungry;Afraid;Angry | 天很热，马跑去喝水，说明它渴了。
+L|3|听电影怎么样|exciting=令人兴奋的,scary=吓人的,funny=好笑的,boring=无聊的|同一样东西，每个人觉得不一样，听清是谁说的。|先抓人名，再听他用了哪个词。
+> We were at the cinema on Friday. It was exciting for me. My brother was afraid. It was scary for him. | What was it like for the brother? | 听句子，选出弟弟觉得怎么样。 | Scary;Exciting;Funny;Boring | 最后说 It was scary for him，him 就是弟弟。
+> The funfair was great. The clown was very funny. Dad's hat was silly! But the train was boring. | What was boring? | 听句子，选出什么很无聊。 | The train;The clown;The hat;The funfair | 最后一句说 But the train was boring。小丑很好笑。
+P|3|Was / Were 提问|great=很棒的,surprised=惊讶的,exciting=令人兴奋的,party=聚会|问过去：把 was 或 were 放到最前面。一个用 Was，you 和好几个用 Were。|回答里的词能帮你。
+> | ____ the party great? Yes, it was. | 选词填空，问聚会好不好玩。 | Was;Were;Do;Are | 问的是 the party，一样东西，回答是 it was，所以用 Was。
+> | ____ your parents surprised? Yes, they were. | 选词填空，问你爸妈惊不惊讶。 | Were;Was;Do;Is | 问的是两个人，回答是 they were，所以用 Were。
+S|3|说好笑的事|The clown was funny, and we were very happy.|funny 和 happy 结尾都读「衣」
+R|3|读一场比赛|exciting=令人兴奋的,surprised=惊讶的,great=很棒的,tired=累的|讲比赛的短文，前半和后半的心情常常不同。|看清 first 和 at the end 说的是什么时候。
+> Last Saturday Leon was at a football game with his dad. There were a hundred people there. First the game was boring, and Leon was sad. But at the end it was very exciting! The last ball was from a small girl in the red team. The people were surprised. It was a great day, but at night Leon was tired. | How was the game at the end? | 读短文，选出比赛最后怎么样。 | Exciting;Boring;Silly;Scary | 短文说 at the end it was very exciting。无聊是开始的时候。
+> | ^Who was the last ball from? | 读短文，选出最后一球是谁踢的。 | A small girl;Leon;Leon's dad;A tall boy | 短文说 The last ball was from a small girl in the red team。
+L|4|听也和再一次|again=再一次,too=也,here=这里,very=非常|too 放在句尾，意思是「也」，说明两个人一样。|听清 too 前面说的是谁。
+> I like noodles, and my dad likes noodles too. My mum doesn't like noodles. She likes rice. | Who likes noodles too? | 听句子，选出谁也喜欢面条。 | Dad;Mum;Grandma;Sam | 第一句说 my dad likes noodles too。妈妈不喜欢。
+> Peter was late on Monday. He was late again on Wednesday. Today he is here at eight o'clock. | When was Peter late again? | 听句子，选出 Peter 哪天又迟到了。 | On Wednesday;On Monday;On Friday;On Sunday | 第二句说 He was late again on Wednesday。星期一是第一次。
+P|4|and、but、too|but=但是,too=也,very=非常|前后意思一样用 and；前后意思相反用 but；句尾说「也」用 too。|前后两半是一个方向，还是相反？
+> | The house is old ____ beautiful. My sister doesn't like old houses, but she likes it. | 选词填空，说房子虽然旧，但是很美。 | but;too;very;of | 旧和美放在一起有转折，后一句也说明了，所以用 but。
+> | Anna can swim. Her brother can swim ____. | 选词填空，说她弟弟也会游泳。 | too;but;and;very | 两个人都会，空格在句尾说「也」，所以用 too。
+R|4|读搬家后的信|here=这里,there=那里,too=也,very=非常|信里拿新地方和旧地方作比较，here 是新地方，there 是旧地方。|was 说的是以前的家，is 说的是现在的家。
+> Hi, Sam! I am in our new flat now. It is very nice here. My bedroom is big, and there is a park in front of the building. My old bedroom was small, but there was a big garden there. I was sad on Monday. Today I am happy again. I have got a new friend, Maria. She likes hockey too! Nikos | What was Nikos's old bedroom like? | 读信，选出 Nikos 以前的卧室怎么样。 | Small;Big;Ugly;New | 信里说 My old bedroom was small。大的是现在的卧室。
+> | ^What does Maria like? | 读信，选出 Maria 喜欢什么。 | Hockey;Football;Tennis;Swimming | 最后说 She likes hockey too。
+T|4|写有转折的句子|Write one sentence with but.|用 but 写一句话，说两件相反的事。|I like tennis, but I don't like hockey.|用上 but，前后意思要相反|I like,but,I don't like,it is,sunny,cold,old
+L|5|听聚会上的东西|party=聚会,present=礼物,balloon=气球,lots of=许多|聚会上东西多，把数量、颜色和东西配对。|问的是气球还是礼物，听清楚。
+> Anna's party was great. There were ten red balloons and a big cake. There were six presents on the table. | How many presents were there? | 听句子，选出有几份礼物。 | Six;Ten;Two;Eight | 最后一句说 There were six presents。十个的是气球。
+> The picnic was in the park. There were lots of sandwiches, but there wasn't any juice. We were thirsty! | What was not at the picnic? | 听句子，选出野餐时没有什么。 | Juice;Sandwiches;Children;Trees | 第二句说 there wasn't any juice，所以大家口渴。
+P|5|There was / There were|picnic=野餐,balloon=气球,lots of=许多|说过去「有」：一个用 There was，两个或更多用 There were。|看后面的词是一个，还是许多。
+> | There ____ lots of balloons at the party. | 选词填空，说聚会上有许多气球。 | were;was;is;are | lots of balloons 有许多，聚会已经结束，应该用 were。
+> | There ____ a present on my bed yesterday. | 选词填空，说昨天我床上有一份礼物。 | was;were;is;are | a present 只有一份，说的是昨天，所以用 was。
+R|5|读下雨的野餐|picnic=野餐,friendly=友好的,present=礼物,balloon=气球|故事里有件事和计划不一样，想一想后来怎么办了。|天气变了，地方也跟着变了。
+> It was Maria's birthday yesterday. Her picnic was in the park at one o'clock. There were sandwiches, fruit and lots of balloons. But at two o'clock there was rain! The food was wet, and Maria was sad. A friendly woman was at the cafe door. "Come here!" It was warm and dry in the cafe. The party was great, and the best present was a small cat. | Where were the children after two o'clock? | 读短文，选出两点以后孩子们在哪里。 | In the cafe;In the park;At home;At school | 下雨后，一位友好的女士叫他们进咖啡馆，里面又暖又干。
+> | ^What was the best present? | 读短文，选出最好的礼物是什么。 | A small cat;A balloon;A big cake;A book | 最后一句说 the best present was a small cat。
+S|5|说聚会|There were lots of balloons at my party.|were 读得轻，lots of 连着读

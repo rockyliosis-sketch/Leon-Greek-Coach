@@ -13,7 +13,7 @@ from pathlib import Path
 SMALL = set("""a an the and but or is are am be i you he she it we they my your his her our their me him them us
 this that these those what where who how when many in on at to of for with do does don't doesn't not no yes
 have has got can can't isn't aren't there here one two three four five six seven eight nine ten hello hi
-leon sam nikos maria anna peter greece athens china italy""".split())
+did see then leon sam nikos maria anna peter sofia mr ok greece athens china italy africa""".split())
 IRREGULAR = {'men': 'man', 'women': 'woman', 'children': 'child', 'people': 'person'}
 only = {int(x) for x in sys.argv[1:]}
 
@@ -28,10 +28,17 @@ def known(word, pool):
     for end in ('s', 'es', 'ing'):
         if base.endswith(end):
             forms |= {base[: -len(end)], base[: -len(end)] + 'e'}
+    if base.endswith("n't"):
+        forms.add(base[:-3])
     if base.endswith('ies'):
         forms.add(base[:-3] + 'y')
     if re.search(r'([a-z])\1ing$', base):  # running → run
         forms.add(base[:-4])
+    # 过去式第 19 周教，比较级第 21 周教；在那以前不要用
+    for end in ('ed', 'er', 'est'):
+        if base.endswith(end) and len(base) > len(end) + 2:
+            stem = base[: -len(end)]
+            forms |= {stem, stem + 'e', stem[:-1] if stem[-1] == stem[-2] else stem, stem[:-1] + 'y' if stem[-1] == 'i' else stem}
     forms |= {IRREGULAR[base]} if base in IRREGULAR else set()
     return bool(forms & pool)
 
