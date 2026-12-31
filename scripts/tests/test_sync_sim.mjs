@@ -168,10 +168,10 @@ const openPage = async () => {
     return r.result?.result?.value;
   };
   let script;
-  const go = async (url, net, needReady = true) => {
+  const go = async (url, net, needReady = true, init = '') => {
     if (script) await cmd('Page.removeScriptToEvaluateOnNewDocument', { identifier: script });
     script = (await cmd('Page.addScriptToEvaluateOnNewDocument', {
-      source: `window.alert=()=>{};window.confirm=()=>true;window.__net=${JSON.stringify({ sdk: 'ok', rest: 'on', lat: 0, ...net })};`,
+      source: `window.alert=()=>{};window.confirm=()=>true;window.__net=${JSON.stringify({ sdk: 'ok', rest: 'on', lat: 0, ...net })};${init}`,
     })).result.identifier;
     await cmd('Page.navigate', { url });
     for (let i = 0; i < 40; i++) {
@@ -231,7 +231,42 @@ const cloudState = (c) => ({
   user_feedback: c.user_feedback_0?.user_feedback,
   textbook_preferences: { circledWordsByBookPage: c.textbook_notes_0?.circledWordsByBookPage },
 });
-const missing = (s) => Object.entries(CHECKS).filter(([, f]) => !f(s)).map(([k]) => k);
+const missing = (s, checks = CHECKS) => Object.entries(checks).filter(([, f]) => !f(s)).map(([k]) => k);
+
+// ── 第二轮：同样这些进度又往前做了几题 ──
+const DO_MORE = `
+const d = window.__db, s = d.getCurrentSharedState(), T = ${JSON.stringify(T)};
+const base = () => ({ date: T, blocks: {}, vocabChecks: { morning: false, afternoon: false, night: false } });
+void d.mutateMissionTimersAtomic(T, base, (p) => ({ ...p, blocks: { ...p.blocks, block_web: { ...p.blocks.block_web, elapsedSec: 3500 } } }));
+d.recordLocalCompletedModule(T, 'matching');
+void d.saveSharedState({ completed_date_modules: { ...s.completed_date_modules, [T]: [...s.completed_date_modules[T], 'matching'] } });
+void d.saveSharedState({ answer_log: [...s.answer_log, { d: T, m: 'spelling', q: 'δεύτερο', ok: true, h: false, ms: 99, t: Date.now(), v: 'SIM' }] });
+void d.saveSharedState({ daily_reading: { dr_two: { d: T, score: 4, total: 5 } } });
+void d.saveSharedState({ vocab_srs: { ...s.vocab_srs, neo: { level: 4 } } });
+void d.appendCustomVocabSafe([{ id: 100, word_greek: 'δεύτερος', word_chinese: '第二', note_date: T, book_id: '今日生词笔记', unit: 200 }]);
+void d.saveSharedState({ page_progress: [...s.page_progress, { id: 'p_two', bookId: 'b1', upToPage: 12, date: T }] });
+d.savePracticeModuleProgress(T, 'matching', { doneIds: ['x', 'y'], index: 12, score: 2, walked: 12, updatedAt: Date.now() });
+void d.saveSharedState({ adaptive_mastery_state: { ...s.adaptive_mastery_state, tieredSections: { ...s.adaptive_mastery_state.tieredSections, newSec: { sectionId: 'newSec', stage: 'base', okIds: ['q1', 'q2'], wrongIds: [] } } } });
+void d.saveSharedState({ gold_saint_sanctuary: { ...s.gold_saint_sanctuary, neo: 2 } });
+void d.saveSharedState({ skipped_date_modules: { ...s.skipped_date_modules, [T]: { spelling: ['7', '8'] } } });
+void d.saveSharedState({ textbook_preferences: { circledWordsByBookPage: { ...s.textbook_preferences.circledWordsByBookPage, 'b:1': [{ greek: 'νέο', zh: '新' }, { greek: 'δύο', zh: '二' }] } } });
+void d.saveUserFeedbackReliable({ id: 'fb_two', questionId: '2', greek: 'x', expected: 'y', status: 'pending', date: T, note: '第二条' }, s.user_feedback);
+`;
+const MORE_CHECKS = {
+  任务计时: (s) => s.daily_missions?.[T]?.blocks?.block_web?.elapsedSec === 3500 && s.daily_missions[T].blocks.block_web.status === 'done',
+  模块打卡: (s) => ['quiz', 'spelling', 'matching'].every((m) => s.completed_date_modules?.[T]?.includes(m)),
+  做题记录: (s) => ['old', 'νέο', 'δεύτερο'].every((q) => s.answer_log?.filter((e) => e.q === q).length === 1),
+  每日阅读: (s) => s.daily_reading?.dr_new?.score === 5 && s.daily_reading.dr_two?.score === 4,
+  单词复习: (s) => s.vocab_srs?.neo?.level === 4 && Boolean(s.vocab_srs.old),
+  新录生词: (s) => [1, 99, 100].every((id) => s.custom_vocab?.some((x) => x.id === id)),
+  课本页码: (s) => ['p0', 'p_new', 'p_two'].every((id) => s.page_progress?.some((p) => p.id === id)),
+  做到第几题: (s) => s.practice_progress?.[T]?.matching?.index === 12,
+  闯关进度: (s) => s.adaptive_mastery_state?.tieredSections?.newSec?.okIds?.length === 2 && Boolean(s.adaptive_mastery_state.tieredSections.oldSec),
+  黄金十二宫: (s) => s.gold_saint_sanctuary?.neo === 2 && s.gold_saint_sanctuary.old === 1,
+  跳过的题: (s) => s.skipped_date_modules?.[T]?.spelling?.length === 2,
+  课本圈词: (s) => s.textbook_preferences?.circledWordsByBookPage?.['b:1']?.length === 2,
+  题目报错: (s) => ['fb0', 'fb_new', 'fb_two'].every((id) => s.user_feedback?.some((f) => f.id === id)),
+};
 
 const HANG = { sdk: 'hang', rest: 'on' };
 const OFF = { sdk: 'hang', rest: 'off' };
@@ -249,6 +284,22 @@ const CASES = [
   { name: '浏览器空间塞满时断网，做完刷新', net: OFF, wait: 3000, to: '/', fill: true },
   { name: '浏览器完全存不进、又断网，恢复后不刷新', net: OFF, wait: 18000, recover: true, xp: false, blocked: true },
   { name: '断网期间另一台设备也在写', net: OFF, wait: 3000, to: '/', other: true },
+  { name: '积分撞车：前两次被别的保存抢先，第三次存上', settle: { clash: 2 }, want: 104, tries: 3 },
+  { name: '积分撞车：次次被抢先，最多试 3 次', settle: { clash: 99 }, want: null, tries: 3 },
+  { name: '积分撞车：别的设备已经加过这笔，不能再加', settle: { clash: 1, clashPatch: [[['score'], 104, 0], [['daily_rewards_awarded'], { sim: true }, 0]] }, want: null, score: 104, tries: 1 },
+  { name: '积分结算遇到其他错误，只试一次', settle: { condFail: 503 }, want: null, tries: 1 },
+  { name: '补发到一半关页面：断网后恢复', net: OFF, half: 'close' },
+  { name: '补发到一半关页面：通道卡死、直连可用', net: HANG, half: 'close' },
+  { name: '补发到一半：不关页面，全部补完', net: OFF, half: 'stay' },
+  { name: '直连存好后换设备接着做，回来不许盖掉', net: HANG, half: 'other' },
+  { name: '留着的之后又点了一下，断着网关页面', newer: true },
+  { name: '跨月：上月有没存上的题，上月那份晚到 1.5 秒', roll: 'late', net: { slowGet: { answer_log_2026_12: 1500 } } },
+  { name: '跨月：没有欠账，刷题页自动补传昨天的缓存', roll: 'cache', net: { slowGet: { answer_log_2026_12: 4000 } } },
+  { name: '跨月：上月那份一直读不到，后来恢复', roll: 'unread', net: { noGet: ['answer_log_2026_12'] } },
+  { name: '跨月：上次关页面时「先留着」的上月题，云端又退回去了', roll: 'held', net: { slowGet: { answer_log_2026_12: 1500 } } },
+  { name: '跨月：通道卡死、直连可用', roll: 'rest', net: {} },
+  { name: '跨月：上月那份云端本来就没有', roll: 'none', net: {} },
+  { name: '跨月：开着页面跨过零点', roll: 'midnight', net: {} },
   { name: '点按钮：网络正常', net: {}, wait: 5000, tap: true },
   { name: '点按钮：通道很慢', net: { sdk: 'slow', rest: 'on' }, wait: 30000, tap: true },
   { name: '点按钮：通道卡死', net: HANG, wait: 30000, tap: true },
@@ -262,6 +313,8 @@ const CASES = [
 const TAP_LIMIT_MS = 500;
 const runTapCase = async (c) => {
   const bad = [];
+  // 量的是网站快不快：等其他情况的几十个页面都打开完再点，免得把电脑忙不过来算进去
+  if (picked.length > 8) await sleep(8000);
   const { cloud, url } = await serve();
   const page = await openPage();
   await page.go(`${url}/`, {});
@@ -320,8 +373,246 @@ const runTapCase = async (c) => {
   return bad;
 };
 
+/** 积分结算走直连时撞上别的保存：只有版本冲突才重来，最多 3 次，绝不多加 */
+const runSettleCase = async (c) => {
+  const bad = [];
+  const { cloud, url } = await serve();
+  const page = await openPage();
+  await page.go(`${url}/`, {});
+  await sleep(1000);
+  await page.setNet({ ...HANG, ...c.settle });
+  await page.run(`window.__db.settleDailyXpRewardsAtomic((x) => (x.daily_rewards_awarded?.sim
+    ? { newlyEarnedXp: 0, nextDailyRewardsAwarded: x.daily_rewards_awarded, hasMissingFlag: false }
+    : { newlyEarnedXp: 4, nextDailyRewardsAwarded: { ...x.daily_rewards_awarded, sim: true }, hasMissingFlag: false })).then((r) => { window.__got = { v: r && r.nextScore }; })`.replace(/^/, 'void '));
+  let got;
+  for (let i = 0; i < 40 && !got; i++) {
+    await sleep(500);
+    got = await page.run('return window.__got');
+  }
+  if (!got || got.v !== c.want) bad.push(`积分结算返回 ${JSON.stringify(got?.v)}，应为 ${c.want}`);
+  const score = c.score ?? c.want ?? 100;
+  if (cloud.docs.shared_state.score !== score) bad.push(`云端积分应为 ${score}，实际 ${cloud.docs.shared_state.score}`);
+  const tries = await page.run('return window.__net.condWrites');
+  if (tries !== c.tries) bad.push(`应该写 ${c.tries} 次，实际 ${tries} 次`);
+  if (page.errors.length) bad.push(`页面报错：${page.errors[0]}`);
+  return bad;
+};
+
+/**
+ * 官方组件里还排着旧的几份，直连已经把最新的存上了；接着旧的按顺序补发，把云端暂时改回旧样子。
+ * 这时关页面，后面几题不能丢；换设备接着做过的，也不能被这台设备盖回去。
+ */
+const runHalfCase = async (c) => {
+  const bad = [];
+  const { cloud, url } = await serve();
+  const page = await openPage();
+  await page.go(`${url}/`, {});
+  await sleep(1000);
+  await page.setNet(c.net);
+  await page.run(DO_WORK);
+  await sleep(17000);
+  const mark = await page.run('return window.__net.queued');
+  await page.run(DO_MORE);
+  await sleep(17000);
+  if (c.net === OFF) {
+    await page.setNet({ rest: 'on' });
+    await page.run("window.dispatchEvent(new Event('online'))");
+  }
+  // 连接还卡着，但直连已经存好：不许一直提示没存上
+  let left = ['?'];
+  for (let i = 0; i < 40 && left.length; i++) {
+    await sleep(500);
+    left = await page.run('return window.__db.unsavedLabels(0)');
+  }
+  if (left.length) bad.push(`直连可用，却一直算没存上：${left.join('、')}`);
+  // 断网时的「模块打卡」走它自己的待确认清单，要等官方组件恢复或重开页面才补，这里不查
+  const direct = missing(cloudState(cloud.docs), MORE_CHECKS).filter((k) => c.net === HANG || k !== '模块打卡');
+  if (direct.length) bad.push(`直连没有把最新的存上：${direct.join('、')}`);
+
+  if (c.half === 'other') {
+    await page.go('about:blank', {}, false).catch(() => {});
+    applyOp(cloud, 'textbook_notes_srs', { patch: [[['vocab_srs', 'neo'], { level: 9 }]] });
+    applyOp(cloud, 'shared_state', { patch: [
+      [['practice_progress', T, 'matching'], { doneIds: ['x', 'y', 'z'], index: 20, score: 3, walked: 20, updatedAt: Date.now() }],
+      [['gold_saint_sanctuary', 'neo'], 5],
+      [['skipped_date_modules', T, 'spelling'], []],
+      [['daily_missions', T, 'blocks', 'block_web', 'elapsedSec'], 3600],
+      [['daily_missions', T, 'hasTutorClass'], true],
+    ] });
+    applyOp(cloud, 'model_gym_mastery', { patch: [[['state', 'tieredSections', 'newSec', 'okIds'], ['q1', 'q2', 'q3']]] });
+  } else if (c.half === 'close') {
+    await page.setNet({ sdk: 'ok', budget: mark });
+    for (let i = 0; i < 50 && (await page.run('return window.__net.sent')) < mark; i++) await sleep(100);
+    await sleep(500);
+    const back = missing(cloudState(cloud.docs), MORE_CHECKS);
+    if (back.length < 8) bad.push(`没有模拟出「停在一半」，这项没测到：只退回了 ${back.join('、')}`);
+  } else await page.setNet({ sdk: 'ok' });
+
+  if (c.half === 'stay') await sleep(6000);
+  else {
+    await page.go(`${url}/`, {});
+    await sleep(6000);
+  }
+  const state = 'return window.__db.getCurrentSharedState()';
+  if (c.half === 'other') {
+    for (const [where, s] of [['云端', cloudState(cloud.docs)], ['页面上', await page.run(state)]]) {
+      const wrong = Object.entries({
+        单词复习: s.vocab_srs.neo.level === 9,
+        做到第几题: s.practice_progress[T].matching.index === 20,
+        黄金十二宫: s.gold_saint_sanctuary.neo === 5,
+        跳过的题: s.skipped_date_modules[T].spelling.length === 0,
+        闯关进度: s.adaptive_mastery_state.tieredSections.newSec.okIds.length === 3,
+        任务计时: s.daily_missions[T].blocks.block_web.elapsedSec === 3600 && s.daily_missions[T].hasTutorClass === true,
+      }).filter(([, ok]) => !ok).map(([k]) => k);
+      if (wrong.length) bad.push(`${where}盖掉了另一台设备后来做的：${wrong.join('、')}`);
+    }
+  } else {
+    const inCloud = missing(cloudState(cloud.docs), MORE_CHECKS);
+    if (inCloud.length) bad.push(`云端丢了后面几题：${inCloud.join('、')}`);
+    const onPage = missing(await page.run(state), MORE_CHECKS);
+    if (onPage.length) bad.push(`页面上丢了后面几题：${onPage.join('、')}`);
+  }
+  if (cloud.docs.shared_state.score !== 104 && c.net === HANG) bad.push(`积分应为 104，实际 ${cloud.docs.shared_state.score}`);
+  const rest = await page.run("return Object.keys(localStorage).filter((k) => /^leon_(save_outbox|dirty_mission|held_mission)/.test(k)).map((k) => localStorage[k]).join(' ').slice(0, 300)");
+  if (rest) bad.push(`都存上了，待存清单却没清空：${rest}`);
+  if (page.errors.length) bad.push(`页面报错：${page.errors[0]}`);
+  return bad;
+};
+
+/**
+ * 跨月：页面时钟拨到希腊时间 2027-01-01，12 月那份在云端有 3 条新的、2 条没有时间的旧的。
+ * 补传上个月的题只能并进去，绝不能把整份盖成只剩这几条；读不到就先不写，1 月的照存。
+ */
+const DEC = 'answer_log_2026_12';
+const JAN = 'answer_log_2027_01';
+const log = (d, q, t) => ({ d, m: 'spelling', q, ok: true, h: false, ms: 900 + t, t });
+// 头两条是没有时间的旧记录，看着一样，也不能并成一条
+const DEC_OLD = [...[true, false].map((ok) => ({ d: '2026-12-28', m: 'matching', q: 'ίδιο', ok, h: false })), log('2026-12-28', 'παλιό1', 1), log('2026-12-30', 'παλιό2', 2), log('2026-12-31', 'παλιό3', 3)];
+const runRolloverCase = async (c) => {
+  const bad = [];
+  const { cloud, url } = await serve();
+  cloud.docs.shared_state.shard_manifest.activeAnswerMonths = ['2026_12'];
+  cloud.docs.shared_state.completed_date_modules = {};
+  cloud.docs[JAN] = { month: '2027_01', entries: [] };
+  if (c.roll === 'none') delete cloud.docs[DEC];
+  // 跨零点那种情况一开始 12 月还是当月，走整份保存，不放没有时间的旧记录
+  else cloud.docs[DEC] = { month: '2026_12', entries: c.roll === 'midnight' ? DEC_OLD.slice(2) : DEC_OLD };
+  const old = (cloud.docs[DEC]?.entries || []).map((e) => e.q);
+  const owed = { ...log('2026-12-31', 'χρωστάω', 4), ok: false, w: ['x'] };
+  const at = c.roll === 'midnight' ? '2026-12-31T21:59:48Z' : '2027-01-01T08:00:00Z';
+  // 只拨时钟，不停表；本机存的东西只在第一次打开时放进去
+  const init = `
+    { const Real = Date, off = Real.parse('${at}') - ${Date.now()};
+      window.Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(Real.now() + off); } static now() { return Real.now() + off; } };
+      const F = Intl.DateTimeFormat.prototype, parts = F.formatToParts, fmt = Object.getOwnPropertyDescriptor(F, 'format').get;
+      F.formatToParts = function (d) { return parts.call(this, d ?? Date.now()); };
+      Object.defineProperty(F, 'format', { configurable: true, get() { const f = fmt.call(this); return (d) => f(d ?? Date.now()); } });
+      if (location.protocol === 'http:' && !localStorage.simSeeded) {
+        localStorage.simSeeded = '1';
+        ${c.roll === 'cache' ? `localStorage.leon_answer_log = ${JSON.stringify(JSON.stringify(DEC_OLD.slice(-1)))};` : ''}
+        ${['cache', 'midnight', 'rest'].includes(c.roll) ? '' : `localStorage.leon_save_outbox_v1 = JSON.stringify({ answer_log: { '2026-12-31|spelling|χρωστάω|4|0': { v: ${JSON.stringify(owed)}, n: 'sim_1', at: Date.now() - 3600000${c.roll === 'held' ? ", held: 'old_page', was: []" : ''} } } });`}
+      }
+    }`;
+  const qs = (id) => (cloud.docs[id]?.entries || []).map((e) => e.q);
+  const outbox = () => page.run("return localStorage.leon_save_outbox_v1 || ''");
+  const same = (label, got, want) => {
+    if ([...got].sort().join() !== [...want].sort().join()) bad.push(`${label}应为 ${want.join('、') || '空'}，实际 ${[...got].join('、') || '空'}`);
+  };
+  const add = (e) => page.run(`const d = window.__db; void d.saveSharedState({ answer_log: [...(d.getCurrentSharedState().answer_log || []), ${JSON.stringify(e)}] });`);
+  const page = await openPage();
+
+  if (c.roll === 'midnight') {
+    await page.go(`${url}/`, c.net, true, init);
+    // 连存两题：第一题在路上，第二题排队时正好跨过零点，1 月的题不能把它挤掉
+    await page.setNet({ sdk: 'slow' });
+    await add(log('2026-12-31', 'χρωστάω', 4));
+    await sleep(300);
+    await add(log('2026-12-31', 'δεύτερο', 5));
+    while (await page.run("return Date.now() < Date.parse('2026-12-31T22:00:01Z')")) await sleep(200);
+    await add(log('2027-01-01', 'νέο', 6));
+    await page.setNet({ sdk: 'ok' });
+    await sleep(25000);
+    same('12 月', qs(DEC), [...old, 'χρωστάω', 'δεύτερο']);
+    same('1 月', qs(JAN), ['νέο']);
+    if (await outbox()) bad.push(`都存上了，待存清单却没清空：${await outbox()}`);
+    return bad;
+  }
+
+  await page.go(`${url}${c.roll === 'cache' ? '/practice' : '/'}`, c.net, true, init);
+  if (c.roll === 'rest') {
+    await page.setNet(HANG);
+    await add(owed);
+  }
+  // 孩子接着做 1 月的题
+  await add(log('2027-01-01', 'νέο', 6));
+  await sleep(c.roll === 'rest' ? 26000 : 8000);
+  same('1 月', qs(JAN), ['νέο']);
+  if (c.roll === 'rest') {
+    same('通道还卡着，12 月', qs(DEC), [...old, 'χρωστάω']);
+    // 排队的旧写入这时才发出来，发完要补存一次，清单才算清
+    await page.setNet({ sdk: 'ok' });
+    await sleep(6000);
+    same('通道恢复后，1 月', qs(JAN), ['νέο']);
+  }
+  if (c.roll === 'unread') {
+    same('读不到时，12 月', qs(DEC), old);
+    const left = await outbox();
+    if (!left.includes('χρωστάω')) bad.push('没存上的那条从清单里没了');
+    if (left.includes('νέο')) bad.push('1 月的已经存上，清单却没划掉');
+    // 这期间另一台设备也往 12 月补了一条
+    cloud.docs[DEC] = { ...cloud.docs[DEC], entries: [...cloud.docs[DEC].entries, log('2026-12-31', 'άλλο', 7)] };
+    old.push('άλλο');
+    await page.setNet({ noGet: [] });
+    await page.run("window.dispatchEvent(new Event('online'))");
+    await sleep(5000);
+  }
+  const want = c.roll === 'cache' ? old : [...old, 'χρωστάω'];
+  same('12 月', qs(DEC), want);
+  same('页面上', new Set((await page.run('return window.__db.getCurrentSharedState().answer_log')).map((e) => e.q)), [...new Set([...want, 'νέο'])]);
+  if (await outbox()) bad.push(`都存上了，待存清单却没清空：${await outbox()}`);
+  if (!['cache', 'held'].includes(c.roll) && cloud.docs.answer_log_mistakes.mistakes['spelling:χρωστάω']?.wrongCount !== 1) bad.push('错题本没有记上，或者记重了');
+  if (page.errors.length) bad.push(`页面报错：${page.errors[0]}`);
+  return bad;
+};
+
+/** 留着的那份之后，又点了一下还没存上，这时关页面：最后那一下不能丢 */
+const runNewerCase = async (c) => {
+  const bad = [];
+  const { cloud, url } = await serve();
+  const page = await openPage();
+  await page.go(`${url}/`, {});
+  await sleep(1000);
+  await page.setNet(HANG);
+  const step = (sec, status) => page.run(`void window.__db.mutateMissionTimersAtomic('${T}', () => ({ date: '${T}', blocks: {}, vocabChecks: { morning: false, afternoon: false, night: false } }), (p) => ({ ...p, blocks: { ...p.blocks, block_web: { status: '${status}', elapsedSec: ${sec}, currentStep: 0, runningSinceMs: null } } }))`);
+  await step(100, 'in_progress');
+  await sleep(16500);
+  const first = await page.run('return window.__net.queued');
+  await step(200, 'in_progress');
+  await sleep(16500);
+  const held = await page.run("return localStorage.leon_save_outbox_v1 || ''");
+  if (!held.includes('daily_missions')) bad.push('没有出现「先留着」，这项没测到');
+  await page.setNet({ rest: 'off' });
+  await step(300, 'done');
+  await sleep(16500);
+  await page.setNet({ sdk: 'ok', budget: first });
+  for (let i = 0; i < 50 && (await page.run('return window.__net.sent')) < first; i++) await sleep(20);
+  await page.go('about:blank', {}, false).catch(() => {});
+  const mid = cloud.docs.shared_state.daily_missions?.[T]?.blocks?.block_web?.elapsedSec;
+  await page.go(`${url}/`, {});
+  await sleep(6000);
+  const b = cloud.docs.shared_state.daily_missions?.[T]?.blocks?.block_web;
+  if (b?.elapsedSec !== 300 || b?.status !== 'done') bad.push(`最后一下丢了：关页面时云端 ${mid}，重开后云端 ${b?.elapsedSec} ${b?.status}`);
+  const p = await page.run(`return window.__db.getCurrentSharedState().daily_missions?.['${T}']?.blocks?.block_web`);
+  if (p?.elapsedSec !== 300 || p?.status !== 'done') bad.push(`页面上最后一下丢了：${p?.elapsedSec} ${p?.status}`);
+  return bad;
+};
+
 const runCase = async (c) => {
+  if (c.newer) return runNewerCase(c);
   if (c.tap) return runTapCase(c);
+  if (c.settle) return runSettleCase(c);
+  if (c.half) return runHalfCase(c);
+  if (c.roll) return runRolloverCase(c);
   const bad = [];
   const { cloud, url } = await serve();
   const page = await openPage();
