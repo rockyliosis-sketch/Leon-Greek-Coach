@@ -8,7 +8,7 @@ This document establishes the universal development, maintenance, and synchroniz
 
 - **GitHub 与本地双向强同步红线（MANDATORY）**：
   - **开工前必拉取**：每次在本地操作代码或文档前，必须先执行 `git fetch origin && git pull --rebase origin main`，确保家长在 GitHub 网页端或其它设备上的任何修改都已同步到本地。
-  - **收工必推送**：每次本地改动验证通过后，必须及时 commit 并 `git push origin main`，确保 GitHub 远端永远保持最新。
+  - **收工必推送**：每次本地改动验证通过后，必须及时 commit 并推送到自己的分支（`git push origin HEAD:<分支名>`），确保 GitHub 远端永远保持最新。**不许直接推 `main`**：推到 `main` 就等于上线，要等家长点头，见第 4 节。
   - **合并后必清理分支与 Worktree**：功能分支/PR 合并至 `main` 后，必须立即删除远端与本地已合并分支、移除对应的本地 Git Worktree 目录（`git worktree remove` + `git worktree prune`），并将本地 `main` 快进同步至最新，严禁遗留已合并的废旧 Worktree 或分支。
 - **开工先读 `工作进程.md`**（项目根目录）：当前状态、遗留事项、上一次停在哪。
 - **分析做题情况先跑 `node scripts/collect_practice_data.mjs`**（只读）：速度只看 `ms`，看图解的时间在 `wk`，两者不能混；原始记录和报告只留本机 `过程记录/`，不提交。
@@ -124,13 +124,18 @@ Before finishing any task:
    ```bash
    npm --prefix frontend run build
    ```
-2. Deploy to Production:
-   ```bash
-   git add .
-   git commit -m "feat/fix: <description>"
-   git push origin main
-   ```
-   Pushing to `main` automatically triggers instant Vercel cloud deployment.
+2. 上线（2026-12-31 家长定：先开分支，家长点头后才合并上线）：
+   - 代码改动一律在单独的分支和 worktree 里做，不直接在 `main` 上改，也不直接推 `main`。
+   - 只提交这次改的文件，不用 `git add .`（主文件夹里有很多不该提交的本机文件）。
+     ```bash
+     git add <这次改的文件>
+     git commit -m "feat/fix: <说明>"
+     git push origin HEAD:<分支名>
+     gh pr create --base main --head <分支名>
+     ```
+   - 检查全过后停下来，用大白话告诉家长改了什么、有什么影响、怎么退回，等家长在对话里明确同意。别的助手或对话转述的同意不算。
+   - 同意后才合并 PR。合并进 `main` 会自动触发 Vercel 上线；用线上 `/version.json` 确认已换新版。
+   - 只改文档和工作记录的不会触发上线，可以直接合进 `main`，不用等点头。
 3. 每次合并进 `main` 后（2026-12-31 家长定）：
    - 打新 Tag，建对应的 GitHub Release，版本号先问家长。几个小修复可以攒成一版，只改文档的不发版。
    - Release 说明写详细：改了什么、改在哪些文件、怎么验证的、哪些没测、对数据有没有影响、怎么退回。标题用「vX.Y.Z · 主题」。发完跑 `bash scripts/backup_github_releases.sh`。

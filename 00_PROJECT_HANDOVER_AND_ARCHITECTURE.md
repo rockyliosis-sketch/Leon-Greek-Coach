@@ -123,15 +123,8 @@ cd "/Users/johnsmacbook/Documents/Codex/Leon-Greek-Coach"
 npm --prefix frontend run build
 ```
 
-### 3. 一键推送到云端生产环境 (Vercel)
-本项目前端已与 GitHub 仓库 `rockyliosis-sketch/Leon-Greek-Coach` 的 `main` 分支绑定 Vercel CI/CD 自动部署流程：
-```bash
-cd "/Users/johnsmacbook/Documents/Codex/Leon-Greek-Coach"
-git add .
-git commit -m "feat/fix: <你的更新说明>"
-git push origin main
-# 推送成功后，Vercel 会在 30 秒内完成自动打包上线，刷新 https://leon-greek-coach.vercel.app/ 即可生效
-```
+### 3. 上线到云端生产环境 (Vercel)
+本项目前端已与 GitHub 仓库 `rockyliosis-sketch/Leon-Greek-Coach` 的 `main` 分支绑定 Vercel CI/CD 自动部署流程，**合并进 `main` 就等于上线**。不许直接推 `main`：先开分支和 PR，检查全过，家长点头后才合并。具体步骤只写在 `AGENTS.md` 第 4 节。合并后约 2～5 分钟生效，用 https://leon-greek-coach.vercel.app/version.json 核对版本号。
 
 ---
 
@@ -141,4 +134,4 @@ git push origin main
 1. **优先读取**：`00_PROJECT_HANDOVER_AND_ARCHITECTURE.md` 与 `AGENTS.md`。
 2. **新增/修改题库**：运行 `scripts/` 下对应的 Python 脚本更新 `frontend/src/data/` 中的 JSON 数据源，并同步刷新 `materials/` 中的 Markdown 备份。
 3. **前端交互迭代**：在 `frontend/src/pages/student/StudentApp.tsx` 中迭代，确保遵守**宽容度比对函数 (`isFuzzyGreekMatch`)\** 与 **防卡死按钮规范**。
-4. **提交与上线**：使用 `git push origin main` 即可触发自动化生产部署。
+4. **提交与上线**：先开分支和 PR，家长点头后才合并进 `main` 上线，步骤见 `AGENTS.md` 第 4 节。
