@@ -131,3 +131,8 @@ Before finishing any task:
    git push origin main
    ```
    Pushing to `main` automatically triggers instant Vercel cloud deployment.
+3. 每次合并进 `main` 后（2026-12-31 家长定）：
+   - 打新 Tag，建对应的 GitHub Release，版本号先问家长。几个小修复可以攒成一版，只改文档的不发版。
+   - Release 说明写详细：改了什么、改在哪些文件、怎么验证的、哪些没测、对数据有没有影响、怎么退回。标题用「vX.Y.Z · 主题」。发完跑 `bash scripts/backup_github_releases.sh`。
+   - 确认改动已进 `main`、没有只存在本机的文件后，删掉已合并的分支（GitHub 和本地），移走用完的 worktree，不强制删除。
+   - 答复里写明清理和发版的结果。
