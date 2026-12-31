@@ -23,7 +23,7 @@ import type { AnswerLogEntry, GoldSaintSanctuaryState, SharedState } from '../db
 import { addDaysStr } from './dailyMissionHelpers';
 import { getScoutLevelInfo } from './levelSystem';
 import { isMakeupApproved } from './makeupCheckIn';
-import { countRequiredBlocksDone } from './optionalBlocks';
+import { isMissionDayDone } from './optionalBlocks';
 
 export const GOLD_SAINT_UNLOCK_XP = 3401;
 
@@ -435,11 +435,11 @@ export function evaluateGoldSaintXpIncrement(
   }
 
   // C 轨：连续每日 80% 精准连胜 Combo（最高 +20 XP/天；须当日真实达标 >=80% 且完成 >= 6 个有效部分或当日任务已收尾，防 3 个简单模块就提前锁死 C 轨）
-  const missionDoneCount = countRequiredBlocksDone(sharedState.daily_missions?.[dateStr]?.blocks);
+  const missionDayDone = isMissionDayDone(dateStr, sharedState.daily_missions?.[dateStr]?.blocks);
   const readyForC =
     bEligible &&
     (summary.overallAccPct ?? 0) >= 80 &&
-    (summary.eligiblePartCount >= 6 || missionDoneCount >= 2);
+    (summary.eligiblePartCount >= 6 || missionDayDone);
   if (readyForC && summary.precisionStreakDays >= 2 && !next[`gs_c_${dateStr}`]) {
     const cXp = computeTrackCXp(summary.precisionStreakDays);
     if (cXp > 0) {

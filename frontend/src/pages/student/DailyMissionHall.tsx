@@ -112,7 +112,7 @@ import {
 import { AdaptiveMasteryArena } from '../../components/AdaptiveMasteryArena';
 import { EnglishBlockPage } from '../../components/EnglishBlockPage';
 import { coreOf, coreWordsDone } from '../../lib/englishCore';
-import { ENGLISH_BLOCK_ID, ENGLISH_WORDS_REQUIRED_FROM } from '../../lib/optionalBlocks';
+import { ENGLISH_BLOCK_ID, isEnglishRequired } from '../../lib/optionalBlocks';
 import { useUnsavedLabels } from '../../lib/useUnsavedLabels';
 import { englishNeed, latestEnglishPages } from '../../lib/englishSync';
 import { countTurnarounds, evaluateTurnaroundXp } from '../../lib/remedy';
@@ -1969,11 +1969,11 @@ const DailyMissionHall: React.FC = () => {
 
       if (deficitMin >= 2) {
         setEarlyFinishMsg(
-          `「${activeBlock.title}」已完成！本区块未足的 ${deficitMin} 分钟已自动顺延叠加到下一个区块。三大区块全部完成且满 ${Math.round(targetBlockTotalSec / 60)} 分钟自动发放 +10 XP！`
+          `「${activeBlock.title}」已完成！本区块未足的 ${deficitMin} 分钟已自动顺延叠加到下一个区块。三大区块全部完成且满 ${Math.round(targetBlockTotalSec / 60)} 分钟${isEnglishRequired(todayStr) ? '，再做完区块四英语，' : ''}自动发放 +10 XP！`
         );
       } else {
         setEarlyFinishMsg(
-          `太棒了！「${activeBlock.title}」已扎实通关！三大区块全部完成且满 ${Math.round(targetBlockTotalSec / 60)} 分钟自动发放 +10 XP！`
+          `太棒了！「${activeBlock.title}」已扎实通关！三大区块全部完成且满 ${Math.round(targetBlockTotalSec / 60)} 分钟${isEnglishRequired(todayStr) ? '，再做完区块四英语，' : ''}自动发放 +10 XP！`
         );
       }
     } else {
@@ -5711,7 +5711,7 @@ const DailyMissionHall: React.FC = () => {
             const englishRunning = !runningBlock && Boolean(todayMission.blocks?.[ENGLISH_BLOCK_ID]?.runningSinceMs);
             if (!runningBlock && !englishRunning) return null;
             const rbId = runningBlock ? runningBlock.id : ENGLISH_BLOCK_ID;
-            const rbTitle = runningBlock ? runningBlock.title : '区块四：英语加练';
+            const rbTitle = runningBlock ? runningBlock.title : '区块四：英语';
             const rbState = todayMission.blocks?.[rbId];
             const rbLiveSec = getLiveElapsedSec(rbState?.elapsedSec, rbState?.runningSinceMs, nowMs);
             return (
@@ -6116,7 +6116,7 @@ const DailyMissionHall: React.FC = () => {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 220 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: '#0f172a' }}>
-                      区块四：英语（约 20 分钟）
+                      区块四：英语（约 30 分钟 · 每天必做）
                     </h3>
                     <span
                       data-english-card-status="true"
@@ -6164,8 +6164,10 @@ const DailyMissionHall: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <div data-english-words-status={englishWordsDone ? 'done' : 'todo'} style={{ fontSize: 13.5, color: englishWordsDone ? '#047857' : '#b45309', fontWeight: 700 }}>
-                    {englishWordsDone ? '今天的英语单词背完了' : todayStr >= ENGLISH_WORDS_REQUIRED_FROM ? '英语单词必做，今天还没背完。背完才有「3 次背单词」的 4 分' : '今天的英语单词还没背完'}
+                  <div data-english-words-status={englishWordsDone ? 'done' : 'todo'} style={{ fontSize: 13.5, color: engDone ? '#047857' : '#b45309', fontWeight: 700 }}>
+                    {engDone
+                      ? '今天的英语做完了'
+                      : `${englishWordsDone ? '单词背完了，还有练习没做' : '今天的英语还没做完'}${isEnglishRequired(todayStr) ? '。做完才有区块的 10 分，今天才算通关' : ''}`}
                   </div>
                 </div>
 

@@ -1008,6 +1008,428 @@
    "promptZh": "先听，再录下你自己说的。",
    "answer": "The sand is hot, but the sea is cold.",
    "mustZh": "sand 的 a 张大嘴，sea 的 ea 读长"
+  },
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听哪天、哪里是晴天",
+   "promptEl": "What day is sunny?",
+   "promptZh": "听句子，选出哪一天是晴天。",
+   "options": [
+    "Wednesday",
+    "Monday",
+    "Tuesday",
+    "Friday"
+   ],
+   "listen": "On Monday there is rain. On Tuesday it is cloudy. On Wednesday it is sunny.",
+   "terms": [
+    [
+     "sunny",
+     "晴朗的"
+    ],
+    [
+     "cloudy",
+     "多云的"
+    ],
+    [
+     "rain",
+     "雨"
+    ]
+   ],
+   "explain": {
+    "rule": "先听星期几或地方，再听天气。",
+    "step": "最后一句说 On Wednesday it is sunny。",
+    "trap": "三种天气都会听到，只选题目问的。"
+   },
+   "followUp": {
+    "promptEl": "Where is it sunny?",
+    "promptZh": "听句子，选出哪里是晴天。",
+    "options": [
+     "In Athens",
+     "In our city",
+     "In China",
+     "In the garden"
+    ],
+    "listen": "It is sunny in Athens. There is rain in our city. It is cloudy in my aunt's city.",
+    "step": "第一句说 It is sunny in Athens。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "read",
+   "day": 1,
+   "topicZh": "读下雨的星期六",
+   "promptEl": "It is Saturday morning. The sun is in the kitchen window and Leon is happy. He gets dressed and eats his breakfast. But at ten o'clock there is a big black cloud. Now there is rain in the garden, and Leon can't run with his dog. His grandpa has got an old book, and they read it on the sofa. The dog sleeps on the rug.\n\nWhat do Leon and Grandpa do?",
+   "promptZh": "读短文，选出 Leon 和爷爷做什么。",
+   "options": [
+    "They read",
+    "They run",
+    "They swim",
+    "They sleep"
+   ],
+   "terms": [
+    [
+     "cloud",
+     "云"
+    ],
+    [
+     "rain",
+     "雨"
+    ],
+    [
+     "sun",
+     "太阳"
+    ]
+   ],
+   "explain": {
+    "rule": "先看题目问的是人还是狗，再找那一句。",
+    "step": "短文说 they read it on the sofa。下雨了，不能跑。",
+    "trap": "天气变了，后来做的事也变了。"
+   },
+   "followUp": {
+    "promptEl": "It is Saturday morning. The sun is in the kitchen window and Leon is happy. He gets dressed and eats his breakfast. But at ten o'clock there is a big black cloud. Now there is rain in the garden, and Leon can't run with his dog. His grandpa has got an old book, and they read it on the sofa. The dog sleeps on the rug.\n\nWhere does the dog sleep?",
+    "promptZh": "读短文，选出狗在哪里睡觉。",
+    "options": [
+     "On the rug",
+     "On the sofa",
+     "In the garden",
+     "On the bed"
+    ],
+    "step": "最后一句说 The dog sleeps on the rug。沙发上的是 Leon 和爷爷。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "看意思选天气词",
+   "promptEl": "The water is ____. There is ice in it.",
+   "promptZh": "选词填空，说水里有冰，水是什么样的。",
+   "options": [
+    "cold",
+    "hot",
+    "sunny",
+    "happy"
+   ],
+   "terms": [
+    [
+     "cold",
+     "冷的"
+    ],
+    [
+     "wet",
+     "湿的"
+    ],
+    [
+     "ice",
+     "冰"
+    ]
+   ],
+   "explain": {
+    "rule": "两句话要讲得通：先看懂另一句，再选词。",
+    "step": "水里有冰，所以水是冷的。",
+    "trap": "想一想，有冰、有雨的时候会怎么样。"
+   },
+   "followUp": {
+    "promptEl": "There is rain, and my coat is ____.",
+    "promptZh": "选词填空，说下雨了，我的外套怎么样了。",
+    "options": [
+     "wet",
+     "sunny",
+     "sweet",
+     "happy"
+    ],
+    "step": "下雨会把外套淋湿，用 wet。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "read",
+   "day": 2,
+   "topicZh": "读花园里的雪",
+   "promptEl": "There is snow in our garden today. The trees are white and the wind is cold. My brother and I wear our thick coats and boots. We run and jump in the snow. After an hour my socks are wet and my nose is red. Mum makes hot soup. We sit in the kitchen, and our dog eats the snow on my boots!\n\nWhat is wet?",
+   "promptZh": "读短文，选出什么湿了。",
+   "options": [
+    "The socks",
+    "The coats",
+    "The soup",
+    "The dog"
+   ],
+   "terms": [
+    [
+     "snow",
+     "雪"
+    ],
+    [
+     "wet",
+     "湿的"
+    ],
+    [
+     "wind",
+     "风"
+    ]
+   ],
+   "explain": {
+    "rule": "先看题目问的是衣服还是吃的，再回去找。",
+    "step": "短文说 my socks are wet and my nose is red。",
+    "trap": "外套、靴子、袜子都有，只有一样写了湿。"
+   },
+   "followUp": {
+    "promptEl": "There is snow in our garden today. The trees are white and the wind is cold. My brother and I wear our thick coats and boots. We run and jump in the snow. After an hour my socks are wet and my nose is red. Mum makes hot soup. We sit in the kitchen, and our dog eats the snow on my boots!\n\nWhat does Mum make?",
+    "promptZh": "读短文，选出妈妈做了什么。",
+    "options": [
+     "Hot soup",
+     "Hot tea",
+     "Sweet bread",
+     "Apple juice"
+    ],
+    "step": "短文说 Mum makes hot soup。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听什么是干的、彩虹在哪里",
+   "promptEl": "What is dry?",
+   "promptZh": "听句子，选出什么是干的。",
+   "options": [
+    "The coat",
+    "The boots",
+    "The jumper",
+    "The socks"
+   ],
+   "listen": "My coat is dry, but my boots are wet. My jumper is warm. My socks are cold.",
+   "terms": [
+    [
+     "dry",
+     "干的"
+    ],
+    [
+     "rainbow",
+     "彩虹"
+    ],
+    [
+     "huge",
+     "巨大的"
+    ]
+   ],
+   "explain": {
+    "rule": "先听东西，再听它怎么样或在哪里。",
+    "step": "第一句说 My coat is dry。靴子是湿的。",
+    "trap": "dry 和 wet 意思相反，别听反。"
+   },
+   "followUp": {
+    "promptEl": "Where is the rainbow?",
+    "promptZh": "听句子，选出彩虹在哪里。",
+    "options": [
+     "Behind the house",
+     "Under the cloud",
+     "In the garden",
+     "Between the trees"
+    ],
+    "listen": "There is a huge cloud in the sky. There is a small bird under the cloud. There is a rainbow behind the house.",
+    "step": "最后一句说 There is a rainbow behind the house。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "意思相反的词",
+   "promptEl": "The towel is not wet. It is ____.",
+   "promptZh": "选词填空，说毛巾不湿，是干的。",
+   "options": [
+    "dry",
+    "cold",
+    "huge",
+    "cloudy"
+   ],
+   "terms": [
+    [
+     "dry",
+     "干的"
+    ],
+    [
+     "warm",
+     "暖和的"
+    ],
+    [
+     "wet",
+     "湿的"
+    ]
+   ],
+   "explain": {
+    "rule": "not wet 就是 dry，not cold 就是 warm。",
+    "step": "wet 的反面是 dry。",
+    "trap": "先看前一句里 not 后面的词，再想它的反面。"
+   },
+   "followUp": {
+    "promptEl": "The room is not cold. It is ____.",
+    "promptZh": "选词填空，说房间不冷，很暖和。",
+    "options": [
+     "warm",
+     "wet",
+     "dry",
+     "windy"
+    ],
+    "step": "cold 的反面是 warm。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听哪个季节",
+   "promptEl": "When does the girl help in the garden?",
+   "promptZh": "听句子，选出女孩什么季节在花园帮忙。",
+   "options": [
+    "In spring",
+    "In winter",
+    "In summer",
+    "In autumn"
+   ],
+   "listen": "In winter I read at home. In spring I help in the garden. In summer I swim every day.",
+   "terms": [
+    [
+     "spring",
+     "春天"
+    ],
+    [
+     "winter",
+     "冬天"
+    ],
+    [
+     "autumn",
+     "秋天"
+    ]
+   ],
+   "explain": {
+    "rule": "先听季节，再听那时做什么、谁过生日。",
+    "step": "第二句说 In spring I help in the garden。",
+    "trap": "四个季节里会听到三个。"
+   },
+   "followUp": {
+    "promptEl": "When is Dad's birthday?",
+    "promptZh": "听句子，选出爸爸的生日在哪个季节。",
+    "options": [
+     "In winter",
+     "In autumn",
+     "In summer",
+     "In spring"
+    ],
+    "listen": "My birthday is in autumn. My dad's birthday is in winter. My mum's birthday is in summer.",
+    "step": "第二句说 My dad's birthday is in winter。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "冬天穿和现在穿",
+   "promptEl": "My aunt ____ a thick coat in winter.",
+   "promptZh": "选词填空，说我阿姨冬天穿厚外套。",
+   "options": [
+    "wears",
+    "wear",
+    "wearing",
+    "to wear"
+   ],
+   "terms": [
+    [
+     "winter",
+     "冬天"
+    ],
+    [
+     "now",
+     "现在"
+    ],
+    [
+     "wear",
+     "穿"
+    ]
+   ],
+   "explain": {
+    "rule": "每年冬天都这样，用 wears；现在正穿着，用 is wearing。",
+    "step": "每年冬天都这样，aunt 是一个人，用 wears。",
+    "trap": "看句子里有没有 is，最后是不是 now。"
+   },
+   "followUp": {
+    "promptEl": "My aunt is ____ a thick coat now.",
+    "promptZh": "选词填空，说我阿姨现在正穿着厚外套。",
+    "options": [
+     "wearing",
+     "wear",
+     "wears",
+     "to wear"
+    ],
+    "step": "前面有 is，后面有 now，用 wearing。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听沙滩上的伞和贝壳",
+   "promptEl": "What colour is Sam's umbrella?",
+   "promptZh": "听句子，选出 Sam 的伞是什么颜色。",
+   "options": [
+    "Blue",
+    "Yellow",
+    "Red",
+    "Green"
+   ],
+   "listen": "My yellow umbrella is on the sand. Sam has got a blue umbrella. Anna has got a red umbrella.",
+   "terms": [
+    [
+     "umbrella",
+     "伞"
+    ],
+    [
+     "shell",
+     "贝壳"
+    ],
+    [
+     "sand",
+     "沙子"
+    ]
+   ],
+   "explain": {
+    "rule": "先听是谁的，再听颜色或地方。",
+    "step": "第二句说 Sam has got a blue umbrella。",
+    "trap": "三个人都有，听清名字。"
+   },
+   "followUp": {
+    "promptEl": "Where are the sister's shells?",
+    "promptZh": "听句子，选出妹妹的贝壳在哪里。",
+    "options": [
+     "In her bag",
+     "In her hat",
+     "On the sand",
+     "In the sea"
+    ],
+    "listen": "I have got five shells in my hat. My sister has got nine shells in her bag. Dad has got one huge shell.",
+    "step": "第二句说 My sister has got nine shells in her bag。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "write",
+   "day": 5,
+   "topicZh": "写海边的事",
+   "promptEl": "Write one sentence about the beach or the sea.",
+   "promptZh": "写一句话：你在海边做什么，或者海边是什么样的。",
+   "answer": "We swim in the sea in summer.",
+   "mustZh": "写出在海边做的事，或海边的样子",
+   "help": [
+    "We swim",
+    "in the sea",
+    "on the beach",
+    "in summer",
+    "the sand",
+    "a shell"
+   ],
+   "extra": 1
   }
  ]
 }

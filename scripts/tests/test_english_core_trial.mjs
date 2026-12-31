@@ -327,6 +327,7 @@ try {
     assert.notEqual((await wordAt()).id, id, '刚照着拼完就考同一个词');
   };
 
+  const sentenceChecked = new Set();
   const solveCurrentCourse = async (labelPrefix) => {
     let solved = 0;
     let sawSpeak = false;
@@ -341,6 +342,7 @@ try {
             slotKind: el.getAttribute('data-slot-kind') || '',
             wordId: el.getAttribute('data-word-id') || '',
             itemId: el.getAttribute('data-item-id') || '',
+            variant: el.getAttribute('data-item-variant') === '1',
           };
         })()`,
         `${labelPrefix} 第 ${step + 1} 步`
@@ -376,8 +378,41 @@ try {
         await waitFor(`document.querySelector('[data-english-core="ok"]') !== null`, `单词 ${w.en} 提交结果`);
         await evalJs(`document.querySelector('[data-core-next="true"]').click()`);
         solved += 1;
+      } else if (/^es-/.test(state.itemId)) {
+        const kind = state.slotKind;
+        const ex = WORDS_BY_ID.get(state.itemId.replace(/^es-(order|dict)-/, 'ew-')).ex;
+        const plain = ex.split(/\s+/).map((x) => x.replace(/[.,!?]/g, ''));
+        const answer = async (words) => {
+          if (kind === 'dict') await typeInto('[data-dict-input="true"]', words.join(' '));
+          else for (const w of words) {
+            assert.equal(await evalJs(`(() => { const b = Array.from(document.querySelectorAll('[data-tile]')).find((x) => x.textContent.trim() === ${JSON.stringify(w)}); b?.click(); return Boolean(b); })()`), true, `${state.itemId} 没有词块 ${w}`);
+            await sleep(15);
+          }
+          await evalJs(`document.querySelector('[data-core-submit="true"]').click()`);
+        };
+        // 每种第一次遇到时，先故意写错两次：不能过，第二次才给原句，刷新后还停在这题
+        if (!sentenceChecked.has(kind)) {
+          sentenceChecked.add(kind);
+          await shot(`05_${kind}`);
+          assert.ok(!(await evalJs(`document.querySelector('[data-english-core]').innerText`)).includes(ex), `${kind} 题目露出原句`);
+          const wrongWords = kind === 'order' ? [...plain].reverse() : plain.map(() => 'zzz');
+          for (const n of [1, 2]) {
+            await answer(wrongWords);
+            await waitFor(`document.querySelector('[data-english-core="wrong"]') !== null && Boolean(document.querySelector('[data-sentence-answer="true"]')) === ${n === 2}`, `${kind} 第 ${n} 次写错`);
+            await sleep(120);
+          }
+          await shot(`06_${kind}_写错两次`);
+          await sleep(400);
+          await cdp('Page.reload');
+          await waitFor(`document.querySelector('[data-english-core="wrong"]')?.getAttribute('data-item-id') === ${JSON.stringify(state.itemId)}`, `${kind} 刷新后还停在这题`);
+        }
+        await answer(plain);
+        await waitFor(`document.querySelector('[data-english-core="ok"]') !== null`, `${state.itemId} 提交结果`);
+        await evalJs(`document.querySelector('[data-core-next="true"]').click()`);
+        solved += 1;
       } else if (state.itemId) {
-        const item = ITEMS_BY_ID.get(state.itemId);
+        const base = ITEMS_BY_ID.get(state.itemId);
+        const item = state.variant ? { ...base, ...base.followUp } : base;
         assert.ok(item, `找不到题目 ${state.itemId}`);
         if (state.slotKind === 'speak') {
           sawSpeak = true;
@@ -461,6 +496,23 @@ try {
   assert.equal(day2Res.sawSpeak, true, '?day=2 未出现跟读题');
   assert.equal(day2Res.sawWrite, true, '?day=2 未出现写句题');
   await waitFor(`document.querySelector('[data-english-block-page="true"]')?.getAttribute('data-english-block-done') === '1'`, '?day=2 区块四完成状态');
+  // 日报要列出区块四每一部分做了几题；设了 SHOT_DIR 时把日报页面和导出的 PNG 存下来看
+  await evalJs(`(() => { window.__png = null; const old = URL.createObjectURL; URL.createObjectURL = (b) => { if (b.type === 'image/png') { const r = new FileReader(); r.onload = () => { window.__png = r.result; }; r.readAsDataURL(b); } return old.call(URL, b); }; Array.from(document.querySelectorAll('button')).find((b) => b.textContent.includes('返回首页')).click(); })()`);
+  await waitFor(`document.querySelector('[data-report-english-block="true"]') !== null`, '日报里的区块四');
+  const reportText = await evalJs(`document.querySelector('[data-report-english-block="true"]').innerText`);
+  for (const x of ['单词', '连词成句', '听写句子', '听力', '句型', '跟读']) assert.ok(reportText.includes(x), `日报没写${x}：${reportText}`);
+  assert.ok(!(await evalJs(`document.querySelector('[data-english-block-card="true"]').innerText`)).includes('选做'), '首页还写着选做');
+  if (process.env.SHOT_DIR) {
+    await evalJs(`document.querySelector('[data-english-block-card="true"]').scrollIntoView({ block: 'center' })`);
+    await sleep(300);
+    await shot('10_首页区块四');
+    await evalJs(`document.querySelector('[data-report-english-block="true"]').scrollIntoView({ block: 'center' })`);
+    await sleep(300);
+    await shot('11_日报区块四');
+    await evalJs(`Array.from(document.querySelectorAll('button')).find((b) => b.textContent.includes('导出高清 PNG 日报')).click()`);
+    const png = await waitFor(`window.__png`, '导出 PNG', 20000);
+    fs.writeFileSync(path.join(process.env.SHOT_DIR, '12_导出日报.png'), Buffer.from(png.split(',')[1], 'base64'));
+  }
 
   // 4d. 验证 ?day=check 直接跳到第 1 周周测
   await cdp('Page.navigate', { url: `${srv.localUrl}/?day=check` });

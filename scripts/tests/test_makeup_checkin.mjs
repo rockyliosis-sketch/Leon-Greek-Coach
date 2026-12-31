@@ -151,13 +151,13 @@ assert.equal(M.calculateMissionStreak(missionsWith28, '2026-12-28', approvedMap)
 
 // 3b) 英语单词必做：没背完不发「3 次背单词」的 4 分，也拿不到满分；背完就发；必做日之前不受影响
 const evalWords = (d, englishWordsDone) => M.evaluateDailyXpRewards({
-  todayStr: d, mission: makeDoneMission(d), completedModules: [...M.CORE_DRILL_MODULES], dailyRewardsAwarded: {},
+  todayStr: d, mission: { ...makeDoneMission(d), blocks: { ...makeDoneMission(d).blocks, ...(d >= M.ENGLISH_REQUIRED_FROM ? { block_english: { status: 'done', currentStep: 0, elapsedSec: 1500 } } : {}) } }, completedModules: [...M.CORE_DRILL_MODULES], dailyRewardsAwarded: {},
   blockIds: ['block_school', 'block_drills', 'block_preview'], targetBlockTotalSec: 7200, englishWordsDone,
 });
-assert.equal(evalWords(M.ENGLISH_WORDS_REQUIRED_FROM, true).newlyEarnedXp, 20);
-assert.equal(evalWords(M.ENGLISH_WORDS_REQUIRED_FROM, false).nextDailyRewardsAwarded[`${M.ENGLISH_WORDS_REQUIRED_FROM}:vocab_3x`], undefined);
-assert.equal(evalWords(M.ENGLISH_WORDS_REQUIRED_FROM, false).breakdown.fullScoreReached, false);
-assert.equal(evalWords(M.addDaysStr(M.ENGLISH_WORDS_REQUIRED_FROM, -1), false).newlyEarnedXp, 20, '必做日之前不能受影响');
+assert.equal(evalWords(M.ENGLISH_REQUIRED_FROM, true).newlyEarnedXp, 20);
+assert.equal(evalWords(M.ENGLISH_REQUIRED_FROM, false).nextDailyRewardsAwarded[`${M.ENGLISH_REQUIRED_FROM}:vocab_3x`], undefined);
+assert.equal(evalWords(M.ENGLISH_REQUIRED_FROM, false).breakdown.fullScoreReached, false);
+assert.equal(evalWords(M.addDaysStr(M.ENGLISH_REQUIRED_FROM, -1), false).newlyEarnedXp, 20, '必做日之前不能受影响');
 
 // 4) 黄金十二宫 C 轨 80% 精准连胜也跨过 12-26、12-27 无缝衔接
 const gsStateBase = {
@@ -316,7 +316,7 @@ assert.ok(adminSrc.includes("activeTab === 'makeup' &&"), '补卡与请假审批
 assert.ok(adminSrc.includes("activeTab === 'weekly' &&"), '每周学情诊断报告应独占 weekly 标签');
 assert.ok(adminSrc.includes('saveMakeupRequestsPatch'), '家长后台补卡审批应走带超时与兜底的 saveMakeupRequestsPatch');
 
-// 10) 选做区块（block_english）不算进连胜
+// 10) 区块四不能顶替前三个区块
 assert.equal(
   M.calculateMissionStreak(
     {
@@ -331,7 +331,7 @@ assert.equal(
     '2026-12-30'
   ),
   0,
-  '只有 block_school 和选做 block_english 完成时，连胜应为 0'
+  '只有 block_school 和 block_english 完成时，连胜应为 0'
 );
 assert.equal(
   M.calculateMissionStreak(
@@ -347,8 +347,38 @@ assert.equal(
     '2026-12-30'
   ),
   1,
-  '完成 block_school 和 block_web 两个必做区块时，连胜应为 1'
+  '必做以前，完成 block_school 和 block_web 两个区块，连胜应为 1'
 );
+
+// 11) 区块四每天必做（家长 2026-12-31 定）：生效后没做英语，不发区块 10 分、当天不算通关；以前的日子不变
+{
+  const day = M.ENGLISH_REQUIRED_FROM;
+  const before = M.shiftDateStr(day, -1);
+  const withEnglish = (d, status) => {
+    const m = makeDoneMission(d);
+    return { ...m, blocks: { ...m.blocks, block_english: { status, currentStep: 0, elapsedSec: 1500 } } };
+  };
+  const got = (d, mission) => {
+    const r = M.evaluateDailyXpRewards({
+      todayStr: d, mission, completedModules: [], dailyRewardsAwarded: {},
+      blockIds: ['block_school', 'block_drills', 'block_preview'], targetBlockTotalSec: 7200, englishWordsDone: true,
+    });
+    return Boolean(r.nextDailyRewardsAwarded[`${d}:blocks_120m`]);
+  };
+  assert.equal(got(before, makeDoneMission(before)), true, '必做以前没做英语也要照发');
+  assert.equal(got(day, makeDoneMission(day)), false, '必做以后没做英语不能发区块 10 分');
+  assert.equal(got(day, withEnglish(day, 'in_progress')), false, '英语做了一半不能发区块 10 分');
+  assert.equal(got(day, withEnglish(day, 'done')), true, '英语做完要发区块 10 分');
+  // 英语的时间不能拿来凑前三个区块的 120 分钟
+  const short = withEnglish(day, 'done');
+  short.blocks.block_school = { ...short.blocks.block_school, elapsedSec: 600 };
+  assert.equal(got(day, short), false, '英语的时间混进了三大区块');
+  const past = { [before]: makeDoneMission(before) };
+  assert.equal(M.calculateMissionStreak({ ...past, [day]: makeDoneMission(day) }, M.shiftDateStr(day, 1)), 0, '昨天没做英语，连胜要断');
+  assert.equal(M.calculateMissionStreak({ ...past, [day]: withEnglish(day, 'done') }, M.shiftDateStr(day, 1)), 2, '昨天做完英语，连胜接上');
+  const cand = (m) => M.buildMakeupCandidateDays({ todayStr: day, lookbackDays: 1, dailyMissions: { [day]: m }, isFullScoreFn: () => false })[0].isMissionDone;
+  assert.deepEqual([cand(makeDoneMission(day)), cand(withEnglish(day, 'done'))], [false, true], '补卡页的通关判断和连胜不一致');
+}
 
 fs.rmSync(outDir, { recursive: true, force: true });
 console.log('补卡与请假审批全部断言通过（连胜/Combo/黄金精准连胜/防作弊/周报/REST兜底/后台分类隔离）');

@@ -1,6 +1,6 @@
 import { isCoreModuleDone } from './dailyReading';
 import { isMakeupApproved, type MakeupCheckInMap } from './makeupCheckIn';
-import { ENGLISH_WORDS_REQUIRED_FROM, countRequiredBlocksDone } from './optionalBlocks';
+import { isEnglishBlockDone, isEnglishRequired, isMissionDayDone } from './optionalBlocks';
 import type { DailyMissionRecord, LongHolidayCampConfig, TimerSessionSegment, VocabSrsEntry } from '../dbService';
 import { todayStr as greeceTodayStr } from './pageProgress';
 import vocabV2Data from '../data/vocabulary_v2.json';
@@ -663,9 +663,9 @@ export function getFullScoreComboInfo(
  * 统一核算每日 20 分积分规则 + 连续满分 Combo 倍率（每项每天限领 1 次，绝不重复加分）：
  * 1. 每日网站刷题（9 大核心模块全部完成，含示范中学双主科专项）：+4 XP
  * 2. 希腊历史故事（听 1 集及以上）：+1 XP
- * 3. 完成 3 次背单词打卡：+4 XP（ENGLISH_WORDS_REQUIRED_FROM 起，还要背完当天的英语单词）
+ * 3. 完成 3 次背单词打卡：+4 XP（英语必做以后，还要背完当天的英语单词）
  * 4. 3 次背单词累计满 30 分钟（1800 秒）：+1 XP
- * 5. 三大攻坚区块全部完成且累计达标（平日 3×40=120 分钟）：+10 XP
+ * 5. 三大攻坚区块全部完成且累计达标（平日 3×40=120 分钟；英语必做以后，还要做完区块四，英语的时间不算进这 120 分钟）：+10 XP
  * 基础满分：20 XP
  * 连续满分 Combo：第1天 1.0x (20分) → 第2天 1.1x (22分) → ... → 第11天起锁定 2.0x (40分)；中断则回第1天 1.0x。
  */
@@ -678,7 +678,7 @@ export function evaluateDailyXpRewards(params: {
   targetBlockTotalSec: number;
   nowMs?: number;
   makeupRequests?: MakeupCheckInMap;
-  /** 当天英语单词背完没有；ENGLISH_WORDS_REQUIRED_FROM 起必做 */
+  /** 当天英语单词背完没有；ENGLISH_REQUIRED_FROM 起必做 */
   englishWordsDone?: boolean;
 }): {
   breakdown: DailyXpBreakdown;
@@ -713,7 +713,7 @@ export function evaluateDailyXpRewards(params: {
       (mission.historyLog?.episodesCount || 0) >= 1 ||
       (mission.historyLog?.episodeIds?.length || 0) >= 1
   );
-  const englishRequired = todayStr >= ENGLISH_WORDS_REQUIRED_FROM;
+  const englishRequired = isEnglishRequired(todayStr);
   const vocab3xEligible = Boolean(
     mission.vocabChecks?.morning && mission.vocabChecks?.afternoon && mission.vocabChecks?.night
   ) && (!englishRequired || Boolean(englishWordsDone));
@@ -731,7 +731,8 @@ export function evaluateDailyXpRewards(params: {
     const b = mission.blocks?.[id];
     return sum + getLiveElapsedSec(b?.elapsedSec, b?.runningSinceMs, nowMs);
   }, 0);
-  const blocksEligible = allBlocksDone && totalBlockSec >= targetBlockTotalSec;
+  const blocksEligible =
+    allBlocksDone && totalBlockSec >= targetBlockTotalSec && (!englishRequired || isEnglishBlockDone(mission.blocks));
 
   const specs: Array<{ key: string; label: string; points: number; eligible: boolean }> = [
     { key: drillsKey, label: '每日网站刷题（9 大核心模块全通关）', points: 4, eligible: drillsEligible },
@@ -740,7 +741,7 @@ export function evaluateDailyXpRewards(params: {
     { key: vocab30mKey, label: '3 次背单词累计满 30 分钟加奖', points: 1, eligible: vocab30mEligible },
     {
       key: blocksKey,
-      label: `三大区块全部通关且满 ${Math.round(targetBlockTotalSec / 60)} 分钟`,
+      label: `三大区块全部通关且满 ${Math.round(targetBlockTotalSec / 60)} 分钟${englishRequired ? '，并做完区块四英语' : ''}`,
       points: 10,
       eligible: blocksEligible,
     },
@@ -831,8 +832,7 @@ export function calculateMissionStreak(
   let cursor = todayStr;
   for (let i = 0; i < 120; i++) {
     const rec = missions[cursor];
-    const doneBlocks = countRequiredBlocksDone(rec?.blocks);
-    const isDayDone = Boolean(rec?.parentApproval?.approved || doneBlocks >= 2);
+    const isDayDone = Boolean(rec?.parentApproval?.approved || isMissionDayDone(cursor, rec?.blocks));
     if (isDayDone) {
       streak++;
       cursor = addDaysStr(cursor, -1);

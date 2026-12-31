@@ -8,7 +8,7 @@ import {
   formatGreeceHHMM,
   resolveActiveDayMode,
 } from '../lib/dailyMissionHelpers';
-import { buildDailyReportData, formatEnglishBlockReportLine } from '../lib/dailyReportData';
+import { buildDailyReportData, formatEnglishBlockReportLines } from '../lib/dailyReportData';
 import {
   exportDailyReportPdf,
   exportDailyReportPng,
@@ -190,7 +190,7 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
     adaptiveBlock3,
     englishBlock,
   } = report;
-  const englishBlockLine = formatEnglishBlockReportLine(englishBlock, formatElapsedHuman);
+  const englishBlockLines = formatEnglishBlockReportLines(englishBlock, formatElapsedHuman);
 
   const isReportExported = Boolean(reportExported ?? mission.reportExportedAt);
   const exportedTimeLabel = useMemo(() => {
@@ -311,8 +311,8 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
         );
       });
     }
-    if (englishBlockLine) {
-      lines.push(`• ${englishBlockLine}`);
+    if (englishBlockLines.length) {
+      lines.push(`• ${englishBlockLines[0]}`, ...englishBlockLines.slice(1).map((x) => `  - ${x}`));
     }
     if (todayWords.length > 0) {
       lines.push(
@@ -1477,8 +1477,8 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
           )}
         </div>
 
-        {/* Row 3: 区块四英语：做过题，或到了单词必做的日子才显示 */}
-        {englishBlockLine && (
+        {/* Row 3: 区块四英语：做过题，或到了必做的日子才显示 */}
+        {englishBlockLines.length > 0 && (
           <div
             data-report-english-block="true"
             style={{
@@ -1495,7 +1495,11 @@ export const DailyStudyReport: React.FC<DailyStudyReportProps> = ({
               gap: 8,
             }}
           >
-            <span>{englishBlockLine}</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, lineHeight: 1.6 }}>
+              {englishBlockLines.map((x, i) => (
+                <div key={i} style={i ? { fontWeight: 600, color: '#334155' } : undefined}>{x}</div>
+              ))}
+            </div>
           </div>
         )}
       </div>

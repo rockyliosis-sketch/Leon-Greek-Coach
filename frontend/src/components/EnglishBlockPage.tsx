@@ -27,7 +27,7 @@ export interface EnglishBlockPageProps {
   onReport: (entry: any) => void;
 }
 
-const TARGET_MIN = 20;
+const TARGET_MIN = 30;
 
 export const EnglishBlockPage: React.FC<EnglishBlockPageProps> = ({
   todayStr,
@@ -118,7 +118,7 @@ export const EnglishBlockPage: React.FC<EnglishBlockPageProps> = ({
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <h1 style={{ margin: 0, fontSize: 20, fontWeight: 900, color: '#0f172a', lineHeight: 1.25 }}>
-                  区块四：英语加练
+                  区块四：英语
                 </h1>
                 {blockDone && (
                   <span
@@ -140,7 +140,7 @@ export const EnglishBlockPage: React.FC<EnglishBlockPageProps> = ({
                 )}
               </div>
               <div style={{ fontSize: 13, color: '#64748b', fontWeight: 700, marginTop: 2 }}>
-                约 {TARGET_MIN} 分钟 · 单词每天必背
+                约 {TARGET_MIN} 分钟 · 每天必做
               </div>
             </div>
           </div>
@@ -203,11 +203,10 @@ export const EnglishBlockPage: React.FC<EnglishBlockPageProps> = ({
           data-timer-guard-target={`block:${ENGLISH_BLOCK_ID}`}
           style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
         >
-          {/* 单词必做，放最上面：摸底与每日英语课程 */}
+          {/* 每日英语课程（含摸底）放最上面 */}
           <EnglishCorePanel
             todayStr={todayStr}
             sharedState={sharedState}
-            hasSchoolEnglish={schoolNeed.need}
             schoolPending={!schoolCleared}
             onPersist={onPersist}
             onReport={onReport}

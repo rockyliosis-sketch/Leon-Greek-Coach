@@ -1,0 +1,46 @@
+L|1|听谁有几条鱼|fish=鱼,bird=鸟,dog=狗|先听名字，再听数字，数字后面要跟着题目问的动物。|每个人都有鱼，数量不一样。
+> Sam has got two fish and a bird. Anna has got three fish. Peter has got a dog and ten fish. | How many fish has Anna got? | 听句子，选出 Anna 有几条鱼。 | Three;Two;Ten;Five | 第二句说 Anna has got three fish。
+> There are six birds here. Five birds are blue and one bird is yellow. | How many birds are blue? | 听句子，选出有几只鸟是蓝色的。 | Five;Six;One;Seven | 第二句说 Five birds are blue。六只是总数。
+P|1|can 不变样子|swim=游泳,can=会,can't=不会|不管是谁，can 都不加 s；can 和 can't 后面的动词也不加 s。|不要因为是一个人就加 s。
+> | My sister ____ swim. | 选词填空，说我妹妹会游泳。 | can;cans;is;has | 说会做什么用 can，对谁都一样，没有 cans。
+> | My baby brother can't ____. | 选词填空，说我的小弟弟不会游泳。 | swim;swims;is swim;to swim | can't 后面直接跟动词原来的样子 swim。
+P|1|Can 和 Is 开头的问句|swim=游泳,black=黑色的,dog=狗|回答里用 can，问句就用 Can 开头；回答里用 is，问句就用 Is 开头。|先看后面的回答用了哪个词。
+> | ____ your dog swim? Yes, it can. | 选词填空，问你的狗会不会游泳。 | Can;Is;Has;Do | 回答是 Yes, it can，所以用 Can 来问。
+> | ____ your dog black? Yes, it is. | 选词填空，问你的狗是不是黑色的。 | Is;Can;Has;Do | 回答是 Yes, it is，所以用 Is 来问。
+R|1|读叔叔阿姨的宠物|dog=狗,bird=鸟,swim=游泳|先找到题目问的动物，再看是谁的、什么颜色。|两个宠物主人不同，别弄反。
+> My uncle has got a big black dog. The dog is old, but it can run and swim. It likes my brother and it sits at his desk. My aunt has got a blue bird. The bird is young and it can't swim. My aunt and uncle love their pets. | Who has got a bird? | 读短文，选出谁养了鸟。 | The aunt;The uncle;The brother;The grandma | 短文说 My aunt has got a blue bird。狗是叔叔的。
+> | ^What colour is the dog? | 读短文，选出狗是什么颜色。 | Black;Blue;Brown;White | 第一句说 a big black dog。蓝色的是鸟。
+L|2|听动物躲在哪里|frog=青蛙,duck=鸭子,sheep=绵羊|先听是哪种动物，再听后面的地方。|三种动物在三个地方，抓住题目问的那一种。
+> The duck is under the table. The frog is in the green cup. The sheep is at the door. | Where is the frog? | 听句子，选出青蛙在哪里。 | In the cup;Under the table;At the door;On the chair | 第二句说 The frog is in the green cup。
+> The frog is on the book. The duck is in the box. The bird is at the window. | Where is the duck? | 听句子，选出鸭子在哪里。 | In the box;On the book;At the window;On the bed | 第二句说 The duck is in the box。
+L|2|听动物会什么|fly=飞,duck=鸭子,jump=跳|can 后面是会做的，can't 后面是不会做的。|听到动词还不够，要听清前面是 can 还是 can't。
+> My duck is white. It can swim, but it can't fly. My bird can fly, but it can't swim. My frog can jump. | What can the duck do? | 听句子，选出这只鸭子会做什么。 | It can swim;It can fly;It can jump;It can run | 说鸭子的那句是 It can swim, but it can't fly。
+> My sheep can run, but it can't jump. My dog can jump and swim. My bird can fly. | What can the bird do? | 听句子，选出这只鸟会做什么。 | It can fly;It can run;It can swim;It can jump | 最后一句说 My bird can fly。
+P|2|sheep 不加 s|sheep=绵羊,duck=鸭子,five=五|多数动物有两只以上要加 s，但 sheep 一只和很多只写法一样。|先看动物是哪一种，再决定要不要加 s。
+> | There are five ____ here. | 选词填空，说这里有五只绵羊。 | sheep;sheeps;a sheep;dog | sheep 有很多只时也写 sheep，没有 sheeps。
+> | There are three ____ here. | 选词填空，说这里有三只鸭子。 | ducks;duck;a duck;the duck | 三只鸭子，duck 后面要加 s。
+R|2|读奶奶家的动物|sheep=绵羊,frog=青蛙,dog=狗|问几只就找数字，问在哪里就找 at、in、on、under。|数字有好几个，看清后面跟的是什么动物。
+> This is Grandma's home. She has got twelve sheep and two dogs. The sheep are white, but one sheep is black. The dogs run and help Grandma. There is a green frog at the door. It can jump, but it can't fly. Grandma likes the frog. | How many sheep has Grandma got? | 读短文，选出奶奶有几只绵羊。 | Twelve;Two;One;Ten | 短文说 She has got twelve sheep and two dogs。两只的是狗。
+> | ^Where is the frog? | 读短文，选出青蛙在哪里。 | At the door;Under the bed;On the desk;In the bag | 短文说 There is a green frog at the door。
+L|3|听马和牛的颜色|horse=马,cow=奶牛,baby=小宝宝|先听是谁的、哪一只，再听颜色。|三种颜色都会听到，别只记住第一个。
+> Sam has got a brown horse. Anna has got a black horse. Peter has got a white horse. | What colour is Anna's horse? | 听句子，选出 Anna 的马是什么颜色。 | Black;Brown;White;Grey | 第二句说 Anna has got a black horse。
+> The big cow is brown. The baby cow is white. The old cow is black. | What colour is the baby cow? | 听句子，选出小牛是什么颜色。 | White;Brown;Black;Grey | 第二句说 The baby cow is white。
+P|3|has got 和 have got|horse=马,leg=腿,chick=小鸡|一只动物用 has got，两只或更多用 have got。|数一数前面有几只动物。
+> | A horse ____ got four legs. | 选词填空，说一匹马有四条腿。 | has;have;is;can | A horse 只有一匹，用 has got。
+> | Two horses ____ got eight legs. | 选词填空，说两匹马有八条腿。 | have;has;are;can | Two horses 有两匹，用 have got。
+R|3|读爷爷的小鸡和马|chick=小鸡,horse=马,sing=唱歌|先看题目问哪种动物、问颜色还是问做什么。|马、牛、小鸡颜色都不同。
+> Nikos lives in a big city, but his grandpa has got a horse and three cows. The horse is brown and it can run. The cows are black and white. There are ten yellow chicks, and they can't fly. Nikos likes to sing with the chicks. | What colour are the chicks? | 读短文，选出小鸡是什么颜色。 | Yellow;Brown;Black;White | 短文说 There are ten yellow chicks。棕色的是马。
+> | ^What does Nikos like to do? | 读短文，选出 Nikos 喜欢做什么。 | To sing;To swim;To run;To fly | 最后一句说 Nikos likes to sing with the chicks。
+L|4|听谁有什么特点|rabbit=兔子,pig=猪,shark=鲨鱼|先记住题目问的特点，再听是哪种动物。|每种动物说了不同的部位。
+> The rabbit is white and it has got long ears. The pig is pink and it has got short legs. The shark is grey. | What has got long ears? | 听句子，选出谁有长耳朵。 | The rabbit;The pig;The shark;The horse | 第一句说兔子 has got long ears。
+> The cow has got a brown body. The pig has got a pink nose. The rabbit has got a white back. | What has got a brown body? | 听句子，选出谁的身体是棕色的。 | The cow;The pig;The rabbit;The shark | 第一句说 The cow has got a brown body。
+P|4|用 they、she 回答|shark=鲨鱼,hop=单脚跳,swim=游泳|回答时，很多个用 they，一个女孩用 she，一只动物用 it。|看问句里说的是一个还是很多个。
+> | Can sharks swim? Yes, ____ can. | 选词填空，回答鲨鱼会游泳。 | they;it;she;he | sharks 有很多条，所以用 they。
+> | Can your sister hop? No, ____ can't. | 选词填空，回答我妹妹不会单脚跳。 | she;he;it;they | sister 是一个女孩，所以用 she。
+T|4|写一只兔子|Write one sentence about a rabbit.|写一句话介绍兔子：它长什么样，或者会做什么。|A rabbit has got long ears.|用 A rabbit 开头，写出兔子的样子或会做的事|A rabbit, has got, long ears, can, hop, white
+L|5|听长椅上和长椅下|bench=长椅,catch=抓住,fast=快的|on 是在上面，under 是在下面，听清是哪一个。|长椅会听到两次，前面的小词不一样。
+> The dog is fast and it can catch a bird. The cat is old. It sits on the bench. The rabbit is under the bench. | Where is the cat? | 听句子，选出猫在哪里。 | On the bench;Under the bench;At the door;In the box | 说猫的那句是 It sits on the bench。长椅下面的是兔子。
+> My brother sits on the bench with his dog. The frog is under the bench. The bird is in the box. | Where is the frog? | 听句子，选出青蛙在哪里。 | Under the bench;On the bench;In the box;At the door | 第二句说 The frog is under the bench。
+P|5|and 和 but|fast=快的,fly=飞,run=跑|前后意思相反用 but（但是），前后是一类事用 and（和）。|想想前后两件事是一样的方向，还是相反的。
+> | A horse is fast, ____ it can't fly. | 选词填空，说马跑得快，但是不会飞。 | but;or;of;from | 前面说很快，后面说不会飞，意思转了弯，用 but。
+> | A dog can run ____ swim. | 选词填空，说狗会跑和游泳。 | and;but;of;from | 跑和游泳都是会做的事，用 and 连起来。

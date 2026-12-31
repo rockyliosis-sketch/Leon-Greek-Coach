@@ -976,6 +976,428 @@
    "promptZh": "先听，再录下你自己说的。",
    "answer": "The television is between the sofa and the window.",
    "mustZh": "between 的重音在后面，读成 be-TWEEN"
+  },
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听房间的颜色",
+   "promptEl": "What colour is the sister's bedroom?",
+   "promptZh": "听句子，选出妹妹的卧室是什么颜色。",
+   "options": [
+    "Yellow",
+    "Blue",
+    "White",
+    "Green"
+   ],
+   "listen": "There are three bedrooms in our house. My bedroom is blue. My sister's bedroom is yellow. My brother's bedroom is white.",
+   "terms": [
+    [
+     "bedroom",
+     "卧室"
+    ],
+    [
+     "bathroom",
+     "浴室"
+    ],
+    [
+     "kitchen",
+     "厨房"
+    ]
+   ],
+   "explain": {
+    "rule": "先听是哪个房间，再听颜色。",
+    "step": "第三句说 My sister's bedroom is yellow。",
+    "trap": "每个房间颜色都不同，别抢答。"
+   },
+   "followUp": {
+    "promptEl": "What colour is the bathroom?",
+    "promptZh": "听句子，选出浴室是什么颜色。",
+    "options": [
+     "Blue",
+     "Green",
+     "White",
+     "Yellow"
+    ],
+    "listen": "Our house has got a green door and a white kitchen. The bathroom is blue and the living room is yellow.",
+    "step": "第二句说 The bathroom is blue。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "read",
+   "day": 1,
+   "topicZh": "读 Nikos 家的大房子",
+   "promptEl": "My friend Nikos lives in a big house. There are four bedrooms and two bathrooms. His grandma and grandpa live there with the family. The kitchen is big and the family eats there. The living room is not big, but it has got a big window. Nikos has got a dog and two cats. The dog lives in the garden and the cats live in the house.\n\nWhere does the dog live?",
+   "promptZh": "读短文，选出狗住在哪里。",
+   "options": [
+    "In the garden",
+    "In the kitchen",
+    "In a bedroom",
+    "In the bathroom"
+   ],
+   "terms": [
+    [
+     "house",
+     "房子"
+    ],
+    [
+     "garden",
+     "花园"
+    ],
+    [
+     "bathroom",
+     "浴室"
+    ]
+   ],
+   "explain": {
+    "rule": "问住在哪里就找 lives in，问几间就找数字。",
+    "step": "最后一句说 The dog lives in the garden。",
+    "trap": "卧室和浴室的数量不一样。"
+   },
+   "followUp": {
+    "promptEl": "My friend Nikos lives in a big house. There are four bedrooms and two bathrooms. His grandma and grandpa live there with the family. The kitchen is big and the family eats there. The living room is not big, but it has got a big window. Nikos has got a dog and two cats. The dog lives in the garden and the cats live in the house.\n\nHow many bathrooms are there?",
+    "promptZh": "读短文，选出有几间浴室。",
+    "options": [
+     "Two",
+     "Four",
+     "One",
+     "Three"
+    ],
+    "step": "短文说 four bedrooms and two bathrooms。四间的是卧室。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "How many 和 Where",
+   "promptEl": "____ lamps are there in the room? There are two.",
+   "promptZh": "选词填空，问房间里有几盏灯。",
+   "options": [
+    "How many",
+    "Where",
+    "What colour",
+    "Who"
+   ],
+   "terms": [
+    [
+     "lamp",
+     "台灯"
+    ],
+    [
+     "desk",
+     "书桌"
+    ],
+    [
+     "room",
+     "房间"
+    ]
+   ],
+   "explain": {
+    "rule": "回答是数量，用 How many 问；回答是地方，用 Where 问。",
+    "step": "回答说 There are two，问的是数量。",
+    "trap": "先看后面的回答说了什么。"
+   },
+   "followUp": {
+    "promptEl": "____ is the lamp? It is on the desk.",
+    "promptZh": "选词填空，问台灯在哪里。",
+    "options": [
+     "Where",
+     "How many",
+     "Who",
+     "What colour"
+    ],
+    "step": "回答说 on the desk，问的是地方。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "read",
+   "day": 2,
+   "topicZh": "读阿姨的客厅",
+   "promptEl": "This is my aunt's living room. There is a green sofa and there are two brown armchairs. The lamp is on the bookcase. There are twenty books in the bookcase. There is a big mirror, and my aunt's cat sits at the mirror. It likes the cat in the mirror!\n\nWhat is on the bookcase?",
+   "promptZh": "读短文，选出书柜上面有什么。",
+   "options": [
+    "The lamp",
+    "The cat",
+    "The mirror",
+    "The sofa"
+   ],
+   "terms": [
+    [
+     "sofa",
+     "沙发"
+    ],
+    [
+     "mirror",
+     "镜子"
+    ],
+    [
+     "bookcase",
+     "书柜"
+    ]
+   ],
+   "explain": {
+    "rule": "问什么东西在上面，就找 on the 那一句。",
+    "step": "短文说 The lamp is on the bookcase。书在书柜里面。",
+    "trap": "沙发和扶手椅颜色不同。"
+   },
+   "followUp": {
+    "promptEl": "This is my aunt's living room. There is a green sofa and there are two brown armchairs. The lamp is on the bookcase. There are twenty books in the bookcase. There is a big mirror, and my aunt's cat sits at the mirror. It likes the cat in the mirror!\n\nWhat colour is the sofa?",
+    "promptZh": "读短文，选出沙发是什么颜色。",
+    "options": [
+     "Green",
+     "Brown",
+     "White",
+     "Black"
+    ],
+    "step": "短文说 There is a green sofa。棕色的是扶手椅。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听地上和毯子",
+   "promptEl": "What is on the floor?",
+   "promptZh": "听句子，选出地板上有什么。",
+   "options": [
+    "The shoes",
+    "The clock",
+    "The bag",
+    "The lamp"
+   ],
+   "listen": "The clock is on the wall. The shoes are on the floor. The bag is on the small chair.",
+   "terms": [
+    [
+     "floor",
+     "地板"
+    ],
+    [
+     "rug",
+     "小地毯"
+    ],
+    [
+     "hall",
+     "门厅"
+    ]
+   ],
+   "explain": {
+    "rule": "先听东西，再听 on the 或 in the 后面的地方。",
+    "step": "第二句说 The shoes are on the floor。",
+    "trap": "墙上、地上、椅子上，三个地方要分清。"
+   },
+   "followUp": {
+    "promptEl": "Where is the blue rug?",
+    "promptZh": "听句子，选出蓝地毯在哪里。",
+    "options": [
+     "In the bedroom",
+     "In the hall",
+     "In the bathroom",
+     "In the kitchen"
+    ],
+    "listen": "In my flat there is a red rug in the hall and a blue rug in the bedroom. There is a white rug in the bathroom.",
+    "step": "第一句说 a blue rug in the bedroom。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "形容词放在名词前",
+   "promptEl": "We have got a ____.",
+   "promptZh": "选词填空，说我们有一套小公寓。",
+   "options": [
+    "small flat",
+    "flat small",
+    "small flats",
+    "flat a small"
+   ],
+   "terms": [
+    [
+     "small",
+     "小的"
+    ],
+    [
+     "flat",
+     "公寓"
+    ],
+    [
+     "clock",
+     "时钟"
+    ]
+   ],
+   "explain": {
+    "rule": "说东西是什么样的，先说样子，再说东西，和中文一样。",
+    "step": "先说 small，再说 flat；前面有 a，flat 不加 s。",
+    "trap": "前面有 a，后面只能是一个。"
+   },
+   "followUp": {
+    "promptEl": "There is a ____ on the wall.",
+    "promptZh": "选词填空，说墙上有一个白色的钟。",
+    "options": [
+     "white clock",
+     "clock white",
+     "white clocks",
+     "clock a white"
+    ],
+    "step": "先说 white，再说 clock。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听前面、后面和旁边",
+   "promptEl": "Where is the rabbit?",
+   "promptZh": "听句子，选出兔子在哪里。",
+   "options": [
+    "In front of the door",
+    "Next to the sofa",
+    "Behind the armchair",
+    "Under the bed"
+   ],
+   "listen": "The dog is next to the sofa. The cat is behind the armchair. The rabbit is in front of the door.",
+   "terms": [
+    [
+     "behind",
+     "在……后面"
+    ],
+    [
+     "next to",
+     "在……旁边"
+    ],
+    [
+     "in front of",
+     "在……前面"
+    ]
+   ],
+   "explain": {
+    "rule": "位置词后面跟着参照的东西，两个都要听清。",
+    "step": "最后一句说 The rabbit is in front of the door。",
+    "trap": "三个位置词意思不同，先想好中文。"
+   },
+   "followUp": {
+    "promptEl": "Who is behind Nikos?",
+    "promptZh": "听句子，选出谁在 Nikos 后面。",
+    "options": [
+     "Peter",
+     "Anna",
+     "Sam",
+     "Maria"
+    ],
+    "listen": "Anna is between Sam and Nikos. Peter is behind Nikos. Maria is next to Peter.",
+    "step": "第二句说 Peter is behind Nikos。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "in front of 和 next to",
+   "promptEl": "The cat is in ____ of the door.",
+   "promptZh": "选词填空，说猫在门前面。",
+   "options": [
+    "front",
+    "next",
+    "behind",
+    "between"
+   ],
+   "terms": [
+    [
+     "in front of",
+     "在……前面"
+    ],
+    [
+     "next to",
+     "在……旁边"
+    ],
+    [
+     "door",
+     "门"
+    ]
+   ],
+   "explain": {
+    "rule": "这两个词组要整个记：in front of、next to，中间的小词不能换。",
+    "step": "“在……前面”是 in front of。",
+    "trap": "想想整个词组怎么说。"
+   },
+   "followUp": {
+    "promptEl": "The lamp is next ____ the bed.",
+    "promptZh": "选词填空，说台灯在床旁边。",
+    "options": [
+     "to",
+     "of",
+     "on",
+     "at"
+    ],
+    "step": "“在……旁边”是 next to。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听手机和海报在哪里",
+   "promptEl": "Where is the phone?",
+   "promptZh": "听句子，选出手机在哪里。",
+   "options": [
+    "Next to the radio",
+    "In the bag",
+    "On the table",
+    "Under the bed"
+   ],
+   "listen": "My phone is not in my bag. It is not on the table. It is in the kitchen, next to the radio.",
+   "terms": [
+    [
+     "phone",
+     "手机"
+    ],
+    [
+     "radio",
+     "收音机"
+    ],
+    [
+     "poster",
+     "海报"
+    ]
+   ],
+   "explain": {
+    "rule": "前面说 not 的地方都不是答案，等到不带 not 的那一句。",
+    "step": "前两句都有 not，最后说 next to the radio。",
+    "trap": "不要听到第一个地方就选。"
+   },
+   "followUp": {
+    "promptEl": "Where is the shark poster?",
+    "promptZh": "听句子，选出鲨鱼海报在哪里。",
+    "options": [
+     "Next to the bed",
+     "Behind the door",
+     "Between the windows",
+     "On the floor"
+    ],
+    "listen": "The dog poster is behind the door. The horse poster is between the windows. The shark poster is next to my bed.",
+    "step": "最后一句说 The shark poster is next to my bed。"
+   },
+   "extra": 1
+  },
+  {
+   "kind": "write",
+   "day": 5,
+   "topicZh": "写电视或手机在哪里",
+   "promptEl": "Write one sentence about where your television or phone is.",
+   "promptZh": "写一句话：你家的电视或手机在哪里。",
+   "answer": "The television is in the living room.",
+   "mustZh": "写出是什么东西，再写在哪里",
+   "help": [
+    "The television",
+    "my phone",
+    "is",
+    "in the living room",
+    "next to",
+    "on the table"
+   ],
+   "extra": 1
   }
  ]
 }

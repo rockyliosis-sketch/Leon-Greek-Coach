@@ -1,0 +1,46 @@
+L|1|听衣服放在哪里|coat=外套,shirt=衬衫,bed=床|先听是谁的、什么颜色的，再听放在哪里。|三件差不多的衣服，放在三个地方。
+> Dad's coat is on the chair. Mum's coat is on the bed. My coat is at the door. | Where is Mum's coat? | 听句子，选出妈妈的外套在哪里。 | On the bed;On the chair;At the door;On the desk | 第二句说 Mum's coat is on the bed。
+> My white shirt is on the bed. My blue shirt is in the box. My red shirt is on the chair. | Where is the blue shirt? | 听句子，选出蓝衬衫在哪里。 | In the box;On the bed;On the chair;At the door | 第二句说 My blue shirt is in the box。
+P|1|am、is、are 加 wearing|wear=穿,coat=外套,shirt=衬衫|说正穿着什么：I 用 am，一个人用 is，几个人用 are，后面跟 wearing。|先看空格前面是谁。
+> | I ____ wearing a blue coat. | 选词填空，说我正穿着一件蓝外套。 | am;is;are;be | 前面是 I，用 am。
+> | We ____ wearing white shirts. | 选词填空，说我们正穿着白衬衫。 | are;is;am;be | 前面是 We，用 are。
+P|1|This 和 These|shoe=鞋子,coat=外套,new=新的|说一件东西用 This is，说两件以上用 These are。|看空格后面是 is 还是 are。
+> | ____ are my new shoes. | 选词填空，说这些是我的新鞋。 | These;This;That;It | 后面是 are，shoes 不止一只，用 These。
+> | ____ is my red coat. | 选词填空，说这是我的红外套。 | This;These;Those;They | 后面是 is，外套只有一件，用 This。
+R|1|读找鞋子|shoe=鞋子,coat=外套,mouth=嘴巴|文章里问了又说 No 的地方，都不是答案。|注意是在找鞋子，还是在问狗在哪里。
+> My brother and I are at the door. I am wearing my green coat and my brown shoes. My brother has got one black shoe on his foot, but one shoe is not here. Is it under the bed? No. Is it in the box? No. Our dog is under the table and it has got the shoe in its mouth! | Where is the dog? | 读短文，选出狗在哪里。 | Under the table;Under the bed;In the box;At the door | 最后一句说 Our dog is under the table。床下面没有鞋。
+> | ^What colour is the coat? | 读短文，选出外套是什么颜色。 | Green;Brown;Black;Red | 短文说 my green coat and my brown shoes。棕色的是鞋。
+L|2|听谁穿裙子、什么颜色|skirt=半身裙,dress=连衣裙,trousers=长裤|先听名字，再听颜色和衣服。|dress 是连衣裙，skirt 是半身裙，听清楚。
+> Anna is wearing a red dress. Maria is wearing a blue skirt and white socks. My sister is wearing grey trousers. | Who is wearing a skirt? | 听句子，选出谁穿着半身裙。 | Maria;Anna;My sister;My mum | 第二句说 Maria is wearing a blue skirt。Anna 穿的是连衣裙。
+> Sam is wearing black trousers and red socks. Peter is wearing brown trousers. Nikos is wearing green socks. | What colour are Peter's trousers? | 听句子，选出 Peter 的长裤是什么颜色。 | Brown;Black;Green;Red | 第二句说 Peter is wearing brown trousers。
+L|2|听袜子有几只|sock=袜子,skirt=半身裙,dress=连衣裙|先听数字，再听后面说的是哪一种。|第一个数字常常是总数。
+> There are ten socks in the box. Four socks are white and six socks are black. | How many socks are black? | 听句子，选出有几只黑袜子。 | Six;Four;Ten;Two | 第二句说 six socks are black。十只是总数。
+> My sister has got three dresses and five skirts. My mum has got two dresses. | How many skirts has the sister got? | 听句子，选出妹妹有几条半身裙。 | Five;Three;Two;Eight | 第一句说 three dresses and five skirts。
+P|2|trousers 用 are|trousers=长裤,skirt=半身裙,blue=蓝色的|trousers 有两条裤腿，永远用 are；一条 skirt 用 is。|想想这件衣服的英语后面有没有 s。
+> | My trousers ____ blue. | 选词填空，说我的长裤是蓝色的。 | are;is;am;be | 中文说一条长裤，英语里 trousers 要用 are。
+> | My skirt ____ blue. | 选词填空，说我的半身裙是蓝色的。 | is;are;am;be | skirt 只有一条，没有 s，用 is。
+R|2|读床下面的盒子|dress=连衣裙,skirt=半身裙,sock=袜子|问几件就找数字，问坐在哪里就找 on 后面的词。|连衣裙和袜子的数量不同。
+> My sister Anna has got a big box under her bed. There are two dresses, a pink skirt and twelve socks in the box. The dresses are yellow. Our cat likes the box and it sits on the pink skirt. Anna is not happy. She can't wear the skirt at school. | What does the cat sit on? | 读短文，选出猫坐在什么上面。 | The pink skirt;The yellow dress;The white sock;The big bed | 短文说 it sits on the pink skirt。
+> | ^How many dresses are there? | 读短文，选出有几条连衣裙。 | Two;Twelve;One;Six | 短文说 There are two dresses。十二只的是袜子。
+L|3|听谁穿了哪两样|jumper=毛衣,jacket=夹克,cap=鸭舌帽|每个人穿了两样，要两样都对。|jumper 和 jacket 开头很像，听清后半截。
+> Peter is wearing a cap and a jacket. Sam is wearing a jumper and trainers. Nikos is wearing a cap and a jumper. | What is Sam wearing? | 听句子，选出 Sam 穿着什么。 | A jumper and trainers;A cap and a jacket;A cap and a jumper;A jacket and trainers | 第二句说 Sam is wearing a jumper and trainers。
+> My jacket is black. My cap is yellow. My trainers are white. My jumper is grey. | What colour is the cap? | 听句子，选出鸭舌帽是什么颜色。 | Yellow;Black;White;Grey | 第二句说 My cap is yellow。
+P|3|问正穿着什么|cap=鸭舌帽,jumper=毛衣,wear=穿|问别人是不是正穿着：一个人用 Is 开头，you 用 Are 开头。|看后面的回答里说的是 he 还是 I。
+> | ____ Sam wearing a cap? Yes, he is. | 选词填空，问 Sam 是不是戴着鸭舌帽。 | Is;Are;Does;Has | Sam 是一个人，后面有 wearing，用 Is 来问。
+> | ____ you wearing a jumper? Yes, I am. | 选词填空，问你是不是穿着毛衣。 | Are;Is;Do;Have | 问的是 you，后面有 wearing，用 Are 来问。
+R|3|读我们班的穿着|trainers=运动鞋,jumper=毛衣,cap=鸭舌帽|先找到题目问的人，再看这个人穿了什么。|两个人都有运动鞋，颜色不同。
+> This is my class at school. I am wearing a red jumper and my friend Sam is wearing a grey jacket. We have got new trainers. My trainers are black and Sam's trainers are white. Our teacher is wearing a green dress and a blue cap. We like her cap and she likes our trainers. | What colour are Sam's trainers? | 读短文，选出 Sam 的运动鞋是什么颜色。 | White;Black;Grey;Red | 短文说 Sam's trainers are white。黑色的是“我”的。
+> | ^Who is wearing a cap? | 读短文，选出谁戴着鸭舌帽。 | The teacher;Sam;A girl;A baby | 短文说 Our teacher is wearing a green dress and a blue cap。
+L|4|听谁站在哪里|stand=站,scarf=围巾,star=星星|standing 后面跟着地方，先听是谁在站着。|三个人站在三个地方。
+> The boy is standing on the bench. The girl is standing under the big clock. Their teacher is standing at the door. | Where is the girl standing? | 听句子，选出女孩站在哪里。 | Under the clock;On the bench;At the door;At the window | 第二句说 The girl is standing under the big clock。
+> There is a star on my scarf. There is a dot on my boot. There is a duck on my cap. | What is on the scarf? | 听句子，选出围巾上有什么。 | A star;A dot;A duck;A cat | 第一句说 There is a star on my scarf。
+P|4|stand 和 standing|stand=站,window=窗户,door=门|前面有 am、is、are，动词用 standing；没有的话，we、I 用 stand。|先找句子里有没有 is 或 are。
+> | Anna is ____ at the window. | 选词填空，说 Anna 正站在窗边。 | standing;stand;stands;to stand | 前面有 is，说现在正在做，用 standing。
+> | We ____ at the school door. | 选词填空，说我们站在学校门口。 | stand;stands;standing;to stand | 前面是 We，没有 are，所以用 stand。
+T|4|写脚上穿的鞋|Write one sentence about the shoes or boots you are wearing.|写一句话：你脚上正穿着什么样的鞋。|I am wearing black boots.|用 I am wearing，写出颜色和鞋子|I am wearing, boots, shoes, trainers, black, white
+L|5|听衣服上沾了什么|clothes=衣服,clean=干净的,mud=泥巴|There is 后面是沾上的东西，on 后面是哪件衣服。|两件衣服沾了不同的东西。
+> My clothes are clean, but my brother's clothes are not clean. There is mud on his trousers. There is soup on his shirt. | What is on the trousers? | 听句子，选出长裤上沾了什么。 | Mud;Soup;Milk;Juice | 第二句说 There is mud on his trousers。汤沾在衬衫上。
+> Mum's blouse is clean. There is tea on Dad's shirt. There is milk on the baby's clothes. | What is on Dad's shirt? | 听句子，选出爸爸的衬衫上沾了什么。 | Tea;Milk;Soup;Water | 第二句说 There is tea on Dad's shirt。
+P|5|their 和 her|clothes=衣服,blouse=女衬衫,clean=干净的|两个人以上的东西用 their，一个女孩的东西用 her。|数一数前一句说了几个人。
+> | Sam and Peter are here. ____ clothes are clean. | 选词填空，说他们两个的衣服很干净。 | Their;His;Her;Its | Sam 和 Peter 是两个人，用 Their。
+> | Anna is here. ____ blouse is white. | 选词填空，说 Anna 的女衬衫是白色的。 | Her;His;Their;Its | Anna 是一个女孩，用 Her。
