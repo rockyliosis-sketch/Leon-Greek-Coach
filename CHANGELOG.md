@@ -4,6 +4,16 @@
 
 ---
 
+## [2.57.0] - 2026-12-31
+
+> 完整专题档案见：`docs/v2.57.0_版本更新说明_2026-12-31.md` · PR：[#61](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/61)
+
+- **区块四英语整个每天必做**（2027-01-02 起，`optionalBlocks.ts`、`dailyMissionHelpers.ts`）：没做完不发区块的 10 分，当天不算通关。以前的日子不变。
+- **每课加厚到约 50 格**（`englishCore.ts`、`EnglishSentenceTask.tsx`）：新增连词成句和听写句子，练习题固定 8 道，有学校英语也不缩短，周测考变式。
+- **内容**：第 5～12 周新写 104 道题，新增 80 条录音。
+- **不能靠敷衍过关**：练习题一天最多靠报错放过 2 道；没写好的句子以后再出。
+- **日报**按部分列出英语题数和对错，写明今天做完没有。
+
 ## [2.56.0] - 2026-12-31
 
 > 完整专题档案见：`docs/v2.56.0_版本更新说明_2026-12-31.md` · PR：[#60](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/60)
