@@ -141,6 +141,17 @@ assert.equal(repWith.adaptiveBlock1.mainTotal, 2);
 assert.equal(repWith.practice.total, 2);
 assert.equal(repWith.adaptiveBlock3.mainTotal, 1);
 
+// 3a-2) 英语单词必做后：日报写背完没有，列出一次默写对的和写错过的词
+const DW = '2027-01-10';
+const repWords = (englishWordsDone, answerLog) => R.formatEnglishBlockReportLine(R.buildDailyReportData({
+  todayStr: DW, mission: { ...missionWithEnglish, date: DW }, todayWords: [], pageProgress: [], answerLog, englishWordsDone,
+}).englishBlock, R.formatElapsedHuman);
+assert.equal(repWords(false, []), '区块四（英语）；英语单词未完成');
+const wl = (q, ok, x) => ({ d: DW, m: 'english_core', q, ok, h: false, ms: 5000, t: 1799740800300, ...x });
+assert.ok(repWords(true, [
+  wl('ew-01-01#spell', false, { w: ['nam'] }), wl('ew-01-01#spell', true, { a: 'name', fu: true }), wl('ew-01-02#spell', true, { a: 'boy' }),
+]).endsWith('英语单词已背完；默写一次就对：boy；写错过的：name'));
+
 // 3b) 没做英语那天：englishBlock.total === 0，不显示那一行，也不写未完成
 assert.equal(repWithout.englishBlock.total, 0);
 assert.equal(R.formatEnglishBlockReportLine(repWithout.englishBlock, R.formatElapsedHuman), null, '没做英语时不该显示区块四');

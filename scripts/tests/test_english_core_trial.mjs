@@ -276,11 +276,62 @@ try {
   assert.ok(startText.includes('从第 1 周开始'), `摸底结果应显示从第 1 周开始，实际：${startText}`);
   await evalJs(`document.querySelector('[data-core-start="true"]').click()`);
 
+  const typeInto = (sel, value) => evalJs(`(() => {
+    const inp = document.querySelector(${JSON.stringify(sel)});
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(inp, ${JSON.stringify(value)});
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  const shot = async (name) => {
+    if (!process.env.SHOT_DIR) return;
+    const r = await cdp('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(process.env.SHOT_DIR, `${name}.png`), Buffer.from(r.result.data, 'base64'));
+  };
+
+  // 单词默写拼错 → 停在「照着拼」→ 刷新后还在 → 照着拼对才往下走 → 隔几个词再考
+  const wordAt = () => evalJs(`(() => { const e = document.querySelector('[data-english-core]'); return { mode: e?.getAttribute('data-english-core'), kind: e?.getAttribute('data-slot-kind') || '', id: e?.getAttribute('data-word-id') || '' }; })()`);
+  const answerWordOnce = async (value) => {
+    await typeInto('[data-english-core] input', value);
+    await evalJs(`document.querySelector('[data-core-submit="true"]').click()`);
+  };
+  const passMeans = async () => {
+    for (let i = 0; i < 12; i++) {
+      const w = await wordAt();
+      if (w.kind === 'word_spell') return w.id;
+      if (w.mode === 'ask') {
+        const zh = WORDS_BY_ID.get(w.id).zh;
+        await evalJs(`Array.from(document.querySelectorAll('[data-english-core] button')).find((b) => b.textContent.trim().endsWith(${JSON.stringify(zh)})).click()`);
+        await evalJs(`document.querySelector('[data-core-submit="true"]').click()`);
+        await waitFor(`document.querySelector('[data-english-core="ok"]') !== null`, '认意思');
+      }
+      await evalJs(`document.querySelector('[data-core-next="true"]')?.click()`);
+      await sleep(80);
+    }
+    throw new Error('没有走到默写');
+  };
+  const checkWrongWordCannotBeDodged = async () => {
+    await waitFor(`document.querySelector('[data-english-core="ask"]') !== null`, '第 1 个词');
+    await shot('01_新词');
+    const id = await passMeans();
+    const en = WORDS_BY_ID.get(id).en;
+    await shot('02_默写');
+    assert.ok(!(await evalJs(`document.querySelector('[data-english-core]').innerText`)).toLowerCase().split(/[^a-z]+/).includes(en), '默写页露出了答案');
+    await answerWordOnce('zzz');
+    await waitFor(`document.querySelector('[data-english-core="word-fix"]') !== null`, '照着拼页面');
+    await shot('03_拼错后照着拼');
+    await sleep(400);
+    await cdp('Page.reload');
+    await waitFor(`document.querySelector('[data-english-core="word-fix"]')?.getAttribute('data-word-id') === ${JSON.stringify(id)}`, '刷新后仍停在照着拼');
+    await typeInto('[data-word-fix-input="true"]', `${en}\\`); // 误带一个反斜杠也算对
+    await evalJs(`document.querySelector('[data-word-fix-submit="true"]').click()`);
+    await waitFor(`document.querySelector('[data-english-core="ask"]') !== null`, '照着拼完往下走');
+    assert.notEqual((await wordAt()).id, id, '刚照着拼完就考同一个词');
+  };
+
   const solveCurrentCourse = async (labelPrefix) => {
     let solved = 0;
     let sawSpeak = false;
     let sawWrite = false;
-    for (let step = 0; step < 35; step++) {
+    for (let step = 0; step < 150; step++) {
       const state = await waitFor(
         `(() => {
           const el = document.querySelector('[data-english-core]');
@@ -335,6 +386,12 @@ try {
           await sleep(1600);
           await evalJs(`Array.from(document.querySelectorAll('[data-english-core] button')).find(b => b.textContent.includes('说完了')).click()`);
           await waitFor(`(() => { const b = document.querySelector('[data-speak-next="true"]'); return b && !b.disabled; })()`, '跟读录到声音', 10000);
+          // 光录到声音不能过：空着点一次要被拦下，写出句子里的词才放行
+          await evalJs(`document.querySelector('[data-speak-next="true"]').click()`);
+          await waitFor(`document.querySelector('[data-english-core] [role="alert"]') !== null`, '跟读没写词要被拦下');
+          const key = item.expectedAnswer.match(/[A-Za-z']+/g).reduce((a, b) => (b.length > a.length ? b : a), '');
+          assert.ok(!(await evalJs(`document.querySelector('[data-speak-sentence="true"]').textContent`)).includes(key), '要写的词没有挖空');
+          await typeInto('[data-speak-key="true"]', key);
           await evalJs(`document.querySelector('[data-speak-next="true"]').click()`);
           solved += 1;
         } else if (state.slotKind === 'write') {
@@ -377,9 +434,11 @@ try {
       await sleep(80);
     }
     await waitFor(`document.querySelector('[data-english-core="done"]') !== null`, `${labelPrefix} 完成页`);
+    await shot(`09_${labelPrefix}完成`);
     return { solved, sawSpeak, sawWrite };
   };
 
+  await checkWrongWordCannotBeDodged();
   const day1Res = await solveCurrentCourse('第 1 课');
   assert.ok(day1Res.solved >= 9, `第 1 课完成的格子数过少：${day1Res.solved}`);
   const savedCore = srv.stores.get('default')?.docs?.model_gym_mastery?.state?.englishCore;

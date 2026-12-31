@@ -27,6 +27,7 @@ export interface ExportReportPayload {
   pageProgress: any[];
   answerLog?: any[];
   vocabSrs?: Record<string, VocabSrsEntry>;
+  englishWordsDone?: boolean;
   customVocab?: any[];
   score: number;
   streak: number;
@@ -276,6 +277,7 @@ export async function exportDailyReportPng(
     pageProgress,
     answerLog,
     vocabSrs,
+    englishWordsDone,
     customVocab,
     score,
     streak,
@@ -291,6 +293,7 @@ export async function exportDailyReportPng(
     pageProgress,
     answerLog,
     vocabSrs,
+    englishWordsDone,
     customVocab,
     nowMs,
   });
@@ -706,7 +709,7 @@ export async function exportDailyReportPng(
   // Optional Block 4 English (shown only when englishBlock.total > 0)
   if (englishBlockLine) {
     sections.push({
-      title: '区块四 · 英语加练（选做）',
+      title: '区块四 · 英语',
       accent: '#0369a1',
       bg: '#f0f9ff',
       border: '#bae6fd',
@@ -1416,6 +1419,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     pageProgress,
     answerLog,
     vocabSrs,
+    englishWordsDone,
     customVocab,
     score,
     streak,
@@ -1430,6 +1434,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
     pageProgress,
     answerLog,
     vocabSrs,
+    englishWordsDone,
     customVocab,
     nowMs,
   });
@@ -1700,7 +1705,7 @@ export function exportDailyReportPdf(payload: ExportReportPayload): void {
 
     ${
       englishBlockLine
-        ? `<div class="sec" style="border-left-color:#0284c7;"><h3>区块四 · 英语加练（选做）</h3><p>${esc(englishBlockLine)}</p></div>`
+        ? `<div class="sec" style="border-left-color:#0284c7;"><h3>区块四 · 英语</h3><p>${esc(englishBlockLine)}</p></div>`
         : ''
     }
 

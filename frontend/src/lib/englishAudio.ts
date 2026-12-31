@@ -24,7 +24,7 @@ export async function loadEnglishAudioIndex(): Promise<void> {
   }
 }
 
-export function playEnglish(text: string, opts?: { auto?: boolean }): void {
+export function playEnglish(text: string, opts?: { auto?: boolean; slow?: boolean }): void {
   const file = index[text];
   const auto = Boolean(opts?.auto);
   if (!file) {
@@ -48,6 +48,7 @@ export function playEnglish(text: string, opts?: { auto?: boolean }): void {
   player.onended = release;
   player.onerror = release;
   player.onpause = release;
+  player.defaultPlaybackRate = opts?.slow ? 0.65 : 1; // 换新录音时，播放器会用这个速度
   player.src = `${BASE}${encodeURIComponent(`history/english_core/v1/${file}`)}?alt=media`;
   try {
     const p = player.play();

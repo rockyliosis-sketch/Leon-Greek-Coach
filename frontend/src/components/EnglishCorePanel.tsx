@@ -11,26 +11,28 @@ import { playEnglish } from '../lib/englishAudio';
 import {
   CORE_MODULE,
   bumpCoreTries,
+  carryOver,
+  coreWordsDone,
   coreFaces,
   coreOf,
   currentCoreSlot,
   dayOf,
   finishPlacement,
+  halfLetters,
   leaveCoreSlot,
   loadCoreBank,
   planCore,
   settleItem,
   settleWord,
   slotCleared,
+  speakKeyWord,
   startCoreDay,
   weekOf,
   wordQuestion,
   type CoreBank,
   type CoreItem,
   type CoreSlot,
-  type CoreWord,
   type EnglishCoreState,
-  type WordFace,
 } from '../lib/englishCore';
 import { AI_NO_RESPONSE_MSG, AI_NO_RESPONSE_WRITE_MSG, gradeEnglishSentenceOnline, validateSeriousAttempt } from '../lib/holidayService';
 import { remedyLogFields, upsertTutorItem, type RemedyResult } from '../lib/remedy';
@@ -42,7 +44,7 @@ export interface EnglishCorePanelProps {
   sharedState: SharedState;
   /** 当天有学校英语（做没做完都算）时用精简课 */
   hasSchoolEnglish: boolean;
-  /** 学校英语尚未做完时，课程完成后提示继续完成上方学校英语 */
+  /** 学校英语尚未做完时，课程完成后提示继续完成下方学校英语 */
   schoolPending: boolean;
   onPersist: (next: AdaptiveMasteryState, logs: AnswerLogEntry[]) => void;
   onReport: (entry: any) => void;
@@ -54,14 +56,6 @@ interface PlacementProgress {
   idx: number;
   tierOk: number;
   passed: number;
-}
-
-interface WordFixState {
-  slotIndex: number;
-  word: CoreWord;
-  face: WordFace;
-  again: number;
-  wrongTyped?: string;
 }
 
 const ACCENT = '#0284c7';
@@ -94,7 +88,9 @@ const quietBtn: React.CSSProperties = {
   cursor: 'pointer',
 };
 
-const normSpell = (s: string) => s.trim().replace(/[’‘´`]/g, "'").toLowerCase();
+// 前后误带的符号不算错（例：hair\\）；中间的空格多一个少一个也不算
+const normSpell = (s: string) =>
+  s.replace(/[’‘´`]/g, "'").toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '').replace(/\s+/g, ' ');
 const sameSpell = (a: string, b: string) => normSpell(a) === normSpell(b);
 
 const sameSentence = (a: string, b: string) => {
@@ -109,10 +105,11 @@ const sameSentence = (a: string, b: string) => {
 };
 
 function slotLabel(slot: CoreSlot): string {
-  if (slot.k === 'new') return slot.face === 'spell' ? '拼写' : '新词';
+  if (slot.fill) return '换个词';
+  if (slot.k === 'new') return slot.face !== 'spell' ? '新词' : slot.rep ? '再默写' : '默写';
   if (slot.k === 'review') {
     if (slot.face === 'hear') return '听音选词';
-    if (slot.face === 'spell') return '拼写';
+    if (slot.face === 'spell') return '默写';
     return '复习';
   }
   const map: Record<CoreItem['kind'], string> = {
@@ -223,12 +220,12 @@ const SpellDiffView: React.FC<{ typed: string; expected: string }> = ({ typed, e
   );
 };
 
-const SmallAudioBtn: React.FC<{ text: string; label: string; onPlay?: () => void }> = ({ text, label, onPlay }) => (
+const SmallAudioBtn: React.FC<{ text: string; label: string; slow?: boolean; onPlay?: () => void }> = ({ text, label, slow, onPlay }) => (
   <button
     type="button"
     data-listen-btn="true"
     onClick={() => {
-      playEnglish(text);
+      playEnglish(text, { slow });
       onPlay?.();
     }}
     style={{
@@ -279,7 +276,8 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
 
   // 答对停顿、答错拼写复核、写句/听写点评
   const [justOk, setJustOk] = useState<{ slotIndex: number; note?: string } | null>(null);
-  const [wordFix, setWordFix] = useState<WordFixState | null>(null);
+  /** 跟读录好以后，还要写出句子里的一个词 */
+  const [keyTries, setKeyTries] = useState(0);
   const [copyText, setCopyText] = useState('');
   const [copyWrong, setCopyWrong] = useState<string | null>(null);
   const [writeNote, setWriteNote] = useState<{ slotIndex: number; feedback: string; polished?: string } | null>(null);
@@ -312,13 +310,17 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
 
   const activeSlot = useMemo(() => {
     if (!day) return undefined;
-    if (wordFix) return day.slots.find((s) => s.i === wordFix.slotIndex);
     if (justOk) return day.slots.find((s) => s.i === justOk.slotIndex);
     return currentCoreSlot(day);
-  }, [day, wordFix, justOk]);
+  }, [day, justOk]);
 
   const activeWord = activeSlot && activeSlot.face ? wordById.get(activeSlot.id) : undefined;
   const activeItem = activeSlot && !activeSlot.face ? itemById.get(activeSlot.id) : undefined;
+
+  // 答错了要照着拼一遍：看的是存下来的进度，刷新页面也躲不掉
+  const wordFix = activeSlot?.face && activeSlot.r === 'wrong' && activeWord
+    ? { slot: activeSlot, word: activeWord, wrongTyped: activeSlot.face === 'spell' ? activeSlot.w : undefined }
+    : null;
 
   const wq = useMemo(() => {
     if (!bank || !activeSlot || !activeSlot.face || !activeWord) return null;
@@ -359,6 +361,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
     setPeeked(false);
     setAiDown(false);
     setSpeakReady(false);
+    setKeyTries(0);
     setCopyText('');
     setCopyWrong(null);
     startRef.current = Date.now();
@@ -372,7 +375,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
     if (autoPlayedRef.current === key) return;
     autoPlayedRef.current = key;
     playEnglish(activeWord.en, { auto: true });
-  }, [core.placed, day, wordFix, justOk, activeSlot?.i, activeSlot?.k, activeSlot?.face, activeWord, todayStr]);
+  }, [core.placed, day, Boolean(wordFix), justOk, activeSlot?.i, activeSlot?.k, activeSlot?.face, activeWord, todayStr]);
 
   const latestCore = () => coreOf(stateRef.current.adaptive_mastery_state);
 
@@ -384,6 +387,15 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
     const mastery = ensureAdaptiveMasteryState(stateRef.current, todayStr);
     onPersist(compactAdaptiveMasteryState({ ...mastery, ...extra, englishCore: next, updatedAt: todayStr }), logs);
   };
+
+  const shortCourse = hasSchoolEnglish || core.placed === todayStr;
+  const upcoming = carryOver(core, todayStr);
+  const preview = bank && core.placed && !day ? planCore(upcoming, bank, todayStr, { short: shortCourse }) : null;
+  // 没有要背的词，也要打开过这一页才算；记一下，免得当天的积分一直等它
+  const idleToday = Boolean(preview && !preview.slots.some((s) => s.face)) && !coreWordsDone(core, todayStr);
+  useEffect(() => {
+    if (idleToday) persistCore({ ...latestCore(), idle: todayStr }, []);
+  }, [idleToday, todayStr]);
 
   const scrollOnFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     try {
@@ -645,10 +657,10 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
   }
 
   // 3) 3D 每日课程：今天还没开课
-  const shortCourse = hasSchoolEnglish || core.placed === todayStr;
-
-  if (!day) {
-    const preview = planCore(core, bank, todayStr, { short: shortCourse });
+  if (!day || !activeSlot && !day.done) {
+    if (!preview) return null;
+    const wordCount = new Set(preview.slots.filter((s) => s.face).map((s) => s.id)).size;
+    const itemCount = preview.slots.filter((s) => !s.face).length;
     const startWeek = justPlacedWeek || weekOf(core.lesson);
     const lessonTitle =
       preview.type === 'check'
@@ -688,14 +700,14 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
           </div>
         )}
         <div style={{ fontSize: 14.5, color: '#334155', lineHeight: 1.65, margin: '10px 0 14px' }}>
-          今天安排 {preview.slots.length} 步{shortCourse ? '（精简版）' : ''}。
+          先背 {wordCount} 个单词，这是必做的；再做 {itemCount} 道题。单词要自己拼对才算会。
         </div>
         <button
           type="button"
           data-core-start="true"
           style={mainBtn(false)}
           onClick={() => {
-            const cur = latestCore();
+            const cur = carryOver(latestCore(), todayStr);
             const useShort = hasSchoolEnglish || cur.placed === todayStr;
             persistCore(startCoreDay(cur, todayStr, planCore(cur, bank, todayStr, { short: useShort })), []);
           }}
@@ -708,7 +720,11 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
 
   // 进度条
   const cleared = day.slots.filter(slotCleared).length;
-  const firstOk = day.slots.filter((s) => s.r === 'ok').length;
+  const wordNames = (pick: (id: string) => boolean) =>
+    [...new Set(day.slots.filter((s) => s.face).map((s) => s.id))].filter(pick).map((id) => wordById.get(id)?.en).filter(Boolean).join('、');
+  const missedIds = new Set(day.slots.filter((s) => s.face && s.w).map((s) => s.id));
+  const learnedNames = wordNames((id) => !missedIds.has(id) && day.slots.some((s) => s.id === id && s.face === 'spell' && s.r === 'ok'));
+  const missedNames = wordNames((id) => missedIds.has(id));
   const lessonHeading =
     day.type === 'check'
       ? `第 ${weekOf(day.lesson)} 周 · 周测`
@@ -753,8 +769,9 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
         <div style={{ fontSize: 13.5, color: '#047857', fontWeight: 700, marginTop: 4 }}>{lessonHeading}</div>
         {dots}
         <div style={{ fontSize: 14.5, color: '#166534', lineHeight: 1.65 }}>
-          {day.slots.length > 0 ? `${day.slots.length} 步里一次做对 ${firstOk} 步。` : '今天没有到期单词。'}
-          {schoolPending ? '再做完上面的学校英语，区块四就完成了。' : '今天的英语加练已经完成。'}
+          {learnedNames && <div data-learned-words="true">默写一次就对：{learnedNames}</div>}
+          {missedNames && <div data-missed-words="true">明天先考：{missedNames}</div>}
+          {schoolPending ? '再做完下面的学校英语，区块四就完成了。' : '今天的英语加练已经完成。'}
         </div>
       </section>
     );
@@ -769,7 +786,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
         return;
       }
       if (sameSpell(copyText, wordFix.word.en)) {
-        setWordFix(null);
+        persistCore(leaveCoreSlot(latestCore(), todayStr, wordFix.slot, 'fixed'), []);
         setCopyText('');
         setCopyWrong(null);
         setWarn(null);
@@ -788,7 +805,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
           <div style={{ fontSize: 17, fontWeight: 900, color: '#9a3412' }}>答错了，照着拼对一次</div>
           <div style={{ fontSize: 13, fontWeight: 700, color: '#9a3412' }}>
-            {wordFix.again < 2 ? '今天末尾还会再考一次。' : '今天已重考 2 次，明天再考。'}
+            {wordFix.slot.fill || wordFix.slot.k === 'new' && wordFix.slot.face === 'mean' ? '明天还会再考。' : '过几个词再考一次，拼对才算完。'}
           </div>
         </div>
         {dots}
@@ -813,6 +830,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
             <SmallAudioBtn text={wordFix.word.en} label="听单词" />
+            <SmallAudioBtn text={wordFix.word.en} label="慢慢听" slow />
             <SmallAudioBtn text={wordFix.word.ex} label="听例句" />
           </div>
           <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a' }}>{wordFix.word.ex}</div>
@@ -873,7 +891,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
         <button
           type="button"
           style={mainBtn(false)}
-          onClick={() => activeSlot && persistCore(leaveCoreSlot(latestCore(), todayStr, activeSlot, 'report'), [])}
+          onClick={() => activeSlot && persistCore(leaveCoreSlot(latestCore(), todayStr, activeSlot, 'save'), [])}
         >
           继续
         </button>
@@ -906,14 +924,6 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
         const out = settleWord(latestCore(), todayStr, activeSlot, { ok, ...timing(), peeked, text: text.trim() });
         if (ok) {
           setJustOk({ slotIndex: activeSlot.i, note: `${activeWord.en}：${activeWord.zh}\n${activeWord.ex}` });
-        } else {
-          setWordFix({
-            slotIndex: activeSlot.i,
-            word: activeWord,
-            face,
-            again: activeSlot.again || 0,
-            wrongTyped: text.trim(),
-          });
         }
         persistCore(out.st, out.logs);
         return;
@@ -932,13 +942,6 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
       });
       if (ok) {
         setJustOk({ slotIndex: activeSlot.i, note: `${activeWord.en}：${activeWord.zh}\n${activeWord.ex}` });
-      } else {
-        setWordFix({
-          slotIndex: activeSlot.i,
-          word: activeWord,
-          face,
-          again: activeSlot.again || 0,
-        });
       }
       persistCore(out.st, out.logs);
     };
@@ -959,7 +962,10 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
         reason: 'other',
         note: '[英语区块四·单词]',
       });
-      persistCore(leaveCoreSlot(latestCore(), todayStr, activeSlot, 'report'), []);
+      const next = leaveCoreSlot(latestCore(), todayStr, activeSlot, 'report');
+      persistCore(next, []);
+      const passed = next.days[todayStr].slots.find((s) => s.i === activeSlot.i)?.r === 'reported';
+      setWarn(passed ? null : '报错收到了。今天报错的单词已经够多，这个词还要做。');
     };
 
     return (
@@ -981,6 +987,7 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
         <div style={{ fontSize: 13, fontWeight: 800, color: ACCENT, marginBottom: 8 }}>
           {slotLabel(activeSlot)}
           {activeSlot.again ? ` · 重考第 ${activeSlot.again} 次` : ''}
+          {isSpell && activeSlot.k === 'review' && !activeSlot.again ? ' · 以前学过的' : ''}
         </div>
 
         {/* 新词：展示单词、图标、例句与中文，进来自动读一遍 */}
@@ -1042,6 +1049,13 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
         {isSpell && (
           <div style={{ marginBottom: 8 }}>
             <ListenButton text={activeWord.en} label="听单词读音" onPlay={() => setPlays((n) => n + 1)} />
+            {activeSlot.again ? <SmallAudioBtn text={activeWord.en} label="慢慢听" slow /> : null}
+            {activeSlot.help && !okNow && (
+              <div data-half-letters="true" style={{ margin: '10px 0', fontSize: 22, fontWeight: 900, letterSpacing: 2, color: '#0369a1', fontFamily: 'ui-monospace, Menlo, monospace' }}>
+                {halfLetters(activeWord.en)}
+                <span style={{ fontSize: 13, letterSpacing: 0, marginLeft: 10, color: '#64748b' }}>补齐后写出整个单词，之后还要自己拼一次</span>
+              </div>
+            )}
             <div style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', lineHeight: 1.55, marginBottom: 4 }}>
               {wq.promptEl}
             </div>
@@ -1333,8 +1347,14 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
 
   const finishSpeakRecorded = () => {
     if (!speakReady) return;
-    const out = settleItem(latestCore(), todayStr, activeSlot, { ok: true, ...timing() });
-    // 只确认他出过声，没有判对错：不记答案，也不算进正确率
+    if (!text.trim()) return setWarn('先写出空格里的词');
+    // 光出声不算：要写得出句子里的词，才说明真的听了、说了
+    if (!sameSpell(text, speakKeyWord(item.expectedAnswer))) {
+      setKeyTries(keyTries + 1);
+      return setWarn('还不对，再听一遍原句。');
+    }
+    const out = settleItem(latestCore(), todayStr, activeSlot, { ok: true, ...timing(), text: text.trim() });
+    // 没有判发音对错，不算进正确率
     persistCore(out.st, out.logs.map((l) => ({ ...l, extra: true })));
   };
 
@@ -1430,6 +1450,11 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
         </div>
       </div>
       {dots}
+      {day.words && (
+        <div data-words-done="true" style={{ padding: '8px 12px', borderRadius: 10, background: '#ecfdf5', color: '#065f46', fontSize: 13.5, fontWeight: 800, marginBottom: 10 }}>
+          今天的单词背完了。下面是练习题，没做完的明天接着做。
+        </div>
+      )}
 
       <div style={{ fontSize: 13, fontWeight: 800, color: ACCENT, marginBottom: 6 }}>
         {slotLabel(activeSlot)}
@@ -1441,8 +1466,8 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
         <>
           {shown.listen && (
             <>
-              <div style={{ fontSize: 20, fontWeight: 900, color: '#0f172a', lineHeight: 1.55, marginBottom: 8 }}>
-                {shown.listen}
+              <div data-speak-sentence="true" style={{ fontSize: 20, fontWeight: 900, color: '#0f172a', lineHeight: 1.55, marginBottom: 8 }}>
+                {speakReady && keyTries < 2 ? shown.listen.replace(new RegExp(`\\b${speakKeyWord(item.expectedAnswer)}\\b`, 'g'), '____') : shown.listen}
               </div>
               <div>
                 <ListenButton text={shown.listen} label="听原句（可以反复听）" />
@@ -1466,8 +1491,36 @@ export const EnglishCorePanel: React.FC<EnglishCorePanelProps> = ({
 
           {!speakReady && (
             <div style={{ fontSize: 13, color: '#64748b', fontWeight: 700, marginBottom: 10 }}>
-              录到声音后，才能点下一题。
+              录好以后，还要写出句子里的一个词。
             </div>
+          )}
+          {speakReady && (
+            <>
+              <input
+                type="text"
+                value={text}
+                data-speak-key="true"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-label="写出空格里的词"
+                onFocus={scrollOnFocus}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setWarn(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) finishSpeakRecorded();
+                }}
+                placeholder="写出空格里的词"
+                style={{ width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 12, border: '2px solid #cbd5e1', fontSize: 17, fontWeight: 700, marginBottom: 12 }}
+              />
+              {warn && (
+                <div role="alert" style={{ color: '#b91c1c', fontSize: 13.5, fontWeight: 700, marginBottom: 10 }}>
+                  {warn}
+                </div>
+              )}
+            </>
           )}
 
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 }}>

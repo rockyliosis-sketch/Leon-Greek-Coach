@@ -1,6 +1,6 @@
 import { isCoreModuleDone } from './dailyReading';
 import { isMakeupApproved, type MakeupCheckInMap } from './makeupCheckIn';
-import { countRequiredBlocksDone } from './optionalBlocks';
+import { ENGLISH_WORDS_REQUIRED_FROM, countRequiredBlocksDone } from './optionalBlocks';
 import type { DailyMissionRecord, LongHolidayCampConfig, TimerSessionSegment, VocabSrsEntry } from '../dbService';
 import { todayStr as greeceTodayStr } from './pageProgress';
 import vocabV2Data from '../data/vocabulary_v2.json';
@@ -663,7 +663,7 @@ export function getFullScoreComboInfo(
  * 统一核算每日 20 分积分规则 + 连续满分 Combo 倍率（每项每天限领 1 次，绝不重复加分）：
  * 1. 每日网站刷题（9 大核心模块全部完成，含示范中学双主科专项）：+4 XP
  * 2. 希腊历史故事（听 1 集及以上）：+1 XP
- * 3. 完成 3 次背单词打卡：+4 XP
+ * 3. 完成 3 次背单词打卡：+4 XP（ENGLISH_WORDS_REQUIRED_FROM 起，还要背完当天的英语单词）
  * 4. 3 次背单词累计满 30 分钟（1800 秒）：+1 XP
  * 5. 三大攻坚区块全部完成且累计达标（平日 3×40=120 分钟）：+10 XP
  * 基础满分：20 XP
@@ -678,6 +678,8 @@ export function evaluateDailyXpRewards(params: {
   targetBlockTotalSec: number;
   nowMs?: number;
   makeupRequests?: MakeupCheckInMap;
+  /** 当天英语单词背完没有；ENGLISH_WORDS_REQUIRED_FROM 起必做 */
+  englishWordsDone?: boolean;
 }): {
   breakdown: DailyXpBreakdown;
   newlyEarnedXp: number;
@@ -692,6 +694,7 @@ export function evaluateDailyXpRewards(params: {
     targetBlockTotalSec,
     nowMs = Date.now(),
     makeupRequests,
+    englishWordsDone,
   } = params;
 
   const existing = { ...(dailyRewardsAwarded || {}) };
@@ -710,9 +713,10 @@ export function evaluateDailyXpRewards(params: {
       (mission.historyLog?.episodesCount || 0) >= 1 ||
       (mission.historyLog?.episodeIds?.length || 0) >= 1
   );
+  const englishRequired = todayStr >= ENGLISH_WORDS_REQUIRED_FROM;
   const vocab3xEligible = Boolean(
     mission.vocabChecks?.morning && mission.vocabChecks?.afternoon && mission.vocabChecks?.night
-  );
+  ) && (!englishRequired || Boolean(englishWordsDone));
 
   const vt = mission.vocabTimers;
   const totalVocabSec =
@@ -732,7 +736,7 @@ export function evaluateDailyXpRewards(params: {
   const specs: Array<{ key: string; label: string; points: number; eligible: boolean }> = [
     { key: drillsKey, label: '每日网站刷题（9 大核心模块全通关）', points: 4, eligible: drillsEligible },
     { key: historyKey, label: '希腊历史故事（双语听读 + 练习册小测 1 集及以上）', points: 1, eligible: historyEligible },
-    { key: vocab3xKey, label: '完成 3 次背单词打卡', points: 4, eligible: vocab3xEligible },
+    { key: vocab3xKey, label: englishRequired ? '完成 3 次背单词打卡，并背完英语单词' : '完成 3 次背单词打卡', points: 4, eligible: vocab3xEligible },
     { key: vocab30mKey, label: '3 次背单词累计满 30 分钟加奖', points: 1, eligible: vocab30mEligible },
     {
       key: blocksKey,
