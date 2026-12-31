@@ -1,0 +1,80 @@
+W|1|weather|天气||The weather is good today.|今天天气很好。
+W|1|sun|太阳|☀️|The sun is hot today.|今天的太阳很热。
+W|1|sunny|晴朗的||It is sunny on the beach.|沙滩上阳光明媚。
+W|1|rain|雨；下雨|🌧️|I run home in the rain.|我在雨里跑回家。
+W|1|cloud|云|☁️|There is a big white cloud.|有一大朵白云。
+W|1|cloudy|多云的||It is cloudy this morning.|今天早上多云。
+W|2|wind|风||The wind opens the door.|风把门吹开了。
+W|2|windy|刮风的||It is windy, so close the window.|外面刮风，把窗户关上。
+W|2|snow|雪；下雪|❄️|There is white snow on the trees.|树上有白雪。
+W|2|ice|冰|🧊|There is ice in my juice.|我的果汁里有冰。
+W|2|cold|冷的||It is cold. Wear your coat.|天冷，穿上外套。
+W|2|wet|湿的||My shoes are wet.|我的鞋湿了。
+W|3|dry|干的||The towel is dry now.|毛巾现在干了。
+W|3|sky|天空||The sky is blue today.|今天天空很蓝。
+W|3|rainbow|彩虹|🌈|There is a rainbow in the sky.|天空中有一道彩虹。
+W|3|moon|月亮||The moon is yellow tonight.|今晚的月亮是黄色的。
+W|3|warm|暖和的||My new jumper is warm.|我的新毛衣很暖和。
+W|3|huge|巨大的||There is a huge cloud in the sky.|天空中有一朵巨大的云。
+W|4|spring|春天|🌷|The garden is green in spring.|春天花园绿油油的。
+W|4|summer|夏天||We swim every day in summer.|夏天我们每天游泳。
+W|4|autumn|秋天|🍂|The trees are red in autumn.|秋天树是红色的。
+W|4|winter|冬天|⛄|I wear a thick coat in winter.|冬天我穿厚外套。
+W|4|holiday|假期||My summer holiday is long.|我的暑假很长。
+W|4|month|月；月份||My birthday is this month.|我的生日在这个月。
+W|5|beach|沙滩；海滩|🏖️|We eat lunch on the beach.|我们在沙滩上吃午餐。
+W|5|sea|大海|🌊|The sea is blue and cold.|大海又蓝又凉。
+W|5|sand|沙子||The sand is hot under my feet.|我脚下的沙子很烫。
+W|5|shell|贝壳|🐚|I have got a small pink shell.|我有一个粉红色的小贝壳。
+W|5|umbrella|雨伞|☂️|My umbrella is red and black.|我的雨伞是红黑色的。
+W|5|temperature|温度||The temperature is thirty today.|今天温度是三十度。
+L|1|听今天的天气|weather=天气,sunny=晴朗的,cloudy=多云的,windy=刮风的,cold=冷的|问天气时，听 It is 后面的词，再看说的是哪一天、哪一段时间。|早上和下午的天气可能不一样。
+> It is sunny this morning. In the afternoon it is cloudy. Wear your hat now! | What is the weather like in the morning? | 听句子，选出早上天气怎么样。 | Sunny;Cloudy;Windy;Cold | 第一句说 It is sunny this morning。多云的是下午。
+> On Saturday it is cloudy. On Sunday it is sunny and hot. We can swim on Sunday! | What is the weather like on Saturday? | 听句子，选出星期六天气怎么样。 | Cloudy;Sunny;Hot;Windy | 第一句说 On Saturday it is cloudy。晴朗炎热的是星期日。
+P|1|sun 和 sunny|sun=太阳,sunny=晴朗的,cloud=云,cloudy=多云的|sun、cloud 是东西的名字；说天气「怎么样」，要在后面加 y，变成 sunny、cloudy。|空格里要的是一样东西，还是天气的样子？
+> | It is hot and ____ today. | 选词填空，说今天又热又晴朗。 | sunny;sun;suns;the sun | It is hot and 后面要说天气的样子，所以用 sunny。
+> | There is a black ____ behind the house. | 选词填空，说房子后面有一朵乌云。 | cloud;cloudy;clouds;sunny | 前面有 a black，后面要一样东西，而且只有一朵，所以用 cloud。
+S|1|说今天天气|It is sunny and hot today.|sunny 的 u 读短音，结尾 y 读「衣」
+P|1|What is the weather like?|weather=天气,rain=雨,sunny=晴朗的|问天气怎么样，说 What is the weather like? 这里的 like 不是「喜欢」；问喜不喜欢用 Do you like。|看回答说的是天气，还是喜好。
+> | What is the weather ____ today? It is cloudy. | 选词填空，问今天天气怎么样。 | like;likes;do;have | 固定问法是 What is the weather like，所以用 like。
+> | ____ you like the rain? Yes, I do. | 选词填空，问你喜欢下雨吗。 | Do;Is;Are;What | 回答是 Yes, I do，问的是喜好，所以用 Do。
+L|2|听冷天的打算|windy=刮风的,cold=冷的,snow=雪,wet=湿的|天气和穿戴常常一起说，先听天气，再听该穿什么。|几样衣服都提到了，听清是谁穿。
+> It is cold and there is snow in the garden. Anna is wearing her red boots. Sam is wearing a black hat. | What is Anna wearing? | 听句子，选出 Anna 穿戴着什么。 | Red boots;A black hat;A blue scarf;A long coat | 第二句说 Anna is wearing her red boots。帽子是 Sam 戴的。
+> It is windy today. My cap is in the tree! My brother's scarf is on the wet bench. | Where is the cap? | 听句子，选出鸭舌帽在哪里。 | In the tree;On the bench;In the house;Under the chair | 第二句说 My cap is in the tree。长椅上的是围巾。
+P|2|It is windy / There is snow|wind=风,windy=刮风的,snow=雪,ice=冰|It is 后面跟天气的样子，比如 windy、cold；There is 后面跟东西，比如 snow、ice。|空格后面是「样子」，还是「东西」？
+> | ____ is windy and cold today. | 选词填空，说今天刮风又冷。 | It;There;They;He | 后面是 windy and cold，说天气的样子，所以用 It。
+> | Is ____ ice on the window? Yes, there is. | 选词填空，问窗户上有没有冰。 | there;it;they;she | 后面是 ice，是一样东西，回答也说 there is，所以用 there。
+T|2|写今天的天气|Write one sentence about the weather today.|写一句话，说今天天气怎么样。|It is cold and windy today.|用上 It is 和至少一个天气词|It is,sunny,cloudy,windy,cold,hot,today
+L|2|听什么东西湿了|wet=湿的,rain=雨,ice=冰,dry=干的|听「谁怎么样」时，把东西和 is、are 后面的词配对。|三样东西里只有一样符合。
+> I am home from school in the rain. My coat is dry, but my shoes are wet. My bag is dry. | What is wet? | 听句子，选出什么湿了。 | The shoes;The coat;The bag;The hat | 第二句说 my shoes are wet。外套和书包都是干的。
+> There are three cups on the table. The tea is hot. The milk is cold. The juice has got ice in it. | What is hot? | 听句子，选出什么是热的。 | The tea;The milk;The juice;The water | 第二句说 The tea is hot。牛奶是凉的，果汁里有冰。
+L|3|听天空里有什么|sky=天空,rainbow=彩虹,moon=月亮,huge=巨大的|听「天上有什么」，抓 There is 后面的东西。|白天和夜里看到的不一样。
+> It is evening now. The sky is black. There is a huge yellow moon next to a small white star. | What is in the sky? | 听句子，选出天空里有什么。 | A yellow moon;A rainbow;Ten stars;A white bird | 第三句说 There is a huge yellow moon，旁边只有一颗小星星，不是十颗。
+> The rain stops and the sun is hot. My brother opens the window. There is a rainbow behind the school! | Where is the rainbow? | 听句子，选出彩虹在哪里。 | Behind the school;In front of the house;Next to the moon;Between two trees | 最后一句说 There is a rainbow behind the school。
+P|3|Is it …? / Are they …?|warm=暖和的,dry=干的,huge=巨大的|提问时把 is、are 放到最前面：问一样东西用 Is，问几样东西用 Are。|看后面问的东西有几样。
+> | ____ your coat warm? Yes, it is. | 选词填空，问你的外套暖和吗。 | Is;Are;Do;Does | 问的是 your coat，一件，回答也用 it is，所以用 Is。
+> | ____ the towels dry? No, they aren't. | 选词填空，问那些毛巾干了吗。 | Are;Is;Does;Do | 问的是 the towels，不止一条，所以用 Are。
+S|3|说彩虹|There is a huge rainbow in the blue sky.|rainbow 分两截读：rain-bow，sky 的 y 读「爱」
+R|3|读雨后的彩虹|sky=天空,rainbow=彩虹,why=为什么|故事里的天气会变，看清是先下雨还是后下雨。|几样东西有干有湿，读到 but 要小心。
+> It is Sunday morning. There is rain on the window, and Maria is sad. She sits on the sofa with her cat. Now it is ten o'clock. The rain stops! There is a huge rainbow in the sky. Maria gets dressed and runs to the garden. The bench is wet, but Maria is happy. | Why is Maria happy? | 读短文，选出 Maria 为什么高兴。 | The rain stops;Her cat runs;The bench is wet;It is Sunday | 开头下雨时她很难过，后来 The rain stops，出现彩虹，她才高兴。
+> | ^Where does Maria sit in the morning? | 读短文，选出 Maria 早上坐在哪里。 | On the sofa;On the bench;In the garden;In the kitchen | 短文说 She sits on the sofa with her cat。长椅是湿的，她没有坐。
+L|4|听喜欢哪个季节|spring=春天,summer=夏天,autumn=秋天,winter=冬天|听季节时，抓住 in 后面的词，再听这个季节做什么。|每个人喜欢的季节不同，别记混。
+> I like winter. There is snow in my city. My sister likes summer, and my dad likes spring. | Who likes summer? | 听句子，选出谁喜欢夏天。 | The sister;The dad;The mum;The brother | 第三句说 My sister likes summer。爸爸喜欢春天。
+> In spring Grandma sits in her garden. In summer she swims. In autumn she reads next to the window. | When does Grandma swim? | 听句子，选出奶奶什么时候游泳。 | In summer;In spring;In autumn;In winter | 第二句说 In summer she swims。春天她坐在花园里。
+P|4|季节和月份前面用 in|summer=夏天,winter=冬天,holiday=假期,month=月份|季节、月份前面用 in；星期几前面用 on；几点钟前面用 at。|先分清后面是季节、星期，还是钟点。
+> | It is hot ____ summer. | 选词填空，说夏天很热。 | in;on;at;of | 后面是 summer，是季节，所以用 in。
+> | My holiday starts ____ Friday. | 选词填空，说我的假期星期五开始。 | on;in;at;of | 后面是 Friday，是星期几，所以用 on。
+R|4|读一年四季|spring=春天,summer=夏天,autumn=秋天,winter=冬天|按季节写的短文，先找到季节，再读那一两句。|每个季节做的事不一样，对准问的那一个。
+> I am Nikos. I live in Greece. In spring the garden is green, and I run with my dog. In summer it is hot, and we swim every day. In autumn I start school. In winter it is cold. There is snow on the houses, and I drink hot milk in the evening. | What does Nikos do in spring? | 读短文，选出 Nikos 春天做什么。 | He runs with his dog;He swims every day;He starts school;He drinks hot milk | 短文说 In spring the garden is green, and I run with my dog。
+> | ^When does Nikos start school? | 读短文，选出 Nikos 什么时候开学。 | In autumn;In summer;In spring;In winter | 短文说 In autumn I start school。夏天是每天游泳。
+T|4|写喜欢的季节|Write one sentence about a season you like.|写一句话，说你喜欢哪个季节，或者那个季节做什么。|I like summer and I swim every day.|用上一个季节的名字|I like,in,spring,summer,autumn,winter,swim,snow
+L|5|听沙滩上的东西|beach=沙滩,shell=贝壳,sand=沙子,umbrella=雨伞,swimming=正在游泳|听「谁有什么」，把人和东西一对一对记住。|东西都在沙滩上，听清是谁的。
+> We are on the beach. Maria has got a pink shell. Sam has got a big blue umbrella. Peter sits in the sand. | What has Maria got? | 听句子，选出 Maria 有什么。 | A pink shell;A blue umbrella;A red towel;A white hat | 第二句说 Maria has got a pink shell。大雨伞是 Sam 的。
+> The beach is hot. Dad is swimming in the sea. Mum is under the umbrella. My baby brother eats sand! | Where is Mum? | 听句子，选出妈妈在哪里。 | Under the umbrella;In the sea;In the house;Next to the door | 第三句说 Mum is under the umbrella。海里的是爸爸。
+P|5|正在做和每天做|beach=沙滩,sea=大海,now=现在,swimming=正在游泳|说现在正在做，用 am、is、are 加动词 ing；说每天做，用动词原形或加 s。|找一找句子里是 now，还是 every day。
+> | Dad is ____ in the sea now. | 选词填空，说爸爸现在正在海里游泳。 | swimming;swims;swim;is swim | 有 is 和 now，是正在做，所以用 swimming。
+> | Dad ____ in the sea every day. | 选词填空，说爸爸每天在海里游泳。 | swims;swimming;swim;is swim | 有 every day，是平时每天做，Dad 是一个人，所以用 swims。
+R|5|读海边假期的卡片|holiday=假期,temperature=温度,shell=贝壳,sea=大海,thirty=三十|卡片上会写在哪里、天气怎样、做什么，一样一样找。|数字说的是温度，还是贝壳有几个？
+> Hi, Anna! I am on holiday with my family. Our house is next to the beach. It is sunny, and the temperature is thirty. In the morning I swim in the sea. In the afternoon I sit under an umbrella and read. I have got twelve shells now. The white shell is for you! Maria | How many shells has Maria got? | 读卡片，选出 Maria 有几个贝壳。 | Twelve;Thirty;Two;Ten | 卡片上说 I have got twelve shells now。三十是温度。
+> | ^What does Maria do in the morning? | 读卡片，选出 Maria 早上做什么。 | She swims;She reads;She sleeps;She writes a book | 卡片上说 In the morning I swim in the sea。看书是在下午。
+S|5|说海边|The sand is hot, but the sea is cold.|sand 的 a 张大嘴，sea 的 ea 读长

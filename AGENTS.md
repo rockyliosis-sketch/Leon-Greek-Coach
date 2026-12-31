@@ -80,11 +80,12 @@ Every single question across all 9 modules MUST provide:
 - 四年级「学完」不等于「已掌握」：隔天和第 7 天检查都通过才算；学完检查每天最多 6 道。
 - 加综合题：改 `scripts/challenge/*_items.py`，跑 `build_challenge_bank.py`，再跑 `scripts/tests/test_difficulty.mjs`。换下的旧题只登记在 `retired`，不删原题库。
 
-### Rule F: 英语（区块四，2026-12-31 家长提出先让孩子用，再按反馈改）
-- 英语都在区块四做，每天约 20 分钟，**选做**：不算连胜、积分、补卡、十二宫和三大区块时长，不做也不许写「未完成」。区块名单在 `frontend/src/lib/optionalBlocks.ts`。
+### Rule F: 英语（区块四；2026-12-31 家长定：单词必背，其余选做）
+- 英语都在区块四做，每天约 20 分钟。**单词每天必背**：从 `optionalBlocks.ts` 的 `ENGLISH_WORDS_REQUIRED_FROM` 那天起，没背完就不发「3 次背单词」的 4 分，日报写「英语单词未完成」。学校英语和课程里的其他题仍是选做：不算连胜、补卡、十二宫和三大区块时长。
+- 单词规则：新词当天独立拼对两次；答错先照着拼（刷新也躲不掉），隔至少 3 个别的词再考，拼对才算完；连错给一半字母，之后仍要独立拼对。报错的词第二天还考，一天最多放行 2 个。周测默写全周的词。
 - 区块四有两部分：学校英语 6 题（规则在 `frontend/src/lib/englishSync.ts`），每日英语课程（规则在 `frontend/src/lib/englishCore.ts`：先摸底，每周 5 课加 1 次周测，单词按遗忘曲线复习）。
 - 日报、周报、周报邮件里英语单独列，只算第一次作答，不混进「先测后教」和推进节奏判断。
-- 加英语课程：改 `scripts/english_core/weeks/`，跑 `build.py`、`check_words.py`，补录音，再跑 `scripts/tests/test_english_core.mjs`。
+- 加英语课程（第 9 周起）：词按 `scripts/english_core/wordplan.txt`，内容写在 `src/wNN.txt`，依次跑 `from_txt.py`、`build.py`、`check_words.py`、`check_plan.py`、`scripts/tests/test_english_core.mjs`。录音上传并核对后，才跑 `audio.py --publish` 更新清单。
 - 学校英语：上学日当天登记了英语才出；假日每周凑够 2 次就不再出。每次 6 题：复习、听力、课本练习、短阅读、写一句话。
 - 绝不出还没学到的小节。区块三的四年级闯关不再轮到英语，免得两处重复。
 - 判题、答错重学、难度升降都用现成的（Rule C、Rule E）。题库取不到时不拦。

@@ -1,0 +1,981 @@
+{
+ "week": 9,
+ "themeZh": "我的房子",
+ "phonicsZh": "双辅音结尾 nd、st、mp、lt",
+ "words": [
+  {
+   "day": 1,
+   "en": "house",
+   "zh": "房子",
+   "ex": "We live in a big white house.",
+   "exZh": "我们住在一座白色的大房子里。",
+   "emoji": "🏠"
+  },
+  {
+   "day": 1,
+   "en": "kitchen",
+   "zh": "厨房",
+   "ex": "My dad is in the kitchen.",
+   "exZh": "我爸爸在厨房里。"
+  },
+  {
+   "day": 1,
+   "en": "bathroom",
+   "zh": "浴室；卫生间",
+   "ex": "The bathroom is small and clean.",
+   "exZh": "浴室又小又干净。"
+  },
+  {
+   "day": 1,
+   "en": "bedroom",
+   "zh": "卧室",
+   "ex": "There are two beds in my bedroom.",
+   "exZh": "我的卧室里有两张床。"
+  },
+  {
+   "day": 1,
+   "en": "living room",
+   "zh": "客厅",
+   "ex": "The cat is in the living room.",
+   "exZh": "猫在客厅里。"
+  },
+  {
+   "day": 1,
+   "en": "garden",
+   "zh": "花园",
+   "ex": "There is a tall tree in the garden.",
+   "exZh": "花园里有一棵高高的树。"
+  },
+  {
+   "day": 2,
+   "en": "lamp",
+   "zh": "台灯；灯",
+   "ex": "There is a lamp on my desk.",
+   "exZh": "我的书桌上有一盏台灯。"
+  },
+  {
+   "day": 2,
+   "en": "sofa",
+   "zh": "沙发",
+   "ex": "Grandpa sits on the sofa.",
+   "exZh": "爷爷坐在沙发上。",
+   "emoji": "🛋️"
+  },
+  {
+   "day": 2,
+   "en": "armchair",
+   "zh": "扶手椅",
+   "ex": "The dog is under the armchair.",
+   "exZh": "狗在扶手椅下面。"
+  },
+  {
+   "day": 2,
+   "en": "mirror",
+   "zh": "镜子",
+   "ex": "There is a mirror in the bathroom.",
+   "exZh": "浴室里有一面镜子。",
+   "emoji": "🪞"
+  },
+  {
+   "day": 2,
+   "en": "cupboard",
+   "zh": "橱柜",
+   "ex": "The cups are in the cupboard.",
+   "exZh": "杯子在橱柜里。"
+  },
+  {
+   "day": 2,
+   "en": "bookcase",
+   "zh": "书柜",
+   "ex": "My books are in the bookcase.",
+   "exZh": "我的书在书柜里。"
+  },
+  {
+   "day": 3,
+   "en": "wall",
+   "zh": "墙",
+   "ex": "There is a clock on the wall.",
+   "exZh": "墙上有一个钟。"
+  },
+  {
+   "day": 3,
+   "en": "floor",
+   "zh": "地板",
+   "ex": "My bag is on the floor.",
+   "exZh": "我的包在地板上。"
+  },
+  {
+   "day": 3,
+   "en": "hall",
+   "zh": "门厅；走廊",
+   "ex": "My shoes are in the hall.",
+   "exZh": "我的鞋在门厅里。"
+  },
+  {
+   "day": 3,
+   "en": "rug",
+   "zh": "小地毯",
+   "ex": "The baby sits on the rug.",
+   "exZh": "宝宝坐在小地毯上。"
+  },
+  {
+   "day": 3,
+   "en": "flat",
+   "zh": "公寓；套房",
+   "ex": "My aunt lives in a new flat.",
+   "exZh": "我阿姨住在一套新公寓里。"
+  },
+  {
+   "day": 3,
+   "en": "small",
+   "zh": "小的",
+   "ex": "My bedroom is small.",
+   "exZh": "我的卧室很小。"
+  },
+  {
+   "day": 4,
+   "en": "next to",
+   "zh": "在……旁边",
+   "ex": "The lamp is next to the bed.",
+   "exZh": "灯在床旁边。"
+  },
+  {
+   "day": 4,
+   "en": "behind",
+   "zh": "在……后面",
+   "ex": "The cat is behind the sofa.",
+   "exZh": "猫在沙发后面。"
+  },
+  {
+   "day": 4,
+   "en": "between",
+   "zh": "在……（两者）中间",
+   "ex": "The table is between two chairs.",
+   "exZh": "桌子在两把椅子中间。"
+  },
+  {
+   "day": 4,
+   "en": "in front of",
+   "zh": "在……前面",
+   "ex": "The dog sits in front of the door.",
+   "exZh": "狗坐在门前面。"
+  },
+  {
+   "day": 4,
+   "en": "open",
+   "zh": "打开；开着的",
+   "ex": "The kitchen window is open.",
+   "exZh": "厨房的窗户开着。"
+  },
+  {
+   "day": 4,
+   "en": "close",
+   "zh": "关上",
+   "ex": "Close the door, please.",
+   "exZh": "请把门关上。"
+  },
+  {
+   "day": 5,
+   "en": "television",
+   "zh": "电视",
+   "ex": "The television is in the living room.",
+   "exZh": "电视在客厅里。",
+   "emoji": "📺"
+  },
+  {
+   "day": 5,
+   "en": "phone",
+   "zh": "电话；手机",
+   "ex": "My phone is on the table.",
+   "exZh": "我的手机在桌子上。",
+   "emoji": "📱"
+  },
+  {
+   "day": 5,
+   "en": "radio",
+   "zh": "收音机",
+   "ex": "Grandma has got an old radio.",
+   "exZh": "奶奶有一台旧收音机。",
+   "emoji": "📻"
+  },
+  {
+   "day": 5,
+   "en": "bath",
+   "zh": "浴缸",
+   "ex": "The bath is next to the window.",
+   "exZh": "浴缸在窗户旁边。",
+   "emoji": "🛁"
+  },
+  {
+   "day": 5,
+   "en": "dining room",
+   "zh": "餐厅（家里的）",
+   "ex": "We eat in the dining room.",
+   "exZh": "我们在餐厅吃饭。"
+  },
+  {
+   "day": 5,
+   "en": "poster",
+   "zh": "海报",
+   "ex": "There is a poster on my wall.",
+   "exZh": "我的墙上有一张海报。"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听家人在哪个房间",
+   "promptEl": "Where is Dad?",
+   "promptZh": "听句子，选出爸爸在哪里。",
+   "options": [
+    "In the kitchen",
+    "In the garden",
+    "In the bedroom",
+    "In the bathroom"
+   ],
+   "listen": "Mum is in the garden with the dog. Dad is in the kitchen. My sister is in her bedroom.",
+   "terms": [
+    [
+     "kitchen",
+     "厨房"
+    ],
+    [
+     "bathroom",
+     "浴室"
+    ],
+    [
+     "bedroom",
+     "卧室"
+    ],
+    [
+     "garden",
+     "花园"
+    ]
+   ],
+   "explain": {
+    "rule": "问 Where is …？就听这个人后面的 in the，紧跟着的就是地方。",
+    "step": "第二句说 Dad is in the kitchen。在花园里的是妈妈，在卧室的是妹妹。",
+    "trap": "每个人在不同的地方，先抓住问的是谁。"
+   },
+   "followUp": {
+    "promptEl": "Where is Grandma?",
+    "promptZh": "听句子，选出奶奶在哪里。",
+    "options": [
+     "In the garden",
+     "In the living room",
+     "In the bathroom",
+     "In the kitchen"
+    ],
+    "listen": "Sam is in the living room. His brother is in the bathroom. Grandma is in the garden with the cat.",
+    "step": "第三句说 Grandma is in the garden with the cat。客厅里的是 Sam。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "There is / There are",
+   "promptEl": "There ____ two bathrooms in our house.",
+   "promptZh": "选词填空，说我们家有两间浴室。",
+   "options": [
+    "are",
+    "is",
+    "am",
+    "be"
+   ],
+   "terms": [
+    [
+     "house",
+     "房子"
+    ],
+    [
+     "bathroom",
+     "浴室"
+    ],
+    [
+     "bedroom",
+     "卧室"
+    ]
+   ],
+   "explain": {
+    "rule": "说「有什么」：后面是一个东西用 There is，后面是两个或更多用 There are。",
+    "step": "后面是 two bathrooms，有两间，所以用 are。",
+    "trap": "先数一数后面的东西是一个还是几个。"
+   },
+   "followUp": {
+    "promptEl": "There ____ a big kitchen in the house.",
+    "promptZh": "选词填空，说房子里有一个大厨房。",
+    "options": [
+     "is",
+     "are",
+     "am",
+     "be"
+    ],
+    "step": "后面是 a big kitchen，只有一个，所以用 is。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说家里有什么",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "There is a big kitchen in my house.",
+   "mustZh": "kitchen 的重音在前面，There is 连着读"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "in 加房间",
+   "promptEl": "My brother is ____ the living room.",
+   "promptZh": "选词填空，说我哥哥在客厅里。",
+   "options": [
+    "in",
+    "on",
+    "of",
+    "to"
+   ],
+   "terms": [
+    [
+     "kitchen",
+     "厨房"
+    ],
+    [
+     "living room",
+     "客厅"
+    ],
+    [
+     "garden",
+     "花园"
+    ]
+   ],
+   "explain": {
+    "rule": "人或东西「在房间里面」用 in the；放在东西表面上用 on the。",
+    "step": "客厅是一个房间，人在里面，所以用 in。",
+    "trap": "想一想：是在一个地方的里面，还是在一样东西的表面上？"
+   },
+   "followUp": {
+    "promptEl": "The red cup is ____ the kitchen table.",
+    "promptZh": "选词填空，说红杯子在厨房的桌子上面。",
+    "options": [
+     "on",
+     "in",
+     "from",
+     "to"
+    ],
+    "step": "杯子放在桌子的表面上，所以用 on。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听东西放在哪里",
+   "promptEl": "Where is the lamp?",
+   "promptZh": "听句子，选出灯在哪里。",
+   "options": [
+    "On the bookcase",
+    "On the sofa",
+    "Under the armchair",
+    "In the cupboard"
+   ],
+   "listen": "This is my living room. The lamp is on the bookcase. My bag is under the armchair. The cat is on the sofa.",
+   "terms": [
+    [
+     "lamp",
+     "台灯"
+    ],
+    [
+     "mirror",
+     "镜子"
+    ],
+    [
+     "sofa",
+     "沙发"
+    ],
+    [
+     "bookcase",
+     "书柜"
+    ]
+   ],
+   "explain": {
+    "rule": "听位置时，先找到问的那样东西，再听它后面的 on、in、under。",
+    "step": "第二句说 The lamp is on the bookcase。沙发上的是猫，扶手椅下面的是包。",
+    "trap": "句子里有好几样东西，别听成别的东西的位置。"
+   },
+   "followUp": {
+    "promptEl": "Where are the shoes?",
+    "promptZh": "听句子，选出鞋在哪里。",
+    "options": [
+     "Under the bed",
+     "On the desk",
+     "In the cupboard",
+     "On the sofa"
+    ],
+    "listen": "This is my bedroom. The mirror is on the desk. The shoes are under the bed. There is a hat in the cupboard.",
+    "step": "第三句说 The shoes are under the bed。书桌上的是镜子，橱柜里的是帽子。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "There isn't / aren't",
+   "promptEl": "There ____ a mirror in the kitchen.",
+   "promptZh": "选词填空，说厨房里没有镜子。",
+   "options": [
+    "isn't",
+    "aren't",
+    "don't",
+    "can't"
+   ],
+   "terms": [
+    [
+     "mirror",
+     "镜子"
+    ],
+    [
+     "cupboard",
+     "橱柜"
+    ],
+    [
+     "lamp",
+     "台灯"
+    ]
+   ],
+   "explain": {
+    "rule": "说「没有」：一个东西用 There isn't a，两个或更多用 There aren't。",
+    "step": "后面是 a mirror，只说一面，所以用 isn't。",
+    "trap": "先看后面的词有没有加 s。"
+   },
+   "followUp": {
+    "promptEl": "There ____ two lamps in the bathroom.",
+    "promptZh": "选词填空，说浴室里没有两盏灯。",
+    "options": [
+     "aren't",
+     "isn't",
+     "doesn't",
+     "can't"
+    ],
+    "step": "后面是 lamps，加了 s，是复数，所以用 aren't。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写卧室里有什么",
+   "promptEl": "Write one sentence with There is about your bedroom.",
+   "promptZh": "用 There is 写一句话，说你的卧室里有一样什么东西。",
+   "answer": "There is a big lamp in my bedroom.",
+   "mustZh": "用上 There is、一样东西和 in my bedroom",
+   "help": [
+    "There is",
+    "a",
+    "lamp",
+    "bookcase",
+    "mirror",
+    "in my bedroom"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听橱柜里有什么",
+   "promptEl": "What is in the cupboard?",
+   "promptZh": "听句子，选出橱柜里有什么。",
+   "options": [
+    "Cups",
+    "A clock",
+    "A hat",
+    "Books"
+   ],
+   "listen": "There are six cups in the cupboard. There is a clock in the bookcase. My hat is on the armchair.",
+   "terms": [
+    [
+     "cupboard",
+     "橱柜"
+    ],
+    [
+     "bookcase",
+     "书柜"
+    ],
+    [
+     "armchair",
+     "扶手椅"
+    ]
+   ],
+   "explain": {
+    "rule": "问 What is in …？要找到那个地方，再听里面放了什么。",
+    "step": "第一句说 There are six cups in the cupboard。钟在书柜里，帽子在扶手椅上。",
+    "trap": "别的地方也放了东西，听清是哪个地方。"
+   },
+   "followUp": {
+    "promptEl": "What is in the bookcase?",
+    "promptZh": "听句子，选出书柜里有什么。",
+    "options": [
+     "Maps",
+     "Apples",
+     "A cat",
+     "Cups"
+    ],
+    "listen": "There are apples in the box. There are two maps in the bookcase. There is a cat on the sofa.",
+    "step": "第二句说 There are two maps in the bookcase。苹果在盒子里，猫在沙发上。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听墙上和地上的东西",
+   "promptEl": "What is on the wall?",
+   "promptZh": "听句子，选出墙上有什么。",
+   "options": [
+    "A map",
+    "Boots",
+    "A dog",
+    "A clock"
+   ],
+   "listen": "We are in the hall. There is a map on the wall. My boots are on the floor. The dog is on the rug.",
+   "terms": [
+    [
+     "wall",
+     "墙"
+    ],
+    [
+     "floor",
+     "地板"
+    ],
+    [
+     "rug",
+     "小地毯"
+    ],
+    [
+     "hall",
+     "门厅"
+    ]
+   ],
+   "explain": {
+    "rule": "on the wall 是「在墙上」，on the floor 是「在地板上」，听 on the 后面那个词。",
+    "step": "第二句说 There is a map on the wall。靴子在地板上，狗在小地毯上。",
+    "trap": "两个地方都用 on the，分清是墙还是地。"
+   },
+   "followUp": {
+    "promptEl": "What is on the floor?",
+    "promptZh": "听句子，选出地板上有什么。",
+    "options": [
+     "Books",
+     "A clock",
+     "A hat",
+     "Shoes"
+    ],
+    "listen": "This is my room. There is a clock on the wall. There are books on the floor. My hat is on the bed.",
+    "step": "第三句说 There are books on the floor。钟在墙上，帽子在床上。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "Is there / Are there 提问",
+   "promptEl": "____ there a rug in the hall?",
+   "promptZh": "选词填空，问门厅里有没有小地毯。",
+   "options": [
+    "Is",
+    "Are",
+    "Do",
+    "Has"
+   ],
+   "terms": [
+    [
+     "rug",
+     "小地毯"
+    ],
+    [
+     "hall",
+     "门厅"
+    ],
+    [
+     "flat",
+     "公寓"
+    ]
+   ],
+   "explain": {
+    "rule": "问「有没有」把 is 或 are 放到 there 前面：一个用 Is there a，几个用 Are there。",
+    "step": "后面是 a rug，只有一块，所以用 Is。",
+    "trap": "看后面是 a 加一样东西，还是加了 s 的词。"
+   },
+   "followUp": {
+    "promptEl": "____ there two bedrooms in your flat?",
+    "promptZh": "选词填空，问你家公寓里是不是有两间卧室。",
+    "options": [
+     "Are",
+     "Is",
+     "Does",
+     "Have"
+    ],
+    "step": "后面是 two bedrooms，有两间，所以用 Are。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说墙上的东西",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "There is a small clock on the wall.",
+   "mustZh": "small 和 wall 的 al 都读长音"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读 Anna 的新公寓",
+   "promptEl": "Hi! I am Anna. My family lives in a new flat. The hall is small. There is a red rug on the floor and a mirror on the wall. The living room is big. There is a long sofa and a bookcase. My cat sits on the sofa.\n\nWhere is the mirror?",
+   "promptZh": "读短文，选出镜子在哪里。",
+   "options": [
+    "In the hall",
+    "In the kitchen",
+    "In the bedroom",
+    "In the living room"
+   ],
+   "terms": [
+    [
+     "flat",
+     "公寓"
+    ],
+    [
+     "hall",
+     "门厅"
+    ],
+    [
+     "rug",
+     "小地毯"
+    ],
+    [
+     "wall",
+     "墙"
+    ]
+   ],
+   "explain": {
+    "rule": "问某样东西在哪里，先在短文里找到那样东西，再看同一句里的地方。",
+    "step": "说完 The hall is small，下一句就讲门厅：a mirror on the wall，所以镜子在门厅。",
+    "trap": "短文讲了几个房间，每个房间放的东西不一样。"
+   },
+   "followUp": {
+    "promptEl": "Hi! I am Anna. My family lives in a new flat. The hall is small. There is a red rug on the floor and a mirror on the wall. The living room is big. There is a long sofa and a bookcase. My cat sits on the sofa.\n\nWhere does the cat sit?",
+    "promptZh": "读短文，选出猫坐在哪里。",
+    "options": [
+     "On the sofa",
+     "On the red rug",
+     "Under the bed",
+     "On the bookcase"
+    ],
+    "step": "最后一句说 My cat sits on the sofa，所以猫坐在沙发上。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听谁在后面、谁在中间",
+   "promptEl": "Where is the ball?",
+   "promptZh": "听句子，选出球在哪里。",
+   "options": [
+    "Behind the door",
+    "On the bed",
+    "Next to the desk",
+    "Under the chair"
+   ],
+   "listen": "Where is the ball? It is not on the bed. It is behind the door. The bag is next to the desk.",
+   "terms": [
+    [
+     "behind",
+     "在……后面"
+    ],
+    [
+     "between",
+     "在……中间"
+    ],
+    [
+     "next to",
+     "在……旁边"
+    ],
+    [
+     "in front of",
+     "在……前面"
+    ],
+    [
+     "ball",
+     "球"
+    ]
+   ],
+   "explain": {
+    "rule": "位置词后面跟的是「参照物」：behind the door 是在门后面。",
+    "step": "说话的人说球不在床上，接着说 It is behind the door。书桌旁边的是包。",
+    "trap": "先找问的那样东西，再听它后面的位置词。"
+   },
+   "followUp": {
+    "promptEl": "Where are the books?",
+    "promptZh": "听句子，选出书在哪里。",
+    "options": [
+     "In front of the mirror",
+     "Next to the bed",
+     "Behind the window",
+     "Under the lamp"
+    ],
+    "listen": "Where is the lamp? It is between the bed and the window. The books are in front of the mirror.",
+    "step": "最后一句说 The books are in front of the mirror。床和窗户中间的是灯。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "between … and …",
+   "promptEl": "The table is ____ the sofa and the wall.",
+   "promptZh": "选词填空，说桌子在沙发和墙中间。",
+   "options": [
+    "between",
+    "from",
+    "of",
+    "to"
+   ],
+   "terms": [
+    [
+     "between",
+     "在……中间"
+    ],
+    [
+     "behind",
+     "在……后面"
+    ],
+    [
+     "next to",
+     "在……旁边"
+    ]
+   ],
+   "explain": {
+    "rule": "between 说两样东西的中间，后面要有 and；只说一样东西时用 behind、under 等词。",
+    "step": "后面有 the sofa and the wall 两样东西，所以用 between。",
+    "trap": "找一找句子里有没有 and，把两样东西连起来。"
+   },
+   "followUp": {
+    "promptEl": "The cat is ____ the big cupboard.",
+    "promptZh": "选词填空，说猫在大橱柜后面。",
+    "options": [
+     "behind",
+     "between",
+     "from",
+     "of"
+    ],
+    "step": "只有一个橱柜，不能说「中间」；猫在它后面，用 behind。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读找球",
+   "promptEl": "Sam can't find his red ball. It is not under the bed. It is not in the cupboard. Sam opens the kitchen door. There is a dog in front of the table. The ball is behind the dog! Sam is happy. He closes the door and runs to the garden.\n\nWhere is the ball?",
+   "promptZh": "读短文，选出球在哪里。",
+   "options": [
+    "Behind the dog",
+    "Under the bed",
+    "In the cupboard",
+    "In the garden"
+   ],
+   "terms": [
+    [
+     "behind",
+     "在……后面"
+    ],
+    [
+     "between",
+     "在……中间"
+    ],
+    [
+     "ball",
+     "球"
+    ],
+    [
+     "find",
+     "找到"
+    ]
+   ],
+   "explain": {
+    "rule": "找东西的短文里，会先说几个「不在」的地方，最后才说在哪里。",
+    "step": "短文先说球不在床下，也不在橱柜里，后来说 The ball is behind the dog。",
+    "trap": "看到 not 就知道不是这个地方，接着往下读。"
+   },
+   "followUp": {
+    "promptEl": "Sam can't find his red ball. It is not under the bed. It is not in the cupboard. Sam opens the kitchen door. There is a dog in front of the table. The ball is behind the dog! Sam is happy. He closes the door and runs to the garden.\n\nWhere does Sam run?",
+    "promptZh": "读短文，选出 Sam 跑去哪里。",
+    "options": [
+     "To the garden",
+     "To the kitchen",
+     "To the hall",
+     "To his bedroom"
+    ],
+    "step": "最后一句说 runs to the garden，所以他跑去花园。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写东西的位置",
+   "promptEl": "Write one sentence with next to, behind or between.",
+   "promptZh": "用 next to、behind 或 between 写一句话，说家里一样东西在哪里。",
+   "answer": "The lamp is next to my bed.",
+   "mustZh": "用上一个位置词，写清是什么东西、在哪里",
+   "help": [
+    "The lamp",
+    "is",
+    "next to",
+    "behind",
+    "between",
+    "the bed",
+    "the window"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听东西在哪个房间",
+   "promptEl": "Where is the radio?",
+   "promptZh": "听句子，选出收音机在哪里。",
+   "options": [
+    "In the kitchen",
+    "In the bedroom",
+    "In the bathroom",
+    "In the living room"
+   ],
+   "listen": "The television is in the living room. The old radio is in the kitchen. My phone is in my bedroom.",
+   "terms": [
+    [
+     "television",
+     "电视"
+    ],
+    [
+     "radio",
+     "收音机"
+    ],
+    [
+     "phone",
+     "手机"
+    ],
+    [
+     "dining room",
+     "餐厅"
+    ]
+   ],
+   "explain": {
+    "rule": "听几样东西的位置时，把「东西」和「房间」一对一对记住。",
+    "step": "第二句说 The old radio is in the kitchen。客厅里的是电视。",
+    "trap": "问的是哪样东西，就只听它在的那句话。"
+   },
+   "followUp": {
+    "promptEl": "Where is the television?",
+    "promptZh": "听句子，选出电视在哪里。",
+    "options": [
+     "In the bedroom",
+     "In the hall",
+     "In the kitchen",
+     "In the dining room"
+    ],
+    "listen": "Mum's phone is in the dining room. My poster is in the hall. The television is in Grandpa's bedroom.",
+    "step": "第三句说 The television is in Grandpa's bedroom。餐厅里的是妈妈的手机。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "There is 和 It is 分清",
+   "promptEl": "There is a poster on the wall. ____ is next to the window.",
+   "promptZh": "选词填空，接着说海报在窗户旁边。",
+   "options": [
+    "It",
+    "There",
+    "They",
+    "He"
+   ],
+   "terms": [
+    [
+     "television",
+     "电视"
+    ],
+    [
+     "poster",
+     "海报"
+    ],
+    [
+     "bath",
+     "浴缸"
+    ]
+   ],
+   "explain": {
+    "rule": "第一次说有样东西用 There is；再说它的样子或位置，用 It is。",
+    "step": "前一句已经说有一张海报，这句接着说它的位置，所以用 It。",
+    "trap": "这句是第一次提到它，还是接着说它？"
+   },
+   "followUp": {
+    "promptEl": "This is our bathroom. ____ is a white bath in it.",
+    "promptZh": "选词填空，说浴室里有一个白浴缸。",
+    "options": [
+     "There",
+     "It",
+     "They",
+     "She"
+    ],
+    "step": "这句第一次说里面有什么，所以用 There。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读爷爷奶奶的家",
+   "promptEl": "My grandma and grandpa live in an old house. There is a kitchen, a dining room and two bedrooms. There isn't a television in the house, but there is an old radio in the kitchen. Grandma likes the radio. Grandpa likes the garden. There is a green bench between two trees.\n\nWhat is in the kitchen?",
+   "promptZh": "读短文，选出厨房里有什么。",
+   "options": [
+    "An old radio",
+    "A television",
+    "A green bench",
+    "A long bath"
+   ],
+   "terms": [
+    [
+     "dining room",
+     "餐厅"
+    ],
+    [
+     "radio",
+     "收音机"
+    ],
+    [
+     "bath",
+     "浴缸"
+    ],
+    [
+     "television",
+     "电视"
+    ]
+   ],
+   "explain": {
+    "rule": "读房子的介绍时，每读到一个房间，就记下里面有什么。",
+    "step": "第三句说 there is an old radio in the kitchen，同一句还说家里没有电视。",
+    "trap": "有的东西在，有的东西没有，注意 there isn't。"
+   },
+   "followUp": {
+    "promptEl": "My grandma and grandpa live in an old house. There is a kitchen, a dining room and two bedrooms. There isn't a television in the house, but there is an old radio in the kitchen. Grandma likes the radio. Grandpa likes the garden. There is a green bench between two trees.\n\nWhat does Grandpa like?",
+    "promptZh": "读短文，选出爷爷喜欢什么。",
+    "options": [
+     "The garden",
+     "The radio",
+     "The kitchen",
+     "The television"
+    ],
+    "step": "短文说 Grandpa likes the garden。喜欢收音机的是奶奶。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说电视在哪里",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "The television is between the sofa and the window.",
+   "mustZh": "between 的重音在后面，读成 be-TWEEN"
+  }
+ ]
+}

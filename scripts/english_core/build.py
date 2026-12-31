@@ -12,6 +12,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parents[1]
 errors, words, items, placement = [], [], [], []
 NEED = {'listen': 4, 'pattern': 4, 'read': 2, 'write': 2, 'speak': 2}
+# 第 9 周起每课 6 个新词、每周 20 道题
+NEED_9 = {'listen': 6, 'pattern': 6, 'read': 3, 'write': 2, 'speak': 3}
 bad = errors.append
 
 
@@ -65,8 +67,9 @@ for path in sorted((HERE / 'weeks').glob('w*.json')):
     if data.get('week') != week:
         bad(f'{path.name}: week 和文件名不一致')
     per_day = Counter(w['day'] for w in data['words'])
-    if len(data['words']) != 20 or any(per_day[d] != 4 for d in range(1, 6)):
-        bad(f'{path.name}: 要 20 个新词，第 1～5 天每天 4 个，现在是 {dict(per_day)}')
+    each = 4 if week < 9 else 6
+    if len(data['words']) != each * 5 or any(per_day[d] != each for d in range(1, 6)):
+        bad(f'{path.name}: 第 1～5 天每天要 {each} 个新词，现在是 {dict(per_day)}')
     for n, w in enumerate(data['words'], 1):
         wid = f'ew-{week:02d}-{n:02d}'
         key = w['en'].lower()
@@ -106,7 +109,7 @@ for path in sorted((HERE / 'weeks').glob('w*.json')):
         if norm((q.get('options') or [q.get('answer', '')])[0]) == norm((fu.get('options') or [fu.get('answer', '')])[0]):
             bad(f'{qid}: 变式的答案和原题一样，照抄就能过')
         items.append({**head, **face(qid, q), 'explanation': explain(qid, q), 'followUp': {**face(qid + 'f', fu), 'explanationZh': fu.get('step', '')}})
-    for kind, n in NEED.items():
+    for kind, n in (NEED if week < 9 else NEED_9).items():
         if count[kind] < n:
             bad(f'{path.name}: {kind} 只有 {count[kind]} 道，要 {n} 道')
 

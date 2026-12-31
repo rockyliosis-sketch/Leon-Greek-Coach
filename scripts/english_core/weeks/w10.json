@@ -1,0 +1,1008 @@
+{
+ "week": 10,
+ "themeZh": "每天的生活",
+ "phonicsZh": "a_e：wake、make、game",
+ "words": [
+  {
+   "day": 1,
+   "en": "get up",
+   "zh": "起床",
+   "ex": "I get up at seven o'clock.",
+   "exZh": "我七点起床。"
+  },
+  {
+   "day": 1,
+   "en": "wake up",
+   "zh": "醒来",
+   "ex": "The cats wake up at six.",
+   "exZh": "猫咪们六点醒来。"
+  },
+  {
+   "day": 1,
+   "en": "wash",
+   "zh": "洗",
+   "ex": "I wash my face in the bathroom.",
+   "exZh": "我在浴室洗脸。",
+   "emoji": "🧼"
+  },
+  {
+   "day": 1,
+   "en": "get dressed",
+   "zh": "穿好衣服",
+   "ex": "I get dressed in my bedroom.",
+   "exZh": "我在卧室穿好衣服。"
+  },
+  {
+   "day": 1,
+   "en": "go to bed",
+   "zh": "上床睡觉",
+   "ex": "We go to bed at nine.",
+   "exZh": "我们九点上床睡觉。"
+  },
+  {
+   "day": 1,
+   "en": "morning",
+   "zh": "早上",
+   "ex": "I drink milk in the morning.",
+   "exZh": "我早上喝牛奶。"
+  },
+  {
+   "day": 2,
+   "en": "afternoon",
+   "zh": "下午",
+   "ex": "We are at home in the afternoon.",
+   "exZh": "我们下午在家。"
+  },
+  {
+   "day": 2,
+   "en": "evening",
+   "zh": "傍晚；晚上",
+   "ex": "My dad is at home in the evening.",
+   "exZh": "我爸爸晚上在家。"
+  },
+  {
+   "day": 2,
+   "en": "night",
+   "zh": "夜里",
+   "ex": "Cats run in the garden at night.",
+   "exZh": "猫夜里在花园里跑。",
+   "emoji": "🌙"
+  },
+  {
+   "day": 2,
+   "en": "day",
+   "zh": "一天；白天",
+   "ex": "The dog sits here all day.",
+   "exZh": "狗一整天都坐在这里。"
+  },
+  {
+   "day": 2,
+   "en": "breakfast",
+   "zh": "早餐",
+   "ex": "I have eggs for breakfast.",
+   "exZh": "我早餐吃鸡蛋。",
+   "emoji": "🍳"
+  },
+  {
+   "day": 2,
+   "en": "lunch",
+   "zh": "午餐",
+   "ex": "We eat lunch at school.",
+   "exZh": "我们在学校吃午餐。"
+  },
+  {
+   "day": 3,
+   "en": "dinner",
+   "zh": "晚餐",
+   "ex": "Mum and Dad make dinner.",
+   "exZh": "妈妈和爸爸做晚餐。",
+   "emoji": "🍽️"
+  },
+  {
+   "day": 3,
+   "en": "shower",
+   "zh": "淋浴",
+   "ex": "I have a shower in the evening.",
+   "exZh": "我晚上洗淋浴。",
+   "emoji": "🚿"
+  },
+  {
+   "day": 3,
+   "en": "toothbrush",
+   "zh": "牙刷",
+   "ex": "My toothbrush is green.",
+   "exZh": "我的牙刷是绿色的。",
+   "emoji": "🪥"
+  },
+  {
+   "day": 3,
+   "en": "toothpaste",
+   "zh": "牙膏",
+   "ex": "The toothpaste is next to the mirror.",
+   "exZh": "牙膏在镜子旁边。"
+  },
+  {
+   "day": 3,
+   "en": "towel",
+   "zh": "毛巾",
+   "ex": "There is a clean towel in the bathroom.",
+   "exZh": "浴室里有一条干净的毛巾。"
+  },
+  {
+   "day": 3,
+   "en": "go to sleep",
+   "zh": "入睡",
+   "ex": "The baby and I go to sleep at eight.",
+   "exZh": "宝宝和我八点入睡。"
+  },
+  {
+   "day": 4,
+   "en": "always",
+   "zh": "总是",
+   "ex": "I always drink water in the morning.",
+   "exZh": "我早上总是喝水。"
+  },
+  {
+   "day": 4,
+   "en": "often",
+   "zh": "经常",
+   "ex": "We often eat rice at home.",
+   "exZh": "我们在家经常吃米饭。"
+  },
+  {
+   "day": 4,
+   "en": "sometimes",
+   "zh": "有时候",
+   "ex": "Sometimes I help my mum.",
+   "exZh": "我有时候帮妈妈。"
+  },
+  {
+   "day": 4,
+   "en": "never",
+   "zh": "从不",
+   "ex": "My dad never drinks tea.",
+   "exZh": "我爸爸从不喝茶。"
+  },
+  {
+   "day": 4,
+   "en": "every",
+   "zh": "每个",
+   "ex": "I run every day.",
+   "exZh": "我每天都跑步。"
+  },
+  {
+   "day": 4,
+   "en": "make",
+   "zh": "做；制作",
+   "ex": "I make my bed every morning.",
+   "exZh": "我每天早上整理床铺。"
+  },
+  {
+   "day": 5,
+   "en": "before",
+   "zh": "在……之前",
+   "ex": "I wash my hands before lunch.",
+   "exZh": "我午餐前洗手。"
+  },
+  {
+   "day": 5,
+   "en": "after",
+   "zh": "在……之后",
+   "ex": "We run in the garden after school.",
+   "exZh": "放学后我们在花园里跑。"
+  },
+  {
+   "day": 5,
+   "en": "homework",
+   "zh": "家庭作业",
+   "ex": "I do my homework at my desk.",
+   "exZh": "我在书桌前做作业。",
+   "emoji": "📝"
+  },
+  {
+   "day": 5,
+   "en": "watch",
+   "zh": "观看",
+   "ex": "They watch television in the evening.",
+   "exZh": "他们晚上看电视。"
+  },
+  {
+   "day": 5,
+   "en": "read",
+   "zh": "读",
+   "ex": "I read a book in bed.",
+   "exZh": "我在床上看书。",
+   "emoji": "📖"
+  },
+  {
+   "day": 5,
+   "en": "sleep",
+   "zh": "睡觉",
+   "ex": "Cats sleep on the sofa.",
+   "exZh": "猫在沙发上睡觉。",
+   "emoji": "😴"
+  }
+ ],
+ "items": [
+  {
+   "kind": "listen",
+   "day": 1,
+   "topicZh": "听几点起床",
+   "promptEl": "What time does Sam get up?",
+   "promptZh": "听句子，选出 Sam 几点起床。",
+   "options": [
+    "At seven",
+    "At eight",
+    "At nine",
+    "At ten"
+   ],
+   "listen": "My name is Sam. I get up at seven. I go to school at eight. I go to bed at nine.",
+   "terms": [
+    [
+     "get up",
+     "起床"
+    ],
+    [
+     "wash",
+     "洗"
+    ],
+    [
+     "go to bed",
+     "上床睡觉"
+    ],
+    [
+     "morning",
+     "早上"
+    ],
+    [
+     "breakfast",
+     "早餐"
+    ],
+    [
+     "time",
+     "时间"
+    ]
+   ],
+   "explain": {
+    "rule": "听时间时，把「做什么」和 at 后面的数字配成一对。",
+    "step": "第二句说 I get up at seven。八点是上学，九点是上床睡觉。",
+    "trap": "句子里有几个时间，先抓住问的是哪件事。"
+   },
+   "followUp": {
+    "promptEl": "What time does Anna go to bed?",
+    "promptZh": "听句子，选出 Anna 几点上床睡觉。",
+    "options": [
+     "At ten",
+     "At six",
+     "At seven",
+     "At eight"
+    ],
+    "listen": "I am Anna. I get up at six. I eat my breakfast at seven. I go to bed at ten.",
+    "step": "最后一句说 I go to bed at ten。六点是起床，七点是吃早餐。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "一般现在时：I / we 用原形",
+   "promptEl": "I ____ up at seven.",
+   "promptZh": "选词填空，说我七点起床。",
+   "options": [
+    "get",
+    "gets",
+    "to get",
+    "am get"
+   ],
+   "terms": [
+    [
+     "get up",
+     "起床"
+    ],
+    [
+     "wash",
+     "洗"
+    ],
+    [
+     "go to bed",
+     "上床睡觉"
+    ]
+   ],
+   "explain": {
+    "rule": "说每天做的事：I、you、we、they 后面动词用原形；he、she 或一个人后面动词要加 s。",
+    "step": "前面是 I，动词用原形，所以用 get。",
+    "trap": "先看是谁在做这件事。"
+   },
+   "followUp": {
+    "promptEl": "Maria ____ up at eight.",
+    "promptZh": "选词填空，说 Maria 八点起床。",
+    "options": [
+     "gets",
+     "get",
+     "to get",
+     "is get"
+    ],
+    "step": "Maria 是一个人，相当于 she，所以 get 要加 s。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 1,
+   "topicZh": "说早上做的事",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I get up at seven and wash my face.",
+   "mustZh": "get up 连着读，听起来像一个词"
+  },
+  {
+   "kind": "pattern",
+   "day": 1,
+   "topicZh": "时间前面用 at",
+   "promptEl": "We wake up ____ six o'clock.",
+   "promptZh": "选词填空，说我们六点醒来。",
+   "options": [
+    "at",
+    "in",
+    "on",
+    "of"
+   ],
+   "terms": [
+    [
+     "morning",
+     "早上"
+    ],
+    [
+     "wake up",
+     "醒来"
+    ],
+    [
+     "get dressed",
+     "穿好衣服"
+    ],
+    [
+     "o'clock",
+     "点钟"
+    ]
+   ],
+   "explain": {
+    "rule": "说几点几点，前面用 at；说「在早上」，用 in the morning。",
+    "step": "后面是钟点 six o'clock，所以用 at。",
+    "trap": "后面是钟点，还是一段时间？"
+   },
+   "followUp": {
+    "promptEl": "I get dressed ____ the morning.",
+    "promptZh": "选词填空，说我早上穿好衣服。",
+    "options": [
+     "in",
+     "at",
+     "on",
+     "of"
+    ],
+    "step": "后面是 the morning，是一段时间，所以用 in。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听早餐吃什么",
+   "promptEl": "What does the girl eat for lunch?",
+   "promptZh": "听句子，选出女孩午餐吃什么。",
+   "options": [
+    "Soup and bread",
+    "Eggs and milk",
+    "Rice and fish",
+    "Apples and cheese"
+   ],
+   "listen": "I have eggs and milk for breakfast. For lunch I have soup and bread. In the evening I eat rice.",
+   "terms": [
+    [
+     "breakfast",
+     "早餐"
+    ],
+    [
+     "lunch",
+     "午餐"
+    ],
+    [
+     "afternoon",
+     "下午"
+    ],
+    [
+     "evening",
+     "晚上"
+    ]
+   ],
+   "explain": {
+    "rule": "几顿饭一起出现时，听 for 后面是哪一顿，再听吃的东西。",
+    "step": "第二句说 For lunch I have soup and bread。鸡蛋和牛奶是早餐。",
+    "trap": "两顿饭吃的不一样，别弄反了。"
+   },
+   "followUp": {
+    "promptEl": "What does Peter eat for breakfast?",
+    "promptZh": "听句子，选出 Peter 早餐吃什么。",
+    "options": [
+     "Bread and cheese",
+     "Fish and rice",
+     "Soup and an egg",
+     "Apples and milk"
+    ],
+    "listen": "Peter has bread and cheese for breakfast. For lunch he has fish and rice. In the afternoon he eats an apple.",
+    "step": "第一句说 bread and cheese for breakfast。鱼和米饭是午餐。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 2,
+   "topicZh": "at night、in the afternoon",
+   "promptEl": "The cat runs in the garden ____ night.",
+   "promptZh": "选词填空，说猫夜里在花园里跑。",
+   "options": [
+    "at",
+    "in",
+    "on",
+    "of"
+   ],
+   "terms": [
+    [
+     "night",
+     "夜里"
+    ],
+    [
+     "afternoon",
+     "下午"
+    ],
+    [
+     "evening",
+     "晚上"
+    ]
+   ],
+   "explain": {
+    "rule": "在早上、下午、晚上都用 in the；只有「在夜里」说 at night，不加 the。",
+    "step": "后面是 night，没有 the，固定说 at night。",
+    "trap": "注意空格后面有没有 the。"
+   },
+   "followUp": {
+    "promptEl": "We help Dad ____ the afternoon.",
+    "promptZh": "选词填空，说我们下午帮爸爸。",
+    "options": [
+     "in",
+     "at",
+     "on",
+     "of"
+    ],
+    "step": "后面是 the afternoon，所以用 in。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 2,
+   "topicZh": "写早餐吃什么",
+   "promptEl": "Write one sentence about your breakfast.",
+   "promptZh": "写一句话，说你早餐吃什么或喝什么。",
+   "answer": "I have eggs and milk for breakfast.",
+   "mustZh": "用上 for breakfast，写出至少一样吃的或喝的",
+   "help": [
+    "I have",
+    "I eat",
+    "I drink",
+    "eggs",
+    "bread",
+    "milk",
+    "for breakfast"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 2,
+   "topicZh": "听下午在哪里",
+   "promptEl": "Where is Grandpa in the afternoon?",
+   "promptZh": "听句子，选出爷爷下午在哪里。",
+   "options": [
+    "In the garden",
+    "In the kitchen",
+    "In the bedroom",
+    "In the living room"
+   ],
+   "listen": "Grandpa eats lunch in the kitchen. In the afternoon he is in the garden. In the evening he sits in the living room.",
+   "terms": [
+    [
+     "afternoon",
+     "下午"
+    ],
+    [
+     "evening",
+     "晚上"
+    ],
+    [
+     "day",
+     "一天"
+    ],
+    [
+     "lunch",
+     "午餐"
+    ]
+   ],
+   "explain": {
+    "rule": "一天里换了几个地方时，先听时间词，再听地方。",
+    "step": "第二句说 In the afternoon he is in the garden。晚上才在客厅。",
+    "trap": "先想清楚问的是下午还是晚上。"
+   },
+   "followUp": {
+    "promptEl": "Where is Nikos in the evening?",
+    "promptZh": "听句子，选出 Nikos 晚上在哪里。",
+    "options": [
+     "At home",
+     "At school",
+     "In the garden",
+     "At his uncle's house"
+    ],
+    "listen": "Nikos is at school in the morning. In the afternoon he is at his uncle's house. In the evening he is at home.",
+    "step": "最后一句说 In the evening he is at home。下午在叔叔家。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 3,
+   "topicZh": "听浴室里的东西",
+   "promptEl": "What colour is the toothbrush?",
+   "promptZh": "听句子，选出牙刷是什么颜色的。",
+   "options": [
+    "Red",
+    "Yellow",
+    "White",
+    "Green"
+   ],
+   "listen": "This is our bathroom. My toothbrush is red. The toothpaste is white and blue. The big towel is yellow.",
+   "terms": [
+    [
+     "toothbrush",
+     "牙刷"
+    ],
+    [
+     "toothpaste",
+     "牙膏"
+    ],
+    [
+     "towel",
+     "毛巾"
+    ],
+    [
+     "shower",
+     "淋浴"
+    ]
+   ],
+   "explain": {
+    "rule": "听颜色时，颜色词就在那样东西前面，或者在 is 后面。",
+    "step": "第二句说 My toothbrush is red。黄色的是大毛巾。",
+    "trap": "toothbrush 和 toothpaste 开头一样，要听后半截。"
+   },
+   "followUp": {
+    "promptEl": "What colour is Anna's towel?",
+    "promptZh": "听句子，选出 Anna 的毛巾是什么颜色的。",
+    "options": [
+     "Green",
+     "Pink",
+     "White",
+     "Red"
+    ],
+    "listen": "Anna has got a green towel and a pink toothbrush. The toothpaste is in a white cup.",
+    "step": "第一句说 a green towel and a pink toothbrush，粉红色的是牙刷。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 3,
+   "topicZh": "have a shower、have dinner",
+   "promptEl": "My sister ____ a shower in the evening.",
+   "promptZh": "选词填空，说我姐姐晚上洗淋浴。",
+   "options": [
+    "has",
+    "have",
+    "having",
+    "is"
+   ],
+   "terms": [
+    [
+     "dinner",
+     "晚餐"
+    ],
+    [
+     "shower",
+     "淋浴"
+    ],
+    [
+     "go to sleep",
+     "入睡"
+    ],
+    [
+     "o'clock",
+     "点钟"
+    ]
+   ],
+   "explain": {
+    "rule": "吃饭、洗淋浴都能用 have：I 用 have，he、she 用 has。",
+    "step": "主语是 My sister，一个人，所以用 has。",
+    "trap": "先看主语是 I 还是一个别人。"
+   },
+   "followUp": {
+    "promptEl": "We ____ dinner at seven o'clock.",
+    "promptZh": "选词填空，说我们七点吃晚餐。",
+    "options": [
+     "have",
+     "has",
+     "having",
+     "are"
+    ],
+    "step": "主语是 We，不止一个人，所以用 have。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 3,
+   "topicZh": "说睡前做的事",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I have a shower and go to sleep.",
+   "mustZh": "shower 开头读 sh，sleep 的 ee 读长"
+  },
+  {
+   "kind": "read",
+   "day": 3,
+   "topicZh": "读 Peter 的晚上",
+   "promptEl": "Hi! I am Peter. I am at home at four. We eat dinner at seven. At eight I have a shower. My towel is blue and my toothbrush is green. I go to sleep at nine, but my brother goes to sleep at ten.\n\nWhat does Peter do at eight?",
+   "promptZh": "读短文，选出 Peter 八点做什么。",
+   "options": [
+    "He has a shower",
+    "He eats dinner",
+    "He helps his dad",
+    "He goes to sleep"
+   ],
+   "terms": [
+    [
+     "dinner",
+     "晚餐"
+    ],
+    [
+     "shower",
+     "淋浴"
+    ],
+    [
+     "towel",
+     "毛巾"
+    ],
+    [
+     "go to sleep",
+     "入睡"
+    ],
+    [
+     "when",
+     "什么时候"
+    ]
+   ],
+   "explain": {
+    "rule": "讲一天的短文按时间先后写，找到时间，就找到那时做的事。",
+    "step": "短文说 At eight I have a shower。七点吃晚餐，九点入睡。",
+    "trap": "几件事挨得很近，看清每个时间后面写了什么。"
+   },
+   "followUp": {
+    "promptEl": "Hi! I am Peter. I am at home at four. We eat dinner at seven. At eight I have a shower. My towel is blue and my toothbrush is green. I go to sleep at nine, but my brother goes to sleep at ten.\n\nWhen does Peter's brother go to sleep?",
+    "promptZh": "读短文，选出 Peter 的哥哥几点入睡。",
+    "options": [
+     "At ten",
+     "At nine",
+     "At eight",
+     "At seven"
+    ],
+    "step": "最后一句说 my brother goes to sleep at ten。九点入睡的是 Peter。"
+   }
+  },
+  {
+   "kind": "listen",
+   "day": 4,
+   "topicZh": "听多久做一次",
+   "promptEl": "Who always makes breakfast?",
+   "promptZh": "听句子，选出谁总是做早餐。",
+   "options": [
+    "Dad",
+    "Mum",
+    "The brother",
+    "The sister"
+   ],
+   "listen": "My dad always makes breakfast. My mum sometimes makes breakfast. My brother never makes breakfast.",
+   "terms": [
+    [
+     "always",
+     "总是"
+    ],
+    [
+     "often",
+     "经常"
+    ],
+    [
+     "sometimes",
+     "有时候"
+    ],
+    [
+     "never",
+     "从不"
+    ]
+   ],
+   "explain": {
+    "rule": "always 每次都做，often 常常做，sometimes 有时做，never 一次也不做。",
+    "step": "第一句说 My dad always makes breakfast。妈妈只是有时候做。",
+    "trap": "每个人的习惯不一样，听清说的是谁。"
+   },
+   "followUp": {
+    "promptEl": "Who never drinks milk?",
+    "promptZh": "听句子，选出谁从不喝牛奶。",
+    "options": [
+     "Nikos",
+     "Maria",
+     "Sam",
+     "Anna"
+    ],
+    "listen": "Maria often drinks milk. Sam always drinks juice. Nikos never drinks milk. He likes water.",
+    "step": "第三句说 Nikos never drinks milk。Maria 经常喝牛奶。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 4,
+   "topicZh": "频率词放在哪里",
+   "promptEl": "My mum always ____ dinner.",
+   "promptZh": "选词填空，说我妈妈总是做晚餐。",
+   "options": [
+    "makes",
+    "make",
+    "making",
+    "is make"
+   ],
+   "terms": [
+    [
+     "always",
+     "总是"
+    ],
+    [
+     "never",
+     "从不"
+    ],
+    [
+     "often",
+     "经常"
+    ],
+    [
+     "make",
+     "做"
+    ]
+   ],
+   "explain": {
+    "rule": "always、often、sometimes、never 放在动词前面；he、she 后面的动词照样加 s。",
+    "step": "主语是 My mum，一个人，中间有 always 也一样，动词用 makes。",
+    "trap": "先看主语是谁，再看动词该不该变。"
+   },
+   "followUp": {
+    "promptEl": "They never ____ breakfast at school.",
+    "promptZh": "选词填空，说他们从不在学校吃早餐。",
+    "options": [
+     "eat",
+     "eats",
+     "eating",
+     "are eat"
+    ],
+    "step": "主语是 They，不止一个人，动词用原形 eat。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 4,
+   "topicZh": "读三个朋友的早上",
+   "promptEl": "Anna, Sam and Nikos are friends. Anna gets up at six every day. She always makes her bed. Sam gets up at seven. He sometimes makes his bed. Nikos gets up at eight. He never makes his bed, but he often helps his mum in the kitchen.\n\nWho sometimes makes the bed?",
+   "promptZh": "读短文，选出谁有时候整理床铺。",
+   "options": [
+    "Sam",
+    "Anna",
+    "Nikos",
+    "Mum"
+   ],
+   "terms": [
+    [
+     "always",
+     "总是"
+    ],
+    [
+     "sometimes",
+     "有时候"
+    ],
+    [
+     "never",
+     "从不"
+    ],
+    [
+     "every",
+     "每个"
+    ]
+   ],
+   "explain": {
+    "rule": "比较几个人的短文，要找到人名，再读他那一两句。",
+    "step": "短文说 Sam 那句是 He sometimes makes his bed。Anna 是总是整理。",
+    "trap": "always 和 sometimes 意思差很多，读仔细。"
+   },
+   "followUp": {
+    "promptEl": "Anna, Sam and Nikos are friends. Anna gets up at six every day. She always makes her bed. Sam gets up at seven. He sometimes makes his bed. Nikos gets up at eight. He never makes his bed, but he often helps his mum in the kitchen.\n\nWhat does Nikos often do?",
+    "promptZh": "读短文，选出 Nikos 经常做什么。",
+    "options": [
+     "Helps his mum",
+     "Makes his bed",
+     "Gets up at six",
+     "Eats in bed"
+    ],
+    "step": "最后一句说 he often helps his mum in the kitchen。"
+   }
+  },
+  {
+   "kind": "write",
+   "day": 4,
+   "topicZh": "写自己的习惯",
+   "promptEl": "Write one sentence with always, often, sometimes or never.",
+   "promptZh": "用 always、often、sometimes 或 never 写一句话，说你的一个习惯。",
+   "answer": "I always wash my hands.",
+   "mustZh": "用上一个频率词，写清你做什么",
+   "help": [
+    "I",
+    "always",
+    "often",
+    "sometimes",
+    "never",
+    "drink milk",
+    "make my bed"
+   ]
+  },
+  {
+   "kind": "listen",
+   "day": 5,
+   "topicZh": "听放学后做什么",
+   "promptEl": "What does the boy do after dinner?",
+   "promptZh": "听句子，选出男孩晚餐后做什么。",
+   "options": [
+    "He watches television",
+    "He does his homework",
+    "He eats an apple",
+    "He reads a book"
+   ],
+   "listen": "After school I eat an apple. I do my homework before dinner. After dinner I watch television with my dad.",
+   "terms": [
+    [
+     "homework",
+     "作业"
+    ],
+    [
+     "watch",
+     "观看"
+    ],
+    [
+     "read",
+     "读"
+    ],
+    [
+     "after",
+     "在……之后"
+    ]
+   ],
+   "explain": {
+    "rule": "after 后面是先发生的事，before 后面是后发生的事。",
+    "step": "最后一句说 After dinner I watch television。作业是晚餐前做的。",
+    "trap": "好几件事有先后，听清 after 和 before。"
+   },
+   "followUp": {
+    "promptEl": "What does Maria do before breakfast?",
+    "promptZh": "听句子，选出 Maria 早餐前做什么。",
+    "options": [
+     "She reads a book",
+     "She does homework",
+     "She runs in the garden",
+     "She watches television"
+    ],
+    "listen": "Maria reads a book before breakfast. After school she does her homework. After homework she runs in the garden.",
+    "step": "第一句说 Maria reads a book before breakfast。放学后才做作业。"
+   }
+  },
+  {
+   "kind": "pattern",
+   "day": 5,
+   "topicZh": "Do / Does 提问",
+   "promptEl": "____ you do your homework after school?",
+   "promptZh": "选词填空，问你放学后做作业吗。",
+   "options": [
+    "Do",
+    "Does",
+    "Are",
+    "Is"
+   ],
+   "terms": [
+    [
+     "homework",
+     "作业"
+    ],
+    [
+     "watch",
+     "观看"
+    ],
+    [
+     "sleep",
+     "睡觉"
+    ]
+   ],
+   "explain": {
+    "rule": "问平时做不做：you、they 用 Do，he、she 或一个人用 Does，后面的动词都用原形。",
+    "step": "问的是 you，所以用 Do。",
+    "trap": "先找出被问的是谁。"
+   },
+   "followUp": {
+    "promptEl": "____ your cat sleep on the sofa?",
+    "promptZh": "选词填空，问你的猫在沙发上睡觉吗。",
+    "options": [
+     "Does",
+     "Do",
+     "Are",
+     "Is"
+    ],
+    "step": "问的是 your cat，一只猫，所以用 Does。"
+   }
+  },
+  {
+   "kind": "read",
+   "day": 5,
+   "topicZh": "读 Maria 的一天",
+   "promptEl": "I am Maria. I go to school at eight. After school I eat bread and cheese. I do my homework before dinner. After dinner my family watches television, but I don't watch it. I read with my grandma. She has got ten old books. I sleep in the small bedroom next to the bathroom.\n\nWhat does Maria do after dinner?",
+   "promptZh": "读短文，选出 Maria 晚餐后做什么。",
+   "options": [
+    "She reads",
+    "She watches television",
+    "She does her homework",
+    "She eats cheese"
+   ],
+   "terms": [
+    [
+     "homework",
+     "作业"
+    ],
+    [
+     "before",
+     "在……之前"
+    ],
+    [
+     "after",
+     "在……之后"
+    ],
+    [
+     "watch",
+     "观看"
+    ]
+   ],
+   "explain": {
+    "rule": "before 和 after 说明先后；读到它们时，想一想哪件事在前。",
+    "step": "晚餐后家人看电视，Maria 说 I don't watch it. I read with my grandma。",
+    "trap": "有两件事都在晚餐前后，看清顺序。"
+   },
+   "followUp": {
+    "promptEl": "I am Maria. I go to school at eight. After school I eat bread and cheese. I do my homework before dinner. After dinner my family watches television, but I don't watch it. I read with my grandma. She has got ten old books. I sleep in the small bedroom next to the bathroom.\n\nWhat does Maria do before dinner?",
+    "promptZh": "读短文，选出 Maria 晚餐前做什么。",
+    "options": [
+     "She does homework",
+     "She reads books",
+     "She goes to bed",
+     "She has a bath"
+    ],
+    "step": "短文说 I do my homework before dinner。看书是在晚餐后。"
+   }
+  },
+  {
+   "kind": "speak",
+   "day": 5,
+   "topicZh": "说作业和看书",
+   "promptEl": "Listen and say it.",
+   "promptZh": "先听，再录下你自己说的。",
+   "answer": "I do my homework before dinner and read after dinner.",
+   "mustZh": "before 和 after 说清楚，中间不停顿"
+  }
+ ]
+}
