@@ -34,6 +34,9 @@ export interface WeeklyDailyRow {
   practiceAccPct: number | null;
   adaptiveCount: number;
   adaptiveAccPct: number | null;
+  /** 区块四英语（学校英语 + 每日课程），不混进先测后教池 */
+  englishCount: number;
+  englishAccPct: number | null;
   blocksDoneCount: number;
   blocksTotalMin: number;
   vocabTotalMin: number;
@@ -85,6 +88,7 @@ export interface WeeklyDiagnosticReport {
     totalQuestions: number;
     practiceQuestions: number;
     adaptiveQuestions: number;
+    englishQuestions: number;
     holidayPanelQuestions: number;
     overallAccPct: number | null;
     totalBlockMinutes: number;
@@ -235,14 +239,14 @@ export function computeWeeklyDiagnosticReport(params: {
   const missions = sharedState.daily_missions || {};
   const campConfig = sharedState.adaptive_mastery_state?.longHolidayCamp;
   const isEnglishMod = (m: unknown) => /^english_/.test(String(m || ''));
-  const inWeekRaw = (answerLog || []).filter(
-    (e) => e?.d && daySet.has(e.d) && !e.hg && !(isEnglishMod(e.m) && e.extra)
+  // 英语（学校英语 + 区块四课程）只算第一次作答：排除 extra、fu、s，与日报、每周邮件口径一致
+  const inWeekLogs = (answerLog || []).filter(
+    (e) => e?.d && daySet.has(e.d) && !e.hg && !(isEnglishMod(e.m) && (e.extra || e.fu || e.s))
   );
-  // 英语（学校英语 + 区块四课程）题数与首答正确率排除 extra、fu、s，与日报、每周邮件口径一致
-  const inWeekLogs = inWeekRaw.filter((e) => !(isEnglishMod(e.m) && (e.fu || e.s)));
 
-  const isAdaptiveMod = (m: string) => /^(?:adaptive|english)_/.test(String(m || ''));
-  const practiceLogs = inWeekLogs.filter((e) => !isAdaptiveMod(e.m));
+  const isAdaptiveMod = (m: string) => /^adaptive_/.test(String(m || ''));
+  const practiceLogs = inWeekLogs.filter((e) => !isAdaptiveMod(e.m) && !isEnglishMod(e.m));
+  const englishLogs = inWeekLogs.filter((e) => isEnglishMod(e.m));
   const adaptiveLogs = inWeekLogs.filter((e) => isAdaptiveMod(e.m));
 
   // 统计本周假日面板做题量（兼容旧日志未写入 answer_log 的假日考场数据）
@@ -315,6 +319,7 @@ export function computeWeeklyDiagnosticReport(params: {
       : baseModeLabel;
     const pLogs = practiceLogs.filter((e) => e.d === d);
     const aLogs = adaptiveLogs.filter((e) => e.d === d);
+    const enLogs = englishLogs.filter((e) => e.d === d);
     const { blocksDone, blocksSec, vocabSec } = getMissionBlockSeconds(m);
     const dayNewWords = customVocab.filter(
       (w: any) =>
@@ -331,22 +336,23 @@ export function computeWeeklyDiagnosticReport(params: {
       practiceAccPct: safePct(pLogs.filter((x) => x.ok).length, pLogs.length),
       adaptiveCount: aLogs.length,
       adaptiveAccPct: safePct(aLogs.filter((x) => x.ok).length, aLogs.length),
+      englishCount: enLogs.length,
+      englishAccPct: safePct(enLogs.filter((x) => x.ok).length, enLogs.length),
       blocksDoneCount: blocksDone,
       blocksTotalMin: Math.round(blocksSec / 60),
       vocabTotalMin: Math.round(vocabSec / 60),
-      blindClickCount: [...pLogs, ...aLogs].filter((x) => x.bc).length,
+      blindClickCount: [...pLogs, ...aLogs, ...enLogs].filter((x) => x.bc).length,
       newWordsCount: dayNewWords,
     };
   });
 
   const activeDays = dailyRows.filter(
-    (r) => r.practiceCount > 0 || r.adaptiveCount > 0 || r.blocksTotalMin >= 5 || r.vocabTotalMin >= 5
+    (r) => r.practiceCount > 0 || r.adaptiveCount > 0 || r.englishCount > 0 || r.blocksTotalMin >= 5 || r.vocabTotalMin >= 5
   ).length;
 
   // =========================================================================
   // 评定标准一：旧知留存 & 易错题销账/复发
   // =========================================================================
-  const nonSkipRaw = inWeekRaw.filter((e) => !e.s);
   const nonSkipLogs = inWeekLogs.filter((e) => !e.s);
   const coldStartLogs = nonSkipLogs.filter((e) => e.cs && !e.fu && !e.bc);
   const coldStartOk = coldStartLogs.filter((e) => e.ok && !e.h).length;
@@ -462,7 +468,8 @@ export function computeWeeklyDiagnosticReport(params: {
   const baselineMasteryPct = safePct(baselineCorrect, baselineProbes.length);
 
   // 当场接受能力（一点就透率）：全站 fu === true（语法平行追问 + 先测后教同类变式追问）
-  const followUpLogs = nonSkipRaw.filter((e) => e.fu);
+  // 英语不算：它决定的是四年级语数史的推进节奏，英语单词重考会把结论带偏
+  const followUpLogs = nonSkipLogs.filter((e) => e.fu);
   const followUpCorrect = followUpLogs.filter((e) => e.ok).length;
   const immediateUptakePct = safePct(followUpCorrect, followUpLogs.length);
 
@@ -542,6 +549,7 @@ export function computeWeeklyDiagnosticReport(params: {
       totalQuestions: nonSkipLogs.length + holidayPanelQuestions,
       practiceQuestions: practiceLogs.length,
       adaptiveQuestions: adaptiveLogs.length,
+      englishQuestions: englishLogs.length,
       holidayPanelQuestions,
       overallAccPct: safePct(nonSkipLogs.filter((x) => x.ok).length, nonSkipLogs.length),
       totalBlockMinutes: Math.round(totalBlockSec / 60),
@@ -692,6 +700,7 @@ export function buildWeeklyReportEmailHtml(report: WeeklyDiagnosticReport): stri
         <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#475569;">${esc(r.modeLabel)}</td>
         <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${r.practiceCount} 题 (${fmtPct(r.practiceAccPct)})</td>
         <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${r.adaptiveCount} 题 (${fmtPct(r.adaptiveAccPct)})</td>
+        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${r.englishCount ? `${r.englishCount} 题 (${fmtPct(r.englishAccPct)})` : '—'}</td>
         <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${r.blocksTotalMin} 分 (${r.blocksDoneCount}块)</td>
         <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;color:${r.blindClickCount > 0 ? '#dc2626' : '#047857'};font-weight:700;">${r.blindClickCount}</td>
       </tr>`
@@ -838,6 +847,7 @@ export function buildWeeklyReportEmailHtml(report: WeeklyDiagnosticReport): stri
             <th style="padding:8px 10px;">模式</th>
             <th style="padding:8px 10px;">/practice</th>
             <th style="padding:8px 10px;">先测后教池</th>
+            <th style="padding:8px 10px;">区块四英语</th>
             <th style="padding:8px 10px;">三大区块</th>
             <th style="padding:8px 10px;">盲点</th>
           </tr>
@@ -884,11 +894,11 @@ export function buildWeeklyReportMarkdown(report: WeeklyDiagnosticReport): strin
     ),
     '',
     '## 三、每日出勤明细',
-    '| 日期 | 模式 | /practice | 先测后教 | 三大区块 | 盲点 |',
-    '| --- | --- | --- | --- | --- | --- |',
+    '| 日期 | 模式 | /practice | 先测后教 | 区块四英语 | 三大区块 | 盲点 |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
     ...report.dailyRows.map(
       (r) =>
-        `| ${r.date.slice(5)} (${r.weekdayShort}) | ${r.modeLabel} | ${r.practiceCount}题 (${fmtPct(r.practiceAccPct)}) | ${r.adaptiveCount}题 (${fmtPct(r.adaptiveAccPct)}) | ${r.blocksTotalMin}分 (${r.blocksDoneCount}块) | ${r.blindClickCount} |`
+        `| ${r.date.slice(5)} (${r.weekdayShort}) | ${r.modeLabel} | ${r.practiceCount}题 (${fmtPct(r.practiceAccPct)}) | ${r.adaptiveCount}题 (${fmtPct(r.adaptiveAccPct)}) | ${r.englishCount ? `${r.englishCount}题 (${fmtPct(r.englishAccPct)})` : '—'} | ${r.blocksTotalMin}分 (${r.blocksDoneCount}块) | ${r.blindClickCount} |`
     ),
   ];
   return lines.join('\n');

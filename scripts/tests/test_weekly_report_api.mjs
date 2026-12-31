@@ -492,6 +492,8 @@ const crossMonthDocs = {
   assert.ok(html.includes('<strong>71%</strong>'), '邮件首答正确率应为 71% (5/7)');
   assert.ok(html.includes('英语区块四'), '邮件模块表应显示「英语区块四」');
   assert.ok(!html.includes('>english_core<'), '邮件模块表不应露出原始键 english_core');
+  // 一点就透率说的是前三个区块，英语重考不算
+  assert.match(html, /当场一点就透率（错后平行追问）：<strong>—<\/strong>（0\/0）/, '英语重考混进了一点就透率');
 }
 
 // 2026-12-26：拼装云端状态时漏掉 weekly_report_config，后台邮箱框永远是空的，空着保存会清掉已存邮箱

@@ -157,6 +157,17 @@ const wkEngTotal = wkEngMods.reduce((s, m) => s + m.total, 0);
 const wkEngCorrect = wkEngMods.reduce((s, m) => s + m.correct, 0);
 assert.deepEqual([wkEngTotal, wkEngCorrect], [7, 5], '周报英语题数或首答对数与日报不一致');
 
+// 3c-2) 英语重考、重学不参与「一点就透率」和四年级推进节奏；英语单独一列，不混进「先测后教池」
+assert.equal(wkRep.advanceStandard.followUpTotal, 0, '英语重考混进了一点就透率');
+assert.equal(wkRep.advanceStandard.paceVerdict.code, 'insufficient_data', '四年级推进节奏被英语影响了');
+assert.deepEqual([wkRep.overview.adaptiveQuestions, wkRep.overview.englishQuestions], [3, 7], '先测后教池混进了英语');
+const wkDay = wkRep.dailyRows.find((r) => r.date === D4);
+assert.deepEqual([wkDay.practiceCount, wkDay.adaptiveCount, wkDay.englishCount, wkDay.englishAccPct], [2, 3, 7, 71], '每日明细英语没有单独列');
+assert.ok(R.buildWeeklyReportMarkdown(wkRep).includes('| 7题 (71%) |') && R.buildWeeklyReportEmailHtml(wkRep).includes('7 题 (71%)'), '文字版和邮件版缺英语列');
+// 只做英语的一天也算有学习
+const wkOnlyEn = R.computeWeeklyDiagnosticReport({ sharedState: { daily_missions: {} }, answerLog: englishLogs, weekStartDate: '2027-01-11' });
+assert.equal(wkOnlyEn.overview.activeDays, 1);
+
 // 3d) collect_practice_data.mjs：MOD 含 english_core，且报告包含英语复习卡 4 项统计
 const mdCore = report({
   logs: englishLogs,
@@ -179,4 +190,9 @@ const mdCore = report({
 });
 assert.ok(mdCore.includes('英语区块四'), 'collect_practice_data MOD 缺少英语区块四');
 assert.ok(mdCore.includes('英语复习卡总数') && mdCore.includes('第 3 格以上') && mdCore.includes('到期没复习') && mdCore.includes('第 3 周'), `collect_practice_data 缺少英语复习卡统计:\n${mdCore}`);
+// 3e) 单词再考一次考的是同一个词，不是「同类题」；答错的单词要写出是哪个词
+const mdEn = report({ logs: englishLogs, from: D4, to: D4, topics: { 'ew-01-01': 'name 名字' } });
+const redo = mdEn.split('## 七、答错以后')[1].split('\n').find((l) => /^\| \d/.test(l));
+assert.ok(redo.startsWith('| 2 |'), `答错以后只该算两道同类题（学校英语、课程各一道），实际：${redo}`);
+assert.ok(mdEn.includes('| ew-01-01#spell | name 名字 |'), '答错的单词没写出是哪个词');
 console.log('做题数据检查通过');

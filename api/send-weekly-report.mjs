@@ -251,11 +251,10 @@ export function buildServerCronEmail({ mondayStr, sundayStr, logs, mistakes, mas
   const days = Array.from({ length: 7 }, (_, i) => addDaysStr(mondayStr, i));
   const daySet = new Set(days);
   const isEnglish = (e) => /^english_/.test(String(e?.m || ''));
-  const inWeekRaw = (logs || []).filter(
-    (e) => e?.d && daySet.has(e.d) && !e.s && !e.hg && !(isEnglish(e) && e.extra)
+  // 英语只算第一次作答：排除 extra 和 fu，与日报、周报口径一致
+  const inWeek = (logs || []).filter(
+    (e) => e?.d && daySet.has(e.d) && !e.s && !e.hg && !(isEnglish(e) && (e.extra || e.fu))
   );
-  // 英语题数与首答正确率排除 extra 和 fu，与日报、周报口径一致
-  const inWeek = inWeekRaw.filter((e) => !(isEnglish(e) && e.fu));
   const pct = (ok, total) => (total > 0 ? `${Math.round((ok / total) * 100)}%` : '—');
 
   const totalQ = inWeek.length;
@@ -265,7 +264,7 @@ export function buildServerCronEmail({ mondayStr, sundayStr, logs, mistakes, mas
   const englishOk = englishLogs.filter((e) => e.ok).length;
   const csLogs = inWeek.filter((e) => e.cs && !e.fu && !e.bc);
   const csOk = csLogs.filter((e) => e.ok && !e.h).length;
-  const fuLogs = inWeekRaw.filter((e) => e.fu);
+  const fuLogs = inWeek.filter((e) => e.fu);
   const fuOk = fuLogs.filter((e) => e.ok).length;
   const ret48Logs = inWeek.filter((e) => e.ret48h);
   const ret48Ok = ret48Logs.filter((e) => e.ok && !e.h).length;
