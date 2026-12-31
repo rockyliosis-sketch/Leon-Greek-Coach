@@ -138,6 +138,10 @@ for (const w of bank.words) {
   assert.ok(A.sameEnglishSentence(w.ex.toUpperCase().replace(/[.,!?]/g, ''), dq.expectedAnswer) && !A.sameEnglishSentence(o.options.join(' '), w.ex), dq.id);
 }
 assert.ok(A.sameEnglishSentence('there are 12 pens here', 'There are twelve pens here.') && A.sameEnglishSentence('I can’t swim', "I can't swim."));
+for (const w of bank.words.filter((x) => x.alt)) {
+  assert.deepEqual(items.get(`es-order-${w.id.slice(3)}`).acceptableAnswers, [w.ex, ...w.alt], `${w.id} 另一种语序没算对`);
+  assert.deepEqual(items.get(`es-dict-${w.id.slice(3)}`).acceptableAnswers, [w.ex], '听写要按听到的写');
+}
 assert.ok(!A.sameEnglishSentence('My hat is on head', 'My hat is on my head.'));
 for (const x of ['my t shirt is red', 'My tshirt is red.', 'my T-shirt is red']) assert.ok(A.sameEnglishSentence(x, 'My T-shirt is red.'), x);
 assert.deepEqual(A.diffCells(['my', 'hat', 'on'], ['my', 'hat', 'is', 'on']).map((c) => [c.ch, c.ok]), [['my', true], ['hat', true], ['_', false], ['on', true]]);

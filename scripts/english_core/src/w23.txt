@@ -14,7 +14,7 @@ W|3|pool|水池；泳池||The hotel has got a pool.|旅馆有一个泳池。
 W|3|ice skates|冰鞋|⛸️|My ice skates are too small.|我的冰鞋太小了。
 W|3|roller skates|旱冰鞋|🛼|I got roller skates for my birthday.|我生日得到了一双旱冰鞋。
 W|3|skateboard|滑板|🛹|He jumps on his skateboard.|他跳上滑板。
-W|3|fishing|钓鱼|🎣|Grandpa and I go fishing.|我和爷爷去钓鱼。
+W|3|fishing|钓鱼|🎣|Grandpa and I go fishing.|爷爷和我去钓鱼。
 W|3|net|网||The ball is in the net.|球进网了。
 W|4|idea|主意|💡|That is a great idea!|真是个好主意！
 W|4|maybe|也许||Maybe it is under the bed.|它也许在床下面。

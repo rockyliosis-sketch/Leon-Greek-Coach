@@ -10,7 +10,7 @@ import { hashStr, SECOND_CHECK_GAP_DAYS, type RemedyQuestion } from './remedy';
  * 有学校英语的日子也不缩短。
  */
 
-export interface CoreWord { id: string; en: string; zh: string; ex: string; exZh: string; emoji?: string; week: number; day: number }
+export interface CoreWord { id: string; en: string; zh: string; ex: string; exZh: string; /** 连词成句时也算对的语序 */ alt?: string[]; emoji?: string; week: number; day: number }
 export type CoreKind = 'listen' | 'pattern' | 'read' | 'write' | 'speak' | 'order' | 'dict';
 export interface CoreItem extends RemedyQuestion {
   kind: CoreKind;
@@ -117,7 +117,7 @@ const sameWords = (a: string, b: string): boolean => sentenceWords(a).join(' ') 
 export const sameEnglishSentence = (a: string, b: string): boolean =>
   sameWords(a, b) || (b.includes('-') && sameWords(a.replace(/-/g, ''), b.replace(/-/g, '')));
 /** 他没学过怎么拼的人名、地名：听写时直接给出来 */
-export const namesIn = (s: string): string[] => [...new Set(s.match(/\b(Leon|Sam|Nikos|Maria|Anna|Peter|Greece|Athens|China)\b/g) || [])];
+export const namesIn = (s: string): string[] => [...new Set(s.match(/\b(Leon|Sam|Nikos|Maria|Anna|Peter|Greece|Athens|China|March)\b/g) || [])];
 
 /** 逐个对齐（字母或单词）：漏一个只标那一个（显示 _），后面写对的不跟着变红 */
 export function diffCells(typed: string[], exp: string[]): Array<{ ch: string; ok: boolean }> {
@@ -162,7 +162,7 @@ function sentenceItem(w: CoreWord, kind: 'order' | 'dict'): CoreItem {
     id: `es-${kind}-${w.id.slice(3)}`, kind, week: w.week, day: w.day, subject: 'agglika', tier: 'base',
     topicZh: kind === 'order' ? '连词成句' : '听写句子', keyTerms: [{ el: w.en, zh: w.zh }], qType: 'short_en',
     promptEl: '', promptZh: kind === 'order' ? w.exZh : '听句子，把整句写出来。',
-    options: kind === 'order' ? mixed : [], answerIndex: -1, expectedAnswer: w.ex, acceptableAnswers: [w.ex], listen: w.ex,
+    options: kind === 'order' ? mixed : [], answerIndex: -1, expectedAnswer: w.ex, acceptableAnswers: [w.ex, ...(kind === 'order' ? w.alt || [] : [])], listen: w.ex,
     explanation: { coreRuleZh: w.exZh, stepByStepZh: '', trapTipZh: '' },
   };
 }

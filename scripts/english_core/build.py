@@ -63,6 +63,8 @@ def explain(seed, q):
     return dict(coreRuleZh=e.get('rule', ''), stepByStepZh=e.get('step', ''), trapTipZh=e.get('trap', ''))
 
 
+# 连词成句时，除了例句本身，还说得通的语序
+ALT = json.loads((HERE / 'alt_orders.json').read_text('utf-8'))
 seen_en = {}
 for path in sorted((HERE / 'weeks').glob('w*.json')):
     data = json.loads(path.read_text('utf-8'))
@@ -85,7 +87,10 @@ for path in sorted((HERE / 'weeks').glob('w*.json')):
             bad(f'{wid}: 例句超过 9 个词')
         if not re.search(r'[\u4e00-\u9fff]', w['zh']) or not re.search(r'[\u4e00-\u9fff]', w['exZh']):
             bad(f'{wid}: 中文没写')
-        words.append(dict(id=wid, week=week, **{k: w[k] for k in ('day', 'en', 'zh', 'ex', 'exZh')}, **({'emoji': w['emoji']} if w.get('emoji') else {})))
+        words.append(dict(id=wid, week=week, **{k: w[k] for k in ('day', 'en', 'zh', 'ex', 'exZh')}, **({'emoji': w['emoji']} if w.get('emoji') else {}), **({'alt': ALT[wid]} if wid in ALT else {})))
+        for x in ALT.get(wid, []):
+            if sorted(norm(x).split()) != sorted(norm(w['ex']).split()) or norm(x) == norm(w['ex']):
+                bad(f'{wid}: 另一种语序和例句的词对不上：{x}')
     count = Counter()
     for q in data['items']:
         kind = q['kind']

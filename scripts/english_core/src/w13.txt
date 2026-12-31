@@ -13,7 +13,7 @@ W|2|team|队；球队||There are eleven boys in my team.|我的球队里有十�
 W|3|bounce|弹；拍（球）||The ball can bounce on the floor.|球能在地板上弹起来。
 W|3|skate|滑冰；溜冰|⛸️|We skate on the ice in winter.|冬天我们在冰上滑冰。
 W|3|skip|跳绳||The girls skip in the garden.|女孩们在花园里跳绳。
-W|3|dance|跳舞|💃|My sister and I dance at home.|我和姐姐在家跳舞。
+W|3|dance|跳舞|💃|My sister and I dance at home.|姐姐和我在家跳舞。
 W|3|paint|用颜料画||I paint a yellow sun.|我画一个黄色的太阳。
 W|3|draw|画（线条画）||I draw a cat with my pencil.|我用铅笔画一只猫。
 W|4|music|音乐|🎵|We have music on Tuesday.|我们星期二有音乐课。

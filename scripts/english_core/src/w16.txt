@@ -7,7 +7,7 @@ W|1|clown|小丑|🤡|The clown has got a red nose.|小丑有一个红鼻子。
 W|2|pirate|海盗|🏴‍☠️|The pirate has got a big ship.|海盗有一艘大船。
 W|2|pop star|流行歌星||The pop star sings ten songs.|流行歌星唱十首歌。
 W|2|player|球员；玩家||He is a good football player.|他是一名优秀的足球运动员。
-W|2|work|工作||Mum and Dad work in a bank.|爸爸妈妈在银行工作。
+W|2|work|工作||Mum and Dad work in a bank.|妈妈和爸爸在银行工作。
 W|2|job|工作；职业||My dad likes his job.|我爸爸喜欢他的工作。
 W|2|want|想要||I want a new bike.|我想要一辆新自行车。
 W|3|man|男人|👨|The man in the car is my uncle.|车里的男人是我叔叔。

@@ -88,7 +88,7 @@ Every single question across all 9 modules MUST provide:
 - 单词规则：新词当天独立拼对两次；答错先照着拼（刷新也躲不掉），隔至少 3 个别的词再考，拼对才算完；连错给一半字母，之后仍要独立拼对。报错的词第二天还考，一天最多放行 2 个。周测默写全周的词。
 - 区块四有两部分：学校英语 6 题（规则在 `frontend/src/lib/englishSync.ts`），每日英语课程（规则在 `frontend/src/lib/englishCore.ts`：先摸底，每周 5 课加 1 次周测，单词按遗忘曲线复习）。
 - 日报、周报、周报邮件里英语单独列，只算第一次作答，不混进「先测后教」和推进节奏判断。
-- 加英语课程（第 9 周起）：词按 `scripts/english_core/wordplan.txt`，内容写在 `src/wNN.txt`（每课 4 道题），后来加厚的题写在 `extra/wNN.txt`；第 5～12 周每课至少 6 道题，少了 `build.py` 不让过；第 13 周起先按每课 4 道，排课会补满 8 道，最好也加到 6 道。依次跑 `from_txt.py`、`build.py`、`check_words.py`、`check_plan.py`、`check_steps.py`、`scripts/tests/test_english_core.mjs`。录音上传并核对后，才跑 `audio.py --publish` 更新清单。
+- 加英语课程（第 9 周起）：词按 `scripts/english_core/wordplan.txt`，内容写在 `src/wNN.txt`（每课 4 道题），后来加厚的题写在 `extra/wNN.txt`；第 5～12 周每课至少 6 道题，少了 `build.py` 不让过；第 13 周起先按每课 4 道，排课会补满 8 道，最好也加到 6 道。依次跑 `from_txt.py`、`build.py`、`check_words.py`、`check_plan.py`、`check_steps.py`、`scripts/tests/test_english_core.mjs`。例句会直接变成连词成句题，有第二种说得通的语序就加进 `alt_orders.json`。录音上传并核对后，才跑 `audio.py --publish` 更新清单。
 - 学校英语：上学日当天登记了英语才出；假日每周凑够 2 次就不再出。每次 6 题：复习、听力、课本练习、短阅读、写一句话。
 - 绝不出还没学到的小节。区块三的四年级闯关不再轮到英语，免得两处重复。
 - 判题、答错重学、难度升降都用现成的（Rule C、Rule E）。题库取不到时不拦。
