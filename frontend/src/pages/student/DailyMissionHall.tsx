@@ -57,6 +57,7 @@ import {
   evaluateDailyXpRewards,
   findLastCycleWindow,
   formatDurationMinSec,
+  getBlockTimePlan,
   formatElapsedHuman,
   freezeAllRunningTimers,
   getConsecutiveBreakSpan,
@@ -1849,7 +1850,6 @@ const DailyMissionHall: React.FC = () => {
       extraMinutes: 0,
     };
     const liveElapsed = getLiveElapsedSec(curState.elapsedSec, curState.runningSinceMs, now);
-    const curExtraMin = curState.extraMinutes || 0;
     const reachedStep = Math.min(curState.currentStep || 0, activeBlock.steps.length - 1);
     const currentViewStep = Math.min(viewingStepByBlock[activeBlock.id] ?? reachedStep, activeBlock.steps.length - 1);
     const curStepDef = activeBlock.steps[currentViewStep];
@@ -1886,8 +1886,12 @@ const DailyMissionHall: React.FC = () => {
       }
 
       const carrySec = blockCarryOverMap[activeBlock.id] || 0;
-      const targetSec = (activeBlock.minutes + curExtraMin) * 60 + carrySec;
-      const deficitSec = Math.max(0, targetSec - liveElapsed);
+      // 只看必做时间；孩子自己加的时间不算，加了也能随时结束
+      const deficitSec = getBlockTimePlan({
+        minutes: activeBlock.minutes,
+        carrySec,
+        elapsedSec: liveElapsed,
+      }).requiredLeftSec;
       const deficitMin = Math.floor(deficitSec / 60);
 
       // 区块一（三年级阶梯闯关）与区块三（四年级同步/超前闯关）每日必做至少 10 题方可通关
@@ -1925,7 +1929,7 @@ const DailyMissionHall: React.FC = () => {
         deficitSec >= 180
       ) {
         setG3GateWarn(
-          `⏳ 距离本区块今日目标时长还差 ${formatDurationMinSec(deficitSec)}，请先返回练习池继续闯关，满时即可通关！`
+          `⏳ 本区块的必做时间还差 ${formatDurationMinSec(deficitSec)}，请点「上一步」回去继续闯关，学满就能通关！`
         );
         return;
       }
@@ -2256,8 +2260,17 @@ const DailyMissionHall: React.FC = () => {
     const stepDef = activeBlock.steps[stepIndex];
     const checkedItems = todayMission.checkedItems || {};
     const carrySec = blockCarryOverMap[activeBlock.id] || 0;
-    const totalTargetSec = (activeBlock.minutes + blockExtraMinutes) * 60 + carrySec;
-    const remainingSec = Math.max(0, totalTargetSec - liveElapsedSec);
+    const timePlan = getBlockTimePlan({
+      minutes: activeBlock.minutes,
+      carrySec,
+      extraMinutes: blockExtraMinutes,
+      elapsedSec: liveElapsedSec,
+    });
+    const totalTargetSec = timePlan.plannedSec;
+    const remainingSec = timePlan.plannedLeftSec;
+    const requiredLeftSec = timePlan.requiredLeftSec;
+    // 必做时间已满，剩下的是孩子自己加的
+    const inOwnExtraTime = !isBlockDone && blockExtraMinutes > 0 && requiredLeftSec <= 0 && remainingSec > 0;
     const isOvertime = liveElapsedSec > totalTargetSec;
 
     const schoolLog = todayMission.blockLogs?.school || { subjects: [], pages: '', summary: '', items: [] };
@@ -2425,6 +2438,11 @@ const DailyMissionHall: React.FC = () => {
                 >
                   {formatDurationMinSec(remainingSec)}
                 </div>
+                {inOwnExtraTime && (
+                  <div style={{ fontSize: 12.5, fontWeight: 800, color: '#047857', marginTop: 2 }}>
+                    必做时间已满，这是你自己加的时间，随时可以结束
+                  </div>
+                )}
               </div>
               <button
                 type="button"
@@ -4015,7 +4033,7 @@ const DailyMissionHall: React.FC = () => {
                   scene="g3_graduation"
                   todayStr={todayStr}
                   sharedState={sharedState}
-                  remainingBlockSec={remainingSec}
+                  remainingBlockSec={requiredLeftSec}
                   accentColor={activeBlock.accent}
                   onPersistMasteryAndLogs={handlePersistMasteryAndLogs}
                   onPatchSharedState={handlePatchSharedState}
@@ -4031,7 +4049,7 @@ const DailyMissionHall: React.FC = () => {
                   scene="g3_graduation"
                   todayStr={todayStr}
                   sharedState={sharedState}
-                  remainingBlockSec={remainingSec}
+                  remainingBlockSec={requiredLeftSec}
                   accentColor={activeBlock.accent}
                   titleOverride={`🎓 三年级语/数/史阶梯毕业专场（${cycleWindowInfo.label} 假日集中推进）`}
                   onPersistMasteryAndLogs={handlePersistMasteryAndLogs}
@@ -4048,7 +4066,7 @@ const DailyMissionHall: React.FC = () => {
                   scene="g4_frontier"
                   todayStr={todayStr}
                   sharedState={sharedState}
-                  remainingBlockSec={remainingSec}
+                  remainingBlockSec={requiredLeftSec}
                   accentColor={activeBlock.accent}
                   onPersistMasteryAndLogs={handlePersistMasteryAndLogs}
                   onPatchSharedState={handlePatchSharedState}
@@ -4064,7 +4082,7 @@ const DailyMissionHall: React.FC = () => {
                   scene="mini_mock"
                   todayStr={todayStr}
                   sharedState={sharedState}
-                  remainingBlockSec={remainingSec}
+                  remainingBlockSec={requiredLeftSec}
                   accentColor="#b45309"
                   onPersistMasteryAndLogs={handlePersistMasteryAndLogs}
                   onPatchSharedState={handlePatchSharedState}
@@ -4126,7 +4144,7 @@ const DailyMissionHall: React.FC = () => {
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     {detailedMode === 'weekday' &&
                       !isBlockDone &&
-                      remainingSec <= 0 &&
+                      requiredLeftSec <= 0 &&
                       (stepDef.kind === 'school_homework' || stepDef.kind === 'workbook_check') && (
                         <button
                           type="button"
