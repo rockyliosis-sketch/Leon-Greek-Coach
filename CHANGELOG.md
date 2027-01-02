@@ -4,6 +4,13 @@
 
 ---
 
+## [2.58.2] - 2027-01-02
+
+> 完整专题档案见：`docs/v2.58.2_版本更新说明_2027-01-02.md` · PR：[#67](https://github.com/rockyliosis-sketch/Leon-Greek-Coach/pull/67)
+
+- **示范中学重学完点「下一题」立刻切题**（`ModelGymnasiumExamPanel.tsx`、`StudentApp.tsx`、`RemedyCoach.tsx`）：先切题渲染再在下一帧保存重学记录与「请私教讲」清单，并为 `StudentApp` 状态订阅增加签名守卫，消除点「下一题」时的 0.54～1.23 秒同步卡顿；`RemedyCoach` 的「下一题」按钮点下瞬间立刻锁定置灰。
+- **示范中学专项统一改为「两步提交」＋切题 400ms 防穿透锁**（`ModelGymnasiumExamPanel.tsx`）：点选项只高亮选中（可改选），再点「确认提交」才判分，切题首 400ms 忽略惯性连点，根除因点「下一题」把下一题直接误判答错的问题。
+
 ## [2.58.1] - 2027-01-02
 
 > 完整专题档案见：`docs/v2.58.1_版本更新说明_2027-01-02.md`

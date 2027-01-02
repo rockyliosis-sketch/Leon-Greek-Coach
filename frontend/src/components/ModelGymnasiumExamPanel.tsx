@@ -406,6 +406,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
 
   const [qIdx, setQIdx] = useState(() => initialSaved?.qIdx ?? 0);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(() => initialSaved?.selectedOpt ?? null);
+  const [pendingOpt, setPendingOpt] = useState<number | null>(null);
   const [combo, setCombo] = useState(() => initialSaved?.combo ?? 0);
   const [roundCorrect, setRoundCorrect] = useState(() => initialSaved?.roundCorrect ?? 0);
   const [roundDone, setRoundDone] = useState(false);
@@ -419,6 +420,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
   const [zhHintUnlockAt, setZhHintUnlockAt] = useState<number>(() => Date.now() + 10000);
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const qShownAtRef = React.useRef<number>(Date.now());
+  const qTransitionLockUntilRef = React.useRef<number>(0);
   const didMountPersistRef = React.useRef<boolean>(false);
 
   // 若页面刚刷新时云端已完成状态晚一拍到达，自动切入「自由加练区」，绝不误显示「第 1/8 题一题未做」
@@ -488,6 +490,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
   useEffect(() => {
     qShownAtRef.current = Date.now();
     setWrongReadUnlockAt(0);
+    setPendingOpt(null);
   }, [curQ?.id, qIdx]);
 
   useEffect(() => {
@@ -523,6 +526,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
   }, [mode, subject, syncMode, gradeFilter, tierFilter, seedBump, roundQuestions, skippedIds, hourglassIds, qIdx, selectedOpt, combo, roundCorrect, roundDone]);
 
   const resetRound = (nextSeed = seedBump + 1, nextMode: 'locked_daily' | 'free' = mode) => {
+    qTransitionLockUntilRef.current = Date.now() + 400;
     setMode(nextMode);
     setPinnedQuestionIds(null);
     setSkippedIds([]);
@@ -531,6 +535,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
     setSeedBump(nextSeed);
     setQIdx(0);
     setSelectedOpt(null);
+    setPendingOpt(null);
     setRoundCorrect(0);
     setRoundDone(false);
     setCloudSyncState('idle');
@@ -540,8 +545,16 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
     clearPracticeModuleProgress(getTodayStr(), 'model_gymnasium');
   };
 
-  const handleSelectOption = (optIdx: number) => {
+  const handlePickOption = (optIdx: number) => {
     if (!curQ || selectedOpt !== null) return;
+    if (Date.now() < qTransitionLockUntilRef.current) return;
+    setPendingOpt(optIdx);
+  };
+
+  const handleConfirmOption = () => {
+    if (!curQ || selectedOpt !== null || pendingOpt === null) return;
+    if (Date.now() < qTransitionLockUntilRef.current) return;
+    const optIdx = pendingOpt;
     setSelectedOpt(optIdx);
     const elapsedMs = Math.max(200, Math.min(Date.now() - (qShownAtRef.current || Date.now()), 600000));
     const wasColdStart = doneIds.has(curQ.id) || wrongIds.has(curQ.id);
@@ -581,12 +594,27 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
   const handleRemedyDone = (r: RemedyResult) => {
     if (!curQ || remedyFinishedRef.current === remedyKey) return;
     remedyFinishedRef.current = remedyKey;
+    const doneQ = curQ;
+    const isExtra = mode === 'free';
+    const pendingSkipped =
+      mode === 'locked_daily' ? skippedIds.filter((id) => !reportedIds[id]) : [];
+    const isFinishingRound = qIdx + 1 >= roundQuestions.length && pendingSkipped.length === 0;
     clearRemedyProgress(remedyKey);
-    onRemedyDone?.(curQ, r, mode === 'free');
+    if (isFinishingRound) {
+      onRemedyDone?.(doneQ, r, isExtra);
+      handleNext();
+      return;
+    }
     handleNext();
+    // 先让浏览器把下一题渲染上屏，下一帧再写入重学日志与请私教讲清单（Modern Web Guidance: break-up-long-tasks）
+    setTimeout(() => {
+      onRemedyDone?.(doneQ, r, isExtra);
+    }, 0);
   };
 
   const handleNext = () => {
+    qTransitionLockUntilRef.current = Date.now() + 400;
+    setPendingOpt(null);
     if (qIdx + 1 >= roundQuestions.length) {
       // 若在今日必做锁单轮中仍有未作答且未报错的暂跳题，自动排到本轮末尾补完再给通关绿勾
       const pendingSkipped =
@@ -634,12 +662,14 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
     if (curQ && qIdx + 1 >= roundQuestions.length && mode === 'locked_daily' && !reportedIds[curQ.id]) {
       const pending = Array.from(new Set([...skippedIds, curQ.id])).filter((id) => !reportedIds[id]);
       if (pending.length > 0) {
+        qTransitionLockUntilRef.current = Date.now() + 400;
         const nextIds = [...roundQuestions.map((q) => q.id), ...pending];
         setPinnedQuestionIds(nextIds);
         setSkippedIds([]);
         setMakeupNotice(`📌 刚才暂跳的 ${pending.length} 道必做题已排回队尾，答完即可完成今日必做轮（如有题错可点左下角报错放行）！`);
         setQIdx(roundQuestions.length);
         setSelectedOpt(null);
+        setPendingOpt(null);
         setShowZhHint(false);
         setZhHintUnlockAt(Date.now() + 10000);
         return;
@@ -1232,6 +1262,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
             {curQ.options.map((opt, idx) => {
               const letters = ['Α', 'Β', 'Γ', 'Δ'];
               const isSelected = selectedOpt === idx;
+              const isDraft = selectedOpt === null && pendingOpt === idx;
               const isCorrect = idx === curQ.answerIndex;
               let bg = '#fff';
               let border = '#cbd5e1';
@@ -1246,15 +1277,31 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
                   border = '#dc2626';
                   color = '#7f1d1d';
                 }
+              } else if (isDraft) {
+                bg = '#eff6ff';
+                border = '#2563eb';
+                color = '#1e3a8a';
               }
+              const badgeBg =
+                selectedOpt !== null && isCorrect && !isWrongPick
+                  ? '#16a34a'
+                  : isDraft
+                    ? '#2563eb'
+                    : '#e2e8f0';
+              const badgeColor =
+                (selectedOpt !== null && isCorrect && !isWrongPick) || isDraft
+                  ? '#fff'
+                  : '#334155';
               return (
                 <button
                   key={idx}
                   type="button"
+                  aria-pressed={selectedOpt !== null ? isSelected : isDraft}
                   disabled={selectedOpt !== null}
-                  onClick={() => handleSelectOption(idx)}
+                  onClick={() => handlePickOption(idx)}
                   style={{
                     padding: '13px 14px',
+                    minHeight: 48,
                     borderRadius: 12,
                     border: `2px solid ${border}`,
                     background: bg,
@@ -1274,8 +1321,8 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
                       width: 26,
                       height: 26,
                       borderRadius: 999,
-                      background: selectedOpt !== null && isCorrect && !isWrongPick ? '#16a34a' : '#e2e8f0',
-                      color: selectedOpt !== null && isCorrect && !isWrongPick ? '#fff' : '#334155',
+                      background: badgeBg,
+                      color: badgeColor,
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1291,6 +1338,39 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
               );
             })}
           </div>
+
+          {selectedOpt === null && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              {pendingOpt === null && (
+                <span style={{ fontSize: 13, fontWeight: 700, color: '#64748b' }}>
+                  先点选上方一项，再点「确认提交」
+                </span>
+              )}
+              <button
+                type="button"
+                data-primary-action
+                disabled={pendingOpt === null}
+                onClick={handleConfirmOption}
+                style={{
+                  padding: '11px 26px',
+                  minHeight: 48,
+                  borderRadius: 12,
+                  border: 'none',
+                  background:
+                    pendingOpt === null
+                      ? '#94a3b8'
+                      : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                  color: '#fff',
+                  fontWeight: 900,
+                  fontSize: 15,
+                  cursor: pendingOpt === null ? 'not-allowed' : 'pointer',
+                  transition: 'all 0.14s ease',
+                }}
+              >
+                确认提交
+              </button>
+            </div>
+          )}
 
           {/* Ultra-Detailed Multi-Layer Explanation Card (Shown Immediately After Answering!) */}
           {isWrongPick && remedyCtx && (
@@ -1493,6 +1573,7 @@ const ModelGymnasiumExamPanelInner: React.FC<ModelGymnasiumExamPanelProps & { ex
                 if (!onUseHourglass(curQ.id, curQ.subject)) return;
                 setHourglassIds((prev) => (prev.includes(curQ.id) ? prev : [...prev, curQ.id]));
                 setSelectedOpt(null);
+                setPendingOpt(null);
                 setWrongReadUnlockAt(0);
               }}
             />

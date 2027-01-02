@@ -24,10 +24,18 @@ const findChrome = () => {
   const root = path.join(os.homedir(), 'Library/Caches/ms-playwright');
   const dirs = fs.existsSync(root) ? fs.readdirSync(root).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse() : [];
   const app = 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+  const linuxRoot = '/opt/ms-playwright';
+  const linuxDirs = fs.existsSync(linuxRoot) ? fs.readdirSync(linuxRoot).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse() : [];
   return [
+    process.env.CHROME_PATH,
     ...dirs.flatMap((d) => ['chrome-mac-arm64', 'chrome-mac'].map((a) => path.join(root, d, a, app))),
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  ].find((p) => fs.existsSync(p));
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    ...linuxDirs.map((d) => path.join(linuxRoot, d, 'chrome-linux64/chrome')),
+  ].find((p) => p && fs.existsSync(p));
 };
 const chromePath = findChrome();
 if (!chromePath) {
@@ -126,6 +134,7 @@ const serve = async () => {
 // ── 浏览器 ──
 const chrome = spawn(chromePath, [
   '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${path.join(tmp, 'profile')}`, '--no-first-run',
+  ...(process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
   '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
   '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -182,7 +191,9 @@ const openPage = async () => {
     throw new Error('页面没有准备好');
   };
   const shot = async () => Buffer.from((await cmd('Page.captureScreenshot', { format: 'png' })).result.data, 'base64');
-  return { run, go, shot, errors, setNet: (net) => run(`Object.assign(window.__net, ${JSON.stringify(net)})`) };
+  const setViewport = (width, height) =>
+    cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: width < 1000 });
+  return { run, go, shot, setViewport, errors, setNet: (net) => run(`Object.assign(window.__net, ${JSON.stringify(net)})`) };
 };
 
 // ── 孩子做的每一种进度各写一条 ──
@@ -308,6 +319,7 @@ const CASES = [
   { name: '加时：必做 40 分钟已满，自己加的 20 分钟没用完，可以结束', extra: { min: 20, sec: 3088 }, pass: true },
   { name: '加时：必做 40 分钟还没满，加了时也不能提前结束', extra: { min: 20, sec: 1800 }, pass: false },
   { name: '没加时：必做 40 分钟还没满，不能结束', extra: { min: 0, sec: 1800 }, pass: false },
+  { name: '示范中学：重学进请私教讲后点下一题立刻切题，连点不误判下一题', mgNext: true },
 ];
 
 /**
@@ -642,7 +654,232 @@ const runNewerCase = async (c) => {
   return bad;
 };
 
+/** 示范中学双主科：先选选项再点确认提交；重学进「请私教讲」后点下一题立刻切题，紧跟着连点绝不把下一题直接判错 */
+const runMgNextCase = async () => {
+  const bad = [];
+  if (picked.length > 8) await sleep(6000);
+  const greekBank = JSON.parse(fs.readFileSync(path.join(fe, 'src/data/model_gymnasium_greek.json'), 'utf8'));
+  const { cloud, url } = await serve();
+  cloud.docs.shared_state.daily_missions = {
+    [T]: {
+      date: T,
+      vocabChecks: { morning: false, afternoon: false, night: false },
+      blocks: { block_web: { status: 'in_progress', currentStep: 1, elapsedSec: 120, runningSinceMs: Date.now() - 3000 } },
+    },
+  };
+  cloud.docs.shared_state.practice_progress = {
+    [T]: {
+      model_gymnasium: {
+        mode: 'locked_daily',
+        subject: 'greek',
+        syncMode: 'progress',
+        gradeFilter: 'all',
+        tierFilter: 'all',
+        seedBump: 0,
+        roundQuestionIds: ['mg_gr_078', 'mg_gr_012', 'mg_gr_010', 'mg_gr_009', 'mg_math_g4_062', 'mg_math_g4_063', 'mg_math_g3_054', 'mg_math_g4_090'],
+        skippedIds: [],
+        hourglassIds: [],
+        qIdx: 0,
+        selectedOpt: null,
+        combo: 0,
+        roundCorrect: 0,
+        roundDone: false,
+        updatedAt: 10,
+      },
+    },
+  };
+  const page = await openPage();
+  await page.setViewport(1180, 820);
+  await page.go(`${url}/practice`, {});
+  await sleep(800);
+  const entered = await page.run(`
+    const card = [...document.querySelectorAll('.game-card')].find((c) => c.textContent.includes('示范中学双主科专项'));
+    const btn = card?.querySelector('button');
+    btn?.click();
+    return !!btn;
+  `);
+  if (!entered) return ['没找到示范中学双主科专项入口按钮'];
+  for (let i = 0; i < 20; i++) {
+    if (await page.run("return document.body.innerText.includes('第 1 / 8 题')")) break;
+    await sleep(150);
+  }
+  if (!(await page.run("return document.body.innerText.includes('第 1 / 8 题')"))) {
+    return ['没有打开第 1 / 8 题'];
+  }
+
+  // 按 Rule G 在 iPad 横竖屏（1180×820、820×1180）、MacBook（1440×900）和手机宽度核验布局与触控高度
+  for (const [w, h, label] of [[1180, 820, 'iPad横屏'], [820, 1180, 'iPad竖屏'], [1440, 900, 'MacBook'], [390, 844, '手机']]) {
+    await page.setViewport(w, h);
+    await sleep(120);
+    const check = await page.run(`
+      const submit = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '确认提交');
+      const rect = submit?.getBoundingClientRect();
+      return {
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        submitH: rect ? Math.round(rect.height) : 0,
+      };
+    `);
+    if (check.overflow > 4) bad.push(`${label}出现横向溢出 ${check.overflow}px`);
+    if (check.submitH < 44) bad.push(`${label}确认提交按钮高度不足：${check.submitH}px`);
+  }
+  await page.setViewport(1180, 820);
+  await sleep(100);
+
+  // 1) 两步提交：只点选项不能立刻判错，可改选，点「确认提交」才进入重学
+  const twoStep = await page.run(`
+    const pickOpt = (txt) => [...document.querySelectorAll('button')].find((b) => b.textContent.includes(txt));
+    const submitBtn = () => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '确认提交');
+    pickOpt('Επιθετικός προσδιορισμός')?.click();
+    await new Promise((r) => setTimeout(r, 60));
+    const afterFirstPick = {
+      hasRemedy: !!document.querySelector('[data-remedy-stage]'),
+      pressed1: pickOpt('Επιθετικός προσδιορισμός')?.getAttribute('aria-pressed'),
+      submitDisabled: submitBtn()?.disabled,
+    };
+    pickOpt('Υποκείμενο')?.click();
+    await new Promise((r) => setTimeout(r, 60));
+    const afterSwitchPick = {
+      pressed1: pickOpt('Επιθετικός προσδιορισμός')?.getAttribute('aria-pressed'),
+      pressed2: pickOpt('Υποκείμενο')?.getAttribute('aria-pressed'),
+      hasRemedy: !!document.querySelector('[data-remedy-stage]'),
+    };
+    submitBtn()?.click();
+    await new Promise((r) => setTimeout(r, 120));
+    return {
+      afterFirstPick,
+      afterSwitchPick,
+      stageAfterConfirm: document.querySelector('[data-remedy-stage]')?.getAttribute('data-remedy-stage') || '',
+    };
+  `);
+  if (twoStep.afterFirstPick.hasRemedy || twoStep.afterFirstPick.pressed1 !== 'true' || twoStep.afterFirstPick.submitDisabled) {
+    bad.push(`点选项草稿态不对：${JSON.stringify(twoStep.afterFirstPick)}`);
+  }
+  if (twoStep.afterSwitchPick.hasRemedy || twoStep.afterSwitchPick.pressed1 !== 'false' || twoStep.afterSwitchPick.pressed2 !== 'true') {
+    bad.push(`改选选项行为不对：${JSON.stringify(twoStep.afterSwitchPick)}`);
+  }
+  if (twoStep.stageAfterConfirm !== 'retry') {
+    return [...bad, `点确认提交后未进入 retry，实际 ${twoStep.stageAfterConfirm}`];
+  }
+
+  // 2) 走完整个错题重学流程并让同类题与退一级题都答错，进入「这个知识点先记下来 / 请私教讲」
+  const bankLookup = Object.fromEntries(greekBank.map((q) => [q.greekStem, { ans: q.options[q.answerIndex], wrong: q.options[(q.answerIndex + 1) % q.options.length] }]));
+  const reachedDone = await page.run(`
+    const BANK = ${JSON.stringify(bankLookup)};
+    const box = () => document.querySelector('[data-remedy-stage]');
+    const stage = () => box()?.getAttribute('data-remedy-stage') || '';
+    const clickText = (txt) => {
+      const b = [...(box()?.querySelectorAll('button') || [])].find((x) => !x.disabled && x.textContent.includes(txt));
+      b?.click();
+      return !!b;
+    };
+    const answerWrongInStage = async (submitLabel) => {
+      const text = box()?.innerText || '';
+      const hit = Object.entries(BANK).find(([stem]) => text.includes(stem));
+      const wrongOpt = hit ? hit[1].wrong : null;
+      const opts = [...(box()?.querySelectorAll('button') || [])].filter((b) => !b.disabled && /^[A-D]\\./.test(b.textContent.trim()));
+      const pick = (wrongOpt && opts.find((b) => b.textContent.includes(wrongOpt))) || opts[0];
+      pick?.click();
+      await new Promise((r) => setTimeout(r, 40));
+      clickText(submitLabel);
+      await new Promise((r) => setTimeout(r, 100));
+    };
+    await answerWrongInStage('再交一次');
+    for (let guard = 0; guard < 18 && stage() === 'cards'; guard++) {
+      if (box()?.innerText.includes('提交答案')) {
+        clickText('Αντικείμενο');
+        await new Promise((r) => setTimeout(r, 40));
+        clickText('提交答案');
+      } else {
+        const opts = [...(box()?.querySelectorAll('button') || [])].filter((b) => !b.disabled && !/报错|跳过/.test(b.textContent));
+        opts[0]?.click();
+      }
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    if (stage() === 'reason') {
+      clickText('方法或规则不会');
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    if (stage() === 'variant') await answerWrongInStage('提交');
+    if (stage() === 'reteach') {
+      const b = [...(box()?.querySelectorAll('button') || [])].find((x) => /简单点的|先记下来/.test(x.textContent));
+      b?.click();
+      await new Promise((r) => setTimeout(r, 80));
+    }
+    if (stage() === 'easier') await answerWrongInStage('提交');
+    return { stage: stage(), text: box()?.innerText || '' };
+  `);
+  if (reachedDone.stage !== 'done' || !reachedDone.text.includes('请私教讲')) {
+    return [...bad, `未进入「请私教讲」收尾页：stage=${reachedDone.stage} text=${reachedDone.text.slice(0, 120)}`];
+  }
+
+  // 3) 点「下一题」测切题耗时，并在新题刚出现瞬间（<30ms）模拟惯性第二下连点到下一题错误选项「σύγχρονος」
+  const transition = await page.run(`
+    const nextBtn = [...document.querySelectorAll('[data-remedy-stage="done"] button')].find((b) => b.textContent.trim() === '下一题');
+    if (!nextBtn) return { ms: -1 };
+    const t0 = performance.now();
+    nextBtn.click();
+    while (!document.body.innerText.includes('第 2 / 8 题') && performance.now() - t0 < 3000) {
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    const ms = Math.round(performance.now() - t0);
+    // 紧接着模拟孩子以为没反应、手指第二下落在下一题错误选项「σύγχρονος」上
+    const ghostOpt = [...document.querySelectorAll('button')].find((b) => b.textContent.includes('σύγχρονος'));
+    ghostOpt?.click();
+    await new Promise((r) => setTimeout(r, 40));
+    const afterGhostTap = {
+      pressed: ghostOpt?.getAttribute('aria-pressed'),
+      hasRemedy: !!document.querySelector('[data-remedy-stage]'),
+      submitDisabled: [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '确认提交')?.disabled,
+    };
+    // 过了 450ms 防穿透时间窗后再正常点选一次选项，仍须只高亮草稿、不自动交卷判错
+    await new Promise((r) => setTimeout(r, 430));
+    ghostOpt?.click();
+    await new Promise((r) => setTimeout(r, 40));
+    const afterNormalDraft = {
+      pressed: ghostOpt?.getAttribute('aria-pressed'),
+      hasRemedy: !!document.querySelector('[data-remedy-stage]'),
+      submitDisabled: [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '确认提交')?.disabled,
+    };
+    // 改选正确答案「χρώμα」并点「确认提交」
+    const rightOpt = [...document.querySelectorAll('button')].find((b) => b.textContent.includes('χρώμα'));
+    rightOpt?.click();
+    await new Promise((r) => setTimeout(r, 40));
+    [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === '确认提交')?.click();
+    await new Promise((r) => setTimeout(r, 80));
+    return {
+      ms,
+      afterGhostTap,
+      afterNormalDraft,
+      q2Right: document.body.innerText.includes('回答正确'),
+    };
+  `);
+  if (transition.ms < 0 || transition.ms > TAP_LIMIT_MS) {
+    bad.push(`重学完点下一题切题太慢：${transition.ms} 毫秒`);
+  } else {
+    console.log(`     示范中学重学完点下一题切题：${transition.ms} 毫秒`);
+  }
+  if (transition.afterGhostTap.pressed !== 'false' || transition.afterGhostTap.hasRemedy || !transition.afterGhostTap.submitDisabled) {
+    bad.push(`切题瞬间惯性连点没有被防穿透锁拦下：${JSON.stringify(transition.afterGhostTap)}`);
+  }
+  if (transition.afterNormalDraft.pressed !== 'true' || transition.afterNormalDraft.hasRemedy || transition.afterNormalDraft.submitDisabled) {
+    bad.push(`第 2 题点选草稿却提前交卷或未高亮：${JSON.stringify(transition.afterNormalDraft)}`);
+  }
+  if (!transition.q2Right) bad.push('第 2 题改选正确答案并点确认提交后未判定回答正确');
+
+  await sleep(4500);
+  const logs = cloud.docs[`answer_log_${MK}`]?.entries || [];
+  const fuLog = logs.find((e) => e.q === 'mg_gr_078_fu' && e.fu && e.nt);
+  const q2Logs = logs.filter((e) => e.q === 'mg_gr_012');
+  const tutor = cloud.docs.model_gym_mastery?.state?.tutorList || [];
+  if (!fuLog) bad.push('云端缺少 mg_gr_078_fu（nt:true）重学记录');
+  if (q2Logs.length !== 1 || !q2Logs[0].ok) bad.push(`第 2 题云端记录异常：${JSON.stringify(q2Logs)}`);
+  if (!tutor.some((x) => x.id === 'mg_gr_078')) bad.push('云端请私教讲清单缺少 mg_gr_078');
+  if (page.errors.length) bad.push(`页面报错：${page.errors[0]}`);
+  return bad;
+};
+
 const runCase = async (c) => {
+  if (c.mgNext) return runMgNextCase();
   if (c.newer) return runNewerCase(c);
   if (c.tap) return runTapCase(c);
   if (c.extra) return runExtraCase(c);
