@@ -181,7 +181,8 @@ const openPage = async () => {
     }
     throw new Error('页面没有准备好');
   };
-  return { run, go, errors, setNet: (net) => run(`Object.assign(window.__net, ${JSON.stringify(net)})`) };
+  const shot = async () => Buffer.from((await cmd('Page.captureScreenshot', { format: 'png' })).result.data, 'base64');
+  return { run, go, shot, errors, setNet: (net) => run(`Object.assign(window.__net, ${JSON.stringify(net)})`) };
 };
 
 // ── 孩子做的每一种进度各写一条 ──
@@ -304,6 +305,9 @@ const CASES = [
   { name: '点按钮：通道很慢', net: { sdk: 'slow', rest: 'on' }, wait: 30000, tap: true },
   { name: '点按钮：通道卡死', net: HANG, wait: 30000, tap: true },
   { name: '点按钮：断网', net: OFF, wait: 30000, tap: true },
+  { name: '加时：必做 40 分钟已满，自己加的 20 分钟没用完，可以结束', extra: { min: 20, sec: 3088 }, pass: true },
+  { name: '加时：必做 40 分钟还没满，加了时也不能提前结束', extra: { min: 20, sec: 1800 }, pass: false },
+  { name: '没加时：必做 40 分钟还没满，不能结束', extra: { min: 0, sec: 1800 }, pass: false },
 ];
 
 /**
@@ -369,6 +373,37 @@ const runTapCase = async (c) => {
   if (rec?.hasTutorClass !== want.tutor?.startsWith('今天有')) bad.push(`云端的私教课不对：${rec?.hasTutorClass}`);
   if (timer?.runningSinceMs) bad.push('云端显示计时还在跑');
   if (!(timer?.elapsedSec >= 5 && timer.elapsedSec <= 8)) bad.push(`计了 6 秒左右，云端记成 ${timer?.elapsedSec} 秒`);
+  if (page.errors.length) bad.push(`页面报错：${page.errors[0]}`);
+  return bad;
+};
+
+/** 孩子自己加的时间不算必做：真页面上点「区块一全部通关」，看能不能过（2027-01-02 他多加 20 分钟后点不动） */
+const runExtraCase = async (c) => {
+  const bad = [];
+  const { cloud, url } = await serve();
+  cloud.docs.shared_state.daily_missions = { [T]: {
+    date: T, dayModeOverride: 'long_holiday', vocabChecks: { morning: false, afternoon: false, night: false },
+    blocks: { block_school: { status: 'in_progress', currentStep: 2, elapsedSec: c.extra.sec, extraMinutes: c.extra.min, runningSinceMs: null } },
+  } };
+  cloud.docs[`answer_log_${MK}`].entries.push(...Array.from({ length: 10 }, (_, i) => ({ d: T, m: 'adaptive_g3', q: `g${i}`, ok: true, h: false, ms: 1, t: i + 2 })));
+  const page = await openPage();
+  await page.go(`${url}/`, {});
+  await sleep(1500);
+  const click = (re) => page.run(`const b = [...document.querySelectorAll('button')].find((x) => ${re}.test(x.textContent)); b?.click(); return !!b;`);
+  if (!(await click('/继续向导通关/'))) return ['没找到进入区块一的按钮'];
+  await sleep(800);
+  const hint = await page.run("return document.body.innerText.includes('这是你自己加的时间，随时可以结束')");
+  if (hint !== c.pass) bad.push(`「随时可以结束」的提示${hint ? '不该出现' : '没出现'}`);
+  if (process.env.SIM_SHOT) fs.writeFileSync(`${process.env.SIM_SHOT}-${c.extra.min}-${c.extra.sec}-a.png`, await page.shot());
+  if (!(await click('/区块一全部通关/'))) return [...bad, '没找到「区块一全部通关」按钮'];
+  await sleep(1500);
+  if (process.env.SIM_SHOT) fs.writeFileSync(`${process.env.SIM_SHOT}-${c.extra.min}-${c.extra.sec}-b.png`, await page.shot());
+  const text = await page.run('return document.body.innerText');
+  const status = cloud.docs.shared_state.daily_missions[T].blocks.block_school.status;
+  if (c.pass) {
+    if (!text.includes('区块通关成功') || status !== 'done') bad.push(`点了没有通关，云端是 ${status}`);
+    if (text.includes('自动顺延叠加')) bad.push('自己加的时间被说成欠下的，要顺延');
+  } else if (status === 'done' || !text.includes('必做时间还差 10:00')) bad.push(`没学满却放行，或没说清还差多少，云端是 ${status}`);
   if (page.errors.length) bad.push(`页面报错：${page.errors[0]}`);
   return bad;
 };
@@ -610,6 +645,7 @@ const runNewerCase = async (c) => {
 const runCase = async (c) => {
   if (c.newer) return runNewerCase(c);
   if (c.tap) return runTapCase(c);
+  if (c.extra) return runExtraCase(c);
   if (c.settle) return runSettleCase(c);
   if (c.half) return runHalfCase(c);
   if (c.roll) return runRolloverCase(c);

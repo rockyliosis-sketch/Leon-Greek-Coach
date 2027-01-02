@@ -420,6 +420,26 @@ export function formatElapsedHuman(totalSeconds: number): string {
 }
 
 /**
+ * 一个区块的时间账。必做时间＝原定分钟＋上一块欠下的；孩子自己点「+5 分 / +10 分」加的不算必做。
+ * 能不能通关、「达标还剩」只看必做时间：自觉多学的，随时可以停（家长 2027-01-02 定）。
+ */
+export function getBlockTimePlan(params: {
+  minutes: number;
+  carrySec?: number;
+  extraMinutes?: number;
+  elapsedSec: number;
+}): { requiredSec: number; plannedSec: number; requiredLeftSec: number; plannedLeftSec: number } {
+  const requiredSec = params.minutes * 60 + (params.carrySec || 0);
+  const plannedSec = requiredSec + Math.max(0, params.extraMinutes || 0) * 60;
+  return {
+    requiredSec,
+    plannedSec,
+    requiredLeftSec: Math.max(0, requiredSec - params.elapsedSec),
+    plannedLeftSec: Math.max(0, plannedSec - params.elapsedSec),
+  };
+}
+
+/**
  * 墙钟驱动的实时已用秒数计算：
  * baseElapsedSec（已累计落盘秒数） + （当前时间 - runningSinceMs）/ 1000。
  * 无论刷新浏览器、切换标签页、跳转到 /practice 刷题、还是 iPad 锁屏/切 App，都不会丢失一秒进度。
