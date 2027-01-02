@@ -3269,175 +3269,191 @@ export default function StudentApp() {
   const [practiceBackflowItems, setPracticeBackflowItems] = useState<any[]>([]);
   const [g3StaticPracticeDrills, setG3StaticPracticeDrills] = useState<any[]>([]);
   const adaptiveMasteryRef = React.useRef<any>(null);
+  const vocabInputsSigRef = React.useRef<string>('');
+  const g3ReviewSigRef = React.useRef<string>('');
+  const mergedAnswerLogSigRef = React.useRef<string>('');
 
   // Load vocabulary and activation history from Firestore
   useEffect(() => {
     const unsubscribe = subscribeToSharedState(
       (state) => {
         const pageMarks: PageMark[] = Array.isArray(state.page_progress) ? state.page_progress : [];
-        // 只有「新词库里确实有这本书的词」才做替换。
-        // B本(b1)目前只有真句子填空题、没有重建词库, 若也替换会让B词汇整本消失。
-        const v2Books = new Set(V2_WORDS.map(w => w.book_id));
-        // A1 两册和 A2 已经学完, 走**内置学习时间轴**(lib/studyCalendar.ts):
-        // 家长口述「2025-09-10 开课, 每周 4 节, 2026-08-25 A2 彻底学完, 时间比较平均」,
-        // 这三本的每一页是哪天学的直接算出来, 不需要任何人在后台补记。
-        // 从前必须先在后台记一笔页码进度才会启用新词库, 否则整本书按旧的
-        // 「单元解锁表」走 —— A2 那张表默认返回 LOCKED, 所以 A2 根本不会出现。
-        const pageBooks = new Set(
-          [...pageMarks.map(m => String(m.bookId).toLowerCase()),
-           ...Object.keys(BOOK_WINDOW)].filter(b => v2Books.has(b))
-        );
-        // 家长已按页码记录进度的书 -> 换成教材重建产出的真词库; 其余书维持原样, 不影响现有进度
-        const oldKept = (staticVocabData.textbook_vocabulary || [])
-          .filter((w: any) => !pageBooks.has(String(w.book_id || '').toLowerCase()))
-          // 旧词库里打包着一份 7/30 课堂笔记(book_id=学习笔记, 22 条), 是早期转写的草稿:
-          // 「κορυφή = 重音在尾部的 ή 上，拼写正确」「καλεσμένος ⇄ = 客人 (Guest)」这种校对备注
-          // 被当成中文释义出了题。真正的笔记在云端 custom_vocab(2.8.0 已清洗), 这份一律不用。
-          .filter((w: any) => String(w.book_id || '') !== '学习笔记');
-        const v2Words = V2_WORDS.filter(w => pageBooks.has(w.book_id)).map(v2ToWord);
-        let mergedVocab = [...oldKept, ...v2Words] as Word[];
-        let customVocab = state.custom_vocab || [];
-        
-        // --- DATA MIGRATION FIX ---
-        // Automatically migrate dirty data: notes mistakenly assigned to A2_36 go to A2_35
-        let needSave = false;
-        customVocab = customVocab.map((w: Word) => {
-          // 剥掉开头的冠词括号:「(η) οδός」→「οδός」。
-          // 判题规则「希腊语字段含括号即作废」把词表标准写法误伤了 ——
-          // 2026-09-13 那批 16 个词有 3 个因此一道题都出不了。中文释义一个字不动。
-          const stripped = String(w.word_greek || '').replace(
-            /^\s*[（(]\s*(οι|τα|ο|η|το|ένας|μια|μία|ένα)\s*[)）]\s*/i, '').trim();
-          if (stripped && stripped !== w.word_greek) {
-            needSave = true;
-            w = { ...w, word_greek: stripped };
-          }
-          if (w.book_id && w.book_id.toUpperCase() === 'A2' && w.unit === 36 && w.note_date) {
-            needSave = true;
-            return { ...w, unit: 35 };
-          }
-          return w;
-        });
-
-        if (needSave && state._shardsHydrated) {
-          saveSharedState({ custom_vocab: customVocab });
-        }
-        // --------------------------
-
-        if (customVocab.length > 0) {
-          mergedVocab = [...mergedVocab, ...customVocab];
-        }
-        // 2026-12-04 升级：同步打通电子课本圈词仓（textbook_notes_0 / circledWordsByBookPage），确保课本上圈出的生词自动进入 /practice 滚动考核
         const circledMap = state.textbook_preferences?.circledWordsByBookPage;
-        if (circledMap && typeof circledMap === 'object') {
-          const existingGrKeys = new Set(
-            mergedVocab.map(w => cleanGreekForComparison(w.word_greek || '')).filter(Boolean)
-          );
-          let circledSynthIdx = 0;
-          Object.entries(circledMap).forEach(([bookPageKey, arr]) => {
-            if (!Array.isArray(arr)) return;
-            arr.forEach((cw: any) => {
-              const gr = String(cw?.lemma || cw?.raw || cw?.greek || cw?.word || '').trim();
-              const zh = String(cw?.chinese || cw?.meaning || '').trim();
-              const ck = cleanGreekForComparison(gr);
-              if (!ck || !zh || existingGrKeys.has(ck)) return;
-              existingGrKeys.add(ck);
-              circledSynthIdx += 1;
-              const addedDate = String(cw?.date || cw?.addedAt || '').slice(0, 10);
-              const validDate = /^\d{4}-\d{2}-\d{2}$/.test(addedDate) ? addedDate : getGreeceDateString();
-              mergedVocab.push({
-                id: 800000 + (textSeed(`${bookPageKey}:${ck}`) % 180000) + circledSynthIdx,
-                book_id: '今日生词笔记',
-                unit: 900,
-                word_greek: gr,
-                word_chinese: zh,
-                note_date: validDate,
-              });
-            });
-          });
-        }
         // 2026-12-05 升级：同步打通「先测后教 / 周期清账」错题回流池（practiceBackflowItems），让错词进入 /practice 艾宾浩斯滚动复习
         const bfList = Array.isArray(state.adaptive_mastery_state?.practiceBackflowItems)
           ? state.adaptive_mastery_state!.practiceBackflowItems
           : [];
         adaptiveMasteryRef.current = state.adaptive_mastery_state || null;
-        setPracticeBackflowItems(bfList);
-        // 2026-12-15 升级：将三年级希腊语 & 历史的 6 道静态大题库题（附完整三步中文解析）接入 /practice 语法特训，让每日刷题真正同步补齐薄弱语史进度
-        if (state.adaptive_mastery_state) {
-          const mSt = state.adaptive_mastery_state;
-          const todayS = getGreeceDateString();
-          // 2026-12-25：改从「已毕业小节」抽，当作回头复习。从前抽的是正在闯关的小节，
-          // 题目先在这里露过答案，转头又在闯关区当「第一次做」计分；而且固定取前几题，天天一样。
-          const seenPrompts = new Set(
-            (answerLogRef.current || [])
-              .filter((e: any) => e?.d && e.d < todayS && e.m === 'grammar_drill')
-              .map((e: any) => promptKeyOf(e.q))
-          );
-          Promise.all([
-            pickGraduatedReviewQuestions({ mastery: mSt, subject: 'glossa', todayStr: todayS, count: 4, isSeen: (q) => seenPrompts.has(promptKeyOf(q.promptEl)) }),
-            pickGraduatedReviewQuestions({ mastery: mSt, subject: 'istoria', todayStr: todayS, count: 2, isSeen: (q) => seenPrompts.has(promptKeyOf(q.promptEl)) }),
-          ]).then(([gl, hi]) => {
-            const toDrill = (q: StaticWorkbookQuestion, label: string) => {
-              const ans = q.options[q.answerIndex];
-              return {
-                srcId: q.id,
-                book_id: `static_${q.subject}`,
-                unit: q.unit,
-                drill_type: 'choice',
-                skill_type: q.conceptSlug || `${q.subject}_review`,
-                question: `${q.promptEl}\n（${q.promptZh || ''}）`,
-                translation: `${label} · ${q.unitTitle} (P.${q.fromPage}-${q.toPage})`,
-                options: q.options,
-                answer: ans,
-                acceptable_answers: q.acceptableAnswers?.length ? q.acceptableAnswers : [ans],
-                detailed_tip: `🎯 ${q.explanation?.coreRuleZh || ''}\n🪜 ${q.explanation?.stepByStepZh || ''}\n⚠️ ${q.explanation?.trapTipZh || ''}`.trim(),
-              };
-            };
-            setG3StaticPracticeDrills(assignDrillIds([
-              ...gl.map((q) => toDrill(q, '📘 三年级希腊语回头复习')),
-              ...hi.map((q) => toDrill(q, '📙 三年级历史回头复习')),
-            ], 970000, 25000));
-          }).catch(() => {});
+
+        let nextVocabSig = '';
+        try {
+          nextVocabSig = JSON.stringify([
+            Boolean(state._shardsHydrated),
+            pageMarks,
+            state.custom_vocab || [],
+            circledMap || null,
+            bfList,
+            state.unit_study_dates || null,
+            state.disabled_words || null,
+          ]);
+        } catch {
+          nextVocabSig = '';
         }
-        if (bfList.length > 0) {
-          const existingGrKeys = new Set(
-            mergedVocab.map(w => cleanGreekForComparison(w.word_greek || '')).filter(Boolean)
+
+        if (!nextVocabSig || nextVocabSig !== vocabInputsSigRef.current) {
+          vocabInputsSigRef.current = nextVocabSig;
+          // 只有「新词库里确实有这本书的词」才做替换。
+          // B本(b1)目前只有真句子填空题、没有重建词库, 若也替换会让B词汇整本消失。
+          const v2Books = new Set(V2_WORDS.map(w => w.book_id));
+          // A1 两册和 A2 已经学完, 走**内置学习时间轴**(lib/studyCalendar.ts):
+          // 家长口述「2025-09-10 开课, 每周 4 节, 2026-08-25 A2 彻底学完, 时间比较平均」,
+          // 这三本的每一页是哪天学的直接算出来, 不需要任何人在后台补记。
+          // 从前必须先在后台记一笔页码进度才会启用新词库, 否则整本书按旧的
+          // 「单元解锁表」走 —— A2 那张表默认返回 LOCKED, 所以 A2 根本不会出现。
+          const pageBooks = new Set(
+            [...pageMarks.map(m => String(m.bookId).toLowerCase()),
+             ...Object.keys(BOOK_WINDOW)].filter(b => v2Books.has(b))
           );
-          bfList.forEach((bf: any, bIdx: number) => {
-            if ((bf?.consecutiveOk || 0) >= 2) return;
-            const hasKeyTerm = Boolean(bf?.keyTermEl && bf?.keyTermZh);
-            const rawEl = String(hasKeyTerm ? bf.keyTermEl : bf?.promptEl || '').trim();
-            const rawZh = String(
-              hasKeyTerm ? bf.keyTermZh : String(bf?.promptZh || '').replace(/^核心词义巩固：/, '')
-            ).trim();
-            // 短词或 3 词以内词组直接进入词汇全题型滚动库
-            if (!rawEl || !rawZh || rawEl.includes('_') || rawEl.split(/\s+/).length > 3) return;
-            const ck = cleanGreekForComparison(rawEl);
-            if (!ck || existingGrKeys.has(ck)) return;
-            existingGrKeys.add(ck);
-            const addedDate = String(bf?.addedDate || '').slice(0, 10);
-            mergedVocab.push({
-              // 仅按归一化希腊词生成稳定确定性 ID（去掉会随数组增删漂移的 + bIdx）
-              id: 760000 + (textSeed(`bf:${ck}`) % 39000),
-              book_id: '今日生词笔记',
-              unit: 901,
-              word_greek: rawEl,
-              word_chinese: rawZh,
-              note_date: /^\d{4}-\d{2}-\d{2}$/.test(addedDate) ? addedDate : getGreeceDateString(),
-            });
+          // 家长已按页码记录进度的书 -> 换成教材重建产出的真词库; 其余书维持原样, 不影响现有进度
+          const oldKept = (staticVocabData.textbook_vocabulary || [])
+            .filter((w: any) => !pageBooks.has(String(w.book_id || '').toLowerCase()))
+            // 旧词库里打包着一份 7/30 课堂笔记(book_id=学习笔记, 22 条), 是早期转写的草稿:
+            // 「κορυφή = 重音在尾部的 ή 上，拼写正确」「καλεσμένος ⇄ = 客人 (Guest)」这种校对备注
+            // 被当成中文释义出了题。真正的笔记在云端 custom_vocab(2.8.0 已清洗), 这份一律不用。
+            .filter((w: any) => String(w.book_id || '') !== '学习笔记');
+          const v2Words = V2_WORDS.filter(w => pageBooks.has(w.book_id)).map(v2ToWord);
+          let mergedVocab = [...oldKept, ...v2Words] as Word[];
+          let customVocab = state.custom_vocab || [];
+
+          // --- DATA MIGRATION FIX ---
+          // Automatically migrate dirty data: notes mistakenly assigned to A2_36 go to A2_35
+          let needSave = false;
+          customVocab = customVocab.map((w: Word) => {
+            // 剥掉开头的冠词括号:「(η) οδός」→「οδός」。
+            // 判题规则「希腊语字段含括号即作废」把词表标准写法误伤了 ——
+            // 2026-09-13 那批 16 个词有 3 个因此一道题都出不了。中文释义一个字不动。
+            const stripped = String(w.word_greek || '').replace(
+              /^\s*[（(]\s*(οι|τα|ο|η|το|ένας|μια|μία|ένα)\s*[)）]\s*/i, '').trim();
+            if (stripped && stripped !== w.word_greek) {
+              needSave = true;
+              w = { ...w, word_greek: stripped };
+            }
+            if (w.book_id && w.book_id.toUpperCase() === 'A2' && w.unit === 36 && w.note_date) {
+              needSave = true;
+              return { ...w, unit: 35 };
+            }
+            return w;
           });
+
+          if (needSave && state._shardsHydrated) {
+            saveSharedState({ custom_vocab: customVocab });
+          }
+          // --------------------------
+
+          if (customVocab.length > 0) {
+            mergedVocab = [...mergedVocab, ...customVocab];
+          }
+          // 2026-12-04 升级：同步打通电子课本圈词仓（textbook_notes_0 / circledWordsByBookPage），确保课本上圈出的生词自动进入 /practice 滚动考核
+          if (circledMap && typeof circledMap === 'object') {
+            const existingGrKeys = new Set(
+              mergedVocab.map(w => cleanGreekForComparison(w.word_greek || '')).filter(Boolean)
+            );
+            let circledSynthIdx = 0;
+            Object.entries(circledMap).forEach(([bookPageKey, arr]) => {
+              if (!Array.isArray(arr)) return;
+              arr.forEach((cw: any) => {
+                const gr = String(cw?.lemma || cw?.raw || cw?.greek || cw?.word || '').trim();
+                const zh = String(cw?.chinese || cw?.meaning || '').trim();
+                const ck = cleanGreekForComparison(gr);
+                if (!ck || !zh || existingGrKeys.has(ck)) return;
+                existingGrKeys.add(ck);
+                circledSynthIdx += 1;
+                const addedDate = String(cw?.date || cw?.addedAt || '').slice(0, 10);
+                const validDate = /^\d{4}-\d{2}-\d{2}$/.test(addedDate) ? addedDate : getGreeceDateString();
+                mergedVocab.push({
+                  id: 800000 + (textSeed(`${bookPageKey}:${ck}`) % 180000) + circledSynthIdx,
+                  book_id: '今日生词笔记',
+                  unit: 900,
+                  word_greek: gr,
+                  word_chinese: zh,
+                  note_date: validDate,
+                });
+              });
+            });
+          }
+          setPracticeBackflowItems(bfList);
+          if (bfList.length > 0) {
+            const existingGrKeys = new Set(
+              mergedVocab.map(w => cleanGreekForComparison(w.word_greek || '')).filter(Boolean)
+            );
+            bfList.forEach((bf: any) => {
+              if ((bf?.consecutiveOk || 0) >= 2) return;
+              const hasKeyTerm = Boolean(bf?.keyTermEl && bf?.keyTermZh);
+              const rawEl = String(hasKeyTerm ? bf.keyTermEl : bf?.promptEl || '').trim();
+              const rawZh = String(
+                hasKeyTerm ? bf.keyTermZh : String(bf?.promptZh || '').replace(/^核心词义巩固：/, '')
+              ).trim();
+              // 短词或 3 词以内词组直接进入词汇全题型滚动库
+              if (!rawEl || !rawZh || rawEl.includes('_') || rawEl.split(/\s+/).length > 3) return;
+              const ck = cleanGreekForComparison(rawEl);
+              if (!ck || existingGrKeys.has(ck)) return;
+              existingGrKeys.add(ck);
+              const addedDate = String(bf?.addedDate || '').slice(0, 10);
+              mergedVocab.push({
+                // 仅按归一化希腊词生成稳定确定性 ID（去掉会随数组增删漂移的 + bIdx）
+                id: 760000 + (textSeed(`bf:${ck}`) % 39000),
+                book_id: '今日生词笔记',
+                unit: 901,
+                word_greek: rawEl,
+                word_chinese: rawZh,
+                note_date: /^\d{4}-\d{2}-\d{2}$/.test(addedDate) ? addedDate : getGreeceDateString(),
+              });
+            });
+          }
+          const validatedVocab = mergedVocab.filter(w => isValidExerciseWord(w));
+          setAllVocab(validatedVocab);
+          setUnitStudyDates(state.unit_study_dates || {});
+          setDisabledWords(Array.isArray(state.disabled_words) ? state.disabled_words : []);
+          setPageMarksState(pageMarks);
+
+          const finalActivated = getResolvedActivationDates(mergedVocab, state.unit_study_dates || {});
+          // 按页码解锁的词, 用课堂进度覆盖掉按单元算出来的日期
+          const byPage = resolveActivationByPage(
+            V2_WORDS.filter(w => pageBooks.has(w.book_id)), pageMarks);
+          Object.keys(byPage).forEach(k => {
+            finalActivated[100000 + Number(k)] = byPage[Number(k)];
+          });
+          // 已学完的三本书: 家长真的一次课一次课记过(>=3 笔)就以他的记录为准,
+          // 否则一律用内置时间轴 —— 包括「整本学完」那种只有一笔的情况,
+          // 那一笔会把整本书几百个词全压成同一天, 艾宾浩斯就废了。
+          const markCount: Record<string, number> = {};
+          pageMarks.forEach(m => {
+            const b = String(m.bookId).toLowerCase();
+            markCount[b] = (markCount[b] || 0) + 1;
+          });
+          V2_WORDS.forEach(w => {
+            if (!hasBuiltinCalendar(w.book_id)) return;
+            if ((markCount[w.book_id] || 0) >= 3) return;
+            const d = builtinPageDate(w.book_id, w.page_number);
+            if (d) finalActivated[100000 + w.id] = d;
+          });
+          setActivatedDates(finalActivated);
         }
-        const validatedVocab = mergedVocab.filter(w => isValidExerciseWord(w));
-        setAllVocab(validatedVocab);
-        setUnitStudyDates(state.unit_study_dates || {});
+
         setScore(state.score || 0);
         const mergedAlts = {
           ...localAlternatives,
           ...(state.alternative_translations || {})
         };
-        setAlternativeTranslations(mergedAlts);
-        setUserFeedbackList(state.user_feedback || []);
-        setDisabledWords(Array.isArray(state.disabled_words) ? state.disabled_words : []);
-        setPageMarksState(pageMarks);
+        setAlternativeTranslations((prev) =>
+          JSON.stringify(prev) === JSON.stringify(mergedAlts) ? prev : mergedAlts
+        );
+        const nextFeedback = state.user_feedback || [];
+        setUserFeedbackList((prev) =>
+          prev.length === nextFeedback.length && JSON.stringify(prev) === JSON.stringify(nextFeedback)
+            ? prev
+            : nextFeedback
+        );
         // 作答记录是「攒 4 秒再写一次」的, 快照回来时本地往往还有没写上去的几条。
         // 从前这里直接 `= state.answer_log` 整个盖掉 —— 一个模块做完立刻写打卡记录,
         // 那次写入的回声就把这个模块刚做的几十条作答记录全抹了(每周正确率报告因此是空的)。
@@ -3464,10 +3480,19 @@ export default function StudentApp() {
           );
           const mergedLogs = [...remoteNormalized, ...pendingLocal].slice(-12000);
           answerLogRef.current = mergedLogs;
+          let nextMergedLogSig = '';
           try {
-            localStorage.setItem('leon_answer_log', JSON.stringify(mergedLogs));
-          } catch {}
-          setAnswerLogTick((t) => t + 1);
+            nextMergedLogSig = `${mergedLogs.length}:${localHgSigs.size}:${localWalks.size}:${JSON.stringify(mergedLogs.slice(-8))}`;
+          } catch {
+            nextMergedLogSig = '';
+          }
+          if (!nextMergedLogSig || nextMergedLogSig !== mergedAnswerLogSigRef.current) {
+            mergedAnswerLogSigRef.current = nextMergedLogSig;
+            try {
+              localStorage.setItem('leon_answer_log', JSON.stringify(mergedLogs));
+            } catch {}
+            setAnswerLogTick((t) => t + 1);
+          }
           // 若刷新页面截断了上一轮尚未落云的今日作答，云端分片水合完成后自动补传，防止刷新丢题
           if (state._shardsHydrated && pendingLocal.length > 0 && !saveTimerRef.current) {
             saveTimerRef.current = setTimeout(() => {
@@ -3482,10 +3507,58 @@ export default function StudentApp() {
             setPastAnswerLog(pastOnly);
           }
         }
+        // 2026-12-15 升级：将三年级希腊语 & 历史的 6 道静态大题库题（附完整三步中文解析）接入 /practice 语法特训，让每日刷题真正同步补齐薄弱语史进度
+        if (state.adaptive_mastery_state) {
+          const mSt = state.adaptive_mastery_state;
+          const todayS = getGreeceDateString();
+          // 2026-12-25：改从「已毕业小节」抽，当作回头复习。从前抽的是正在闯关的小节，
+          // 题目先在这里露过答案，转头又在闯关区当「第一次做」计分；而且固定取前几题，天天一样。
+          const seenPrompts = new Set(
+            (answerLogRef.current || [])
+              .filter((e: any) => e?.d && e.d < todayS && e.m === 'grammar_drill')
+              .map((e: any) => promptKeyOf(e.q))
+          );
+          const gradSecs = Object.entries(mSt.tieredSections || {})
+            .filter(([, p]: [string, any]) => p?.stage === 'graduated' && String(p.graduatedDate || '') < todayS)
+            .map(([id, p]: [string, any]) => `${id}:${p.graduatedDate || ''}`)
+            .sort()
+            .join(',');
+          const nextG3ReviewSig = `${todayS}|${seenPrompts.size}|${gradSecs}`;
+          if (nextG3ReviewSig !== g3ReviewSigRef.current) {
+            g3ReviewSigRef.current = nextG3ReviewSig;
+            Promise.all([
+              pickGraduatedReviewQuestions({ mastery: mSt, subject: 'glossa', todayStr: todayS, count: 4, isSeen: (q) => seenPrompts.has(promptKeyOf(q.promptEl)) }),
+              pickGraduatedReviewQuestions({ mastery: mSt, subject: 'istoria', todayStr: todayS, count: 2, isSeen: (q) => seenPrompts.has(promptKeyOf(q.promptEl)) }),
+            ]).then(([gl, hi]) => {
+              const toDrill = (q: StaticWorkbookQuestion, label: string) => {
+                const ans = q.options[q.answerIndex];
+                return {
+                  srcId: q.id,
+                  book_id: `static_${q.subject}`,
+                  unit: q.unit,
+                  drill_type: 'choice',
+                  skill_type: q.conceptSlug || `${q.subject}_review`,
+                  question: `${q.promptEl}\n（${q.promptZh || ''}）`,
+                  translation: `${label} · ${q.unitTitle} (P.${q.fromPage}-${q.toPage})`,
+                  options: q.options,
+                  answer: ans,
+                  acceptable_answers: q.acceptableAnswers?.length ? q.acceptableAnswers : [ans],
+                  detailed_tip: `🎯 ${q.explanation?.coreRuleZh || ''}\n🪜 ${q.explanation?.stepByStepZh || ''}\n⚠️ ${q.explanation?.trapTipZh || ''}`.trim(),
+                };
+              };
+              setG3StaticPracticeDrills(assignDrillIds([
+                ...gl.map((q) => toDrill(q, '📘 三年级希腊语回头复习')),
+                ...hi.map((q) => toDrill(q, '📙 三年级历史回头复习')),
+              ], 970000, 25000));
+            }).catch(() => {});
+          }
+        }
         if (state.gold_saint_sanctuary) {
           const ensured = ensureSanctuaryState(state.gold_saint_sanctuary);
           goldSanctuaryRef.current = ensured;
-          setGoldSanctuary(ensured);
+          setGoldSanctuary((prev) =>
+            JSON.stringify(prev) === JSON.stringify(ensured) ? prev : ensured
+          );
         }
         if (state.vocab_srs) {
           let nextSrsSig = '';
@@ -3509,42 +3582,30 @@ export default function StudentApp() {
           }
         }
 
-        const finalActivated = getResolvedActivationDates(mergedVocab, state.unit_study_dates || {});
-        // 按页码解锁的词, 用课堂进度覆盖掉按单元算出来的日期
-        const byPage = resolveActivationByPage(
-          V2_WORDS.filter(w => pageBooks.has(w.book_id)), pageMarks);
-        Object.keys(byPage).forEach(k => {
-          finalActivated[100000 + Number(k)] = byPage[Number(k)];
-        });
-        // 已学完的三本书: 家长真的一次课一次课记过(>=3 笔)就以他的记录为准,
-        // 否则一律用内置时间轴 —— 包括「整本学完」那种只有一笔的情况,
-        // 那一笔会把整本书几百个词全压成同一天, 艾宾浩斯就废了。
-        const markCount: Record<string, number> = {};
-        pageMarks.forEach(m => {
-          const b = String(m.bookId).toLowerCase();
-          markCount[b] = (markCount[b] || 0) + 1;
-        });
-        V2_WORDS.forEach(w => {
-          if (!hasBuiltinCalendar(w.book_id)) return;
-          if ((markCount[w.book_id] || 0) >= 3) return;
-          const d = builtinPageDate(w.book_id, w.page_number);
-          if (d) finalActivated[100000 + w.id] = d;
-        });
-        setActivatedDates(finalActivated);
-
         const dateStr = getGreeceDateString();
         const currentCompleted = state.completed_date_modules || {};
         try {
           localStorage.setItem('leon_completed_date_modules', JSON.stringify(currentCompleted));
         } catch {}
-        setCompletedModulesForDate(currentCompleted[dateStr] || []);
-        setDailyReadingState(state.daily_reading || {});
+        const nextCompletedToday = currentCompleted[dateStr] || [];
+        setCompletedModulesForDate((prev) =>
+          JSON.stringify(prev) === JSON.stringify(nextCompletedToday) ? prev : nextCompletedToday
+        );
+        const nextDailyReading = state.daily_reading || {};
+        setDailyReadingState((prev) =>
+          JSON.stringify(prev) === JSON.stringify(nextDailyReading) ? prev : nextDailyReading
+        );
         const currentSkipped = state.skipped_date_modules || {};
-        skippedRef.current = currentSkipped[dateStr] || {};
-        setSkippedForDate(currentSkipped[dateStr] || {});
+        const nextSkippedToday = currentSkipped[dateStr] || {};
+        skippedRef.current = nextSkippedToday;
+        setSkippedForDate((prev) =>
+          JSON.stringify(prev) === JSON.stringify(nextSkippedToday) ? prev : nextSkippedToday
+        );
         const currentPP = (state.practice_progress || {})[dateStr] || {};
         practiceProgressRef.current = currentPP;
-        setPracticeProgressForDate(currentPP);
+        setPracticeProgressForDate((prev) =>
+          JSON.stringify(prev) === JSON.stringify(currentPP) ? prev : currentPP
+        );
         if (state._shardsHydrated) {
           setCloudShardsReady(true);
         }
@@ -5226,7 +5287,9 @@ export default function StudentApp() {
     try {
       localStorage.setItem('leon_answer_log', JSON.stringify(next));
     } catch {}
-    setAnswerLogTick((t) => t + 1);
+    if (!entry.fu) {
+      setAnswerLogTick((t) => t + 1);
+    }
     // 若当前回答命中了先测后教回流项（practiceBackflowItems），同步更新连对次数，连对 2 次即真销账毕业！
     if (!extra?.s && adaptiveMasteryRef.current?.practiceBackflowItems?.length) {
       const qNorm = cleanGreekForComparison(String(qLabel || ''));
@@ -10522,8 +10585,13 @@ export default function StudentApp() {
                 extra: isExtra,
                 more: remedyLogFields(r),
               });
-              if (!r.needsTutor || !getCurrentSharedState()._shardsHydrated) return;
-              const mastery = getCurrentSharedState().adaptive_mastery_state;
+              if (!r.needsTutor) return;
+              const liveState =
+                cloudShardsReady && adaptiveMasteryRef.current
+                  ? { _shardsHydrated: true, adaptive_mastery_state: adaptiveMasteryRef.current }
+                  : getCurrentSharedState();
+              if (!liveState._shardsHydrated) return;
+              const mastery = liveState.adaptive_mastery_state;
               if (!mastery) return;
               const nextMastery = {
                 ...mastery,
@@ -10537,7 +10605,7 @@ export default function StudentApp() {
                 }),
               };
               adaptiveMasteryRef.current = nextMastery;
-              saveSharedState({ adaptive_mastery_state: nextMastery });
+              void saveSharedState({ adaptive_mastery_state: nextMastery });
             }}
             onRoundComplete={(_rc, _tot, isMandatoryRound) => {
               if (isMandatoryRound || !completedModulesForDate.includes('writing_speaking')) {

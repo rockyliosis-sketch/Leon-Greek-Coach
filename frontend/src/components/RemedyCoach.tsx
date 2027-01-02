@@ -70,7 +70,7 @@ interface RemedyCoachProps {
   feedbackZh?: string | null;
   cloudAltMap?: Record<string, string[]>;
   busy?: boolean;
-  onDone: (result: RemedyResult) => void;
+  onDone: (result: RemedyResult) => void | Promise<void>;
   onSkip: () => void;
   onReport: (studentAnswer: string) => void;
 }
@@ -259,8 +259,14 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
   const [calcText, setCalcText] = useState('');
   const [aiText, setAiText] = useState<{ why: string; way: string } | 'loading' | null>('loading');
   const [variantSeen, setVariantSeen] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const lastAnswerRef = useRef(wrongText || '');
   const doneRef = useRef(false);
+
+  useEffect(() => {
+    doneRef.current = false;
+    setFinishing(false);
+  }, [progressKey]);
 
   const update = (patch: Partial<SavedProgress>) => {
     const next = { ...progress, ...patch };
@@ -383,20 +389,32 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
     update({ stage: 'done', passed: ok });
   };
 
+  const isBusy = busy || finishing;
+
   const finish = () => {
-    if (doneRef.current || busy) return;
+    if (doneRef.current || isBusy) return;
     doneRef.current = true;
-    onDone({
-      reason: progress.reason || 'rule',
-      variantOk: Boolean(progress.variantOk),
-      attempts: progress.variantOk ? 1 : 2,
-      needsTutor: !progress.passed,
-      elapsedMs: Math.max(500, Date.now() - progress.startedAt),
-      retryOk: progress.retryOk,
-      variantAnswer: progress.variantAnswer,
-      walk: progress.walk,
-      walk2: progress.walk2,
-    });
+    setFinishing(true);
+    try {
+      const maybePromise = onDone({
+        reason: progress.reason || 'rule',
+        variantOk: Boolean(progress.variantOk),
+        attempts: progress.variantOk ? 1 : 2,
+        needsTutor: !progress.passed,
+        elapsedMs: Math.max(500, Date.now() - progress.startedAt),
+        retryOk: progress.retryOk,
+        variantAnswer: progress.variantAnswer,
+        walk: progress.walk,
+        walk2: progress.walk2,
+      });
+      Promise.resolve(maybePromise).catch(() => {
+        doneRef.current = false;
+        setFinishing(false);
+      });
+    } catch {
+      doneRef.current = false;
+      setFinishing(false);
+    }
   };
 
   const revealed = misses >= 2;
@@ -618,8 +636,8 @@ export const RemedyCoach: React.FC<RemedyCoachProps> = ({
               ? '明天不给提示再考一次，第 7 天再考一次。两次都做对，才算学会。'
               : '已经放进「请私教讲」清单，明天还会再考你一次。'}
           </div>
-          <button type="button" disabled={busy} onClick={finish} style={primaryBtn(busy)}>
-            {busy ? '正在保存…' : '下一题'}
+          <button type="button" disabled={isBusy} onClick={finish} style={primaryBtn(isBusy)}>
+            {isBusy ? '正在保存…' : '下一题'}
           </button>
         </div>
       )}
